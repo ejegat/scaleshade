@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pièces peintes et grappes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B4501E;text-decoration:none}a:hover{color:#8A3A12}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; display: flex; flex-direction: column; background: #F4F2EE; font-family: Inter, sans-serif; color: #1E2124">
+  <header style="height: 76px; box-sizing: border-box; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; background: #FFFFFF; border-bottom: 1px solid #E0DCD4">
+    <div style="display: flex; align-items: center; gap: 16px">
+      <a href="Reprise.dc.html" aria-label="Retour à la reprise" style="width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #1E2124">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+      <div style="display: flex; flex-direction: column">
+        <span style="font-size: 13px; color: #5F6368">[Nom de la maquette]</span>
+        <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 20px">Pièces peintes</span>
+      </div>
+    </div>
+    <div role="group" aria-label="Affichage" style="display: flex; padding: 4px; border-radius: 12px; background: #EFECE6; gap: 4px">
+      <button type="button" aria-pressed="true" style="height: 40px; padding: 0 16px; border-radius: 9px; border: none; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 14px; font-weight: 500; color: #1E2124">Par grappe</button>
+      <button type="button" style="height: 40px; padding: 0 16px; border-radius: 9px; border: none; background: transparent; font-family: Inter, sans-serif; font-size: 14px; color: #3A3F44">Par couleur</button>
+      <button type="button" style="height: 40px; padding: 0 16px; border-radius: 9px; border: none; background: transparent; font-family: Inter, sans-serif; font-size: 14px; color: #3A3F44">Liste</button>
+    </div>
+  </header>
+  <div style="flex: 1; display: flex; gap: 24px; padding: 24px 32px; min-height: 0">
+    <section aria-label="Grappes" style="flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; min-width: 0">
+      <div style="background: #FFFFFF; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 20px">Grappe A</span><span style="font-size: 13px; color: #5F6368">9 sur 12 peintes</span></div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <span style="padding: 8px 12px; border-radius: 8px; background: #E3F1EA; color: #1F5A3F; font-size: 14px; font-weight: 500">A1</span><span style="padding: 8px 12px; border-radius: 8px; background: #E3F1EA; color: #1F5A3F; font-size: 14px; font-weight: 500">A2</span><span style="padding: 8px 12px; border-radius: 8px; background: #E3F1EA; color: #1F5A3F; font-size: 14px; font-weight: 500">A3</span><span style="padding: 8px 12px; border-radius: 8px; background: #E3F1EA; color: #1F5A3F; font-size: 14px; font-weight: 500">A4</span><span style="padding: 8px 12px; border-radius: 8px; background: #E3F1EA; color: #1F5A3F; font-size: 14px; font-weight: 500">A5</span><span style="padding: 8px 12px; border-radius: 8px; background: #E3F1EA; color: #1F5A3F; font-size: 14px; font-weight: 500">A6</span><span style="padding: 8px 12px; border-radius: 8px; background: #FBEFD6; color: #6E4A08; font-size: 14px; font-weight: 500">A7 · 1/2</span><span style="padding: 8px 12px; border-radius: 8px; background: #E3F1EA; color: #1F5A3F; font-size: 14px; font-weight: 500">A8</span><span style="padding: 8px 12px; border-radius: 8px; background: #E3F1EA; color: #1F5A3F; font-size: 14px; font-weight: 500">A9</span><span style="padding: 8px 12px; border-radius: 8px; background: #E3F1EA; color: #1F5A3F; font-size: 14px; font-weight: 500">A10</span><span style="padding: 8px 12px; border-radius: 8px; background: #EFECE6; color: #3A3F44; font-size: 14px">A11</span><span style="padding: 8px 12px; border-radius: 8px; background: #EFECE6; color: #3A3F44; font-size: 14px">A12</span>
+        </div>
+      </div>
+      <div style="background: #FFFFFF; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 20px">Grappe B</span><span style="font-size: 13px; color: #5F6368">6 sur 14 peintes</span></div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <span style="padding: 8px 12px; border-radius: 8px; background: #E3F1EA; color: #1F5A3F; font-size: 14px; font-weight: 500">B1</span><span style="padding: 8px 12px; border-radius: 8px; background: #E3F1EA; color: #1F5A3F; font-size: 14px; font-weight: 500">B2</span><span style="padding: 8px 12px; border-radius: 8px; background: #EFECE6; color: #3A3F44; font-size: 14px">B3</span><span style="padding: 8px 12px; border-radius: 8px; background: #EFECE6; color: #3A3F44; font-size: 14px">B4</span><span style="padding: 8px 12px; border-radius: 8px; background: #E3F1EA; color: #1F5A3F; font-size: 14px; font-weight: 500">B5</span><span style="padding: 8px 12px; border-radius: 8px; background: #EFECE6; color: #3A3F44; font-size: 14px">B6</span><span style="padding: 8px 12px; border-radius: 8px; background: #EFECE6; color: #3A3F44; font-size: 14px">B7</span><span style="padding: 8px 12px; border-radius: 8px; background: #E3F1EA; color: #1F5A3F; font-size: 14px; font-weight: 500">B8</span><span style="padding: 8px 12px; border-radius: 8px; background: #EFECE6; color: #3A3F44; font-size: 14px">B9</span><span style="padding: 8px 12px; border-radius: 8px; background: #EFECE6; color: #3A3F44; font-size: 14px">B10</span><span style="padding: 8px 12px; border-radius: 8px; background: #E3F1EA; color: #1F5A3F; font-size: 14px; font-weight: 500">B11</span><span style="padding: 8px 12px; border-radius: 8px; background: #E3F1EA; color: #1F5A3F; font-size: 14px; font-weight: 500">B12</span><span style="padding: 8px 12px; border-radius: 8px; background: #EFECE6; color: #3A3F44; font-size: 14px">B13</span><span style="padding: 8px 12px; border-radius: 8px; background: #EFECE6; color: #3A3F44; font-size: 14px">B14</span>
+        </div>
+      </div>
+      <div style="background: #FFFFFF; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 20px">Grappe C</span><span style="font-size: 13px; color: #5F6368">3 sur 10 peintes</span></div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <span style="padding: 8px 12px; border-radius: 8px; background: #E3F1EA; color: #1F5A3F; font-size: 14px; font-weight: 500">C1</span><span style="padding: 8px 12px; border-radius: 8px; background: #E3F1EA; color: #1F5A3F; font-size: 14px; font-weight: 500">C2</span><span style="padding: 8px 12px; border-radius: 8px; background: #E3F1EA; color: #1F5A3F; font-size: 14px; font-weight: 500">C3</span><span style="padding: 8px 12px; border-radius: 8px; background: #EFECE6; color: #3A3F44; font-size: 14px">C4</span><span style="padding: 8px 12px; border-radius: 8px; background: #EFECE6; color: #3A3F44; font-size: 14px">C5</span><span style="padding: 8px 12px; border-radius: 8px; background: #EFECE6; color: #3A3F44; font-size: 14px">C6</span><span style="padding: 8px 12px; border-radius: 8px; background: #EFECE6; color: #3A3F44; font-size: 14px">C7</span><span style="padding: 8px 12px; border-radius: 8px; background: #FBE4E1; color: #8A231A; font-size: 14px; font-weight: 500">C8 · étape 7</span><span style="padding: 8px 12px; border-radius: 8px; background: #FBE4E1; color: #8A231A; font-size: 14px; font-weight: 500">C9 · étape 7</span><span style="padding: 8px 12px; border-radius: 8px; background: #EFECE6; color: #3A3F44; font-size: 14px">C10</span>
+        </div>
+      </div>
+      <div style="background: #FFFFFF; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 20px">Grappe D</span><span style="font-size: 13px; color: #5F6368">0 sur 6 peintes</span></div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <span style="padding: 8px 12px; border-radius: 8px; background: #EFECE6; color: #3A3F44; font-size: 14px">D1</span><span style="padding: 8px 12px; border-radius: 8px; background: #FBE4E1; color: #8A231A; font-size: 14px; font-weight: 500">D2 · étape 7</span><span style="padding: 8px 12px; border-radius: 8px; background: #EFECE6; color: #3A3F44; font-size: 14px">D3</span><span style="padding: 8px 12px; border-radius: 8px; background: #EFECE6; color: #3A3F44; font-size: 14px">D4</span><span style="padding: 8px 12px; border-radius: 8px; background: #EFECE6; color: #3A3F44; font-size: 14px">D5</span><span style="padding: 8px 12px; border-radius: 8px; background: #EFECE6; color: #3A3F44; font-size: 14px">D6</span>
+        </div>
+      </div>
+    </section>
+    <aside aria-label="Légende et filtre par couleur" style="width: 300px; box-sizing: border-box; background: #FFFFFF; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 18px">Légende</h2>
+      <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px">
+        <li style="display: flex; align-items: center; gap: 10px"><span style="width: 36px; height: 22px; border-radius: 6px; background: #E3F1EA"></span>Peinte</li>
+        <li style="display: flex; align-items: center; gap: 10px"><span style="width: 36px; height: 22px; border-radius: 6px; background: #FBEFD6"></span>Partielle (couleurs)</li>
+        <li style="display: flex; align-items: center; gap: 10px"><span style="width: 36px; height: 22px; border-radius: 6px; background: #FBE4E1"></span>Bloquante pour l'étape en cours</li>
+        <li style="display: flex; align-items: center; gap: 10px"><span style="width: 36px; height: 22px; border-radius: 6px; background: #EFECE6"></span>À peindre plus tard</li>
+      </ul>
+      <div style="height: 1px; background: #E0DCD4"></div>
+      <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 18px">Filtrer par couleur</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px">
+        <button type="button" aria-label="Pastille 1" style="width: 44px; height: 44px; border-radius: 22px; border: 3px solid #FFFFFF; outline: 1px solid #C9C5BD; background: #1F1F1F; color: #FFFFFF; font-family: Inter, sans-serif; font-weight: 600">1</button>
+        <button type="button" aria-label="Pastille 2" aria-pressed="true" style="width: 44px; height: 44px; border-radius: 22px; border: 3px solid #FFFFFF; outline: 2px solid #1E2124; background: #5B5A36; color: #FFFFFF; font-family: Inter, sans-serif; font-weight: 600">2</button>
+        <button type="button" aria-label="Pastille 3" style="width: 44px; height: 44px; border-radius: 22px; border: 3px solid #FFFFFF; outline: 1px solid #C9C5BD; background: #4A4E52; color: #FFFFFF; font-family: Inter, sans-serif; font-weight: 600">3</button>
+        <button type="button" aria-label="Pastille 4" style="width: 44px; height: 44px; border-radius: 22px; border: 3px solid #FFFFFF; outline: 1px solid #C9C5BD; background: #B9BCC0; color: #1E2124; font-family: Inter, sans-serif; font-weight: 600">4</button>
+        <button type="button" aria-label="Pastille 5" style="width: 44px; height: 44px; border-radius: 22px; border: 3px solid #FFFFFF; outline: 1px solid #C9C5BD; background: #6B3B2A; color: #FFFFFF; font-family: Inter, sans-serif; font-weight: 600">5</button>
+        <button type="button" aria-label="Pastille 6" style="width: 44px; height: 44px; border-radius: 22px; border: 3px solid #FFFFFF; outline: 1px solid #C9C5BD; background: #CDB98F; color: #1E2124; font-family: Inter, sans-serif; font-weight: 600">6</button>
+      </div>
+      <div style="font-size: 13px; color: #5F6368">Un filtre ne garde que les pièces de cette couleur, toutes étapes confondues, pour les peindre en une session.</div>
+      <div style="flex: 1"></div>
+      <a href="Etape.dc.html" style="height: 52px; border-radius: 12px; background: #1E2124; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 500; color: #F4F2EE">Retour à l'étape 7</a>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

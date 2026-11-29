@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Reprise de la maquette</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B4501E;text-decoration:none}a:hover{color:#8A3A12}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; display: flex; flex-direction: column; background: #F4F2EE; font-family: Inter, sans-serif; color: #1E2124">
+  <header style="height: 76px; box-sizing: border-box; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; background: #FFFFFF; border-bottom: 1px solid #E0DCD4">
+    <div style="display: flex; align-items: center; gap: 16px">
+      <a href="#" aria-label="Retour aux maquettes" style="width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #1E2124">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+      <div style="display: flex; flex-direction: column">
+        <span style="font-size: 13px; color: #5F6368">Tamiya · 1/35 · en cours</span>
+        <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 20px">[Nom de la maquette]</span>
+      </div>
+    </div>
+    <div style="display: flex; gap: 8px">
+      <a href="PiecesPeintes.dc.html" style="height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #C9C5BD; display: flex; align-items: center; font-size: 14px; color: #1E2124">Pièces peintes</a>
+      <a href="PiecesPeintes.dc.html" style="height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #C9C5BD; display: flex; align-items: center; font-size: 14px; color: #1E2124">Vue des grappes</a>
+      <a href="Palette.dc.html" style="height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #C9C5BD; display: flex; align-items: center; font-size: 14px; color: #1E2124">Palette</a>
+    </div>
+  </header>
+  <div style="flex: 1; display: flex; flex-direction: column; gap: 20px; padding: 24px 32px; min-height: 0">
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+      <section aria-label="Avancement de l'assemblage" style="background: #FFFFFF; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 600; color: #5F6368">Assemblage</h2>
+          <span style="font-size: 13px; color: #5F6368">6 étapes terminées</span>
+        </div>
+        <div style="font-family: 'Space Grotesk', sans-serif; font-size: 40px; font-weight: 600; line-height: 1">Étape 7 <span style="font-size: 20px; color: #5F6368; font-weight: 500">sur 24</span></div>
+        <div style="height: 10px; border-radius: 5px; background: #EFECE6; overflow: hidden"><div style="width: 25%; height: 10px; background: #1E2124"></div></div>
+        <a href="ArriveeEtape.dc.html" style="height: 52px; border-radius: 12px; background: #1E2124; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 16px; font-weight: 500; color: #F4F2EE">Ouvrir l'étape 7
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></a>
+      </section>
+      <section aria-label="Avancement de la peinture" style="background: #FFFFFF; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <h2 style="margin: 0; font-size: 16px; font-weight: 600; color: #5F6368">Peinture</h2>
+          <span style="font-size: 13px; color: #5F6368">9 pièces peintes en avance</span>
+        </div>
+        <div style="font-family: 'Space Grotesk', sans-serif; font-size: 40px; font-weight: 600; line-height: 1">46 <span style="font-size: 20px; color: #5F6368; font-weight: 500">couleurs posées sur 112</span></div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 16px; font-size: 13px">
+          <div style="display: flex; align-items: center; gap: 8px"><span style="width: 18px; height: 18px; border-radius: 9px; background: #1F1F1F"></span>1 · 12/20</div>
+          <div style="display: flex; align-items: center; gap: 8px"><span style="width: 18px; height: 18px; border-radius: 9px; background: #5B5A36"></span>2 · 18/34</div>
+          <div style="display: flex; align-items: center; gap: 8px"><span style="width: 18px; height: 18px; border-radius: 9px; background: #4A4E52"></span>3 · 6/22</div>
+          <div style="display: flex; align-items: center; gap: 8px"><span style="width: 18px; height: 18px; border-radius: 9px; background: #B9BCC0"></span>4 · 4/8</div>
+          <div style="display: flex; align-items: center; gap: 8px"><span style="width: 18px; height: 18px; border-radius: 9px; background: #6B3B2A"></span>5 · 0/14</div>
+          <div style="display: flex; align-items: center; gap: 8px"><span style="width: 18px; height: 18px; border-radius: 9px; background: #CDB98F"></span>6 · 6/14</div>
+        </div>
+      </section>
+    </div>
+    <section aria-label="À faire maintenant" style="flex: 1; background: #FFFFFF; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 14px; min-height: 0">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 22px">À faire maintenant</h2>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="font-size: 13px; font-weight: 600; color: #8A231A">Bloquant pour l'étape 7</div>
+        <div style="display: flex; align-items: center; gap: 14px; height: 56px; padding: 0 16px; border-radius: 12px; background: #FBE4E1">
+          <span style="width: 28px; height: 28px; border-radius: 14px; background: #5B5A36; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px">2</span>
+          <span style="flex: 1; font-size: 15px">C8, C9 et D2 à peindre en XF-62</span>
+          <button type="button" style="height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #1E2124; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 14px; color: #1E2124">Cocher peintes</button>
+        </div>
+        <div style="display: flex; align-items: center; gap: 14px; height: 56px; padding: 0 16px; border-radius: 12px; background: #FBE4E1">
+          <span style="width: 28px; height: 28px; border-radius: 14px; background: #1F1F1F; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px">1</span>
+          <span style="flex: 1; font-size: 15px">D2 (deuxième couleur) à peindre en XF-1</span>
+          <button type="button" style="height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #1E2124; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 14px; color: #1E2124">Cocher peinte</button>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="font-size: 13px; font-weight: 600; color: #5F6368">Pendant que la couleur est sortie</div>
+        <div style="display: flex; align-items: center; gap: 14px; height: 56px; padding: 0 16px; border-radius: 12px; background: #F7F5F1">
+          <span style="width: 28px; height: 28px; border-radius: 14px; background: #5B5A36; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px">2</span>
+          <span style="flex: 1; font-size: 15px">5 autres pièces en XF-62 dans les étapes 9 à 14</span>
+          <a href="PiecesPeintes.dc.html" style="height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #C9C5BD; display: flex; align-items: center; font-size: 14px; color: #1E2124">Voir la vue par couleur</a>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

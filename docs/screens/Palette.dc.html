@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Palette et bilan</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B4501E;text-decoration:none}a:hover{color:#8A3A12}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; display: flex; flex-direction: column; background: #F4F2EE; font-family: Inter, sans-serif; color: #1E2124">
+  <header style="height: 76px; box-sizing: border-box; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; background: #FFFFFF; border-bottom: 1px solid #E0DCD4">
+    <div style="display: flex; align-items: center; gap: 16px">
+      <a href="Notice.dc.html" aria-label="Retour" style="width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #1E2124">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+      <div style="display: flex; flex-direction: column">
+        <span style="font-size: 13px; color: #5F6368">Tamiya · 1/35</span>
+        <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 20px">[Nom de la maquette]</span>
+      </div>
+    </div>
+    <ol aria-label="Étapes de préparation" style="list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; font-size: 14px">
+      <li style="padding: 8px 14px; border-radius: 18px; background: #E6E3DC; color: #3A3F44">1 Fiche</li>
+      <li style="padding: 8px 14px; border-radius: 18px; background: #E6E3DC; color: #3A3F44">2 Notice</li>
+      <li aria-current="step" style="padding: 8px 14px; border-radius: 18px; background: #1E2124; color: #F4F2EE; font-weight: 500">3 Palette</li>
+      <li style="padding: 8px 14px; border-radius: 18px; color: #5F6368">4 Pastilles</li>
+    </ol>
+  </header>
+  <div style="flex: 1; display: flex; gap: 24px; padding: 24px 32px; min-height: 0">
+    <section aria-label="Palette de la maquette" style="flex: 1; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="font-size: 14px; font-weight: 500">Schéma de décoration</span>
+        <button type="button" aria-pressed="true" style="height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid #1E2124; background: #1E2124; color: #F4F2EE; font-family: Inter, sans-serif; font-size: 14px">A</button>
+        <button type="button" style="height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid #C9C5BD; background: #FFFFFF; color: #1E2124; font-family: Inter, sans-serif; font-size: 14px">B</button>
+        <button type="button" style="height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid #C9C5BD; background: #FFFFFF; color: #1E2124; font-family: Inter, sans-serif; font-size: 14px">C</button>
+      </div>
+      <div style="background: #FFFFFF; border-radius: 16px; overflow: hidden">
+        <div style="display: grid; grid-template-columns: 64px 140px minmax(0, 1fr) 200px 120px; gap: 0; padding: 12px 20px; font-size: 12px; font-weight: 600; color: #5F6368; border-bottom: 1px solid #E0DCD4">
+          <span>Pastille</span><span>Notice</span><span>Ma peinture</span><span>Statut</span><span></span>
+        </div>
+        <div style="display: grid; grid-template-columns: 64px 140px minmax(0, 1fr) 200px 120px; align-items: center; padding: 0 20px; height: 64px; border-bottom: 1px solid #EFECE6">
+          <span style="width: 32px; height: 32px; border-radius: 16px; background: #1F1F1F; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px">1</span>
+          <span style="font-weight: 600">XF-1</span>
+          <span style="font-size: 15px">Tamiya XF-1 · 2 pots</span>
+          <span><span style="padding: 5px 10px; border-radius: 12px; background: #E3F1EA; color: #1F5A3F; font-size: 13px; font-weight: 500">En stock</span></span>
+          <button type="button" style="height: 40px; border-radius: 10px; border: 1px solid #C9C5BD; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 14px; color: #1E2124">Changer</button>
+        </div>
+        <div style="display: grid; grid-template-columns: 64px 140px minmax(0, 1fr) 200px 120px; align-items: center; padding: 0 20px; height: 64px; border-bottom: 1px solid #EFECE6">
+          <span style="width: 32px; height: 32px; border-radius: 16px; background: #5B5A36; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px">2</span>
+          <span style="font-weight: 600">XF-62</span>
+          <span style="font-size: 15px">Vallejo Model Color · [réf. équivalente]</span>
+          <span><span style="padding: 5px 10px; border-radius: 12px; background: #E6EEF8; color: #1C4A7A; font-size: 13px; font-weight: 500">Équivalent proche</span></span>
+          <button type="button" style="height: 40px; border-radius: 10px; border: 1px solid #C9C5BD; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 14px; color: #1E2124">Changer</button>
+        </div>
+        <div style="display: grid; grid-template-columns: 64px 140px minmax(0, 1fr) 200px 120px; align-items: center; padding: 0 20px; height: 64px; border-bottom: 1px solid #EFECE6">
+          <span style="width: 32px; height: 32px; border-radius: 16px; background: #4A4E52; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px">3</span>
+          <span style="font-weight: 600">XF-63</span>
+          <span style="font-size: 15px">Tamiya XF-63 · 1 pot (ouvert)</span>
+          <span><span style="padding: 5px 10px; border-radius: 12px; background: #E3F1EA; color: #1F5A3F; font-size: 13px; font-weight: 500">En stock</span></span>
+          <button type="button" style="height: 40px; border-radius: 10px; border: 1px solid #C9C5BD; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 14px; color: #1E2124">Changer</button>
+        </div>
+        <div style="display: grid; grid-template-columns: 64px 140px minmax(0, 1fr) 200px 120px; align-items: center; padding: 0 20px; height: 64px; border-bottom: 1px solid #EFECE6">
+          <span style="width: 32px; height: 32px; border-radius: 16px; background: #B9BCC0; color: #1E2124; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px">4</span>
+          <span style="font-weight: 600">X-11</span>
+          <span style="font-size: 15px">Humbrol · [réf. équivalente]</span>
+          <span><span style="padding: 5px 10px; border-radius: 12px; background: #FBEFD6; color: #6E4A08; font-size: 13px; font-weight: 500">Équivalent approchant</span></span>
+          <button type="button" style="height: 40px; border-radius: 10px; border: 1px solid #C9C5BD; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 14px; color: #1E2124">Changer</button>
+        </div>
+        <div style="display: grid; grid-template-columns: 64px 140px minmax(0, 1fr) 200px 120px; align-items: center; padding: 0 20px; height: 64px; border-bottom: 1px solid #EFECE6">
+          <span style="width: 32px; height: 32px; border-radius: 16px; background: #6B3B2A; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px">5</span>
+          <span style="font-weight: 600">XF-64</span>
+          <span style="font-size: 15px; color: #5F6368">Aucune peinture en stock</span>
+          <span><span style="padding: 5px 10px; border-radius: 12px; background: #FBE4E1; color: #8A231A; font-size: 13px; font-weight: 500">Manquante</span></span>
+          <button type="button" style="height: 40px; border-radius: 10px; border: 1px solid #C9C5BD; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 14px; color: #1E2124">Choisir</button>
+        </div>
+        <div style="display: grid; grid-template-columns: 64px 140px minmax(0, 1fr) 200px 120px; align-items: center; padding: 0 20px; height: 64px">
+          <span style="width: 32px; height: 32px; border-radius: 16px; background: #CDB98F; color: #1E2124; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px">6</span>
+          <span style="font-weight: 600">XF-57 <span style="font-weight: 400; color: #5F6368; font-size: 13px">→ variante</span></span>
+          <span style="font-size: 15px">Vallejo Model Color · [mon choix]</span>
+          <span><span style="padding: 5px 10px; border-radius: 12px; background: #EEE9F7; color: #4A3480; font-size: 13px; font-weight: 500">Mon choix</span></span>
+          <button type="button" style="height: 40px; border-radius: 10px; border: 1px solid #C9C5BD; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 14px; color: #1E2124">Changer</button>
+        </div>
+      </div>
+      <button type="button" style="align-self: flex-start; height: 44px; padding: 0 16px; border-radius: 10px; border: 1px dashed #A8A39A; background: transparent; font-family: Inter, sans-serif; font-size: 14px; color: #1E2124">+ Ajouter une pastille</button>
+    </section>
+    <aside aria-label="Bilan des couleurs" style="width: 320px; box-sizing: border-box; background: #FFFFFF; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 20px">Bilan</h2>
+      <div style="font-family: 'Space Grotesk', sans-serif; font-size: 40px; font-weight: 600; line-height: 1">6 <span style="font-size: 18px; font-weight: 500; color: #5F6368">couleurs</span></div>
+      <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 15px">
+        <li style="display: flex; justify-content: space-between"><span>En stock</span><span style="font-weight: 600">2</span></li>
+        <li style="display: flex; justify-content: space-between"><span>Équivalents</span><span style="font-weight: 600">2</span></li>
+        <li style="display: flex; justify-content: space-between"><span>Mes choix</span><span style="font-weight: 600">1</span></li>
+        <li style="display: flex; justify-content: space-between; color: #8A231A"><span>Manquante</span><span style="font-weight: 600">1</span></li>
+      </ul>
+      <button type="button" style="height: 48px; border-radius: 12px; border: 1px solid #1E2124; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 15px; font-weight: 500; color: #1E2124">Ajouter à la liste d'achats</button>
+      <div style="flex: 1"></div>
+      <div style="font-size: 13px; color: #5F6368">La palette reste modifiable pendant le montage.</div>
+      <a href="Pastilles.dc.html" style="height: 52px; border-radius: 12px; background: #C4561F; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 500; color: #FFFFFF">Vérifier les pastilles</a>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

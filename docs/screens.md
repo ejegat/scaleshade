@@ -1,0 +1,44 @@
+# ScaleShade — écrans de référence (V1)
+
+Maquettes validées avec Eric le 29/11/2026. Source visuelle : https://claude.ai/artifact/RBaZzHFuAkn8PK4M6uu3Dt
+Les fichiers `screens/*.dc.html` sont le balisage de ces maquettes (format canvas, ne s'ouvrent pas seuls dans
+un navigateur) : s'en servir pour la disposition, les textes et les couleurs, pas comme du code à reprendre.
+
+## Charte
+
+- Tablette paysage, maquettes en 1280 × 800. Cibles tactiles ≥ 44 px.
+- Polices : Space Grotesk (titres), Inter (texte).
+- Couleurs : fond `#F4F2EE`, surfaces `#FFFFFF`, texte `#1E2124`, texte secondaire `#5F6368`,
+  bordures `#C9C5BD` / `#E0DCD4`, accent (actions principales) `#C4561F`.
+- États : en stock / peinte `#E3F1EA` (texte `#1F5A3F`) ; équivalent proche `#E6EEF8` ; approchant ou partiel
+  `#FBEFD6` ; manquant / bloquant `#FBE4E1` (texte `#8A231A`) ; à vérifier `#FBEBD9` (texte `#7A3A0C`).
+- Pastille = cercle numéroté de la teinte de la peinture. Pastille pré-placée à vérifier = contour pointillé orange.
+- Navigation principale : rail vertical sombre à gauche (Maquettes, Stock, Achats, Catalogue).
+
+## Écrans
+
+| # | Fichier | Écran | Contenu clé |
+| --- | --- | --- | --- |
+| 1 | Main | Nouvelle maquette (à l'achat) | photo de la boîte, scan code-barres, marque, référence, nom, échelle, alerte doublon |
+| 2 | Notice | Import et lecture de la notice | pages à gauche, page au centre avec tableau des couleurs repéré, couleurs lues à droite (ligne « à vérifier ») |
+| 2b | Decoupage | Découpage des étapes | zones numérotées sur la page, zone incertaine en pointillé, outils Tracer / Fusionner / Couper / Supprimer |
+| 3 | Palette | Palette et bilan | schéma A/B/C, une ligne par pastille (code notice, ma peinture, statut, Changer), bilan + liste d'achats |
+| 4 | Pastilles | Pose des pastilles | page d'étape, pastilles posées ou pré-placées, palette à droite, bandeau « à peindre avant cette étape » |
+| 5 | Reprise | Reprise de la maquette | assemblage (étape N/total) et peinture (couleurs posées) côte à côte, « À faire maintenant » |
+| 6 | ArriveeEtape | Arrivée sur une étape | dialogue : couleurs non marquées peintes, « Elle est peinte » / « À peindre » |
+| 7 | Etape | Étape en cours | page avec pastilles (peintes estompées + coche), cases par couleur de pièce, Pot ouvert / Pot terminé, Étape terminée |
+| 8 | PiecesPeintes | Pièces peintes et grappes | vue par grappe (états colorés), bascule Par couleur / Liste, filtre par pastille |
+| 9 | Stock | Stock de peintures | recherche, filtres par marque et habituelles, liste (teinte, marque, code, nom, pots, habituelle), bouton Ajouter |
+| 10 | AjoutStock | Ajouter un pot | marque, gamme, recherche de la référence, nombre de pots, état, habituelle, Terminé / Suivant |
+| 11 | Achats | Liste d'achats (tablette) | lignes par marque avec origine, Partager PDF/Markdown, panneau « Je ne trouve pas » |
+| 12 | AchatsTelephone | Liste reçue sur le téléphone | PDF 390 × 844 : cases à cocher, « Si introuvable : » avec équivalents |
+
+## Enchaînements
+
+- Préparation : 1 → 2 → 2b → 3 → 4.
+- À l'établi : 5 → 6 (si couleurs non peintes) → 7 ; 5 et 7 → 8.
+- Stock : 9 → 10 (en boucle avec Suivant) → 9.
+- Achats : 11 → partage → 12 ; « Je ne trouve pas » remplace la ligne par l'équivalent choisi.
+
+Les données affichées (codes, nombres, étapes) sont des exemples ; les références entre crochets
+(`[réf.]`, `[Nom de la maquette]`) sont des emplacements à remplir par les vraies données.

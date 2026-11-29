@@ -1,0 +1,223 @@
+# ScaleShade — Spécifications des besoins
+
+Nov 29, 2026 · @Eric
+
+## Contexte et cadre
+
+ScaleShade aide à préparer et suivre la construction de maquettes : notice annotée, plan de peinture par étape, stock de peintures et correspondances entre marques.
+
+- **Utilisateur** : Eric, maquettiste, 2 à 3 maquettes en cours en parallèle en général, sans limite imposée.
+- **Support principal** : tablette Android avec stylet, en paysage. Le téléphone sert à consulter la liste d'achats.
+- **Technique** : Flutter (langage Dart), développé dans VS Code. Environnement installé et vérifié (flutter doctor OK pour Android). La compilation Windows (Visual Studio) est reportée.
+- **Code** : rédigé en anglais.
+
+## Déroulé actuel d'une séance
+
+Le manque de peinture ou d'infos se révèle tard, à l'étape 4, quand Eric compare la notice à son stock.
+
+1. Ouvrir la boîte et sortir la notice.
+2. Faire le bilan des couleurs demandées par la notice.
+3. Décider de ses variantes en s'appuyant sur la notice.
+4. Vérifier dans le stock ce qui est disponible et ce qui manque, puis chercher les correspondances quand la notice cite une marque absente du stock (souvent Tamiya).
+5. Annoter une photocopie de la notice : couleurs choisies sur le schéma global, puis repérage de ces couleurs sur chaque pièce, à chaque étape, pour ne pas peindre en avance de phase.
+
+## Besoins fonctionnels
+
+Le cœur de l'appli relie la notice d'une maquette au stock de peinture, pour savoir avant de commencer quoi peindre, quand, et quoi acheter.
+
+### Maquettes
+
+- Une fiche par maquette, avec un statut : pas commencée, en cours, terminée. Les maquettes pas encore commencées forment le stock de boîtes.
+- Aucune limite au nombre de maquettes en cours, mais l'ergonomie est optimisée pour 2 à 3 en parallèle.
+
+### Notice annotée
+
+- Import des pages de la notice par photo, scan ou PDF. Lecture automatique du tableau des couleurs pour préremplir le bilan, sur des notices en plusieurs langues, japonais compris. Les références de peinture (codes comme XF-1 ou H12) servent de point d'appui, et Eric peut toujours corriger à la main.
+- Annotation au stylet sur un calque séparé, qu'on peut masquer : la notice d'origine reste intacte.
+
+### Plan de peinture
+
+- Une palette de la maquette, définie sur le schéma global : chaque couleur choisie devient une pastille numérotée, liée à une référence de peinture.
+- Pose des pastilles sur les pièces, étape par étape.
+- Alerte « à peindre avant l'étape N » : quelles pièces, dans quelle couleur, pour ne pas peindre en avance de phase. Vue par couleur : toutes les pièces d'une même teinte, toutes étapes confondues, pour les peindre en une seule session quand c'est plus simple.
+- Variantes : la palette s'adapte au schéma choisi et aux choix personnels d'Eric.
+
+### Peintures et correspondances
+
+- Marques traitées en priorité : Vallejo et Tamiya surtout, Humbrol de temps en temps. Le stock n'est pas limité à ces marques : Eric peut en ajouter d'autres, avec leurs références.
+- Pour chaque référence : nombre de pots (souvent 1 ou 2 d'avance sur les couleurs habituelles), et pour chaque pot : ouvert ou non.
+- Correspondances entre marques, surtout depuis Tamiya (souvent citée dans les notices) vers les marques du stock, avec un niveau de confiance : exacte, proche ou approchante. Sources combinées : tables des fabricants et tableaux de la communauté.
+- Possibilité d'enregistrer ses propres correspondances validées.
+
+### Bilan couleurs et achats
+
+- Comparaison de la palette d'une maquette avec le stock, en trois résultats : disponible, remplaçable par une teinte équivalente, manquant.
+- Liste d'achats générée depuis les manques, consultable sur la tablette pour les achats en ligne.
+- Export de la liste en PDF ou en Markdown, pour la récupérer sur le téléphone en magasin, envoyée par le menu de partage Android.
+
+### Consommables
+
+- Suivi du stock de mastic, apprêt, vernis et autres consommables, en simple présence (j'en ai ou pas).
+
+### Suivi d'avancement
+
+- Enregistrement de l'avancement de chaque maquette, pour reprendre le travail sans effort : étape en cours, étapes terminées, pièces déjà peintes. Une pièce peinte en avance de phase est cochée et sort des alertes des étapes suivantes.
+- Tableau des pièces peintes, consultable de deux façons : dans l'avancement (liste des pièces, peintes ou non, avec leur couleur) ou dans une vue des grappes, où chaque grappe montre ses pièces déjà peintes et celles qui restent.
+- À l'ouverture d'une maquette, reprise directe là où Eric s'est arrêté, avec ce qui reste à peindre avant l'étape suivante.
+- Export de l'avancement par la suite (forme exacte à préciser).
+
+## Parcours 1 — Nouvelle maquette et préparation
+
+La fiche naît à l'achat, avant l'ouverture de la boîte ; la préparation commence à l'ouverture et se termine par le bilan des couleurs.
+
+### À l'achat
+
+1. Bouton « + Maquette », puis scan du code-barres ou photo de la boîte.
+2. Saisie de la marque, de la référence, du nom et de l'échelle. Statut : pas commencée (la maquette rejoint le stock de boîtes).
+3. Proposition : alerte si la référence est déjà dans le stock de boîtes.
+
+### À l'ouverture de la boîte
+
+4. Import de la notice : photos page par page ou PDF, recadrage et redressement automatiques, pages réordonnables.
+5. Découpage des étapes : l'appli repère les numéros d'étape imprimés et propose des zones rectangulaires, sans IA ni connexion. Eric corrige à la main au stylet : déplacer ou redimensionner une zone, en tracer une, fusionner ou couper des étapes. Une étape peut s'étendre sur deux pages.
+6. Lecture automatique : le tableau des couleurs donne la liste des couleurs demandées, à valider ou corriger. Les codes imprimés à côté des pièces, à chaque étape, servent à pré-placer les pastilles, qu'Eric vérifie.
+7. Choix du schéma de décoration (A, B, C…) : seules ses couleurs restent dans la liste.
+8. Palette : pour chaque couleur, l'appli propose la même référence si elle est en stock, sinon un équivalent avec son niveau de confiance, sinon « manquante ». Eric peut remplacer chaque proposition par son propre choix (variantes). Chaque ligne validée devient une pastille numérotée.
+9. Bilan : résumé du type « 12 couleurs : 8 en stock, 2 équivalents, 2 manquantes », et un bouton qui envoie les manquantes dans la liste d'achats.
+
+### En cours de montage
+
+- Les variantes sont surtout décidées au début, mais la palette reste modifiable à tout moment.
+- Changer la peinture d'une pastille met à jour toutes les pièces qui la portent et refait le bilan.
+
+## Parcours 2 — Reprise à l'établi
+
+L'avancement suit deux fils en parallèle, l'assemblage et la peinture, et l'écran de reprise montre les deux avant de dire quoi enchaîner.
+
+### Écran « Reprise » de la maquette
+
+- **Assemblage** : étape en cours sur le total (ex. étape 7 sur 24), barre de progression, accès direct à la page de la notice de cette étape avec ses pastilles.
+- **Peinture** : pièces peintes sur le total, détail par pastille (ex. couleur B : 9 sur 14), pièces peintes en avance de phase repérées à part.
+- **À faire maintenant** : d'abord les pièces de l'étape en cours pas encore peintes (bloquant), puis une suggestion pour les autres pièces des étapes à venir qui utilisent une couleur déjà sortie.
+- Accès en un clic au tableau des pièces peintes et à la vue des grappes.
+
+### Règles
+
+- Une pièce peut recevoir plusieurs couleurs, et chaque couleur a deux états : peinte ou non peinte. La pièce est peinte quand toutes ses couleurs le sont. L'apprêt, fait en général en une fois au début, n'est pas suivi pièce par pièce.
+- Les couleurs des pièces se cochent une par une.
+- En arrivant sur une étape, avant de commencer l'assemblage, une alerte s'affiche si une de ses pièces n'est pas marquée peinte. Elle propose deux choix pour chaque pièce : « elle est peinte » (oubli de cocher, la pièce passe en peinte) ou « à peindre » (oubli de peinture, la pièce reste dans À faire maintenant).
+- Aucune alerte au moment de valider une étape terminée.
+
+## Parcours 3 — Gestion du stock
+
+Les pots entrent en stock à l'achat, sortent quand Eric déclare un pot terminé à l'établi, et le bilan des maquettes suit automatiquement.
+
+### Entrer en stock (achat et initialisation)
+
+1. Depuis l'écran Stock, bouton « Ajouter ».
+2. Un écran par ajout : marque et gamme, puis recherche de la référence par code ou par nom (avec aperçu de la teinte), nombre de pots, ouvert ou non, couleur habituelle ou non.
+3. Deux boutons : « Suivant » enregistre et ouvre l'ajout suivant, « Terminé » enregistre et revient au stock. La marque et la gamme restent pré-sélectionnées d'un ajout à l'autre.
+4. Proposition : scan du code-barres du pot pour remplir la référence.
+
+L'initialisation de l'appli utilise le même enchaînement : Eric ajoute ses pots un par un avec « Suivant », puis « Terminé ».
+
+### À l'établi
+
+- Depuis une pastille de la palette (écran de reprise ou étape), deux actions : « Pot ouvert » et « Pot terminé ».
+- L'ouverture d'un pot est toujours déclarée à la main, jamais automatiquement.
+- « Pot terminé » retire un pot du stock de cette référence.
+- Si le stock de la référence tombe à 0 alors qu'une maquette en cours en a encore besoin, l'appli propose « Racheter ? », qui ajoute la référence à la liste d'achats.
+- Si le stock tombe à 0 sans qu'aucune maquette en cours n'en ait besoin, l'appli ne propose rien : Eric ajoute la référence à la main après l'analyse d'une notice.
+- **Couleurs habituelles** : Eric marque certaines références comme habituelles (à l'initialisation ou plus tard). Pour celles-ci, l'appli garde au moins un pot non ouvert d'avance : quand Eric ouvre le dernier pot neuf, elle propose « Racheter ? ».
+
+### Effets automatiques
+
+- Une couleur dont le stock tombe à 0 repasse en « manquante » dans le bilan des maquettes concernées.
+- Le catalogue de référence par marque (codes, noms, teintes) est la même base que celle des correspondances.
+
+## Parcours 4 — Achats
+
+La liste part de la tablette vers le téléphone, Eric achète, puis enregistre ses achats dans le stock en rentrant.
+
+1. Liste d'achats sur la tablette, alimentée par les bilans des maquettes, les « Racheter ? » et les ajouts à la main.
+2. Envoi vers le téléphone par le menu de partage Android, en PDF ou en Markdown : Bluetooth ou mail, au choix.
+3. Achats en magasin ou en ligne.
+4. Au retour, entrée en stock par l'écran « Entrer en stock » habituel : Eric saisit ce qu'il a réellement acheté, y compris une nuance différente de celle de la liste.
+
+Propositions à valider :
+
+- Contenu de la liste : regroupée par marque, avec code, nom, aperçu de la teinte et nombre de pots, plus les équivalents acceptés si le magasin n'a pas la référence.
+- Mise à jour automatique de la liste : une ligne disparaît dès que sa référence, ou un équivalent accepté, entre en stock.
+
+## Parcours 5 — Correspondances pendant les achats
+
+En magasin, les équivalents sont déjà écrits dans la liste envoyée au téléphone ; pour les achats en ligne, un bouton « Je ne trouve pas » sur la tablette cherche les correspondances dans les marques disponibles.
+
+### En magasin (liste sur le téléphone)
+
+- Chaque ligne affiche la référence demandée, puis en dessous les équivalents dans les autres marques avec leur niveau de confiance (ex. Tamiya XF-62 → Vallejo 70.887 proche, Humbrol 155 approchante).
+- Le fichier PDF ou Markdown fonctionne sans l'appli ni connexion.
+
+### Achats en ligne (tablette)
+
+1. Eric ouvre la liste d'achats sur la tablette.
+2. Sur une ligne introuvable sur le site, il appuie sur « Je ne trouve pas ».
+3. Il coche les marques disponibles sur le site.
+4. L'appli affiche les correspondances dans ces marques, avec leur niveau de confiance.
+5. Eric choisit un équivalent : la ligne de la liste est mise à jour avec cette référence.
+
+Plus tard : ScaleShade sur le téléphone avec le même bouton en magasin, ce qui demanderait une synchronisation entre tablette et téléphone.
+
+## Modèle de données (V0)
+
+Onze objets en trois familles : le catalogue des peintures qui existent, le stock et les achats d'Eric, et ses maquettes ; la pose relie une pièce, une étape et une pastille, et porte l'état « peinte ».
+
+| Objet | Rôle | Informations principales | Liens |
+| --- | --- | --- | --- |
+| Marque | Fabricant de peinture | Nom | Fabrique des peintures |
+| Peinture | Référence du catalogue (nuancier) | Gamme, code, nom, teinte | Une marque |
+| Correspondance | Équivalence entre deux peintures | Niveau de confiance, source (fabricant, communauté, perso) | Deux peintures |
+| Stock | Ce qu'Eric possède d'une référence | Nombre de pots, dont ouverts, couleur habituelle | Une peinture |
+| Ligne d'achat | Pot à acheter | Nombre de pots, origine (bilan, racheter, ajout manuel) | Une peinture |
+| Maquette | Boîte achetée | Nom, marque, référence, échelle, statut, code-barres | Pages, étapes, pièces, pastilles |
+| Page de notice | Page importée | Numéro, image, calque d'annotations | Une maquette |
+| Étape | Étape d'assemblage | Numéro, terminée oui/non | Une maquette, une page |
+| Pièce | Pièce d'une grappe | Référence (ex. B12) | Une maquette |
+| Pastille | Couleur de la palette | Numéro, code de la notice, schéma | Une maquette, une peinture |
+| Pose | Couleur posée sur une pièce à une étape | Position sur la page, peinte oui/non | Une étape, une pièce, une pastille |
+
+Règles clés :
+
+- Le catalogue est séparé du stock : l'appli connaît des peintures qu'Eric ne possède pas, ce qui permet de proposer des équivalents.
+- Le stock compte les pots par référence, sans fiche par pot.
+- L'état « peinte » est porté par chaque pose (couleur par couleur) ; une pièce est peinte quand toutes ses poses le sont.
+- Les alertes, la vue par couleur, le tableau des pièces peintes et le bilan se calculent à partir des poses et du stock.
+
+## Priorisation proposée
+
+Proposition à valider : la V1 couvre le trajet notice → palette → stock → liste d'achats, et le plan de peinture par étape arrive juste après.
+
+| Fonction | Priorité | Pourquoi |
+| --- | --- | --- |
+| Fiche maquette et statut | Indispensable | Socle de tout le reste |
+| Stock de peintures (nombre de pots, ouvert) | Indispensable | Socle du bilan couleurs |
+| Correspondances entre marques | Indispensable | Problème le plus fréquent aujourd'hui |
+| Palette de la maquette et bilan avec le stock | Indispensable | Répond au « qu'est-ce qui me manque » |
+| Liste d'achats sur la tablette | Indispensable | Achats surtout en ligne |
+| Import et annotation de la notice | Indispensable | Remplace la photocopie annotée |
+| Lecture automatique de la notice (multilingue, japonais compris) | Indispensable | Préremplit le bilan couleurs, décidé pour la V1 |
+| Pastilles par étape et alerte avant l'étape N | Indispensable | Plus lourd à développer, s'appuie sur la notice importée |
+| Correspondances personnelles | Utile | Complète la base d'équivalences |
+| Export PDF ou Markdown de la liste | Utile | Pour les achats en magasin |
+| Stock de consommables | Utile | Même logique que le stock de peintures |
+| Suivi d'avancement | Indispensable | Simplifie la reprise d'une maquette |
+
+## Points ouverts
+
+- [ ] Quelles marques reviennent le plus dans les notices ?
+- [ ] Source des correspondances : tables des fabricants, tableaux de la communauté, références pivot (FS, RAL, RLM) ? Décidé : les tables des fabricants et les tableaux de la communauté, combinés, sans références pivot.
+- [ ] Saisie du bilan couleurs : lecture automatique voulue (multilingue, japonais compris), dès la V1 ou plus tard ? Décidé : dès la V1.
+- [ ] Suivi d'avancement : sous quelle forme (photos, étapes cochées, temps passé) et export vers quoi ? Décidé : étapes cochées et pièces peintes ; photos, temps passé et export restent à préciser.
+- [ ] Consommables : simple présence, comme les pots, ou quantité ? Décidé : simple présence.
+- [ ] Liste d'achats : envoi vers le téléphone par partage Android, mail ou fichier ? Décidé : partage Android.
+- [ ] Parcours écran par écran : à définir à l'étape suivante.

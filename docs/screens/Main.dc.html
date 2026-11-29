@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Nouvelle maquette</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B4501E;text-decoration:none}a:hover{color:#8A3A12}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; display: flex; background: #F4F2EE; font-family: Inter, sans-serif; color: #1E2124">
+  <nav aria-label="Navigation principale" style="width: 88px; background: #1E2124; display: flex; flex-direction: column; align-items: center; padding: 24px 0; gap: 8px">
+    <div style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 18px; color: #F4F2EE; margin-bottom: 24px">SS</div>
+    <a href="#" style="width: 64px; height: 64px; border-radius: 12px; background: #3A3F44; color: #F4F2EE; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M8 7V4h8v3"></path></svg>Maquettes</a>
+    <a href="#" style="width: 64px; height: 64px; border-radius: 12px; color: #B9BCC0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 3h8v4H8z"></path><rect x="6" y="7" width="12" height="14" rx="2"></rect></svg>Stock</a>
+    <a href="#" style="width: 64px; height: 64px; border-radius: 12px; color: #B9BCC0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 4h2l2 12h12l2-8H7"></path><circle cx="9" cy="20" r="1.5"></circle><circle cx="18" cy="20" r="1.5"></circle></svg>Achats</a>
+    <a href="#" style="width: 64px; height: 64px; border-radius: 12px; color: #B9BCC0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="8" cy="12" r="4"></circle><circle cx="16" cy="12" r="4"></circle></svg>Catalogue</a>
+  </nav>
+  <main style="flex: 1; display: flex; flex-direction: column; padding: 32px 40px; gap: 24px; min-width: 0">
+    <header style="display: flex; align-items: center; justify-content: space-between">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div style="font-size: 13px; color: #5F6368">Maquettes › Nouvelle</div>
+        <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 32px">Nouvelle maquette</h1>
+      </div>
+      <a href="#" style="height: 44px; padding: 0 20px; display: flex; align-items: center; border-radius: 10px; border: 1px solid #C9C5BD; color: #1E2124; font-size: 15px">Annuler</a>
+    </header>
+    <div style="display: flex; gap: 32px; flex: 1; min-height: 0">
+      <section aria-label="Photo et code-barres" style="width: 400px; display: flex; flex-direction: column; gap: 16px">
+        <div style="flex: 1; border: 2px dashed #C9C5BD; border-radius: 16px; background: #EBE8E2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: #5F6368">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
+          <div style="font-size: 16px; font-weight: 500; color: #1E2124">Photo de la boîte</div>
+          <div style="font-size: 13px">Touchez pour prendre la photo</div>
+        </div>
+        <button type="button" style="height: 56px; border-radius: 12px; border: none; background: #1E2124; color: #F4F2EE; font-family: Inter, sans-serif; font-size: 16px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 10px">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"></path></svg>Scanner le code-barres</button>
+        <div style="font-size: 13px; color: #5F6368">Le scan préremplit la marque et la référence quand elles sont connues.</div>
+      </section>
+      <section aria-label="Informations de la maquette" style="flex: 1; display: flex; flex-direction: column; gap: 20px; background: #FFFFFF; border-radius: 16px; padding: 28px 32px">
+        <div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 10px; background: #FBEBD9; color: #7A3A0C; font-size: 14px">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l9 16H3z"></path><path d="M12 10v4M12 17v.5"></path></svg>
+          <span>Cette référence est déjà dans ton stock de boîtes (1 exemplaire).</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+          <label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 500">Marque
+            <input type="text" value="Tamiya" style="height: 48px; border-radius: 10px; border: 1px solid #C9C5BD; padding: 0 14px; font-family: Inter, sans-serif; font-size: 16px; color: #1E2124">
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 500">Référence
+            <input type="text" value="[RÉFÉRENCE]" style="height: 48px; border-radius: 10px; border: 1px solid #C9C5BD; padding: 0 14px; font-family: Inter, sans-serif; font-size: 16px; color: #1E2124">
+          </label>
+        </div>
+        <label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 500">Nom
+          <input type="text" value="[Nom de la maquette]" style="height: 48px; border-radius: 10px; border: 1px solid #C9C5BD; padding: 0 14px; font-family: Inter, sans-serif; font-size: 16px; color: #1E2124">
+        </label>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="font-size: 14px; font-weight: 500">Échelle</div>
+          <div style="display: flex; gap: 10px">
+            <button type="button" style="height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid #C9C5BD; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 15px; color: #1E2124">1/72</button>
+            <button type="button" style="height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid #C9C5BD; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 15px; color: #1E2124">1/48</button>
+            <button type="button" aria-pressed="true" style="height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid #1E2124; background: #1E2124; font-family: Inter, sans-serif; font-size: 15px; color: #F4F2EE">1/35</button>
+            <button type="button" style="height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid #C9C5BD; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 15px; color: #1E2124">1/24</button>
+            <button type="button" style="height: 44px; padding: 0 18px; border-radius: 22px; border: 1px dashed #C9C5BD; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 15px; color: #5F6368">Autre</button>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; font-size: 14px">
+          <span style="font-weight: 500">Statut</span>
+          <span style="padding: 6px 12px; border-radius: 14px; background: #E6E3DC; color: #3A3F44; font-size: 13px; font-weight: 500">Pas commencée · stock de boîtes</span>
+        </div>
+        <div style="flex: 1"></div>
+        <div style="display: flex; justify-content: flex-end; gap: 12px">
+          <button type="button" style="height: 52px; padding: 0 24px; border-radius: 12px; border: 1px solid #C9C5BD; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 16px; font-weight: 500; color: #1E2124">Enregistrer</button>
+          <a href="Notice.dc.html" style="height: 52px; padding: 0 24px; border-radius: 12px; background: #C4561F; display: flex; align-items: center; font-size: 16px; font-weight: 500; color: #FFFFFF">Enregistrer et ouvrir la boîte</a>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

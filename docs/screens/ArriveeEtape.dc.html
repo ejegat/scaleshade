@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Arrivée sur une étape</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B4501E;text-decoration:none}a:hover{color:#8A3A12}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; position: relative; background: #F4F2EE; font-family: Inter, sans-serif; color: #1E2124; overflow: hidden">
+  <div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 1280px; height: 76px; background: #FFFFFF; border-bottom: 1px solid #E0DCD4"></div>
+  <div aria-hidden="true" style="position: absolute; left: 24px; top: 100px; width: 892px; height: 676px; background: #FFFFFF; border-radius: 12px; border: 1px solid #E0DCD4"></div>
+  <div aria-hidden="true" style="position: absolute; left: 940px; top: 76px; width: 340px; height: 724px; background: #FFFFFF; border-left: 1px solid #E0DCD4"></div>
+  <div style="position: absolute; left: 0; top: 0; width: 1280px; height: 800px; background: rgba(30, 33, 36, 0.55); display: flex; align-items: center; justify-content: center">
+    <section role="dialog" aria-labelledby="dlg-title" style="width: 640px; box-sizing: border-box; background: #FFFFFF; border-radius: 20px; padding: 32px; display: flex; flex-direction: column; gap: 18px">
+      <div style="display: flex; align-items: center; gap: 12px; color: #8A3A12">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l9 16H3z"></path><path d="M12 10v4M12 17v.5"></path></svg>
+        <span style="font-size: 14px; font-weight: 600">Avant de commencer l'étape 7</span>
+      </div>
+      <h2 id="dlg-title" style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 24px">3 couleurs ne sont pas marquées peintes</h2>
+      <p style="margin: 0; font-size: 15px; color: #5F6368">Oubli de cocher, ou pièce à peindre avant l'assemblage ?</p>
+      <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+        <li style="display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 12px; background: #F7F5F1">
+          <span style="width: 30px; height: 30px; border-radius: 15px; background: #5B5A36; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px">2</span>
+          <span style="flex: 1; font-size: 15px"><strong style="font-weight: 600">C8</strong> · XF-62</span>
+          <button type="button" style="height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #1E2124; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 14px; color: #1E2124">Elle est peinte</button>
+          <button type="button" style="height: 44px; padding: 0 14px; border-radius: 10px; border: none; background: #C4561F; font-family: Inter, sans-serif; font-size: 14px; color: #FFFFFF">À peindre</button>
+        </li>
+        <li style="display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 12px; background: #F7F5F1">
+          <span style="width: 30px; height: 30px; border-radius: 15px; background: #5B5A36; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px">2</span>
+          <span style="flex: 1; font-size: 15px"><strong style="font-weight: 600">C9</strong> · XF-62</span>
+          <button type="button" style="height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #1E2124; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 14px; color: #1E2124">Elle est peinte</button>
+          <button type="button" style="height: 44px; padding: 0 14px; border-radius: 10px; border: none; background: #C4561F; font-family: Inter, sans-serif; font-size: 14px; color: #FFFFFF">À peindre</button>
+        </li>
+        <li style="display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 12px; background: #F7F5F1">
+          <span style="width: 30px; height: 30px; border-radius: 15px; background: #1F1F1F; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px">1</span>
+          <span style="flex: 1; font-size: 15px"><strong style="font-weight: 600">D2</strong> · XF-1 <span style="color: #5F6368; font-size: 13px">(2e couleur)</span></span>
+          <button type="button" style="height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid #1E2124; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 14px; color: #1E2124">Elle est peinte</button>
+          <button type="button" style="height: 44px; padding: 0 14px; border-radius: 10px; border: none; background: #C4561F; font-family: Inter, sans-serif; font-size: 14px; color: #FFFFFF">À peindre</button>
+        </li>
+      </ul>
+      <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 6px">
+        <span style="font-size: 13px; color: #5F6368">Les couleurs « à peindre » restent dans À faire maintenant.</span>
+        <a href="Etape.dc.html" style="height: 52px; padding: 0 24px; border-radius: 12px; background: #1E2124; display: flex; align-items: center; font-size: 16px; font-weight: 500; color: #F4F2EE">Continuer</a>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

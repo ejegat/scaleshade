@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ajouter un pot</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B4501E;text-decoration:none}a:hover{color:#8A3A12}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; box-sizing: border-box; display: flex; flex-direction: column; background: #F4F2EE; font-family: Inter, sans-serif; color: #1E2124">
+  <header style="height: 76px; box-sizing: border-box; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; background: #FFFFFF; border-bottom: 1px solid #E0DCD4">
+    <div style="display: flex; align-items: center; gap: 16px">
+      <a href="Stock.dc.html" aria-label="Fermer" style="width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #1E2124">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 22px">Ajouter un pot</span>
+    </div>
+    <span style="padding: 8px 14px; border-radius: 18px; background: #E6E3DC; color: #3A3F44; font-size: 14px">3e ajout · 2 déjà enregistrés</span>
+  </header>
+  <div style="flex: 1; display: flex; gap: 24px; padding: 24px 32px; min-height: 0">
+    <section aria-label="Choix de la référence" style="flex: 1; background: #FFFFFF; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 18px; min-width: 0">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 14px; font-weight: 500">Marque</span>
+        <div style="display: flex; gap: 10px">
+          <button type="button" style="height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid #C9C5BD; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 15px; color: #1E2124">Tamiya</button>
+          <button type="button" aria-pressed="true" style="height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid #1E2124; background: #1E2124; font-family: Inter, sans-serif; font-size: 15px; color: #F4F2EE">Vallejo</button>
+          <button type="button" style="height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid #C9C5BD; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 15px; color: #1E2124">Humbrol</button>
+          <button type="button" style="height: 44px; padding: 0 18px; border-radius: 22px; border: 1px dashed #A8A39A; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 15px; color: #5F6368">+ Autre marque</button>
+        </div>
+      </div>
+      <label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 500">Gamme
+        <select style="height: 48px; border-radius: 10px; border: 1px solid #C9C5BD; padding: 0 12px; font-family: Inter, sans-serif; font-size: 15px; color: #1E2124; background: #FFFFFF"><option>Model Color</option><option>Model Air</option></select>
+      </label>
+      <label style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 500">Référence
+        <span style="display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; border-radius: 10px; border: 2px solid #1E2124; background: #FFFFFF">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5F6368" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.5-4.5"></path></svg>
+          <input type="search" value="70.95" style="flex: 1; border: none; outline: none; font-family: Inter, sans-serif; font-size: 16px; color: #1E2124; background: transparent">
+        </span>
+      </label>
+      <ul aria-label="Résultats" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+        <li style="display: flex; align-items: center; gap: 14px; height: 56px; padding: 0 14px; border-radius: 12px; border: 2px solid #C4561F; background: #FDF4EC"><span style="width: 32px; height: 32px; border-radius: 8px; background: #1A1A1A"></span><span style="font-weight: 600; width: 72px">70.950</span><span style="flex: 1">Black</span><span style="font-size: 13px; color: #8A3A12; font-weight: 500">Sélectionnée</span></li>
+        <li style="display: flex; align-items: center; gap: 14px; height: 56px; padding: 0 14px; border-radius: 12px; background: #F7F5F1"><span style="width: 32px; height: 32px; border-radius: 8px; background: #FAFAF7; border: 1px solid #E0DCD4"></span><span style="font-weight: 600; width: 72px">70.951</span><span style="flex: 1">White</span><span style="font-size: 13px; color: #5F6368">déjà 1 en stock</span></li>
+        <li style="display: flex; align-items: center; gap: 14px; height: 56px; padding: 0 14px; border-radius: 12px; background: #F7F5F1"><span style="width: 32px; height: 32px; border-radius: 8px; background: #EFECE6"></span><span style="font-weight: 600; width: 72px">70.95x</span><span style="flex: 1; color: #5F6368">[autres résultats du catalogue]</span></li>
+      </ul>
+    </section>
+    <aside aria-label="Quantité et état" style="width: 380px; box-sizing: border-box; background: #FFFFFF; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 20px">
+      <div style="display: flex; align-items: center; gap: 14px">
+        <span style="width: 56px; height: 56px; border-radius: 14px; background: #1A1A1A"></span>
+        <div style="display: flex; flex-direction: column"><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 20px">Vallejo 70.950</span><span style="font-size: 14px; color: #5F6368">Model Color · Black</span></div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 14px; font-weight: 500">Nombre de pots</span>
+        <div style="display: flex; align-items: center; gap: 12px">
+          <button type="button" aria-label="Retirer un pot" style="width: 52px; height: 52px; border-radius: 12px; border: 1px solid #C9C5BD; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 24px; color: #1E2124">−</button>
+          <span style="width: 56px; text-align: center; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 28px">2</span>
+          <button type="button" aria-label="Ajouter un pot" style="width: 52px; height: 52px; border-radius: 12px; border: 1px solid #C9C5BD; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 24px; color: #1E2124">+</button>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 14px; font-weight: 500">État</span>
+        <div role="group" aria-label="État des pots" style="display: flex; padding: 4px; border-radius: 12px; background: #EFECE6; gap: 4px">
+          <button type="button" aria-pressed="true" style="flex: 1; height: 44px; border-radius: 9px; border: none; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 15px; font-weight: 500; color: #1E2124">Neufs</button>
+          <button type="button" style="flex: 1; height: 44px; border-radius: 9px; border: none; background: transparent; font-family: Inter, sans-serif; font-size: 15px; color: #3A3F44">Dont 1 ouvert</button>
+        </div>
+      </div>
+      <label style="display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px">
+        <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 500">Couleur habituelle</span><span style="font-size: 13px; color: #5F6368">Garder au moins un pot neuf d'avance</span></span>
+        <input type="checkbox" checked style="width: 24px; height: 24px; accent-color: #C4561F">
+      </label>
+      <button type="button" style="height: 48px; border-radius: 12px; border: 1px solid #C9C5BD; background: #FFFFFF; font-family: Inter, sans-serif; font-size: 15px; color: #1E2124">Scanner le pot</button>
+      <div style="flex: 1"></div>
+      <div style="display: flex; gap: 10px">
+        <a href="Stock.dc.html" style="flex: 1; height: 56px; border-radius: 12px; border: 1px solid #1E2124; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 500; color: #1E2124">Terminé</a>
+        <a href="AjoutStock.dc.html" style="flex: 1; height: 56px; border-radius: 12px; background: #C4561F; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 500; color: #FFFFFF">Suivant</a>
+      </div>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
