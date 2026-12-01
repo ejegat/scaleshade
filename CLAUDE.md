@@ -68,9 +68,42 @@ Règles clés :
 - Liste d'achats envoyée par le menu de partage Android (PDF/Markdown) avec les équivalents écrits sous chaque
   ligne ; bouton « Je ne trouve pas » sur la tablette pour les achats en ligne.
 
-## Pas encore décidé
+## Choix techniques (validés le 01/12/2026)
 
-- Base de données locale (piste : SQLite via `drift`), gestion d'état, moteur de reconnaissance de texte.
-- Source et format d'import de la base de correspondances.
-- Ordre de développement de la V1 (piste : catalogue + stock → fiche maquette → import notice → palette/bilan →
-  pastilles et étapes → achats).
+- Base de données locale : SQLite via **drift** (tables typées, génération de code avec `build_runner`).
+- Gestion d'état : **Riverpod**.
+- Toute autre dépendance : la proposer à Eric avec une phrase de justification avant de l'ajouter.
+- Pas encore décidé : moteur de reconnaissance de texte (brique 7), source et format d'import de la base de
+  correspondances (chantier de données à part).
+
+## Plan de développement V1
+
+Avancer brique par brique. Chaque brique se termine par une appli qui se lance sur la tablette Android,
+`flutter analyze` propre, un commit, et un court récapitulatif en français pour Eric de ce qu'il peut tester.
+Ne pas commencer la brique suivante sans son accord.
+
+0. **Socle** : structure des dossiers (par fonctionnalité sous `lib/features/`, code partagé sous `lib/core/`),
+   thème d'après la charte de `docs/screens.md`, orientation paysage, rail de navigation (Maquettes, Stock,
+   Achats, Catalogue) avec écrans vides, base drift initialisée avec les tables du modèle de données.
+1. **Catalogue et stock** : écrans Stock (écran 9) et Ajouter un pot (écran 10, boutons Suivant / Terminé),
+   petit catalogue de départ (quelques références par marque prioritaire), ajout manuel d'une référence absente.
+2. **Maquettes** : liste des maquettes, fiche nouvelle maquette (écran 1), stock de boîtes, alerte doublon.
+3. **Notice** : import des pages (photo, PDF), réorganisation, annotation au stylet sur calque (écran 2).
+4. **Découpage des étapes** : zones manuelles d'abord, puis détection des numéros d'étape (écran 2b).
+5. **Palette, bilan et correspondances** (écran 3).
+6. **Établi** : pastilles et poses, reprise, alerte d'arrivée, étape en cours, pièces peintes (écrans 4 à 8).
+7. **Lecture automatique** : tableau des couleurs et pré-placement des pastilles, sur l'appareil.
+8. **Achats** : liste, partage PDF / Markdown, « Je ne trouve pas » (écrans 11 et 12).
+
+Brique en cours : **0 — Socle** terminée le 01/12/2026, en attente de validation d'Eric sur la tablette.
+Prochaine : 1 — Catalogue et stock.
+
+## Repères techniques
+
+- Après toute modification de `lib/core/database/tables.dart` : `dart run build_runner build`, puis monter
+  `schemaVersion` avec une migration dès que l'appli tourne avec des vraies données. `app_database.g.dart`
+  est généré mais commité.
+- Positions sur une page de notice (zones, poses) : fractions de la taille de la page (0 à 1).
+- Table en plus du modèle V0 : `StepZones` (zones rectangulaires d'une étape, une par page couverte).
+- Polices embarquées dans `assets/fonts` (pas de téléchargement à l'exécution, appli hors connexion).
+- SQLite est compilé pour Android : il faut le NDK 28.2 dans le SDK Android (installé le 01/12/2026).

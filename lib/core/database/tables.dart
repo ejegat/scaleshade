@@ -1,0 +1,214 @@
+/// Tables of the V0 data model (see CLAUDE.md and docs/specs.md).
+///
+/// Three families: the paint catalogue (brands, paints, matches), what Eric
+/// owns or wants to buy (stock, shopping list), and his kits (pages, steps,
+/// parts, palette swatches, placements).
+///
+/// Positions on a manual page are stored as fractions of the page size
+/// (0.0 to 1.0) so they stay valid whatever the image resolution.
+library;
+
+import 'package:drift/drift.dart';
+
+import 'enums.dart';
+
+// ---------------------------------------------------------------------------
+// Paint catalogue
+// ---------------------------------------------------------------------------
+
+/// Paint manufacturer (Vallejo, Tamiya, Humbrol…).
+class Brands extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().unique()();
+}
+
+/// A paint reference that exists in a brand's colour chart, owned or not.
+class Paints extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get brandId => integer().references(Brands, #id)();
+
+  /// Product line, e.g. "Model Color" or "Acrylic Mini".
+  TextColumn get range => text()();
+
+  /// Reference printed on the pot, e.g. "XF-62" or "70.887".
+  TextColumn get code => text()();
+  TextColumn get name => text()();
+
+  /// Preview colour as ARGB (0xFFRRGGBB).
+  IntColumn get color => integer()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {brandId, range, code},
+  ];
+}
+
+/// Equivalence between two paints. Not directional: look it up both ways.
+class PaintMatches extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  @ReferenceName('matchesAsA')
+  IntColumn get paintAId =>
+      integer().references(Paints, #id, onDelete: KeyAction.cascade)();
+  @ReferenceName('matchesAsB')
+  IntColumn get paintBId =>
+      integer().references(Paints, #id, onDelete: KeyAction.cascade)();
+  TextColumn get confidence => textEnum<MatchConfidence>()();
+  TextColumn get source => textEnum<MatchSource>()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {paintAId, paintBId, source},
+  ];
+}
+
+// ---------------------------------------------------------------------------
+// Stock and shopping
+// ---------------------------------------------------------------------------
+
+/// What Eric owns of one paint reference: pots are counted, not tracked one
+/// by one.
+class StockItems extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get paintId => integer().unique().references(Paints, #id)();
+  IntColumn get potCount => integer().withDefault(const Constant(0))();
+
+  /// How many of [potCount] are open.
+  IntColumn get openCount => integer().withDefault(const Constant(0))();
+
+  /// Usual colour: keep at least one unopened pot in reserve.
+  BoolColumn get isUsual => boolean().withDefault(const Constant(false))();
+}
+
+/// A pot to buy.
+class ShoppingItems extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get paintId => integer().references(Paints, #id)();
+  IntColumn get potCount => integer().withDefault(const Constant(1))();
+  TextColumn get origin => textEnum<ShoppingOrigin>()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+// ---------------------------------------------------------------------------
+// Kits
+// ---------------------------------------------------------------------------
+
+/// A model kit box.
+class Kits extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+
+  /// Kit manufacturer (Tamiya, Airfix…), free text: not a paint brand.
+  TextColumn get manufacturer => text()();
+
+  /// Manufacturer's product number.
+  TextColumn get reference => text()();
+
+  /// Scale as printed on the box, e.g. "1/48".
+  TextColumn get scale => text()();
+  TextColumn get status =>
+      textEnum<KitStatus>().withDefault(Constant(KitStatus.notStarted.name))();
+  TextColumn get barcode => text().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+/// An imported page of a kit's manual.
+class ManualPages extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get kitId =>
+      integer().references(Kits, #id, onDelete: KeyAction.cascade)();
+
+  /// Display order, starting at 1.
+  IntColumn get pageNumber => integer()();
+
+  /// Image file in the app's private folder.
+  TextColumn get imagePath => text()();
+
+  /// Stylus annotation layer (format decided in brick 3), null when empty.
+  TextColumn get annotations => text().nullable()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {kitId, pageNumber},
+  ];
+}
+
+/// An assembly step of the manual.
+class BuildSteps extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get kitId =>
+      integer().references(Kits, #id, onDelete: KeyAction.cascade)();
+  IntColumn get number => integer()();
+  BoolColumn get isDone => boolean().withDefault(const Constant(false))();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {kitId, number},
+  ];
+}
+
+/// Rectangle covering a step on one page. A step spanning two pages has two
+/// zones.
+class StepZones extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get stepId =>
+      integer().references(BuildSteps, #id, onDelete: KeyAction.cascade)();
+  IntColumn get pageId =>
+      integer().references(ManualPages, #id, onDelete: KeyAction.cascade)();
+  RealColumn get left => real()();
+  RealColumn get top => real()();
+  RealColumn get width => real()();
+  RealColumn get height => real()();
+}
+
+/// A part on a sprue.
+class Parts extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get kitId =>
+      integer().references(Kits, #id, onDelete: KeyAction.cascade)();
+
+  /// Reference as printed in the manual, e.g. "B12".
+  TextColumn get reference => text()();
+
+  /// Sprue letter, e.g. "B".
+  TextColumn get sprue => text()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {kitId, reference},
+  ];
+}
+
+/// A numbered colour of the kit's palette.
+class PaletteSwatches extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get kitId =>
+      integer().references(Kits, #id, onDelete: KeyAction.cascade)();
+  IntColumn get number => integer()();
+
+  /// Colour code as printed in the manual, e.g. "XF-62" or "H330".
+  TextColumn get manualCode => text()();
+
+  /// Decoration scheme (A, B, C…), null when the manual has only one.
+  TextColumn get scheme => text().nullable()();
+
+  /// Paint chosen for this colour; null until Eric picks one.
+  IntColumn get paintId => integer().nullable().references(Paints, #id)();
+}
+
+/// A colour placed on a part at a given step. Carries the "painted" state.
+class Placements extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get stepId =>
+      integer().references(BuildSteps, #id, onDelete: KeyAction.cascade)();
+  IntColumn get partId =>
+      integer().references(Parts, #id, onDelete: KeyAction.cascade)();
+  IntColumn get swatchId =>
+      integer().references(PaletteSwatches, #id, onDelete: KeyAction.cascade)();
+
+  /// Page where the swatch is drawn (a step may span two pages).
+  IntColumn get pageId =>
+      integer().references(ManualPages, #id, onDelete: KeyAction.cascade)();
+  RealColumn get x => real()();
+  RealColumn get y => real()();
+  BoolColumn get isPainted => boolean().withDefault(const Constant(false))();
+}

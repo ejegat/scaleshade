@@ -1,0 +1,47 @@
+import 'package:drift/drift.dart';
+import 'package:drift_flutter/drift_flutter.dart';
+
+import 'enums.dart';
+import 'tables.dart';
+
+export 'enums.dart';
+
+part 'app_database.g.dart';
+
+/// The app's local SQLite database.
+///
+/// After changing a table, regenerate the code with
+/// `dart run build_runner build` and bump [schemaVersion] with a migration.
+@DriftDatabase(
+  tables: [
+    Brands,
+    Paints,
+    PaintMatches,
+    StockItems,
+    ShoppingItems,
+    Kits,
+    ManualPages,
+    BuildSteps,
+    StepZones,
+    Parts,
+    PaletteSwatches,
+    Placements,
+  ],
+)
+class AppDatabase extends _$AppDatabase {
+  /// Opens the database file in the app's private folder, or uses [executor]
+  /// (an in-memory database in tests).
+  AppDatabase([QueryExecutor? executor])
+    : super(executor ?? driftDatabase(name: 'scaleshade'));
+
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    beforeOpen: (details) async {
+      // SQLite ignores foreign keys unless asked to enforce them.
+      await customStatement('PRAGMA foreign_keys = ON');
+    },
+  );
+}
