@@ -102,13 +102,32 @@ void main() {
     final brandId = await catalog.addBrand('ammo by mig');
     expect(await catalog.addBrand('AMMO BY MIG'), brandId);
 
-    await catalog.addPaint(
+    final id = await catalog.addPaint(
       brandId: brandId,
       range: 'Acrylic',
-      code: 'A.MIG-050',
+      code: ' a.mig-050 ',
       name: 'Matt Black',
       color: 0xFF1A1A1A,
     );
+    final saved = await (db.select(
+      db.paints,
+    )..where((p) => p.id.equals(id))).getSingle();
+    expect(saved.code, 'A.MIG-050');
+
+    // Same range typed in lower case: reuses "Acrylic".
+    await catalog.addPaint(
+      brandId: brandId,
+      range: 'acrylic',
+      code: 'a.mig-051',
+      name: 'Matt White',
+      color: 0xFFF0F0F0,
+    );
+    final ranges = (await db.select(db.paints).get())
+        .where((p) => p.brandId == brandId)
+        .map((p) => p.range)
+        .toSet();
+    expect(ranges, {'Acrylic'});
+
     expect(
       () => catalog.addPaint(
         brandId: brandId,

@@ -162,6 +162,8 @@ class _AddPaintDialogState extends ConsumerState<_AddPaintDialog> {
                     width: 160,
                     child: TextField(
                       controller: _code,
+                      // Codes are saved in upper case anyway.
+                      textCapitalization: TextCapitalization.characters,
                       decoration: const InputDecoration(labelText: 'Code'),
                     ),
                   ),

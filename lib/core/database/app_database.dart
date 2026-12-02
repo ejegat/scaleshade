@@ -38,8 +38,9 @@ class AppDatabase extends _$AppDatabase {
   /// History:
   /// 1. Brick 0: tables of the V0 data model.
   /// 2. Brick 1: starter paint catalogue (data only, no table change).
+  /// 3. Paint codes in upper case (data only).
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -49,6 +50,10 @@ class AppDatabase extends _$AppDatabase {
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) await seedStarterCatalog(this);
+      if (from < 3) {
+        // OR IGNORE: skip a code that would clash with an existing one.
+        await customStatement('UPDATE OR IGNORE paints SET code = UPPER(code)');
+      }
     },
     beforeOpen: (details) async {
       // SQLite ignores foreign keys unless asked to enforce them.

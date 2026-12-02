@@ -76,36 +76,57 @@ class CatalogRepository {
 
   /// Adds a paint Eric could not find in the catalogue.
   ///
-  /// Throws [DuplicatePaintException] when the reference already exists.
+  /// The code is stored in upper case ("xf-62" becomes "XF-62"), and the
+  /// range reuses the existing spelling of the brand's range when it only
+  /// differs by case. Throws [DuplicatePaintException] when the reference
+  /// already exists.
   Future<int> addPaint({
     required int brandId,
     required String range,
     required String code,
     required String name,
     required int color,
-  }) async {
-    final existing =
-        await (_db.select(_db.paints)..where(
-              (p) =>
-                  p.brandId.equals(brandId) &
-                  p.range.lower().equals(range.trim().toLowerCase()) &
-                  p.code.lower().equals(code.trim().toLowerCase()),
-            ))
-            .getSingleOrNull();
-    if (existing != null) throw DuplicatePaintException(existing);
-    return _db
-        .into(_db.paints)
-        .insert(
-          PaintsCompanion.insert(
-            brandId: brandId,
-            range: range.trim(),
-            code: code.trim(),
-            name: name.trim(),
-            color: color,
-          ),
-        );
+  }) {
+    return _db.transaction(() async {
+      final normalizedCode = normalizePaintCode(code);
+      final sameRange =
+          await (_db.select(_db.paints)
+                ..where(
+                  (p) =>
+                      p.brandId.equals(brandId) &
+                      p.range.lower().equals(range.trim().toLowerCase()),
+                )
+                ..limit(1))
+              .getSingleOrNull();
+      final rangeName = sameRange?.range ?? range.trim();
+
+      final existing =
+          await (_db.select(_db.paints)..where(
+                (p) =>
+                    p.brandId.equals(brandId) &
+                    p.range.equals(rangeName) &
+                    p.code.upper().equals(normalizedCode),
+              ))
+              .getSingleOrNull();
+      if (existing != null) throw DuplicatePaintException(existing);
+      return _db
+          .into(_db.paints)
+          .insert(
+            PaintsCompanion.insert(
+              brandId: brandId,
+              range: rangeName,
+              code: normalizedCode,
+              name: name.trim(),
+              color: color,
+            ),
+          );
+    });
   }
 }
+
+/// Paint codes are stored in upper case so typing "xf-62" or "XF-62" makes
+/// no difference.
+String normalizePaintCode(String code) => code.trim().toUpperCase();
 
 /// Order used everywhere paints are listed: brand, range, then code.
 int compareEntries(CatalogEntry a, CatalogEntry b) {
