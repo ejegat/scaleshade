@@ -219,6 +219,66 @@ void main() {
     );
   });
 
+  test('a brand can be renamed, but not to another brand name', () async {
+    final tamiya = (await paint('XF-1')).brand.id;
+    await catalog.renameBrand(tamiya, 'Tamiya Inc.');
+    expect((await paint('XF-1')).brand.name, 'Tamiya Inc.');
+    expect(
+      () => catalog.renameBrand(tamiya, 'vallejo'),
+      throwsA(isA<DuplicateNameException>()),
+    );
+  });
+
+  test('deleting a brand removes its paints and their stock', () async {
+    final xf1 = await paint('XF-1');
+    await stock.addPots(
+      paintId: xf1.paint.id,
+      count: 1,
+      openCount: 0,
+      isUsual: false,
+    );
+    final vallejoBlack = (await paint('70.950')).paint.id;
+    await stock.addPots(
+      paintId: vallejoBlack,
+      count: 1,
+      openCount: 0,
+      isUsual: false,
+    );
+
+    await catalog.deleteBrand(xf1.brand.id);
+
+    final brands = await catalog.watchBrands().first;
+    expect(brands.map((b) => b.name), ['Vallejo', 'Humbrol']);
+    final entries = await catalog.watchCatalog().first;
+    expect(entries.where((e) => e.brand.id == xf1.brand.id), isEmpty);
+    final stockLines = await stock.watchStock().first;
+    expect(stockLines.map((e) => e.paint.code), ['70.950']);
+  });
+
+  test('a range can be renamed and deleted', () async {
+    final vallejo = (await paint('70.950')).brand.id;
+    final otherId = await catalog.addPaint(
+      brandId: vallejo,
+      range: 'Model Air',
+      code: '71.001',
+      name: 'White',
+      color: 0xFFFFFFFF,
+    );
+    expect(
+      () => catalog.renameRange(vallejo, 'Model Air', 'model color'),
+      throwsA(isA<DuplicateNameException>()),
+    );
+
+    await catalog.renameRange(vallejo, 'Model Color', 'Model Colour');
+    expect((await paint('70.950')).paint.range, 'Model Colour');
+
+    await catalog.deleteRange(vallejo, 'Model Colour');
+    final vallejoPaints = (await catalog.watchCatalog().first).where(
+      (e) => e.brand.id == vallejo,
+    );
+    expect(vallejoPaints.map((e) => e.paint.id), [otherId]);
+  });
+
   test('pot status text follows screen 9', () {
     StockItem item(int pots, int open, {bool usual = false}) => StockItem(
       id: 1,

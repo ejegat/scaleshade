@@ -104,6 +104,38 @@ void main() {
     expect(find.text('X-18'), findsOneWidget);
   });
 
+  testWidgets('a whole brand can be deleted from the manage screen', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationRail),
+        matching: find.text('Catalogue'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gérer'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Gérer le catalogue'), findsOneWidget);
+    expect(find.text('Gammes Tamiya'), findsOneWidget);
+    expect(find.text('1 gamme · 12 références'), findsOneWidget);
+
+    // Humbrol is the third brand: open its menu and delete it.
+    await tester.tap(find.byTooltip('Actions').at(2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Supprimer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Supprimer la marque Humbrol ?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Supprimer'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Humbrol'), findsNothing);
+    expect(find.text('Marque Humbrol supprimée'), findsOneWidget);
+  });
+
   testWidgets('adding another brand selects it without error', (tester) async {
     await pumpApp(tester);
     await tester.tap(

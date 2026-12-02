@@ -7,6 +7,7 @@ Future<String?> showTextInputDialog(
   required String title,
   required String label,
   String confirmLabel = 'Valider',
+  String initialValue = '',
 }) async {
   final result = await showDialog<String>(
     context: context,
@@ -14,6 +15,7 @@ Future<String?> showTextInputDialog(
       title: title,
       label: label,
       confirmLabel: confirmLabel,
+      initialValue: initialValue,
     ),
   );
   return (result == null || result.isEmpty) ? null : result;
@@ -26,18 +28,20 @@ class _TextInputDialog extends StatefulWidget {
     required this.title,
     required this.label,
     required this.confirmLabel,
+    required this.initialValue,
   });
 
   final String title;
   final String label;
   final String confirmLabel;
+  final String initialValue;
 
   @override
   State<_TextInputDialog> createState() => _TextInputDialogState();
 }
 
 class _TextInputDialogState extends State<_TextInputDialog> {
-  final _controller = TextEditingController();
+  late final _controller = TextEditingController(text: widget.initialValue);
 
   @override
   void dispose() {

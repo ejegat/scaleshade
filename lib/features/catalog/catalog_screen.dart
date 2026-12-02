@@ -9,6 +9,7 @@ import '../../core/widgets/list_table.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/section_page.dart';
 import 'add_paint_dialog.dart';
+import 'catalog_manage_screen.dart';
 import 'catalog_repository.dart';
 
 /// Paint catalogue of all brands, owned or not.
@@ -30,6 +31,10 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     final brands = ref.watch(brandsProvider).value ?? const [];
     final catalog = ref.watch(catalogProvider);
     final entries = catalog.value ?? const <CatalogEntry>[];
+    // The filtered brand may have been deleted in "Gérer le catalogue".
+    if (brands.isNotEmpty && !brands.any((b) => b.id == _brandId)) {
+      _brandId = null;
+    }
     final visible = entries
         .where(
           (e) =>
@@ -43,16 +48,32 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
           ? '${plural(brands.length, 'marque')} · '
                 '${plural(entries.length, 'peinture')}'
           : null,
-      action: FilledButton.icon(
-        onPressed: brands.isEmpty
-            ? null
-            : () => showAddPaintDialog(
-                context,
-                brands: brands,
-                brandId: _brandId,
+      action: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                fullscreenDialog: true,
+                builder: (_) => const CatalogManageScreen(),
               ),
-        icon: const Icon(Icons.add),
-        label: const Text('Ajouter une référence'),
+            ),
+            icon: const Icon(Icons.tune),
+            label: const Text('Gérer'),
+          ),
+          const SizedBox(width: 12),
+          FilledButton.icon(
+            onPressed: brands.isEmpty
+                ? null
+                : () => showAddPaintDialog(
+                    context,
+                    brands: brands,
+                    brandId: _brandId,
+                  ),
+            icon: const Icon(Icons.add),
+            label: const Text('Ajouter une référence'),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

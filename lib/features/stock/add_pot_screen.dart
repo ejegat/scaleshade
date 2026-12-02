@@ -8,6 +8,7 @@ import '../../core/utils/plural.dart';
 import '../../core/widgets/color_tile.dart';
 import '../../core/widgets/count_stepper.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/screen_header.dart';
 import '../../core/widgets/text_input_dialog.dart';
 import '../catalog/add_paint_dialog.dart';
 import '../catalog/catalog_repository.dart';
@@ -174,7 +175,7 @@ class _AddPotScreenState extends ConsumerState<AddPotScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            _Header(badge: badge),
+            ScreenHeader(title: 'Ajouter un pot', badge: badge),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(
@@ -223,50 +224,6 @@ class _AddPotScreenState extends ConsumerState<AddPotScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.badge});
-
-  final String badge;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 76,
-      padding: const EdgeInsets.symmetric(horizontal: 32),
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(bottom: BorderSide(color: AppColors.borderLight)),
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.close),
-            tooltip: 'Fermer',
-          ),
-          const SizedBox(width: 16),
-          Text(
-            'Ajouter un pot',
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const Spacer(),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: const Color(0xFFE6E3DC),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Text(
-              badge,
-              style: const TextStyle(fontSize: 14, color: Color(0xFF3A3F44)),
-            ),
-          ),
-        ],
       ),
     );
   }

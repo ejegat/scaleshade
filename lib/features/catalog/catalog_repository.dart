@@ -27,6 +27,11 @@ class DuplicatePaintException implements Exception {
   final Paint existing;
 }
 
+/// Thrown when renaming a brand or range to a name already used.
+class DuplicateNameException implements Exception {
+  const DuplicateNameException();
+}
+
 /// Thrown when deleting a paint that a kit's palette uses.
 class PaintInUseException implements Exception {
   const PaintInUseException();
@@ -134,20 +139,90 @@ class CatalogRepository {
   ///
   /// Throws [PaintInUseException] when a kit's palette uses it.
   Future<void> deletePaint(int id) {
+    return _db.transaction(() => _deletePaints([id]));
+  }
+
+  /// Renames a brand. Throws [DuplicateNameException] when another brand
+  /// already has this name (ignoring case).
+  Future<void> renameBrand(int id, String name) {
     return _db.transaction(() async {
-      final swatches = await (_db.select(
-        _db.paletteSwatches,
-      )..where((s) => s.paintId.equals(id))).get();
-      if (swatches.isNotEmpty) throw const PaintInUseException();
-      await (_db.delete(
-        _db.shoppingItems,
-      )..where((s) => s.paintId.equals(id))).go();
-      await (_db.delete(
-        _db.stockItems,
-      )..where((s) => s.paintId.equals(id))).go();
-      // Matches are removed by the database (ON DELETE CASCADE).
-      await (_db.delete(_db.paints)..where((p) => p.id.equals(id))).go();
+      final trimmed = name.trim();
+      final clash =
+          await (_db.select(_db.brands)..where(
+                (b) =>
+                    b.name.lower().equals(trimmed.toLowerCase()) &
+                    b.id.equals(id).not(),
+              ))
+              .get();
+      if (clash.isNotEmpty) throw const DuplicateNameException();
+      await (_db.update(_db.brands)..where((b) => b.id.equals(id))).write(
+        BrandsCompanion(name: Value(trimmed)),
+      );
     });
+  }
+
+  /// Deletes a brand with all its paints, their stock and shopping lines.
+  ///
+  /// Throws [PaintInUseException] when a kit's palette uses one of them.
+  Future<void> deleteBrand(int id) {
+    return _db.transaction(() async {
+      final paints = await (_db.select(
+        _db.paints,
+      )..where((p) => p.brandId.equals(id))).get();
+      await _deletePaints([for (final p in paints) p.id]);
+      await (_db.delete(_db.brands)..where((b) => b.id.equals(id))).go();
+    });
+  }
+
+  /// Renames a range of a brand. Throws [DuplicateNameException] when the
+  /// brand already has another range with this name (ignoring case).
+  Future<void> renameRange(int brandId, String range, String newName) {
+    return _db.transaction(() async {
+      final trimmed = newName.trim();
+      final clash =
+          await (_db.select(_db.paints)
+                ..where(
+                  (p) =>
+                      p.brandId.equals(brandId) &
+                      p.range.lower().equals(trimmed.toLowerCase()) &
+                      p.range.equals(range).not(),
+                )
+                ..limit(1))
+              .get();
+      if (clash.isNotEmpty) throw const DuplicateNameException();
+      await (_db.update(_db.paints)
+            ..where((p) => p.brandId.equals(brandId) & p.range.equals(range)))
+          .write(PaintsCompanion(range: Value(trimmed)));
+    });
+  }
+
+  /// Deletes all paints of a brand's range, with their stock and shopping
+  /// lines.
+  ///
+  /// Throws [PaintInUseException] when a kit's palette uses one of them.
+  Future<void> deleteRange(int brandId, String range) {
+    return _db.transaction(() async {
+      final paints = await (_db.select(
+        _db.paints,
+      )..where((p) => p.brandId.equals(brandId) & p.range.equals(range))).get();
+      await _deletePaints([for (final p in paints) p.id]);
+    });
+  }
+
+  /// Deletes paints with their stock and shopping lines. Must run inside a
+  /// transaction.
+  Future<void> _deletePaints(List<int> ids) async {
+    if (ids.isEmpty) return;
+    final swatches = await (_db.select(
+      _db.paletteSwatches,
+    )..where((s) => s.paintId.isIn(ids))).get();
+    if (swatches.isNotEmpty) throw const PaintInUseException();
+    await (_db.delete(
+      _db.shoppingItems,
+    )..where((s) => s.paintId.isIn(ids))).go();
+    await (_db.delete(_db.stockItems)..where((s) => s.paintId.isIn(ids))).go();
+    // Matches are removed by the database (ON DELETE CASCADE).
+    await (_db.delete(_db.paints)..where((p) => p.id.isIn(ids))).go();
   }
 
   /// Normalises a paint's fields and checks it is not a duplicate of another
