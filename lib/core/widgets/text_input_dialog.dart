@@ -8,33 +8,66 @@ Future<String?> showTextInputDialog(
   required String label,
   String confirmLabel = 'Valider',
 }) async {
-  final controller = TextEditingController();
   final result = await showDialog<String>(
     context: context,
-    builder: (context) {
-      void submit() => Navigator.pop(context, controller.text.trim());
-      return AlertDialog(
-        title: Text(title),
-        content: SizedBox(
-          width: 400,
-          child: TextField(
-            controller: controller,
-            autofocus: true,
-            textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(labelText: label),
-            onSubmitted: (_) => submit(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(onPressed: submit, child: Text(confirmLabel)),
-        ],
-      );
-    },
+    builder: (_) => _TextInputDialog(
+      title: title,
+      label: label,
+      confirmLabel: confirmLabel,
+    ),
   );
-  controller.dispose();
   return (result == null || result.isEmpty) ? null : result;
+}
+
+/// Owns its text controller so it is disposed only once the dialog has left
+/// the screen (the closing animation still rebuilds the text field).
+class _TextInputDialog extends StatefulWidget {
+  const _TextInputDialog({
+    required this.title,
+    required this.label,
+    required this.confirmLabel,
+  });
+
+  final String title;
+  final String label;
+  final String confirmLabel;
+
+  @override
+  State<_TextInputDialog> createState() => _TextInputDialogState();
+}
+
+class _TextInputDialogState extends State<_TextInputDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() => Navigator.pop(context, _controller.text.trim());
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: SizedBox(
+        width: 400,
+        child: TextField(
+          controller: _controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(labelText: widget.label),
+          onSubmitted: (_) => _submit(),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Annuler'),
+        ),
+        FilledButton(onPressed: _submit, child: Text(widget.confirmLabel)),
+      ],
+    );
+  }
 }

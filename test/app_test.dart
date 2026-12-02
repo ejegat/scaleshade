@@ -64,6 +64,32 @@ void main() {
     expect(find.text('0 référence · 0 pot'), findsOneWidget);
   });
 
+  testWidgets('adding another brand selects it without error', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationRail),
+        matching: find.text('Stock'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ajouter'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('+ Autre marque'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Ammo');
+    await tester.tap(find.widgetWithText(FilledButton, 'Ajouter'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Ammo'), findsOneWidget);
+    expect(
+      find.text('Aucune référence de cette marque dans le catalogue.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('adding two pots with Suivant then Terminé fills the stock', (
     tester,
   ) async {
