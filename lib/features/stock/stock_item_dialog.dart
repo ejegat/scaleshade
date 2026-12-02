@@ -88,20 +88,28 @@ class _StockItemDialogState extends ConsumerState<_StockItemDialog> {
 
   Future<void> _finishPot() async {
     final messenger = ScaffoldMessenger.of(context);
-    await _repo.finishPot(_entry.paint.id);
+    final removed = await _repo.finishPot(_entry.paint.id);
     if (!mounted) return;
     Navigator.pop(context);
-    _snack(messenger, 'Pot terminé : ${_entry.label}');
+    _snack(
+      messenger,
+      removed
+          ? 'Dernier pot terminé : ${_entry.label} sort du stock'
+          : 'Pot terminé : ${_entry.label}',
+    );
   }
 
   Future<void> _save() async {
-    await _repo.edit(
+    final messenger = ScaffoldMessenger.of(context);
+    final removed = await _repo.edit(
       paintId: _entry.paint.id,
       potCount: _pots,
       openCount: _open,
       isUsual: _usual,
     );
-    if (mounted) Navigator.pop(context);
+    if (!mounted) return;
+    Navigator.pop(context);
+    if (removed) _snack(messenger, '${_entry.label} sort du stock (0 pot)');
   }
 
   Future<void> _remove() async {

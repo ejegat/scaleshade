@@ -13,12 +13,20 @@ class StockRepository {
 
   final AppDatabase _db;
 
-  /// Stock lines with their paint and brand, in catalogue order.
+  /// Stock lines with their paint and brand, in catalogue order. A line at
+  /// 0 pot only shows for a usual colour (see [_dropIfEmpty]).
   Stream<List<CatalogEntry>> watchStock() {
-    final query = _db.select(_db.stockItems).join([
-      innerJoin(_db.paints, _db.paints.id.equalsExp(_db.stockItems.paintId)),
-      innerJoin(_db.brands, _db.brands.id.equalsExp(_db.paints.brandId)),
-    ]);
+    final query =
+        _db.select(_db.stockItems).join([
+          innerJoin(
+            _db.paints,
+            _db.paints.id.equalsExp(_db.stockItems.paintId),
+          ),
+          innerJoin(_db.brands, _db.brands.id.equalsExp(_db.paints.brandId)),
+        ])..where(
+          _db.stockItems.potCount.isBiggerThanValue(0) |
+              _db.stockItems.isUsual.equals(true),
+        );
     return query.watch().map((rows) {
       final entries = [
         for (final row in rows)
@@ -87,34 +95,55 @@ class StockRepository {
 
   /// Declares that a pot is used up: one pot less, an open one if any.
   ///
-  /// The stock line is kept at 0 pots so the usual flag is not lost.
-  Future<void> finishPot(int paintId) {
+  /// Returns true when the line left the stock (last pot of a colour that is
+  /// not usual). A usual colour stays at 0 pot, shown as "épuisé".
+  Future<bool> finishPot(int paintId) {
     return _db.transaction(() async {
       final item = await _itemOf(paintId);
-      if (item == null || item.potCount == 0) return;
+      if (item == null || item.potCount == 0) return false;
       await _update(
         item.id,
         potCount: item.potCount - 1,
         openCount: max(0, item.openCount - 1),
       );
+      return _dropIfEmpty(paintId);
     });
   }
 
+  /// Removes the stock line of a colour that is not usual once it has no
+  /// pot left. Returns true when removed. Must run inside a transaction.
+  Future<bool> _dropIfEmpty(int paintId) async {
+    final removed =
+        await (_db.delete(_db.stockItems)..where(
+              (s) =>
+                  s.paintId.equals(paintId) &
+                  s.potCount.equals(0) &
+                  s.isUsual.equals(false),
+            ))
+            .go();
+    return removed > 0;
+  }
+
   /// Corrects a stock line by hand. [openCount] is capped to [potCount].
-  Future<void> edit({
+  ///
+  /// Returns true when the line left the stock (0 pot, not usual).
+  Future<bool> edit({
     required int paintId,
     required int potCount,
     required int openCount,
     required bool isUsual,
-  }) async {
-    final item = await _itemOf(paintId);
-    if (item == null) return;
-    await _update(
-      item.id,
-      potCount: potCount,
-      openCount: min(openCount, potCount),
-      isUsual: isUsual,
-    );
+  }) {
+    return _db.transaction(() async {
+      final item = await _itemOf(paintId);
+      if (item == null) return false;
+      await _update(
+        item.id,
+        potCount: potCount,
+        openCount: min(openCount, potCount),
+        isUsual: isUsual,
+      );
+      return _dropIfEmpty(paintId);
+    });
   }
 
   /// Removes a paint from the stock (it stays in the catalogue).

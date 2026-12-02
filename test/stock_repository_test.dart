@@ -89,6 +89,31 @@ void main() {
     expect(potStatus(item).text, 'épuisé');
   });
 
+  test('a colour that is not usual leaves the stock at 0 pot', () async {
+    final grey = (await paint('XF-63')).paint.id;
+    final blue = (await paint('XF-8')).paint.id;
+    final usual = (await paint('XF-2')).paint.id;
+    await stock.addPots(paintId: grey, count: 1, openCount: 1, isUsual: false);
+    await stock.addPots(paintId: blue, count: 2, openCount: 0, isUsual: false);
+    await stock.addPots(paintId: usual, count: 1, openCount: 0, isUsual: true);
+
+    expect(await stock.finishPot(grey), isTrue);
+    expect(
+      await stock.edit(
+        paintId: blue,
+        potCount: 0,
+        openCount: 0,
+        isUsual: false,
+      ),
+      isTrue,
+    );
+    expect(await stock.finishPot(usual), isFalse);
+
+    final lines = await stock.watchStock().first;
+    expect(lines.map((e) => e.paint.code), ['XF-2']);
+    expect(await db.select(db.stockItems).get(), hasLength(1));
+  });
+
   test('restock adds the paint to the shopping list only once', () async {
     final black = (await paint('XF-1')).paint.id;
     await stock.addToShoppingList(black);

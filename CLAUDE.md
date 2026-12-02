@@ -99,7 +99,9 @@ Ne pas commencer la brique suivante sans son accord.
 Brique 0 validée par Eric sur la tablette le 02/12/2026.
 Brique 1 validée le 02/12/2026 (avec en plus : édition/suppression de références, liste des gammes par
 marque, écran « Gérer le catalogue », icône de l'appli fournie par Eric).
-Brique en cours : **2 — Maquettes** terminée le 02/12/2026, en attente de validation d'Eric.
+Brique 2 validée le 02/12/2026 (avec en plus : marques de maquettes en liste + « Gérer les marques »).
+Stock : une couleur non habituelle qui tombe à 0 pot sort du stock ; une habituelle reste, « épuisé ».
+Brique en cours : aucune, en attente du feu vert d'Eric pour la brique 3.
 Reporté hors brique 1 : scan du code-barres du pot (nouveau package caméra à proposer), « Racheter ? » au stock
 à 0 quand une maquette en cours en a besoin (brique 6, quand les pastilles existeront).
 Reporté hors brique 2 : scan du code-barres de la boîte (mobile_scanner, refusé pour l'instant par Eric).
