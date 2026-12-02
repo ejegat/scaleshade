@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scaleshade/core/database/app_database.dart';
@@ -137,6 +138,84 @@ void main() {
         color: 0xFF000000,
       ),
       throwsA(isA<DuplicatePaintException>()),
+    );
+  });
+
+  test('a reference can be corrected, but not into a duplicate', () async {
+    final xf62 = await paint('XF-62');
+    await catalog.updatePaint(
+      id: xf62.paint.id,
+      brandId: xf62.brand.id,
+      range: 'acrylic mini',
+      code: 'xf-62',
+      name: 'Olive Drab (corrigé)',
+      color: 0xFF000000,
+    );
+    final updated = await paint('XF-62');
+    expect(updated.paint.name, 'Olive Drab (corrigé)');
+    expect(updated.paint.range, 'Acrylic Mini');
+
+    expect(
+      () => catalog.updatePaint(
+        id: xf62.paint.id,
+        brandId: xf62.brand.id,
+        range: 'Acrylic Mini',
+        code: 'XF-63',
+        name: 'Clash',
+        color: 0xFF000000,
+      ),
+      throwsA(isA<DuplicatePaintException>()),
+    );
+  });
+
+  test(
+    'deleting a reference also removes it from stock and shopping',
+    () async {
+      final black = (await paint('XF-1')).paint.id;
+      await stock.addPots(
+        paintId: black,
+        count: 2,
+        openCount: 0,
+        isUsual: true,
+      );
+      await stock.addToShoppingList(black);
+
+      await catalog.deletePaint(black);
+
+      final codes = (await catalog.watchCatalog().first).map(
+        (e) => e.paint.code,
+      );
+      expect(codes, isNot(contains('XF-1')));
+      expect(await stock.watchStock().first, isEmpty);
+      expect(await db.select(db.shoppingItems).get(), isEmpty);
+    },
+  );
+
+  test('a reference used by a kit palette cannot be deleted', () async {
+    final olive = (await paint('XF-62')).paint.id;
+    final kitId = await db
+        .into(db.kits)
+        .insert(
+          KitsCompanion.insert(
+            name: 'Kit',
+            manufacturer: 'Tamiya',
+            reference: '1',
+            scale: '1/48',
+          ),
+        );
+    await db
+        .into(db.paletteSwatches)
+        .insert(
+          PaletteSwatchesCompanion.insert(
+            kitId: kitId,
+            number: 1,
+            manualCode: 'XF-62',
+            paintId: Value(olive),
+          ),
+        );
+    expect(
+      () => catalog.deletePaint(olive),
+      throwsA(isA<PaintInUseException>()),
     );
   });
 

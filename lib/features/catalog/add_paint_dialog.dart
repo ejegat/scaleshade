@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/plural.dart';
 import '../../core/widgets/color_tile.dart';
 import 'catalog_repository.dart';
 
@@ -17,11 +18,29 @@ Future<int?> showAddPaintDialog(
 }) {
   return showDialog<int>(
     context: context,
-    builder: (_) => _AddPaintDialog(
+    builder: (_) => _PaintDialog(
       brands: brands,
       brandId: brandId ?? brands.first.id,
       range: range ?? '',
       code: code ?? '',
+    ),
+  );
+}
+
+/// Opens the same dialog to correct or delete an existing reference.
+Future<void> showEditPaintDialog(
+  BuildContext context, {
+  required List<Brand> brands,
+  required CatalogEntry entry,
+}) {
+  return showDialog<void>(
+    context: context,
+    builder: (_) => _PaintDialog(
+      brands: brands,
+      brandId: entry.brand.id,
+      range: entry.paint.range,
+      code: entry.paint.code,
+      editing: entry,
     ),
   );
 }
@@ -33,12 +52,13 @@ const _presetColors = [
   0xFF3F4A34, 0xFF5A5A3C, 0xFF4F7A3A, 0xFF2D4A86, 0xFF6F8FB0, 0xFF5B4A7A, //
 ];
 
-class _AddPaintDialog extends ConsumerStatefulWidget {
-  const _AddPaintDialog({
+class _PaintDialog extends ConsumerStatefulWidget {
+  const _PaintDialog({
     required this.brands,
     required this.brandId,
     required this.range,
     required this.code,
+    this.editing,
   });
 
   final List<Brand> brands;
@@ -46,17 +66,22 @@ class _AddPaintDialog extends ConsumerStatefulWidget {
   final String range;
   final String code;
 
+  /// Reference being corrected; null when adding a new one.
+  final CatalogEntry? editing;
+
   @override
-  ConsumerState<_AddPaintDialog> createState() => _AddPaintDialogState();
+  ConsumerState<_PaintDialog> createState() => _PaintDialogState();
 }
 
-class _AddPaintDialogState extends ConsumerState<_AddPaintDialog> {
+class _PaintDialogState extends ConsumerState<_PaintDialog> {
   late int _brandId = widget.brandId;
   late final _range = TextEditingController(text: widget.range);
   late final _code = TextEditingController(text: widget.code);
-  final _name = TextEditingController();
+  late final _name = TextEditingController(
+    text: widget.editing?.paint.name ?? '',
+  );
   final _hex = TextEditingController();
-  int _color = _presetColors.first;
+  late int _color = widget.editing?.paint.color ?? _presetColors.first;
   String? _error;
 
   @override
@@ -96,17 +121,29 @@ class _AddPaintDialogState extends ConsumerState<_AddPaintDialog> {
       setState(() => _error = 'La gamme, le code et le nom sont nécessaires.');
       return;
     }
+    final repo = ref.read(catalogRepositoryProvider);
     try {
-      final id = await ref
-          .read(catalogRepositoryProvider)
-          .addPaint(
-            brandId: _brandId,
-            range: _range.text,
-            code: _code.text,
-            name: _name.text,
-            color: _color,
-          );
-      if (mounted) Navigator.pop(context, id);
+      final editing = widget.editing;
+      if (editing == null) {
+        final id = await repo.addPaint(
+          brandId: _brandId,
+          range: _range.text,
+          code: _code.text,
+          name: _name.text,
+          color: _color,
+        );
+        if (mounted) Navigator.pop(context, id);
+      } else {
+        await repo.updatePaint(
+          id: editing.paint.id,
+          brandId: _brandId,
+          range: _range.text,
+          code: _code.text,
+          name: _name.text,
+          color: _color,
+        );
+        if (mounted) Navigator.pop(context);
+      }
     } on DuplicatePaintException catch (e) {
       setState(
         () => _error =
@@ -116,10 +153,56 @@ class _AddPaintDialogState extends ConsumerState<_AddPaintDialog> {
     }
   }
 
+  Future<void> _delete(CatalogEntry entry) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final pots = entry.stock?.potCount;
+    final stockNote = pots == null
+        ? ''
+        : ' Elle sera aussi retirée de votre stock (${plural(pots, 'pot')}).';
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Supprimer la référence ?'),
+        content: Text(
+          '${entry.label} ${entry.paint.name} sera supprimée du catalogue.'
+          '$stockNote',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Supprimer'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+    try {
+      await ref.read(catalogRepositoryProvider).deletePaint(entry.paint.id);
+      if (!mounted) return;
+      Navigator.pop(context);
+      messenger.showSnackBar(
+        SnackBar(content: Text('${entry.label} supprimée du catalogue')),
+      );
+    } on PaintInUseException {
+      setState(
+        () => _error =
+            'Cette référence est utilisée dans la palette d’une maquette : '
+            'changez d’abord la peinture de cette pastille.',
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final editing = widget.editing;
     return AlertDialog(
-      title: const Text('Ajouter au catalogue'),
+      title: Text(
+        editing == null ? 'Ajouter au catalogue' : 'Modifier la référence',
+      ),
       content: SizedBox(
         width: 560,
         child: SingleChildScrollView(
@@ -239,11 +322,20 @@ class _AddPaintDialogState extends ConsumerState<_AddPaintDialog> {
         ),
       ),
       actions: [
+        if (editing != null)
+          TextButton(
+            onPressed: () => _delete(editing),
+            style: TextButton.styleFrom(foregroundColor: AppColors.missingText),
+            child: const Text('Supprimer'),
+          ),
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: const Text('Annuler'),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Ajouter')),
+        FilledButton(
+          onPressed: _submit,
+          child: Text(editing == null ? 'Ajouter' : 'Enregistrer'),
+        ),
       ],
     );
   }

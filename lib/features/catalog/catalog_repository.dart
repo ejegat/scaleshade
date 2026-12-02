@@ -27,6 +27,11 @@ class DuplicatePaintException implements Exception {
   final Paint existing;
 }
 
+/// Thrown when deleting a paint that a kit's palette uses.
+class PaintInUseException implements Exception {
+  const PaintInUseException();
+}
+
 /// Reads and writes the paint catalogue (brands and paints).
 class CatalogRepository {
   const CatalogRepository(this._db);
@@ -88,39 +93,106 @@ class CatalogRepository {
     required int color,
   }) {
     return _db.transaction(() async {
-      final normalizedCode = normalizePaintCode(code);
-      final sameRange =
-          await (_db.select(_db.paints)
-                ..where(
-                  (p) =>
-                      p.brandId.equals(brandId) &
-                      p.range.lower().equals(range.trim().toLowerCase()),
-                )
-                ..limit(1))
-              .getSingleOrNull();
-      final rangeName = sameRange?.range ?? range.trim();
+      final companion = await _validated(
+        brandId: brandId,
+        range: range,
+        code: code,
+        name: name,
+        color: color,
+      );
+      return _db.into(_db.paints).insert(companion);
+    });
+  }
 
-      final existing =
-          await (_db.select(_db.paints)..where(
+  /// Corrects a catalogue reference, with the same rules as [addPaint].
+  /// Stock lines and kits using it follow automatically.
+  Future<void> updatePaint({
+    required int id,
+    required int brandId,
+    required String range,
+    required String code,
+    required String name,
+    required int color,
+  }) {
+    return _db.transaction(() async {
+      final companion = await _validated(
+        brandId: brandId,
+        range: range,
+        code: code,
+        name: name,
+        color: color,
+        exceptId: id,
+      );
+      await (_db.update(
+        _db.paints,
+      )..where((p) => p.id.equals(id))).write(companion);
+    });
+  }
+
+  /// Deletes a catalogue reference, with its stock line, shopping lines and
+  /// matches.
+  ///
+  /// Throws [PaintInUseException] when a kit's palette uses it.
+  Future<void> deletePaint(int id) {
+    return _db.transaction(() async {
+      final swatches = await (_db.select(
+        _db.paletteSwatches,
+      )..where((s) => s.paintId.equals(id))).get();
+      if (swatches.isNotEmpty) throw const PaintInUseException();
+      await (_db.delete(
+        _db.shoppingItems,
+      )..where((s) => s.paintId.equals(id))).go();
+      await (_db.delete(
+        _db.stockItems,
+      )..where((s) => s.paintId.equals(id))).go();
+      // Matches are removed by the database (ON DELETE CASCADE).
+      await (_db.delete(_db.paints)..where((p) => p.id.equals(id))).go();
+    });
+  }
+
+  /// Normalises a paint's fields and checks it is not a duplicate of another
+  /// paint than [exceptId].
+  Future<PaintsCompanion> _validated({
+    required int brandId,
+    required String range,
+    required String code,
+    required String name,
+    required int color,
+    int? exceptId,
+  }) async {
+    final normalizedCode = normalizePaintCode(code);
+    final sameRange =
+        await (_db.select(_db.paints)
+              ..where(
+                (p) =>
+                    p.brandId.equals(brandId) &
+                    p.range.lower().equals(range.trim().toLowerCase()) &
+                    p.id.equals(exceptId ?? -1).not(),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    final rangeName = sameRange?.range ?? range.trim();
+
+    final existing =
+        await (_db.select(_db.paints)
+              ..where(
                 (p) =>
                     p.brandId.equals(brandId) &
                     p.range.equals(rangeName) &
-                    p.code.upper().equals(normalizedCode),
-              ))
-              .getSingleOrNull();
-      if (existing != null) throw DuplicatePaintException(existing);
-      return _db
-          .into(_db.paints)
-          .insert(
-            PaintsCompanion.insert(
-              brandId: brandId,
-              range: rangeName,
-              code: normalizedCode,
-              name: name.trim(),
-              color: color,
-            ),
-          );
-    });
+                    p.code.upper().equals(normalizedCode) &
+                    p.id.equals(exceptId ?? -1).not(),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (existing != null) throw DuplicatePaintException(existing);
+
+    return PaintsCompanion.insert(
+      brandId: brandId,
+      range: rangeName,
+      code: normalizedCode,
+      name: name.trim(),
+      color: color,
+    );
   }
 }
 

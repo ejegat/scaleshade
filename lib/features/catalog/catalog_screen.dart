@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/database/app_database.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/plural.dart';
 import '../../core/widgets/color_tile.dart';
@@ -86,7 +87,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
           const SizedBox(height: 18),
           Expanded(
             child: catalog.hasValue
-                ? _CatalogTable(visible)
+                ? _CatalogTable(visible, brands: brands)
                 : const Center(child: CircularProgressIndicator()),
           ),
         ],
@@ -96,9 +97,10 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
 }
 
 class _CatalogTable extends StatelessWidget {
-  const _CatalogTable(this.entries);
+  const _CatalogTable(this.entries, {required this.brands});
 
   final List<CatalogEntry> entries;
+  final List<Brand> brands;
 
   @override
   Widget build(BuildContext context) {
@@ -112,10 +114,13 @@ class _CatalogTable extends StatelessWidget {
         TableColumn('En stock', width: 110),
       ],
       rowCount: entries.length,
+      onRowTap: (i) =>
+          showEditPaintDialog(context, brands: brands, entry: entries[i]),
       footer: TableHint(
         entries.isEmpty
             ? 'Aucune peinture ne correspond à la recherche.'
-            : 'Les teintes sont des aperçus approximatifs.',
+            : 'Touchez une ligne pour modifier ou supprimer une référence. '
+                  'Les teintes sont des aperçus approximatifs.',
       ),
       cellsOf: (i) {
         final entry = entries[i];
