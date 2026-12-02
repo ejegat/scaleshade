@@ -109,6 +109,10 @@ class Kits extends Table {
   TextColumn get status =>
       textEnum<KitStatus>().withDefault(Constant(KitStatus.notStarted.name))();
   TextColumn get barcode => text().nullable()();
+
+  /// Box photo, relative to the app's files folder (see PhotoStore); null
+  /// when there is none.
+  TextColumn get photoPath => text().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 

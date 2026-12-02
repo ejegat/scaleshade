@@ -1750,6 +1750,17 @@ class $KitsTable extends Kits with TableInfo<$KitsTable, Kit> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _photoPathMeta = const VerificationMeta(
+    'photoPath',
+  );
+  @override
+  late final GeneratedColumn<String> photoPath = GeneratedColumn<String>(
+    'photo_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1771,6 +1782,7 @@ class $KitsTable extends Kits with TableInfo<$KitsTable, Kit> {
     scale,
     status,
     barcode,
+    photoPath,
     createdAt,
   ];
   @override
@@ -1829,6 +1841,12 @@ class $KitsTable extends Kits with TableInfo<$KitsTable, Kit> {
         barcode.isAcceptableOrUnknown(data['barcode']!, _barcodeMeta),
       );
     }
+    if (data.containsKey('photo_path')) {
+      context.handle(
+        _photoPathMeta,
+        photoPath.isAcceptableOrUnknown(data['photo_path']!, _photoPathMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -1874,6 +1892,10 @@ class $KitsTable extends Kits with TableInfo<$KitsTable, Kit> {
         DriftSqlType.string,
         data['${effectivePrefix}barcode'],
       ),
+      photoPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_path'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -1904,6 +1926,10 @@ class Kit extends DataClass implements Insertable<Kit> {
   final String scale;
   final KitStatus status;
   final String? barcode;
+
+  /// Box photo, relative to the app's files folder (see PhotoStore); null
+  /// when there is none.
+  final String? photoPath;
   final DateTime createdAt;
   const Kit({
     required this.id,
@@ -1913,6 +1939,7 @@ class Kit extends DataClass implements Insertable<Kit> {
     required this.scale,
     required this.status,
     this.barcode,
+    this.photoPath,
     required this.createdAt,
   });
   @override
@@ -1931,6 +1958,9 @@ class Kit extends DataClass implements Insertable<Kit> {
     if (!nullToAbsent || barcode != null) {
       map['barcode'] = Variable<String>(barcode);
     }
+    if (!nullToAbsent || photoPath != null) {
+      map['photo_path'] = Variable<String>(photoPath);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -1946,6 +1976,9 @@ class Kit extends DataClass implements Insertable<Kit> {
       barcode: barcode == null && nullToAbsent
           ? const Value.absent()
           : Value(barcode),
+      photoPath: photoPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoPath),
       createdAt: Value(createdAt),
     );
   }
@@ -1965,6 +1998,7 @@ class Kit extends DataClass implements Insertable<Kit> {
         serializer.fromJson<String>(json['status']),
       ),
       barcode: serializer.fromJson<String?>(json['barcode']),
+      photoPath: serializer.fromJson<String?>(json['photoPath']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -1981,6 +2015,7 @@ class Kit extends DataClass implements Insertable<Kit> {
         $KitsTable.$converterstatus.toJson(status),
       ),
       'barcode': serializer.toJson<String?>(barcode),
+      'photoPath': serializer.toJson<String?>(photoPath),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -1993,6 +2028,7 @@ class Kit extends DataClass implements Insertable<Kit> {
     String? scale,
     KitStatus? status,
     Value<String?> barcode = const Value.absent(),
+    Value<String?> photoPath = const Value.absent(),
     DateTime? createdAt,
   }) => Kit(
     id: id ?? this.id,
@@ -2002,6 +2038,7 @@ class Kit extends DataClass implements Insertable<Kit> {
     scale: scale ?? this.scale,
     status: status ?? this.status,
     barcode: barcode.present ? barcode.value : this.barcode,
+    photoPath: photoPath.present ? photoPath.value : this.photoPath,
     createdAt: createdAt ?? this.createdAt,
   );
   Kit copyWithCompanion(KitsCompanion data) {
@@ -2015,6 +2052,7 @@ class Kit extends DataClass implements Insertable<Kit> {
       scale: data.scale.present ? data.scale.value : this.scale,
       status: data.status.present ? data.status.value : this.status,
       barcode: data.barcode.present ? data.barcode.value : this.barcode,
+      photoPath: data.photoPath.present ? data.photoPath.value : this.photoPath,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -2029,6 +2067,7 @@ class Kit extends DataClass implements Insertable<Kit> {
           ..write('scale: $scale, ')
           ..write('status: $status, ')
           ..write('barcode: $barcode, ')
+          ..write('photoPath: $photoPath, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -2043,6 +2082,7 @@ class Kit extends DataClass implements Insertable<Kit> {
     scale,
     status,
     barcode,
+    photoPath,
     createdAt,
   );
   @override
@@ -2056,6 +2096,7 @@ class Kit extends DataClass implements Insertable<Kit> {
           other.scale == this.scale &&
           other.status == this.status &&
           other.barcode == this.barcode &&
+          other.photoPath == this.photoPath &&
           other.createdAt == this.createdAt);
 }
 
@@ -2067,6 +2108,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
   final Value<String> scale;
   final Value<KitStatus> status;
   final Value<String?> barcode;
+  final Value<String?> photoPath;
   final Value<DateTime> createdAt;
   const KitsCompanion({
     this.id = const Value.absent(),
@@ -2076,6 +2118,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
     this.scale = const Value.absent(),
     this.status = const Value.absent(),
     this.barcode = const Value.absent(),
+    this.photoPath = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   KitsCompanion.insert({
@@ -2086,6 +2129,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
     required String scale,
     this.status = const Value.absent(),
     this.barcode = const Value.absent(),
+    this.photoPath = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : name = Value(name),
        manufacturer = Value(manufacturer),
@@ -2099,6 +2143,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
     Expression<String>? scale,
     Expression<String>? status,
     Expression<String>? barcode,
+    Expression<String>? photoPath,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -2109,6 +2154,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
       if (scale != null) 'scale': scale,
       if (status != null) 'status': status,
       if (barcode != null) 'barcode': barcode,
+      if (photoPath != null) 'photo_path': photoPath,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -2121,6 +2167,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
     Value<String>? scale,
     Value<KitStatus>? status,
     Value<String?>? barcode,
+    Value<String?>? photoPath,
     Value<DateTime>? createdAt,
   }) {
     return KitsCompanion(
@@ -2131,6 +2178,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
       scale: scale ?? this.scale,
       status: status ?? this.status,
       barcode: barcode ?? this.barcode,
+      photoPath: photoPath ?? this.photoPath,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -2161,6 +2209,9 @@ class KitsCompanion extends UpdateCompanion<Kit> {
     if (barcode.present) {
       map['barcode'] = Variable<String>(barcode.value);
     }
+    if (photoPath.present) {
+      map['photo_path'] = Variable<String>(photoPath.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2177,6 +2228,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
           ..write('scale: $scale, ')
           ..write('status: $status, ')
           ..write('barcode: $barcode, ')
+          ..write('photoPath: $photoPath, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -6665,6 +6717,7 @@ typedef $$KitsTableCreateCompanionBuilder = KitsCompanion Function({
   required String scale,
   Value<KitStatus> status,
   Value<String?> barcode,
+  Value<String?> photoPath,
   Value<DateTime> createdAt,
 });
 typedef $$KitsTableUpdateCompanionBuilder = KitsCompanion Function({
@@ -6675,6 +6728,7 @@ typedef $$KitsTableUpdateCompanionBuilder = KitsCompanion Function({
   Value<String> scale,
   Value<KitStatus> status,
   Value<String?> barcode,
+  Value<String?> photoPath,
   Value<DateTime> createdAt,
 });
 
@@ -6799,6 +6853,11 @@ class $$KitsTableFilterComposer extends Composer<_$AppDatabase, $KitsTable> {
 
   ColumnFilters<String> get barcode => $composableBuilder(
     column: $table.barcode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get photoPath => $composableBuilder(
+    column: $table.photoPath,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6951,6 +7010,11 @@ class $$KitsTableOrderingComposer extends Composer<_$AppDatabase, $KitsTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get photoPath => $composableBuilder(
+    column: $table.photoPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -6988,6 +7052,9 @@ class $$KitsTableAnnotationComposer
 
   GeneratedColumn<String> get barcode =>
       $composableBuilder(column: $table.barcode, builder: (column) => column);
+
+  GeneratedColumn<String> get photoPath =>
+      $composableBuilder(column: $table.photoPath, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -7133,6 +7200,7 @@ class $$KitsTableTableManager
                 Value<String> scale = const Value.absent(),
                 Value<KitStatus> status = const Value.absent(),
                 Value<String?> barcode = const Value.absent(),
+                Value<String?> photoPath = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => KitsCompanion(
                 id: id,
@@ -7142,6 +7210,7 @@ class $$KitsTableTableManager
                 scale: scale,
                 status: status,
                 barcode: barcode,
+                photoPath: photoPath,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -7153,6 +7222,7 @@ class $$KitsTableTableManager
                 required String scale,
                 Value<KitStatus> status = const Value.absent(),
                 Value<String?> barcode = const Value.absent(),
+                Value<String?> photoPath = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => KitsCompanion.insert(
                 id: id,
@@ -7162,6 +7232,7 @@ class $$KitsTableTableManager
                 scale: scale,
                 status: status,
                 barcode: barcode,
+                photoPath: photoPath,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0

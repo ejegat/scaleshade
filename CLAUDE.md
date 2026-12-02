@@ -72,6 +72,7 @@ Règles clés :
 
 - Base de données locale : SQLite via **drift** (tables typées, génération de code avec `build_runner`).
 - Gestion d'état : **Riverpod**.
+- Photos : **image_picker** (appareil photo / galerie) et **path_provider** (dossier privé), validés le 02/12/2026.
 - Toute autre dépendance : la proposer à Eric avec une phrase de justification avant de l'ajouter.
 - Pas encore décidé : moteur de reconnaissance de texte (brique 7), source et format d'import de la base de
   correspondances (chantier de données à part).
@@ -96,10 +97,14 @@ Ne pas commencer la brique suivante sans son accord.
 8. **Achats** : liste, partage PDF / Markdown, « Je ne trouve pas » (écrans 11 et 12).
 
 Brique 0 validée par Eric sur la tablette le 02/12/2026.
-Brique en cours : **1 — Catalogue et stock** terminée le 02/12/2026, en attente de validation d'Eric.
+Brique 1 validée le 02/12/2026 (avec en plus : édition/suppression de références, liste des gammes par
+marque, écran « Gérer le catalogue », icône de l'appli fournie par Eric).
+Brique en cours : **2 — Maquettes** terminée le 02/12/2026, en attente de validation d'Eric.
 Reporté hors brique 1 : scan du code-barres du pot (nouveau package caméra à proposer), « Racheter ? » au stock
 à 0 quand une maquette en cours en a besoin (brique 6, quand les pastilles existeront).
-Prochaine : 2 — Maquettes.
+Reporté hors brique 2 : scan du code-barres de la boîte (mobile_scanner, refusé pour l'instant par Eric).
+« Enregistrer et ouvrir la boîte » passe la maquette en cours ; l'import de la notice viendra en brique 3.
+Prochaine : 3 — Notice.
 
 ## Repères techniques
 
@@ -112,5 +117,8 @@ Prochaine : 2 — Maquettes.
   migration 1 → 2 (idempotent). Teintes = aperçus approximatifs.
 - Accès aux données par fonctionnalité : `CatalogRepository`, `StockRepository` (+ providers Riverpod à côté).
 - Recherche de peintures : `lib/core/utils/text_search.dart` (ignore casse, accents, tirets et points).
+- Photos : copiées par `PhotoStore` (`lib/core/files/photo_store.dart`) dans le dossier privé ; la base stocke un
+  chemin relatif (`kit_photos/….jpg`). Supprimer le fichier quand la fiche ou la photo est supprimée.
+- Sources de l'icône dans `assets/icon/` (hors assets Flutter, non embarquées).
 - Polices embarquées dans `assets/fonts` (pas de téléchargement à l'exécution, appli hors connexion).
 - SQLite est compilé pour Android : il faut le NDK 28.2 dans le SDK Android (installé le 01/12/2026).

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:scaleshade/app.dart';
 import 'package:scaleshade/core/database/app_database.dart';
 import 'package:scaleshade/core/database/database_provider.dart';
+import 'package:scaleshade/core/files/photo_store.dart';
 
 void main() {
   late AppDatabase db;
@@ -24,7 +27,13 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [databaseProvider.overrideWithValue(db)],
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          // No platform folders in tests.
+          photoStoreProvider.overrideWith(
+            (ref) async => PhotoStore(Directory.systemTemp),
+          ),
+        ],
         child: const ScaleShadeApp(),
       ),
     );
@@ -42,9 +51,95 @@ void main() {
       expect(find.widgetWithText(NavigationRail, label), findsOneWidget);
     }
     expect(
-      find.text('Vos maquettes et le stock de boîtes arriveront ici.'),
+      find.text('0 en cours · 0 dans le stock de boîtes · 0 terminée'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a new kit joins the box stash and a second one warns', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+
+    Future<void> fillKit() async {
+      await tester.tap(find.text('Maquette'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Marque'),
+        'Tamiya',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Référence'),
+        '61119',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Nom'),
+        'Spitfire Mk.I',
+      );
+      await tester.tap(find.text('1/48'));
+      await tester.pumpAndSettle();
+    }
+
+    await fillKit();
+    expect(find.text('Pas commencée · stock de boîtes'), findsOneWidget);
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('0 en cours · 1 dans le stock de boîtes · 0 terminée'),
+      findsOneWidget,
+    );
+    expect(find.text('Spitfire Mk.I'), findsOneWidget);
+
+    // Same reference again: the duplicate alert shows up while typing.
+    await fillKit();
+    expect(
+      find.text(
+        'Cette référence est déjà dans votre stock de boîtes (1 exemplaire).',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Enregistrer et ouvrir la boîte'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('1 en cours · 1 dans le stock de boîtes · 0 terminée'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a kit can be edited and deleted', (tester) async {
+    await db
+        .into(db.kits)
+        .insert(
+          KitsCompanion.insert(
+            name: 'Tiger I',
+            manufacturer: 'Tamiya',
+            reference: '35216',
+            scale: '1/35',
+          ),
+        );
+    await pumpApp(tester);
+
+    await tester.tap(find.text('Tiger I'));
+    await tester.pumpAndSettle();
+    expect(find.text('Modifier la maquette'), findsOneWidget);
+    await tester.tap(find.text('En cours').last);
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('1 en cours · 0 dans le stock de boîtes · 0 terminée'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Tiger I'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Supprimer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Supprimer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tiger I'), findsNothing);
   });
 
   testWidgets('tapping Stock shows the stock screen with live counts', (

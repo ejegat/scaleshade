@@ -39,8 +39,9 @@ class AppDatabase extends _$AppDatabase {
   /// 1. Brick 0: tables of the V0 data model.
   /// 2. Brick 1: starter paint catalogue (data only, no table change).
   /// 3. Paint codes in upper case (data only).
+  /// 4. Brick 2: box photo on kits.
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -54,6 +55,7 @@ class AppDatabase extends _$AppDatabase {
         // OR IGNORE: skip a code that would clash with an existing one.
         await customStatement('UPDATE OR IGNORE paints SET code = UPPER(code)');
       }
+      if (from < 4) await m.addColumn(kits, kits.photoPath);
     },
     beforeOpen: (details) async {
       // SQLite ignores foreign keys unless asked to enforce them.
