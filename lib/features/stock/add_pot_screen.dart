@@ -345,6 +345,7 @@ class _ReferencePanel extends StatelessWidget {
                 // A new key resets the field when the brand changes.
                 key: ValueKey((brandId, range)),
                 initialValue: range,
+                isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Gamme'),
                 items: [
                   for (final r in ranges)

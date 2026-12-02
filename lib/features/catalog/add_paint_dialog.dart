@@ -45,6 +45,9 @@ Future<void> showEditPaintDialog(
   );
 }
 
+/// Value of the "+ Nouvelle gamme" entry in the range list.
+const _newRangeValue = '\u0000new';
+
 /// Quick picks for the preview colour; any other one can be typed as hex.
 const _presetColors = [
   0xFF1A1A1A, 0xFF4A4E52, 0xFF8A8D90, 0xFFC9CACB, 0xFFF5F5F2, 0xFFB8BABC, //
@@ -75,7 +78,13 @@ class _PaintDialog extends ConsumerStatefulWidget {
 
 class _PaintDialogState extends ConsumerState<_PaintDialog> {
   late int _brandId = widget.brandId;
+
+  /// Text of a new range, typed when "+ Nouvelle gamme" is chosen.
   late final _range = TextEditingController(text: widget.range);
+
+  /// Range picked in the list of the brand's existing ranges.
+  String? _rangeChoice;
+  bool _newRange = false;
   late final _code = TextEditingController(text: widget.code);
   late final _name = TextEditingController(
     text: widget.editing?.paint.name ?? '',
@@ -87,6 +96,13 @@ class _PaintDialogState extends ConsumerState<_PaintDialog> {
   @override
   void initState() {
     super.initState();
+    final ranges = _rangesOf(_brandId);
+    if (ranges.contains(widget.range)) {
+      _rangeChoice = widget.range;
+      _range.clear();
+    } else if (widget.range.trim().isNotEmpty) {
+      _newRange = true;
+    }
     _hex.text = _hexOf(_color);
   }
 
@@ -98,6 +114,34 @@ class _PaintDialogState extends ConsumerState<_PaintDialog> {
     _hex.dispose();
     super.dispose();
   }
+
+  /// Existing ranges of a brand, from the catalogue.
+  List<String> _rangesOf(int brandId) {
+    final catalog = ref.read(catalogProvider).value ?? const [];
+    return catalog
+        .where((e) => e.brand.id == brandId)
+        .map((e) => e.paint.range)
+        .toSet()
+        .toList()
+      ..sort();
+  }
+
+  /// Range currently chosen: picked in the list, or typed as a new one.
+  ({List<String> ranges, bool isNew, String range}) _rangeState() {
+    final ranges = _rangesOf(_brandId);
+    if (_newRange || ranges.isEmpty) {
+      return (ranges: ranges, isNew: true, range: _range.text);
+    }
+    final choice = ranges.contains(_rangeChoice) ? _rangeChoice! : ranges.first;
+    return (ranges: ranges, isNew: false, range: choice);
+  }
+
+  void _selectBrand(int id) => setState(() {
+    _brandId = id;
+    _rangeChoice = null;
+    _newRange = false;
+    _range.clear();
+  });
 
   static String _hexOf(int color) =>
       (color & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase();
@@ -115,7 +159,8 @@ class _PaintDialogState extends ConsumerState<_PaintDialog> {
   }
 
   Future<void> _submit() async {
-    if (_range.text.trim().isEmpty ||
+    final range = _rangeState().range;
+    if (range.trim().isEmpty ||
         _code.text.trim().isEmpty ||
         _name.text.trim().isEmpty) {
       setState(() => _error = 'La gamme, le code et le nom sont nécessaires.');
@@ -127,7 +172,7 @@ class _PaintDialogState extends ConsumerState<_PaintDialog> {
       if (editing == null) {
         final id = await repo.addPaint(
           brandId: _brandId,
-          range: _range.text,
+          range: range,
           code: _code.text,
           name: _name.text,
           color: _color,
@@ -137,7 +182,7 @@ class _PaintDialogState extends ConsumerState<_PaintDialog> {
         await repo.updatePaint(
           id: editing.paint.id,
           brandId: _brandId,
-          range: _range.text,
+          range: range,
           code: _code.text,
           name: _name.text,
           color: _color,
@@ -196,8 +241,63 @@ class _PaintDialogState extends ConsumerState<_PaintDialog> {
     }
   }
 
+  /// List of the brand's ranges with a "+ Nouvelle gamme" entry, or a text
+  /// field when typing a new range.
+  Widget _rangeField() {
+    final state = _rangeState();
+    if (state.isNew) {
+      return TextField(
+        controller: _range,
+        autofocus: state.ranges.isNotEmpty,
+        textCapitalization: TextCapitalization.words,
+        decoration: InputDecoration(
+          labelText: 'Nouvelle gamme',
+          hintText: 'Model Color, Acrylic Mini…',
+          suffixIcon: state.ranges.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Choisir dans la liste',
+                  icon: const Icon(Icons.list),
+                  onPressed: () => setState(() {
+                    _newRange = false;
+                    _range.clear();
+                  }),
+                ),
+        ),
+      );
+    }
+    return DropdownButtonFormField<String>(
+      // A new key resets the field when the brand changes.
+      key: ValueKey((_brandId, state.range)),
+      initialValue: state.range,
+      // Long range names are cut with "…" instead of overflowing.
+      isExpanded: true,
+      decoration: const InputDecoration(labelText: 'Gamme'),
+      items: [
+        for (final r in state.ranges)
+          DropdownMenuItem(value: r, child: Text(r)),
+        const DropdownMenuItem(
+          value: _newRangeValue,
+          child: Text(
+            '+ Nouvelle gamme',
+            style: TextStyle(color: AppColors.accent),
+          ),
+        ),
+      ],
+      onChanged: (value) => setState(() {
+        if (value == _newRangeValue) {
+          _newRange = true;
+        } else {
+          _rangeChoice = value;
+        }
+      }),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    // Rebuild when the catalogue changes (ranges of the brand).
+    ref.watch(catalogProvider);
     final editing = widget.editing;
     return AlertDialog(
       title: Text(
@@ -215,6 +315,7 @@ class _PaintDialogState extends ConsumerState<_PaintDialog> {
                   Expanded(
                     child: DropdownButtonFormField<int>(
                       initialValue: _brandId,
+                      isExpanded: true,
                       decoration: const InputDecoration(labelText: 'Marque'),
                       items: [
                         for (final brand in widget.brands)
@@ -223,19 +324,11 @@ class _PaintDialogState extends ConsumerState<_PaintDialog> {
                             child: Text(brand.name),
                           ),
                       ],
-                      onChanged: (id) => setState(() => _brandId = id!),
+                      onChanged: (id) => _selectBrand(id!),
                     ),
                   ),
                   const SizedBox(width: 16),
-                  Expanded(
-                    child: TextField(
-                      controller: _range,
-                      decoration: const InputDecoration(
-                        labelText: 'Gamme',
-                        hintText: 'Model Color, Acrylic Mini…',
-                      ),
-                    ),
-                  ),
+                  Expanded(child: _rangeField()),
                 ],
               ),
               const SizedBox(height: 12),

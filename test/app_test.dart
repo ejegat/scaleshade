@@ -64,6 +64,46 @@ void main() {
     expect(find.text('0 référence · 0 pot'), findsOneWidget);
   });
 
+  testWidgets('catalogue offers the brand ranges and a new range entry', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationRail),
+        matching: find.text('Catalogue'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ajouter une référence'));
+    await tester.pumpAndSettle();
+
+    // Tamiya is preselected: its range is proposed in the list.
+    expect(
+      find.widgetWithText(DropdownButtonFormField<String>, 'Acrylic Mini'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('+ Nouvelle gamme').last);
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Nouvelle gamme'),
+      'Acrylic Paint',
+    );
+    await tester.enterText(find.widgetWithText(TextField, 'Code'), 'x-18');
+    await tester.enterText(find.widgetWithText(TextField, 'Nom'), 'Semi Gloss');
+    await tester.tap(find.widgetWithText(FilledButton, 'Ajouter'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    await tester.enterText(find.byType(TextField).first, 'x18');
+    await tester.pumpAndSettle();
+    expect(find.text('Acrylic Paint'), findsOneWidget);
+    expect(find.text('X-18'), findsOneWidget);
+  });
+
   testWidgets('adding another brand selects it without error', (tester) async {
     await pumpApp(tester);
     await tester.tap(
