@@ -133,10 +133,15 @@ class ManualPages extends Table {
   /// Display order, starting at 1.
   IntColumn get pageNumber => integer()();
 
-  /// Image file in the app's private folder.
+  /// Image file, relative to the app's files folder (see PhotoStore).
   TextColumn get imagePath => text()();
 
-  /// Stylus annotation layer (format decided in brick 3), null when empty.
+  /// Image size in pixels, to keep annotations aligned with the page.
+  IntColumn get imageWidth => integer().withDefault(const Constant(0))();
+  IntColumn get imageHeight => integer().withDefault(const Constant(0))();
+
+  /// Stylus annotation layer as JSON (see features/manual/annotations.dart),
+  /// null when empty. The page image itself is never modified by it.
   TextColumn get annotations => text().nullable()();
 
   @override

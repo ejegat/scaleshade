@@ -9,6 +9,7 @@ import '../../core/widgets/section_page.dart';
 import 'kit_brands_screen.dart';
 import 'kit_form_screen.dart';
 import 'kit_repository.dart';
+import '../manual/manual_screen.dart';
 import 'kit_widgets.dart';
 
 /// List of Eric's kits: in progress, box stash and finished.
@@ -25,12 +26,18 @@ class _KitsScreenState extends ConsumerState<KitsScreen> {
   /// Status filter; null shows all kits.
   KitStatus? _status;
 
-  void _openForm([Kit? kit]) {
+  void _openForm() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         fullscreenDialog: true,
-        builder: (_) => KitFormScreen(kit: kit),
+        builder: (_) => const KitFormScreen(),
       ),
+    );
+  }
+
+  void _openManual(Kit kit) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => ManualScreen(kitId: kit.id)),
     );
   }
 
@@ -119,7 +126,7 @@ class _KitsScreenState extends ConsumerState<KitsScreen> {
                     'Aucune maquette pour l’instant.\n'
                     'Touchez « Maquette » dès l’achat d’une boîte.',
               ),
-              _ => _KitsTable(visible, onTap: _openForm),
+              _ => _KitsTable(visible, onOpen: _openManual),
             },
           ),
         ],
@@ -129,10 +136,10 @@ class _KitsScreenState extends ConsumerState<KitsScreen> {
 }
 
 class _KitsTable extends StatelessWidget {
-  const _KitsTable(this.kits, {required this.onTap});
+  const _KitsTable(this.kits, {required this.onOpen});
 
   final List<Kit> kits;
-  final void Function(Kit kit) onTap;
+  final void Function(Kit kit) onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -146,11 +153,12 @@ class _KitsTable extends StatelessWidget {
         TableColumn('Statut', width: 160),
       ],
       rowCount: kits.length,
-      onRowTap: (i) => onTap(kits[i]),
+      onRowTap: (i) => onOpen(kits[i]),
       footer: TableHint(
         kits.isEmpty
             ? 'Aucune maquette ne correspond.'
-            : 'Touchez une maquette pour la modifier ou changer son statut.',
+            : 'Touchez une maquette pour ouvrir sa notice ; sa fiche est '
+                  'dans l’onglet « 1 Fiche ».',
       ),
       cellsOf: (i) {
         final kit = kits[i];

@@ -42,8 +42,9 @@ class AppDatabase extends _$AppDatabase {
   /// 3. Paint codes in upper case (data only).
   /// 4. Brick 2: box photo on kits.
   /// 5. Kit brands table, filled with a starter list and existing kits.
+  /// 6. Brick 3: image size of manual pages.
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -62,6 +63,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 5) {
         await m.createTable(kitBrands);
         await seedKitBrands(this);
+      }
+      if (from < 6) {
+        await m.addColumn(manualPages, manualPages.imageWidth);
+        await m.addColumn(manualPages, manualPages.imageHeight);
       }
     },
     beforeOpen: (details) async {

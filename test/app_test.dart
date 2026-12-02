@@ -1,6 +1,8 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +10,8 @@ import 'package:scaleshade/app.dart';
 import 'package:scaleshade/core/database/app_database.dart';
 import 'package:scaleshade/core/database/database_provider.dart';
 import 'package:scaleshade/core/files/photo_store.dart';
+import 'package:scaleshade/features/manual/annotations.dart';
+import 'package:scaleshade/features/manual/page_canvas.dart';
 
 void main() {
   late AppDatabase db;
@@ -102,10 +106,67 @@ void main() {
     await tester.tap(find.text('Enregistrer et ouvrir la boîte'));
     await tester.pumpAndSettle();
 
+    // Opening the box goes to the manual, empty for now.
+    expect(find.text('2 Notice'), findsOneWidget);
+    expect(find.text('0 page'), findsOneWidget);
+    await tester.tap(find.byTooltip('Retour'));
+    await tester.pumpAndSettle();
     expect(
       find.text('1 en cours · 1 dans le stock de boîtes · 0 terminée'),
       findsOneWidget,
     );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a stylus stroke on a manual page is saved', (tester) async {
+    final kitId = await db
+        .into(db.kits)
+        .insert(
+          KitsCompanion.insert(
+            name: 'Zero',
+            manufacturer: 'Tamiya',
+            reference: '61016',
+            scale: '1/48',
+          ),
+        );
+    // The image file does not exist: the page shows a placeholder, which is
+    // enough to draw on.
+    await db
+        .into(db.manualPages)
+        .insert(
+          ManualPagesCompanion.insert(
+            kitId: kitId,
+            pageNumber: 1,
+            imagePath: 'manual_pages/missing.jpg',
+            imageWidth: const Value(1000),
+            imageHeight: const Value(1400),
+          ),
+        );
+    await pumpApp(tester);
+    await tester.tap(find.text('Zero'));
+    await tester.pumpAndSettle();
+    expect(find.text('Page 1 / 1'), findsOneWidget);
+
+    final page = tester.getCenter(find.byType(PageCanvas));
+    final stylus = await tester.startGesture(
+      page,
+      kind: PointerDeviceKind.stylus,
+    );
+    for (var i = 0; i < 5; i++) {
+      await stylus.moveBy(const Offset(20, 10));
+      await tester.pump();
+    }
+    await stylus.up();
+    await tester.pumpAndSettle();
+
+    final saved = await db.select(db.manualPages).getSingle();
+    expect(decodeStrokes(saved.annotations), hasLength(1));
+
+    // A finger does not draw unless "Dessiner au doigt" is on.
+    await tester.dragFrom(page, const Offset(50, 50));
+    await tester.pumpAndSettle();
+    final after = await db.select(db.manualPages).getSingle();
+    expect(decodeStrokes(after.annotations), hasLength(1));
     expect(tester.takeException(), isNull);
   });
 
@@ -141,18 +202,26 @@ void main() {
         );
     await pumpApp(tester);
 
+    // Tapping a kit opens its manual; its form is behind "1 Fiche".
     await tester.tap(find.text('Tiger I'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1 Fiche'));
     await tester.pumpAndSettle();
     expect(find.text('Modifier la maquette'), findsOneWidget);
     await tester.tap(find.text('En cours').last);
     await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Retour'));
     await tester.pumpAndSettle();
     expect(
       find.text('1 en cours · 0 dans le stock de boîtes · 0 terminée'),
       findsOneWidget,
     );
 
+    // Deleting from the form also leaves the manual.
     await tester.tap(find.text('Tiger I'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1 Fiche'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Supprimer'));
     await tester.pumpAndSettle();

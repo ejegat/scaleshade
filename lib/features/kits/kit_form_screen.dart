@@ -8,6 +8,8 @@ import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/screen_header.dart';
 import '../../core/widgets/text_input_dialog.dart';
+import '../manual/manual_repository.dart';
+import '../manual/manual_screen.dart';
 import 'kit_repository.dart';
 import 'kit_widgets.dart';
 
@@ -147,8 +149,9 @@ class _KitFormScreenState extends ConsumerState<KitFormScreen> {
     final repo = ref.read(kitRepositoryProvider);
     final status = openBox ? KitStatus.inProgress : _status;
     final kit = widget.kit;
+    var kitId = kit?.id;
     if (kit == null) {
-      await repo.addKit(
+      kitId = await repo.addKit(
         name: _name.text,
         manufacturer: _manufacturer,
         reference: _reference.text,
@@ -172,16 +175,16 @@ class _KitFormScreenState extends ConsumerState<KitFormScreen> {
     }
     _done = true;
     if (!mounted) return;
+    if (openBox) {
+      // Opening the box goes straight to the manual (screen 2).
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => ManualScreen(kitId: kitId!)),
+      );
+      return;
+    }
     Navigator.pop(context);
     messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          openBox
-              ? '${_name.text.trim()} est en cours. L’import de la notice '
-                    'arrivera avec la brique 3.'
-              : '${_name.text.trim()} enregistrée',
-        ),
-      ),
+      SnackBar(content: Text('${_name.text.trim()} enregistrée')),
     );
   }
 
@@ -198,12 +201,13 @@ class _KitFormScreenState extends ConsumerState<KitFormScreen> {
     if (!yes) return;
     await ref.read(kitRepositoryProvider).deleteKit(kit.id);
     final store = await _photoStore();
+    _done = true;
+    if (mounted) Navigator.pop(context);
+    messenger.showSnackBar(SnackBar(content: Text('${kit.name} supprimée')));
+    // Files are cleaned up once the screen is closed.
     await store.delete(_originalPhoto);
     await store.delete(_photo);
-    _done = true;
-    if (!mounted) return;
-    Navigator.pop(context);
-    messenger.showSnackBar(SnackBar(content: Text('${kit.name} supprimée')));
+    await store.deleteFolder(manualFolder(kit.id));
   }
 
   @override

@@ -2476,6 +2476,30 @@ class $ManualPagesTable extends ManualPages
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _imageWidthMeta = const VerificationMeta(
+    'imageWidth',
+  );
+  @override
+  late final GeneratedColumn<int> imageWidth = GeneratedColumn<int>(
+    'image_width',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _imageHeightMeta = const VerificationMeta(
+    'imageHeight',
+  );
+  @override
+  late final GeneratedColumn<int> imageHeight = GeneratedColumn<int>(
+    'image_height',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _annotationsMeta = const VerificationMeta(
     'annotations',
   );
@@ -2493,6 +2517,8 @@ class $ManualPagesTable extends ManualPages
     kitId,
     pageNumber,
     imagePath,
+    imageWidth,
+    imageHeight,
     annotations,
   ];
   @override
@@ -2534,6 +2560,21 @@ class $ManualPagesTable extends ManualPages
     } else if (isInserting) {
       context.missing(_imagePathMeta);
     }
+    if (data.containsKey('image_width')) {
+      context.handle(
+        _imageWidthMeta,
+        imageWidth.isAcceptableOrUnknown(data['image_width']!, _imageWidthMeta),
+      );
+    }
+    if (data.containsKey('image_height')) {
+      context.handle(
+        _imageHeightMeta,
+        imageHeight.isAcceptableOrUnknown(
+          data['image_height']!,
+          _imageHeightMeta,
+        ),
+      );
+    }
     if (data.containsKey('annotations')) {
       context.handle(
         _annotationsMeta,
@@ -2572,6 +2613,14 @@ class $ManualPagesTable extends ManualPages
         DriftSqlType.string,
         data['${effectivePrefix}image_path'],
       )!,
+      imageWidth: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}image_width'],
+      )!,
+      imageHeight: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}image_height'],
+      )!,
       annotations: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}annotations'],
@@ -2592,16 +2641,23 @@ class ManualPage extends DataClass implements Insertable<ManualPage> {
   /// Display order, starting at 1.
   final int pageNumber;
 
-  /// Image file in the app's private folder.
+  /// Image file, relative to the app's files folder (see PhotoStore).
   final String imagePath;
 
-  /// Stylus annotation layer (format decided in brick 3), null when empty.
+  /// Image size in pixels, to keep annotations aligned with the page.
+  final int imageWidth;
+  final int imageHeight;
+
+  /// Stylus annotation layer as JSON (see features/manual/annotations.dart),
+  /// null when empty. The page image itself is never modified by it.
   final String? annotations;
   const ManualPage({
     required this.id,
     required this.kitId,
     required this.pageNumber,
     required this.imagePath,
+    required this.imageWidth,
+    required this.imageHeight,
     this.annotations,
   });
   @override
@@ -2611,6 +2667,8 @@ class ManualPage extends DataClass implements Insertable<ManualPage> {
     map['kit_id'] = Variable<int>(kitId);
     map['page_number'] = Variable<int>(pageNumber);
     map['image_path'] = Variable<String>(imagePath);
+    map['image_width'] = Variable<int>(imageWidth);
+    map['image_height'] = Variable<int>(imageHeight);
     if (!nullToAbsent || annotations != null) {
       map['annotations'] = Variable<String>(annotations);
     }
@@ -2623,6 +2681,8 @@ class ManualPage extends DataClass implements Insertable<ManualPage> {
       kitId: Value(kitId),
       pageNumber: Value(pageNumber),
       imagePath: Value(imagePath),
+      imageWidth: Value(imageWidth),
+      imageHeight: Value(imageHeight),
       annotations: annotations == null && nullToAbsent
           ? const Value.absent()
           : Value(annotations),
@@ -2639,6 +2699,8 @@ class ManualPage extends DataClass implements Insertable<ManualPage> {
       kitId: serializer.fromJson<int>(json['kitId']),
       pageNumber: serializer.fromJson<int>(json['pageNumber']),
       imagePath: serializer.fromJson<String>(json['imagePath']),
+      imageWidth: serializer.fromJson<int>(json['imageWidth']),
+      imageHeight: serializer.fromJson<int>(json['imageHeight']),
       annotations: serializer.fromJson<String?>(json['annotations']),
     );
   }
@@ -2650,6 +2712,8 @@ class ManualPage extends DataClass implements Insertable<ManualPage> {
       'kitId': serializer.toJson<int>(kitId),
       'pageNumber': serializer.toJson<int>(pageNumber),
       'imagePath': serializer.toJson<String>(imagePath),
+      'imageWidth': serializer.toJson<int>(imageWidth),
+      'imageHeight': serializer.toJson<int>(imageHeight),
       'annotations': serializer.toJson<String?>(annotations),
     };
   }
@@ -2659,12 +2723,16 @@ class ManualPage extends DataClass implements Insertable<ManualPage> {
     int? kitId,
     int? pageNumber,
     String? imagePath,
+    int? imageWidth,
+    int? imageHeight,
     Value<String?> annotations = const Value.absent(),
   }) => ManualPage(
     id: id ?? this.id,
     kitId: kitId ?? this.kitId,
     pageNumber: pageNumber ?? this.pageNumber,
     imagePath: imagePath ?? this.imagePath,
+    imageWidth: imageWidth ?? this.imageWidth,
+    imageHeight: imageHeight ?? this.imageHeight,
     annotations: annotations.present ? annotations.value : this.annotations,
   );
   ManualPage copyWithCompanion(ManualPagesCompanion data) {
@@ -2675,6 +2743,12 @@ class ManualPage extends DataClass implements Insertable<ManualPage> {
           ? data.pageNumber.value
           : this.pageNumber,
       imagePath: data.imagePath.present ? data.imagePath.value : this.imagePath,
+      imageWidth: data.imageWidth.present
+          ? data.imageWidth.value
+          : this.imageWidth,
+      imageHeight: data.imageHeight.present
+          ? data.imageHeight.value
+          : this.imageHeight,
       annotations: data.annotations.present
           ? data.annotations.value
           : this.annotations,
@@ -2688,14 +2762,23 @@ class ManualPage extends DataClass implements Insertable<ManualPage> {
           ..write('kitId: $kitId, ')
           ..write('pageNumber: $pageNumber, ')
           ..write('imagePath: $imagePath, ')
+          ..write('imageWidth: $imageWidth, ')
+          ..write('imageHeight: $imageHeight, ')
           ..write('annotations: $annotations')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, kitId, pageNumber, imagePath, annotations);
+  int get hashCode => Object.hash(
+    id,
+    kitId,
+    pageNumber,
+    imagePath,
+    imageWidth,
+    imageHeight,
+    annotations,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2704,6 +2787,8 @@ class ManualPage extends DataClass implements Insertable<ManualPage> {
           other.kitId == this.kitId &&
           other.pageNumber == this.pageNumber &&
           other.imagePath == this.imagePath &&
+          other.imageWidth == this.imageWidth &&
+          other.imageHeight == this.imageHeight &&
           other.annotations == this.annotations);
 }
 
@@ -2712,12 +2797,16 @@ class ManualPagesCompanion extends UpdateCompanion<ManualPage> {
   final Value<int> kitId;
   final Value<int> pageNumber;
   final Value<String> imagePath;
+  final Value<int> imageWidth;
+  final Value<int> imageHeight;
   final Value<String?> annotations;
   const ManualPagesCompanion({
     this.id = const Value.absent(),
     this.kitId = const Value.absent(),
     this.pageNumber = const Value.absent(),
     this.imagePath = const Value.absent(),
+    this.imageWidth = const Value.absent(),
+    this.imageHeight = const Value.absent(),
     this.annotations = const Value.absent(),
   });
   ManualPagesCompanion.insert({
@@ -2725,6 +2814,8 @@ class ManualPagesCompanion extends UpdateCompanion<ManualPage> {
     required int kitId,
     required int pageNumber,
     required String imagePath,
+    this.imageWidth = const Value.absent(),
+    this.imageHeight = const Value.absent(),
     this.annotations = const Value.absent(),
   }) : kitId = Value(kitId),
        pageNumber = Value(pageNumber),
@@ -2734,6 +2825,8 @@ class ManualPagesCompanion extends UpdateCompanion<ManualPage> {
     Expression<int>? kitId,
     Expression<int>? pageNumber,
     Expression<String>? imagePath,
+    Expression<int>? imageWidth,
+    Expression<int>? imageHeight,
     Expression<String>? annotations,
   }) {
     return RawValuesInsertable({
@@ -2741,6 +2834,8 @@ class ManualPagesCompanion extends UpdateCompanion<ManualPage> {
       if (kitId != null) 'kit_id': kitId,
       if (pageNumber != null) 'page_number': pageNumber,
       if (imagePath != null) 'image_path': imagePath,
+      if (imageWidth != null) 'image_width': imageWidth,
+      if (imageHeight != null) 'image_height': imageHeight,
       if (annotations != null) 'annotations': annotations,
     });
   }
@@ -2750,6 +2845,8 @@ class ManualPagesCompanion extends UpdateCompanion<ManualPage> {
     Value<int>? kitId,
     Value<int>? pageNumber,
     Value<String>? imagePath,
+    Value<int>? imageWidth,
+    Value<int>? imageHeight,
     Value<String?>? annotations,
   }) {
     return ManualPagesCompanion(
@@ -2757,6 +2854,8 @@ class ManualPagesCompanion extends UpdateCompanion<ManualPage> {
       kitId: kitId ?? this.kitId,
       pageNumber: pageNumber ?? this.pageNumber,
       imagePath: imagePath ?? this.imagePath,
+      imageWidth: imageWidth ?? this.imageWidth,
+      imageHeight: imageHeight ?? this.imageHeight,
       annotations: annotations ?? this.annotations,
     );
   }
@@ -2776,6 +2875,12 @@ class ManualPagesCompanion extends UpdateCompanion<ManualPage> {
     if (imagePath.present) {
       map['image_path'] = Variable<String>(imagePath.value);
     }
+    if (imageWidth.present) {
+      map['image_width'] = Variable<int>(imageWidth.value);
+    }
+    if (imageHeight.present) {
+      map['image_height'] = Variable<int>(imageHeight.value);
+    }
     if (annotations.present) {
       map['annotations'] = Variable<String>(annotations.value);
     }
@@ -2789,6 +2894,8 @@ class ManualPagesCompanion extends UpdateCompanion<ManualPage> {
           ..write('kitId: $kitId, ')
           ..write('pageNumber: $pageNumber, ')
           ..write('imagePath: $imagePath, ')
+          ..write('imageWidth: $imageWidth, ')
+          ..write('imageHeight: $imageHeight, ')
           ..write('annotations: $annotations')
           ..write(')'))
         .toString();
@@ -7687,6 +7794,8 @@ typedef $$ManualPagesTableCreateCompanionBuilder =
       required int kitId,
       required int pageNumber,
       required String imagePath,
+      Value<int> imageWidth,
+      Value<int> imageHeight,
       Value<String?> annotations,
     });
 typedef $$ManualPagesTableUpdateCompanionBuilder =
@@ -7695,6 +7804,8 @@ typedef $$ManualPagesTableUpdateCompanionBuilder =
       Value<int> kitId,
       Value<int> pageNumber,
       Value<String> imagePath,
+      Value<int> imageWidth,
+      Value<int> imageHeight,
       Value<String?> annotations,
     });
 
@@ -7777,6 +7888,16 @@ class $$ManualPagesTableFilterComposer
 
   ColumnFilters<String> get imagePath => $composableBuilder(
     column: $table.imagePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get imageWidth => $composableBuilder(
+    column: $table.imageWidth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get imageHeight => $composableBuilder(
+    column: $table.imageHeight,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7883,6 +8004,16 @@ class $$ManualPagesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get imageWidth => $composableBuilder(
+    column: $table.imageWidth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get imageHeight => $composableBuilder(
+    column: $table.imageHeight,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get annotations => $composableBuilder(
     column: $table.annotations,
     builder: (column) => ColumnOrderings(column),
@@ -7931,6 +8062,16 @@ class $$ManualPagesTableAnnotationComposer
 
   GeneratedColumn<String> get imagePath =>
       $composableBuilder(column: $table.imagePath, builder: (column) => column);
+
+  GeneratedColumn<int> get imageWidth => $composableBuilder(
+    column: $table.imageWidth,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get imageHeight => $composableBuilder(
+    column: $table.imageHeight,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get annotations => $composableBuilder(
     column: $table.annotations,
@@ -8047,12 +8188,16 @@ class $$ManualPagesTableTableManager
                 Value<int> kitId = const Value.absent(),
                 Value<int> pageNumber = const Value.absent(),
                 Value<String> imagePath = const Value.absent(),
+                Value<int> imageWidth = const Value.absent(),
+                Value<int> imageHeight = const Value.absent(),
                 Value<String?> annotations = const Value.absent(),
               }) => ManualPagesCompanion(
                 id: id,
                 kitId: kitId,
                 pageNumber: pageNumber,
                 imagePath: imagePath,
+                imageWidth: imageWidth,
+                imageHeight: imageHeight,
                 annotations: annotations,
               ),
           createCompanionCallback:
@@ -8061,12 +8206,16 @@ class $$ManualPagesTableTableManager
                 required int kitId,
                 required int pageNumber,
                 required String imagePath,
+                Value<int> imageWidth = const Value.absent(),
+                Value<int> imageHeight = const Value.absent(),
                 Value<String?> annotations = const Value.absent(),
               }) => ManualPagesCompanion.insert(
                 id: id,
                 kitId: kitId,
                 pageNumber: pageNumber,
                 imagePath: imagePath,
+                imageWidth: imageWidth,
+                imageHeight: imageHeight,
                 annotations: annotations,
               ),
           withReferenceMapper: (p0) => p0

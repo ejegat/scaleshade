@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -22,20 +23,41 @@ class PhotoStore {
   Future<String?> pick(ImageSource source, {required String folder}) async {
     final picked = await ImagePicker().pickImage(
       source: source,
-      // Enough to read a box or a manual, without filling the tablet.
+      // Enough to recognise a box, without filling the tablet.
       maxWidth: 2000,
       maxHeight: 2000,
       imageQuality: 85,
     );
     if (picked == null) return null;
+    return _copy(picked, folder);
+  }
+
+  Future<String> _copy(XFile picked, String folder) async {
     final dot = picked.name.lastIndexOf('.');
     final extension = dot < 0 ? '.jpg' : picked.name.substring(dot);
-    final relative =
-        '$folder/${DateTime.now().microsecondsSinceEpoch}$extension';
+    final relative = _newPath(folder, extension);
     await Directory('${root.path}/$folder').create(recursive: true);
     await File(picked.path).copy(fileOf(relative).path);
     return relative;
   }
+
+  /// Saves image bytes (a rendered PDF page, a cropped page) into [folder].
+  Future<String> saveBytes(
+    Uint8List bytes, {
+    required String folder,
+    String extension = '.jpg',
+  }) async {
+    final relative = _newPath(folder, extension);
+    await Directory('${root.path}/$folder').create(recursive: true);
+    await fileOf(relative).writeAsBytes(bytes, flush: true);
+    return relative;
+  }
+
+  int _counter = 0;
+
+  String _newPath(String folder, String extension) =>
+      '$folder/${DateTime.now().microsecondsSinceEpoch}_${_counter++}'
+      '$extension';
 
   /// Deletes a stored photo; does nothing when [relativePath] is null or the
   /// file is already gone.
@@ -43,6 +65,12 @@ class PhotoStore {
     if (relativePath == null) return;
     final file = fileOf(relativePath);
     if (await file.exists()) await file.delete();
+  }
+
+  /// Deletes a whole folder of photos (a kit's manual pages).
+  Future<void> deleteFolder(String relativePath) async {
+    final dir = Directory('${root.path}/$relativePath');
+    if (await dir.exists()) await dir.delete(recursive: true);
   }
 }
 

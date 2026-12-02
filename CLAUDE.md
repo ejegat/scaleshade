@@ -73,6 +73,8 @@ Règles clés :
 - Base de données locale : SQLite via **drift** (tables typées, génération de code avec `build_runner`).
 - Gestion d'état : **Riverpod**.
 - Photos : **image_picker** (appareil photo / galerie) et **path_provider** (dossier privé), validés le 02/12/2026.
+- Notice : **file_picker** + **pdfx** (import PDF, rendu par Android) et **image** (recadrage, JPEG), validés le
+  02/12/2026.
 - Toute autre dépendance : la proposer à Eric avec une phrase de justification avant de l'ajouter.
 - Pas encore décidé : moteur de reconnaissance de texte (brique 7), source et format d'import de la base de
   correspondances (chantier de données à part).
@@ -101,12 +103,13 @@ Brique 1 validée le 02/12/2026 (avec en plus : édition/suppression de référe
 marque, écran « Gérer le catalogue », icône de l'appli fournie par Eric).
 Brique 2 validée le 02/12/2026 (avec en plus : marques de maquettes en liste + « Gérer les marques »).
 Stock : une couleur non habituelle qui tombe à 0 pot sort du stock ; une habituelle reste, « épuisé ».
-Brique en cours : aucune, en attente du feu vert d'Eric pour la brique 3.
+Brique en cours : **3 — Notice** terminée le 02/12/2026, en attente de validation d'Eric.
+Reporté hors brique 3 : redressement automatique des photos prises de biais (avec la brique 7).
 Reporté hors brique 1 : scan du code-barres du pot (nouveau package caméra à proposer), « Racheter ? » au stock
 à 0 quand une maquette en cours en a besoin (brique 6, quand les pastilles existeront).
 Reporté hors brique 2 : scan du code-barres de la boîte (mobile_scanner, refusé pour l'instant par Eric).
 « Enregistrer et ouvrir la boîte » passe la maquette en cours ; l'import de la notice viendra en brique 3.
-Prochaine : 3 — Notice.
+Prochaine : 4 — Découpage des étapes.
 
 ## Repères techniques
 
@@ -124,5 +127,10 @@ Prochaine : 3 — Notice.
 - Photos : copiées par `PhotoStore` (`lib/core/files/photo_store.dart`) dans le dossier privé ; la base stocke un
   chemin relatif (`kit_photos/….jpg`). Supprimer le fichier quand la fiche ou la photo est supprimée.
 - Sources de l'icône dans `assets/icon/` (hors assets Flutter, non embarquées).
+- Notice : pages dans `manual_pages/kit_<id>/`, normalisées en JPEG (côté max 2400 px, taille en base). Calque
+  d'annotations en JSON (`features/manual/annotations.dart`), coordonnées en fractions de la page. Le stylet
+  dessine, le doigt zoome (option « Dessiner au doigt »). Toucher une maquette ouvre sa notice (onglet « 1 Fiche »).
+- Conflit de noms : la classe drift `Paint` masque le `Paint` de Flutter ; dans un fichier qui dessine, importer
+  `app_database.dart` avec `show`.
 - Polices embarquées dans `assets/fonts` (pas de téléchargement à l'exécution, appli hors connexion).
 - SQLite est compilé pour Android : il faut le NDK 28.2 dans le SDK Android (installé le 01/12/2026).

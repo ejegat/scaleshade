@@ -1,0 +1,687 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/database/app_database.dart' show Kit, ManualPage;
+import '../../core/files/photo_store.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/utils/plural.dart';
+import '../../core/widgets/confirm_dialog.dart';
+import '../../core/widgets/pill_button.dart';
+import '../kits/kit_form_screen.dart';
+import '../kits/kit_repository.dart';
+import 'annotations.dart';
+import 'crop_screen.dart';
+import 'manual_repository.dart';
+import 'page_canvas.dart';
+import 'page_import.dart';
+
+/// Pen colours of the annotation layer.
+const _penColors = [
+  Color(0xFFD32F2F),
+  Color(0xFFC4561F),
+  Color(0xFFF2C200),
+  Color(0xFF2E7D32),
+  Color(0xFF1E5BB8),
+  Color(0xFF1E2124),
+];
+
+/// Kit manual (screen 2): pages on the left, the selected page in the
+/// middle with its stylus layer, annotation tools on the right.
+class ManualScreen extends ConsumerStatefulWidget {
+  const ManualScreen({super.key, required this.kitId});
+
+  final int kitId;
+
+  @override
+  ConsumerState<ManualScreen> createState() => _ManualScreenState();
+}
+
+class _ManualScreenState extends ConsumerState<ManualScreen> {
+  int? _selectedId;
+  DrawTool _tool = DrawTool.pen;
+  Color _color = _penColors.first;
+  bool _showLayer = true;
+  bool _fingerDraws = false;
+
+  /// Annotation layers being edited, by page id, and their undo history.
+  final _strokes = <int, List<Stroke>>{};
+  final _undo = <int, List<List<Stroke>>>{};
+
+  ManualRepository get _repo => ref.read(manualRepositoryProvider);
+
+  List<Stroke> _strokesOf(ManualPage page) =>
+      _strokes.putIfAbsent(page.id, () => decodeStrokes(page.annotations));
+
+  void _setStrokes(ManualPage page, List<Stroke> strokes, {bool undo = false}) {
+    if (!undo) {
+      (_undo[page.id] ??= []).add(_strokesOf(page));
+    }
+    setState(() => _strokes[page.id] = strokes);
+    _repo.saveAnnotations(page.id, encodeStrokes(strokes));
+  }
+
+  void _undoLast(ManualPage page) {
+    final history = _undo[page.id];
+    if (history == null || history.isEmpty) return;
+    _setStrokes(page, history.removeLast(), undo: true);
+  }
+
+  /// Runs an import, showing its progress once the picker has returned.
+  Future<void> _import(
+    Future<int> Function(PhotoStore store, ProgressCallback onProgress) job,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final store = await ref.read(photoStoreProvider.future);
+    final progress = ValueNotifier('');
+    var dialogOpen = false;
+    void onProgress(String message) {
+      progress.value = message;
+      if (dialogOpen || !mounted) return;
+      dialogOpen = true;
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => PopScope(
+          canPop: false,
+          child: AlertDialog(
+            content: Row(
+              children: [
+                const CircularProgressIndicator(),
+                const SizedBox(width: 20),
+                Expanded(
+                  child: ValueListenableBuilder(
+                    valueListenable: progress,
+                    builder: (_, text, _) => Text(text),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    String? message;
+    try {
+      final added = await job(store, onProgress);
+      if (added > 0) {
+        message = '${plural(added, 'page')} ajoutée${added > 1 ? 's' : ''}';
+      }
+    } on Exception catch (e) {
+      message = 'Import impossible : $e';
+    } finally {
+      if (dialogOpen && mounted) Navigator.of(context).pop();
+      progress.dispose();
+    }
+    if (message != null) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  void _importPhotos(ImageSource source) => _import(
+    (store, onProgress) => importPhotos(
+      source: source,
+      kitId: widget.kitId,
+      store: store,
+      repo: _repo,
+      onProgress: onProgress,
+    ),
+  );
+
+  void _importPdf() => _import(
+    (store, onProgress) => importPdf(
+      kitId: widget.kitId,
+      store: store,
+      repo: _repo,
+      onProgress: onProgress,
+    ),
+  );
+
+  Future<void> _addMenu() async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Prendre une photo'),
+              onTap: () => Navigator.pop(context, 'camera'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Choisir des photos'),
+              subtitle: const Text('Dans l’ordre des pages'),
+              onTap: () => Navigator.pop(context, 'gallery'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.picture_as_pdf_outlined),
+              title: const Text('Importer un PDF'),
+              onTap: () => Navigator.pop(context, 'pdf'),
+            ),
+          ],
+        ),
+      ),
+    );
+    switch (choice) {
+      case 'camera':
+        _importPhotos(ImageSource.camera);
+      case 'gallery':
+        _importPhotos(ImageSource.gallery);
+      case 'pdf':
+        _importPdf();
+    }
+  }
+
+  Future<void> _crop(ManualPage page) async {
+    final store = await ref.read(photoStoreProvider.future);
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => CropScreen(page: page, store: store),
+      ),
+    );
+    // The image may have changed and its layer been cleared.
+    _strokes.remove(page.id);
+    _undo.remove(page.id);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _delete(ManualPage page) async {
+    final yes = await showConfirmDialog(
+      context,
+      title: 'Supprimer la page ${page.pageNumber} ?',
+      message: 'La page et ses annotations seront supprimées.',
+      confirmLabel: 'Supprimer',
+    );
+    if (!yes) return;
+    final store = await ref.read(photoStoreProvider.future);
+    await _repo.deletePage(page);
+    await store.delete(page.imagePath);
+    _strokes.remove(page.id);
+    _undo.remove(page.id);
+    if (mounted) setState(() => _selectedId = null);
+  }
+
+  void _reorder(List<ManualPage> pages, int oldIndex, int newIndex) {
+    // newIndex already accounts for the removed item (onReorderItem).
+    final ids = [for (final p in pages) p.id];
+    ids.insert(newIndex, ids.removeAt(oldIndex));
+    _repo.reorder(widget.kitId, ids);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final kits = ref.watch(kitsProvider);
+    final kit = kits.value?.where((k) => k.id == widget.kitId).firstOrNull;
+    if (kits.hasValue && kit == null) {
+      // The kit was deleted from its form: leave its manual too.
+      // Remove this very route: the kit form may still be on top of it.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final route = ModalRoute.of(context);
+        if (mounted && route != null && route.isActive) {
+          Navigator.of(context).removeRoute(route);
+        }
+      });
+      return const Scaffold();
+    }
+    final pages =
+        ref.watch(manualPagesProvider(widget.kitId)).value ??
+        const <ManualPage>[];
+    final store = ref.watch(photoStoreProvider).value;
+    final selected =
+        pages.where((p) => p.id == _selectedId).firstOrNull ??
+        pages.firstOrNull;
+
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            if (kit != null) _Header(kit: kit),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _PagesColumn(
+                    pages: pages,
+                    store: store,
+                    selectedId: selected?.id,
+                    onSelect: (page) => setState(() => _selectedId = page.id),
+                    onReorder: (from, to) => _reorder(pages, from, to),
+                    onAdd: _addMenu,
+                  ),
+                  Expanded(child: _center(pages, selected, store)),
+                  SizedBox(width: 300, child: _toolsPanel(selected)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _center(List<ManualPage> pages, ManualPage? page, PhotoStore? store) {
+    return Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Wrap: the buttons go on two lines rather than overflow.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => _importPhotos(ImageSource.camera),
+                      icon: const Icon(Icons.photo_camera_outlined),
+                      label: const Text('Photo'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _importPdf,
+                      icon: const Icon(Icons.picture_as_pdf_outlined),
+                      label: const Text('Importer un PDF'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: page == null ? null : () => _crop(page),
+                      icon: const Icon(Icons.crop),
+                      label: const Text('Recadrer'),
+                    ),
+                    IconButton(
+                      onPressed: page == null ? null : () => _delete(page),
+                      icon: const Icon(Icons.delete_outline),
+                      tooltip: 'Supprimer la page',
+                    ),
+                  ],
+                ),
+              ),
+              if (page != null)
+                Text(
+                  'Page ${page.pageNumber} / ${pages.length}',
+                  style: const TextStyle(color: AppColors.textSecondary),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: Card(
+              clipBehavior: Clip.antiAlias,
+              child: page == null || store == null
+                  ? const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Text(
+                          'Ajoutez les pages de la notice :\n'
+                          'photo, photos de la galerie ou PDF.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: AppColors.textSecondary),
+                        ),
+                      ),
+                    )
+                  : Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: PageCanvas(
+                        // A new image (after cropping) resets the zoom.
+                        key: ValueKey(page.imagePath),
+                        page: page,
+                        store: store,
+                        strokes: _strokesOf(page),
+                        onStrokesChanged: (s) => _setStrokes(page, s),
+                        tool: _tool,
+                        color: _color,
+                        showLayer: _showLayer,
+                        fingerDraws: _fingerDraws,
+                      ),
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _toolsPanel(ManualPage? page) {
+    const labelStyle = TextStyle(fontSize: 14, fontWeight: FontWeight.w500);
+    final canUndo = page != null && (_undo[page.id]?.isNotEmpty ?? false);
+    // Material (not a coloured box) so the switches show their touch effect;
+    // the panel scrolls when the screen is short.
+    return Material(
+      color: AppColors.surface,
+      shape: const Border(left: BorderSide(color: AppColors.borderLight)),
+      child: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Text('Annotations', style: Theme.of(context).textTheme.headlineSmall),
+          const SizedBox(height: 4),
+          const Text(
+            'Sur un calque séparé : la notice reste intacte.',
+            style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (tool, label) in [
+                (DrawTool.pen, 'Stylo'),
+                (DrawTool.highlighter, 'Surligneur'),
+                (DrawTool.eraser, 'Gomme'),
+              ])
+                PillButton(
+                  label: label,
+                  selected: _tool == tool,
+                  onTap: () => setState(() => _tool = tool),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const Text('Couleur', style: labelStyle),
+          const SizedBox(height: 8),
+          Wrap(
+            children: [
+              for (final color in _penColors)
+                InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => setState(() {
+                    _color = color;
+                    if (_tool == DrawTool.eraser) _tool = DrawTool.pen;
+                  }),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: color == _color
+                              ? AppColors.text
+                              : Colors.transparent,
+                          width: 3,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: canUndo ? () => _undoLast(page) : null,
+            icon: const Icon(Icons.undo),
+            label: const Text('Annuler'),
+          ),
+          const SizedBox(height: 8),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _showLayer,
+            onChanged: (v) => setState(() => _showLayer = v),
+            title: const Text('Afficher les annotations'),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _fingerDraws,
+            onChanged: (v) => setState(() => _fingerDraws = v),
+            title: const Text('Dessiner au doigt'),
+            subtitle: const Text('Sinon, le doigt sert à zoomer'),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Stylet : dessiner. Deux doigts : zoomer et déplacer. '
+            'Le bout gomme du stylet efface.',
+            style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.closeMatch,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Text(
+              'Couleurs de la notice : saisie à la brique 5, lecture '
+              'automatique à la brique 7.',
+              style: TextStyle(fontSize: 13),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Kit name and the preparation steps (Fiche, Notice, Palette, Pastilles).
+class _Header extends StatelessWidget {
+  const _Header({required this.kit});
+
+  final Kit kit;
+
+  @override
+  Widget build(BuildContext context) {
+    final details = [
+      kit.manufacturer,
+      kit.scale,
+    ].where((s) => s.isNotEmpty).join(' · ');
+    Widget step(String label, {bool current = false, VoidCallback? onTap}) {
+      return Padding(
+        padding: const EdgeInsets.only(left: 8),
+        child: Material(
+          color: current
+              ? AppColors.text
+              : onTap != null
+              ? const Color(0xFFE6E3DC)
+              : Colors.transparent,
+          shape: const StadiumBorder(),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: onTap,
+            child: Container(
+              height: kMinTouchTarget,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              alignment: Alignment.center,
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: current ? FontWeight.w500 : FontWeight.w400,
+                  color: current
+                      ? AppColors.railTextSelected
+                      : onTap != null
+                      ? const Color(0xFF3A3F44)
+                      : AppColors.textSecondary,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      height: 76,
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.borderLight)),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            onPressed: () => Navigator.pop(context),
+            icon: const Icon(Icons.arrow_back),
+            tooltip: 'Retour',
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (details.isNotEmpty)
+                  Text(
+                    details,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                Text(
+                  kit.name,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: AppFonts.title,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 20,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          step(
+            '1 Fiche',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                fullscreenDialog: true,
+                builder: (_) => KitFormScreen(kit: kit),
+              ),
+            ),
+          ),
+          step('2 Notice', current: true),
+          step('3 Palette'),
+          step('4 Pastilles'),
+        ],
+      ),
+    );
+  }
+}
+
+/// Page thumbnails, reordered by a long press and drag.
+class _PagesColumn extends StatelessWidget {
+  const _PagesColumn({
+    required this.pages,
+    required this.store,
+    required this.selectedId,
+    required this.onSelect,
+    required this.onReorder,
+    required this.onAdd,
+  });
+
+  final List<ManualPage> pages;
+  final PhotoStore? store;
+  final int? selectedId;
+  final ValueChanged<ManualPage> onSelect;
+  final void Function(int from, int to) onReorder;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 180,
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(right: BorderSide(color: AppColors.borderLight)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            child: Text(
+              plural(pages.length, 'page'),
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+          if (pages.length > 1)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                'Appui long pour déplacer',
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              ),
+            ),
+          Expanded(
+            child: ReorderableListView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: pages.length,
+              onReorderItem: onReorder,
+              itemBuilder: (context, i) {
+                final page = pages[i];
+                final selected = page.id == selectedId;
+                final ratio = page.imageWidth > 0 && page.imageHeight > 0
+                    ? page.imageWidth / page.imageHeight
+                    : 210 / 297;
+                return Padding(
+                  key: ValueKey(page.id),
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: GestureDetector(
+                    onTap: () => onSelect(page),
+                    child: Column(
+                      children: [
+                        Container(
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: selected
+                                  ? AppColors.accent
+                                  : AppColors.borderLight,
+                              width: selected ? 3 : 1,
+                            ),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: AspectRatio(
+                            aspectRatio: ratio,
+                            child: store == null
+                                ? const ColoredBox(color: Color(0xFFEBE8E2))
+                                : Image.file(
+                                    store!.fileOf(page.imagePath),
+                                    fit: BoxFit.cover,
+                                    cacheWidth: 300,
+                                    errorBuilder: (_, _, _) => const ColoredBox(
+                                      color: Color(0xFFEBE8E2),
+                                    ),
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'p. ${page.pageNumber}',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: selected
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: OutlinedButton.icon(
+              onPressed: onAdd,
+              icon: const Icon(Icons.add),
+              label: const Text('Ajouter'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
