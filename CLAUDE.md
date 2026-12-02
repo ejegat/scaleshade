@@ -113,6 +113,8 @@ Prochaine : 3 — Notice.
   est généré mais commité.
 - Positions sur une page de notice (zones, poses) : fractions de la taille de la page (0 à 1).
 - Table en plus du modèle V0 : `StepZones` (zones rectangulaires d'une étape, une par page couverte).
+- Table `KitBrands` (marques de maquettes, liste de départ + « Gérer les marques ») : `Kits.manufacturer` garde le
+  nom en texte, renommer une marque met à jour les maquettes. L'alerte doublon porte sur la référence seule.
 - Catalogue de départ : `lib/core/database/starter_catalog.dart`, inséré à la création de la base et par la
   migration 1 → 2 (idempotent). Teintes = aperçus approximatifs.
 - Accès aux données par fonctionnalité : `CatalogRepository`, `StockRepository` (+ providers Riverpod à côté).

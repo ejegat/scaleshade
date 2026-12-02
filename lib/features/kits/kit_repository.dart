@@ -22,6 +22,11 @@ extension KitStatusLabel on KitStatus {
   };
 }
 
+/// Thrown when adding or renaming a kit brand to a name already used.
+class DuplicateKitBrandException implements Exception {
+  const DuplicateKitBrandException();
+}
+
 /// Reads and writes Eric's kits.
 class KitRepository {
   const KitRepository(this._db);
@@ -93,34 +98,99 @@ class KitRepository {
   Future<void> deleteKit(int id) {
     return (_db.delete(_db.kits)..where((k) => k.id.equals(id))).go();
   }
+
+  /// Kit brands in alphabetical order.
+  Stream<List<KitBrand>> watchKitBrands() {
+    return (_db.select(_db.kitBrands)
+          ..orderBy([(b) => OrderingTerm.asc(b.name.collate(Collate.noCase))]))
+        .watch();
+  }
+
+  /// Adds a kit brand and returns its name; if one exists with the same name
+  /// (ignoring case), returns that one instead.
+  Future<String> addKitBrand(String name) async {
+    final trimmed = name.trim();
+    final existing = await (_db.select(
+      _db.kitBrands,
+    )..where((b) => b.name.lower().equals(trimmed.toLowerCase()))).get();
+    if (existing.isNotEmpty) return existing.first.name;
+    await _db
+        .into(_db.kitBrands)
+        .insert(KitBrandsCompanion.insert(name: trimmed));
+    return trimmed;
+  }
+
+  /// Renames a kit brand and the kits that use it. Throws
+  /// [DuplicateKitBrandException] when another brand has this name.
+  Future<void> renameKitBrand(KitBrand brand, String newName) {
+    return _db.transaction(() async {
+      final trimmed = newName.trim();
+      final clash =
+          await (_db.select(_db.kitBrands)..where(
+                (b) =>
+                    b.name.lower().equals(trimmed.toLowerCase()) &
+                    b.id.equals(brand.id).not(),
+              ))
+              .get();
+      if (clash.isNotEmpty) throw const DuplicateKitBrandException();
+      await (_db.update(_db.kitBrands)..where((b) => b.id.equals(brand.id)))
+          .write(KitBrandsCompanion(name: Value(trimmed)));
+      await (_db.update(_db.kits)
+            ..where((k) => k.manufacturer.equals(brand.name)))
+          .write(KitsCompanion(manufacturer: Value(trimmed)));
+    });
+  }
+
+  /// Deletes a kit brand; the kits that used it keep no manufacturer.
+  Future<void> deleteKitBrand(KitBrand brand) {
+    return _db.transaction(() async {
+      await (_db.update(_db.kits)
+            ..where((k) => k.manufacturer.equals(brand.name)))
+          .write(const KitsCompanion(manufacturer: Value('')));
+      await (_db.delete(
+        _db.kitBrands,
+      )..where((b) => b.id.equals(brand.id))).go();
+    });
+  }
 }
 
-/// Kits with the same reference as the one being typed, and the same
-/// manufacturer when both are known. [exceptId] is the kit being edited.
+/// Kits with the same reference as the one being typed, whatever their
+/// manufacturer (a typo in the brand must not hide a duplicate).
+/// [exceptId] is the kit being edited.
 List<Kit> findDuplicates(
   List<Kit> kits, {
-  required String manufacturer,
   required String reference,
   int? exceptId,
 }) {
   final ref = searchKey(reference);
   if (ref.isEmpty) return const [];
-  final brand = searchKey(manufacturer);
   return [
     for (final kit in kits)
-      if (kit.id != exceptId &&
-          searchKey(kit.reference) == ref &&
-          (brand.isEmpty ||
-              kit.manufacturer.isEmpty ||
-              searchKey(kit.manufacturer) == brand))
-        kit,
+      if (kit.id != exceptId && searchKey(kit.reference) == ref) kit,
   ];
 }
 
 /// Alert shown on the kit form, e.g. "Cette référence est déjà dans votre
-/// stock de boîtes (1 exemplaire)."
-String duplicateMessage(List<Kit> duplicates) {
-  int count(KitStatus s) => duplicates.where((k) => k.status == s).length;
+/// stock de boîtes (1 exemplaire)." When the duplicates have another
+/// manufacturer than [manufacturer], it names them so Eric checks the brand.
+String duplicateMessage(List<Kit> duplicates, {required String manufacturer}) {
+  final brand = searchKey(manufacturer);
+  final sameBrand = [
+    for (final kit in duplicates)
+      if (brand.isEmpty ||
+          kit.manufacturer.isEmpty ||
+          searchKey(kit.manufacturer) == brand)
+        kit,
+  ];
+  if (sameBrand.isEmpty) {
+    final others = [
+      for (final kit in duplicates) '${kit.manufacturer} (${kit.name})',
+    ];
+    return 'Cette référence existe déjà chez ${others.join(', ')}. '
+        'Vérifiez la marque.';
+  }
+
+  int count(KitStatus s) => sameBrand.where((k) => k.status == s).length;
   final stash = count(KitStatus.notStarted);
   final inProgress = count(KitStatus.inProgress);
   final finished = count(KitStatus.finished);
@@ -142,4 +212,8 @@ final kitRepositoryProvider = Provider<KitRepository>(
 
 final kitsProvider = StreamProvider<List<Kit>>(
   (ref) => ref.watch(kitRepositoryProvider).watchKits(),
+);
+
+final kitBrandsProvider = StreamProvider<List<KitBrand>>(
+  (ref) => ref.watch(kitRepositoryProvider).watchKitBrands(),
 );

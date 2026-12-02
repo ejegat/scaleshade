@@ -6,6 +6,7 @@ import '../../core/utils/text_search.dart';
 import '../../core/widgets/list_table.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/section_page.dart';
+import 'kit_brands_screen.dart';
 import 'kit_form_screen.dart';
 import 'kit_repository.dart';
 import 'kit_widgets.dart';
@@ -65,10 +66,26 @@ class _KitsScreenState extends ConsumerState<KitsScreen> {
           ? '$inProgress en cours · $stash dans le stock de boîtes · '
                 '$finished terminée${finished > 1 ? 's' : ''}'
           : null,
-      action: FilledButton.icon(
-        onPressed: _openForm,
-        icon: const Icon(Icons.add),
-        label: const Text('Maquette'),
+      action: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                fullscreenDialog: true,
+                builder: (_) => const KitBrandsScreen(),
+              ),
+            ),
+            icon: const Icon(Icons.tune),
+            label: const Text('Gérer les marques'),
+          ),
+          const SizedBox(width: 12),
+          FilledButton.icon(
+            onPressed: _openForm,
+            icon: const Icon(Icons.add),
+            label: const Text('Maquette'),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

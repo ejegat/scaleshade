@@ -20,6 +20,7 @@ part 'app_database.g.dart';
     PaintMatches,
     StockItems,
     ShoppingItems,
+    KitBrands,
     Kits,
     ManualPages,
     BuildSteps,
@@ -40,14 +41,16 @@ class AppDatabase extends _$AppDatabase {
   /// 2. Brick 1: starter paint catalogue (data only, no table change).
   /// 3. Paint codes in upper case (data only).
   /// 4. Brick 2: box photo on kits.
+  /// 5. Kit brands table, filled with a starter list and existing kits.
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
       await seedStarterCatalog(this);
+      await seedKitBrands(this);
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) await seedStarterCatalog(this);
@@ -56,6 +59,10 @@ class AppDatabase extends _$AppDatabase {
         await customStatement('UPDATE OR IGNORE paints SET code = UPPER(code)');
       }
       if (from < 4) await m.addColumn(kits, kits.photoPath);
+      if (from < 5) {
+        await m.createTable(kitBrands);
+        await seedKitBrands(this);
+      }
     },
     beforeOpen: (details) async {
       // SQLite ignores foreign keys unless asked to enforce them.

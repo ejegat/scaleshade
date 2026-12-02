@@ -1,4 +1,5 @@
-/// Small starter catalogue for the priority brands (brick 1).
+/// Starter data: paint catalogue of the priority brands (brick 1) and kit
+/// brands (brick 2).
 ///
 /// Codes and names come from the manufacturers' colour charts; preview
 /// colours are approximations for on-screen recognition only. The full
@@ -110,5 +111,40 @@ Future<void> seedStarterCatalog(AppDatabase db) {
         ], mode: InsertMode.insertOrIgnore);
       });
     }
+  });
+}
+
+/// Well-known kit manufacturers offered from the start; Eric can delete the
+/// ones he does not use.
+const _starterKitBrands = [
+  'Academy',
+  'Airfix',
+  'Eduard',
+  'Hasegawa',
+  'Heller',
+  'ICM',
+  'Italeri',
+  'Meng',
+  'Revell',
+  'Tamiya',
+  'Trumpeter',
+  'Zvezda',
+];
+
+/// Fills the kit brands with the starter list and the manufacturers already
+/// typed on kits. Safe to run again.
+Future<void> seedKitBrands(AppDatabase db) async {
+  final kits = await db.select(db.kits).get();
+  final names = <String, String>{
+    for (final name in _starterKitBrands) name.toLowerCase(): name,
+  };
+  for (final kit in kits) {
+    final name = kit.manufacturer.trim();
+    if (name.isNotEmpty) names.putIfAbsent(name.toLowerCase(), () => name);
+  }
+  await db.batch((batch) {
+    batch.insertAll(db.kitBrands, [
+      for (final name in names.values) KitBrandsCompanion.insert(name: name),
+    ], mode: InsertMode.insertOrIgnore);
   });
 }

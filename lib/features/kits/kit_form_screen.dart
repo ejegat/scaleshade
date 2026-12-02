@@ -14,6 +14,9 @@ import 'kit_widgets.dart';
 /// Scales offered as quick choices; any other one goes through "Autre".
 const _commonScales = ['1/72', '1/48', '1/35', '1/24'];
 
+/// Value of the "+ Nouvelle marque" entry in the brand list.
+const _newBrandValue = '\u0000new';
+
 /// Folder of box photos inside the app's files folder.
 const _photoFolder = 'kit_photos';
 
@@ -31,10 +34,11 @@ class KitFormScreen extends ConsumerStatefulWidget {
 }
 
 class _KitFormScreenState extends ConsumerState<KitFormScreen> {
-  late final _manufacturer = TextEditingController(
-    text: widget.kit?.manufacturer ?? '',
-  );
-  final _manufacturerFocus = FocusNode();
+  /// Kit brand name; empty when not chosen.
+  late String _manufacturer = widget.kit?.manufacturer ?? '';
+
+  /// Bumped to reset the brand list when "+ Nouvelle marque" is cancelled.
+  int _brandFieldRevision = 0;
   late final _reference = TextEditingController(
     text: widget.kit?.reference ?? '',
   );
@@ -55,8 +59,6 @@ class _KitFormScreenState extends ConsumerState<KitFormScreen> {
   void dispose() {
     // Leaving without saving: drop a photo taken in the meantime.
     if (!_done && _photo != _originalPhoto) _store?.delete(_photo);
-    _manufacturer.dispose();
-    _manufacturerFocus.dispose();
     _reference.dispose();
     _name.dispose();
     super.dispose();
@@ -148,7 +150,7 @@ class _KitFormScreenState extends ConsumerState<KitFormScreen> {
     if (kit == null) {
       await repo.addKit(
         name: _name.text,
-        manufacturer: _manufacturer.text,
+        manufacturer: _manufacturer,
         reference: _reference.text,
         scale: _scale,
         status: status,
@@ -158,7 +160,7 @@ class _KitFormScreenState extends ConsumerState<KitFormScreen> {
       await repo.updateKit(
         kit.id,
         name: _name.text,
-        manufacturer: _manufacturer.text,
+        manufacturer: _manufacturer,
         reference: _reference.text,
         scale: _scale,
         status: status,
@@ -209,14 +211,11 @@ class _KitFormScreenState extends ConsumerState<KitFormScreen> {
     final kits = ref.watch(kitsProvider).value ?? const <Kit>[];
     final duplicates = findDuplicates(
       kits,
-      manufacturer: _manufacturer.text,
       reference: _reference.text,
       exceptId: widget.kit?.id,
     );
-    final manufacturers = {
-      for (final k in kits)
-        if (k.manufacturer.isNotEmpty) k.manufacturer,
-    }.toList()..sort();
+    final brands = ref.watch(kitBrandsProvider).value ?? const <KitBrand>[];
+    final manufacturers = [for (final b in brands) b.name];
 
     return Scaffold(
       // The keyboard covers the bottom of the form instead of squeezing it;
@@ -357,7 +356,10 @@ class _KitFormScreenState extends ConsumerState<KitFormScreen> {
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
-                                duplicateMessage(duplicates),
+                                duplicateMessage(
+                                  duplicates,
+                                  manufacturer: _manufacturer,
+                                ),
                                 style: const TextStyle(
                                   fontSize: 14,
                                   color: AppColors.toCheckText,
@@ -521,54 +523,51 @@ class _KitFormScreenState extends ConsumerState<KitFormScreen> {
     );
   }
 
-  /// Manufacturer text field suggesting the ones already typed.
+  /// Kit brand list, with "+ Nouvelle marque" at the bottom.
   Widget _manufacturerField(List<String> manufacturers) {
-    return LayoutBuilder(
-      builder: (context, constraints) => RawAutocomplete<String>(
-        textEditingController: _manufacturer,
-        focusNode: _manufacturerFocus,
-        optionsBuilder: (value) {
-          final typed = value.text.trim().toLowerCase();
-          if (typed.isEmpty) return const [];
-          return manufacturers.where(
-            (m) => m.toLowerCase().contains(typed) && m.toLowerCase() != typed,
-          );
-        },
-        onSelected: (_) => setState(() {}),
-        fieldViewBuilder: (context, controller, focusNode, onSubmitted) =>
-            TextField(
-              controller: controller,
-              focusNode: focusNode,
-              textCapitalization: TextCapitalization.words,
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => onSubmitted(),
-              decoration: const InputDecoration(labelText: 'Marque'),
-            ),
-        optionsViewBuilder: (context, onSelected, options) => Align(
-          alignment: Alignment.topLeft,
-          child: Material(
-            elevation: 4,
-            borderRadius: BorderRadius.circular(10),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: 240,
-                maxWidth: constraints.maxWidth,
-              ),
-              child: ListView(
-                shrinkWrap: true,
-                padding: EdgeInsets.zero,
-                children: [
-                  for (final option in options)
-                    ListTile(
-                      title: Text(option),
-                      onTap: () => onSelected(option),
-                    ),
-                ],
-              ),
-            ),
+    // A kit saved with a brand that has since been deleted keeps its name.
+    final options = [
+      ...manufacturers,
+      if (_manufacturer.isNotEmpty && !manufacturers.contains(_manufacturer))
+        _manufacturer,
+    ];
+    return DropdownButtonFormField<String>(
+      // A new key refreshes the field after a brand is added.
+      key: ValueKey((_manufacturer, options.length, _brandFieldRevision)),
+      initialValue: _manufacturer.isEmpty ? null : _manufacturer,
+      isExpanded: true,
+      hint: const Text('Choisir'),
+      decoration: const InputDecoration(labelText: 'Marque'),
+      items: [
+        for (final name in options)
+          DropdownMenuItem(value: name, child: Text(name)),
+        const DropdownMenuItem(
+          value: _newBrandValue,
+          child: Text(
+            '+ Nouvelle marque',
+            style: TextStyle(color: AppColors.accent),
           ),
         ),
-      ),
+      ],
+      onChanged: (value) async {
+        if (value != _newBrandValue) {
+          setState(() => _manufacturer = value ?? '');
+          return;
+        }
+        final name = await showTextInputDialog(
+          context,
+          title: 'Nouvelle marque',
+          label: 'Nom de la marque',
+          confirmLabel: 'Ajouter',
+        );
+        if (name == null) {
+          // Back to the previous choice instead of "+ Nouvelle marque".
+          setState(() => _brandFieldRevision++);
+          return;
+        }
+        final saved = await ref.read(kitRepositoryProvider).addKitBrand(name);
+        if (mounted) setState(() => _manufacturer = saved);
+      },
     );
   }
 }

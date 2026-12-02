@@ -93,12 +93,20 @@ class ShoppingItems extends Table {
 // Kits
 // ---------------------------------------------------------------------------
 
+/// Kit manufacturer (Tamiya, Airfix, Revell…), offered in the kit form.
+/// Not a paint brand. Kits store the name itself (Kits.manufacturer); a
+/// rename updates them.
+class KitBrands extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().unique()();
+}
+
 /// A model kit box.
 class Kits extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get name => text()();
 
-  /// Kit manufacturer (Tamiya, Airfix…), free text: not a paint brand.
+  /// Kit manufacturer, a KitBrands name; empty when unknown.
   TextColumn get manufacturer => text()();
 
   /// Manufacturer's product number.

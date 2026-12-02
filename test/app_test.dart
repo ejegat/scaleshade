@@ -64,10 +64,10 @@ void main() {
     Future<void> fillKit() async {
       await tester.tap(find.text('Maquette'));
       await tester.pumpAndSettle();
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Marque'),
-        'Tamiya',
-      );
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tamiya').last);
+      await tester.pumpAndSettle();
       await tester.enterText(
         find.widgetWithText(TextField, 'Référence'),
         '61119',
@@ -107,6 +107,25 @@ void main() {
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('kit brands can be added from the manage screen', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Gérer les marques'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Marques de maquettes'), findsOneWidget);
+    expect(find.text('12 marques'), findsOneWidget);
+    expect(find.text('Airfix'), findsOneWidget);
+    await tester.tap(find.text('Ajouter une marque'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Kinetic');
+    await tester.tap(find.widgetWithText(FilledButton, 'Ajouter'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    // 12 starter brands + Kinetic (sorted, so maybe below the visible list).
+    expect(find.text('13 marques'), findsOneWidget);
   });
 
   testWidgets('a kit can be edited and deleted', (tester) async {
