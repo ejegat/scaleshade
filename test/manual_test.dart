@@ -117,6 +117,19 @@ void main() {
       expect(copy.annotations, list.first.annotations);
     });
 
+    test('resetting the manual deletes all its pages', () async {
+      await repo.addPages(kitId, [
+        (path: 'a.jpg', width: 100, height: 140),
+        (path: 'b.jpg', width: 100, height: 140),
+      ]);
+      await repo.deleteAllPages(kitId);
+      expect(await pages(), isEmpty);
+
+      // Importing again starts at page 1.
+      await repo.addPages(kitId, [(path: 'c.jpg', width: 100, height: 140)]);
+      expect((await pages()).single.pageNumber, 1);
+    });
+
     test('a new image after cropping clears the annotations', () async {
       final id = (await repo.addPages(kitId, [
         (path: 'a.jpg', width: 100, height: 140),

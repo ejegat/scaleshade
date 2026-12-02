@@ -87,6 +87,14 @@ class ManualRepository {
     });
   }
 
+  /// Deletes every page of a kit's manual, to import it again. The image
+  /// files are deleted by the caller.
+  Future<void> deleteAllPages(int kitId) {
+    return (_db.delete(
+      _db.manualPages,
+    )..where((p) => p.kitId.equals(kitId))).go();
+  }
+
   /// Inserts a copy of [page] right after it, using the image already copied
   /// to [imagePath] and the same annotations. Returns the new page's id.
   Future<int> duplicatePage(ManualPage page, {required String imagePath}) {

@@ -201,6 +201,30 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
     if (mounted) setState(() => _selectedId = id);
   }
 
+  /// Deletes the whole manual so it can be imported again.
+  Future<void> _reset(int pageCount) async {
+    final yes = await showConfirmDialog(
+      context,
+      title: 'Réinitialiser la notice ?',
+      message:
+          '${pageCount > 1 ? 'Les $pageCount pages' : 'La page'} et '
+          '${pageCount > 1 ? 'leurs' : 'ses'} annotations seront supprimées. '
+          'Vous pourrez réimporter la notice ensuite.',
+      confirmLabel: 'Réinitialiser',
+    );
+    if (!yes || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final store = await ref.read(photoStoreProvider.future);
+    await _repo.deleteAllPages(widget.kitId);
+    _strokes.clear();
+    _undo.clear();
+    if (mounted) setState(() => _selectedId = null);
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Notice réinitialisée')),
+    );
+    await store.deleteFolder(manualFolder(widget.kitId));
+  }
+
   Future<void> _delete(ManualPage page) async {
     final yes = await showConfirmDialog(
       context,
@@ -263,6 +287,7 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
                     onSelect: (page) => setState(() => _selectedId = page.id),
                     onReorder: (from, to) => _reorder(pages, from, to),
                     onAdd: _addMenu,
+                    onReset: () => _reset(pages.length),
                   ),
                   Expanded(child: _center(pages, selected, store)),
                   SizedBox(width: 300, child: _toolsPanel(selected)),
@@ -589,6 +614,7 @@ class _PagesColumn extends StatelessWidget {
     required this.onSelect,
     required this.onReorder,
     required this.onAdd,
+    required this.onReset,
   });
 
   final List<ManualPage> pages;
@@ -597,6 +623,7 @@ class _PagesColumn extends StatelessWidget {
   final ValueChanged<ManualPage> onSelect;
   final void Function(int from, int to) onReorder;
   final VoidCallback onAdd;
+  final VoidCallback onReset;
 
   @override
   Widget build(BuildContext context) {
@@ -690,10 +717,26 @@ class _PagesColumn extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.all(12),
-            child: OutlinedButton.icon(
-              onPressed: onAdd,
-              icon: const Icon(Icons.add),
-              label: const Text('Ajouter'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: onAdd,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Ajouter'),
+                ),
+                if (pages.isNotEmpty)
+                  TextButton(
+                    onPressed: onReset,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.missingText,
+                    ),
+                    child: const Text(
+                      'Réinitialiser la notice',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+              ],
             ),
           ),
         ],
