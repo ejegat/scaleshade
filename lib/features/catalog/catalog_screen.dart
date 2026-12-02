@@ -1,47 +1,151 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/database/database_provider.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/utils/plural.dart';
+import '../../core/widgets/color_tile.dart';
+import '../../core/widgets/list_table.dart';
+import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/section_page.dart';
+import 'add_paint_dialog.dart';
+import 'catalog_repository.dart';
 
-/// Number of brands and paints in the catalogue, updated live.
-final catalogSummaryProvider = StreamProvider<({int brands, int paints})>((
-  ref,
-) {
-  final db = ref.watch(databaseProvider);
-  return db
-      .customSelect(
-        'SELECT (SELECT COUNT(*) FROM brands) AS brand_count, '
-        '(SELECT COUNT(*) FROM paints) AS paint_count',
-        // Re-run the query whenever one of these tables changes.
-        readsFrom: {db.brands, db.paints},
-      )
-      .watchSingle()
-      .map(
-        (row) => (
-          brands: row.read<int>('brand_count'),
-          paints: row.read<int>('paint_count'),
-        ),
-      );
-});
-
-/// Paint catalogue of all brands, owned or not (brick 1).
-class CatalogScreen extends ConsumerWidget {
+/// Paint catalogue of all brands, owned or not.
+class CatalogScreen extends ConsumerStatefulWidget {
   const CatalogScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final summary = ref.watch(catalogSummaryProvider).value;
+  ConsumerState<CatalogScreen> createState() => _CatalogScreenState();
+}
+
+class _CatalogScreenState extends ConsumerState<CatalogScreen> {
+  String _query = '';
+
+  /// Brand filter; null shows all brands.
+  int? _brandId;
+
+  @override
+  Widget build(BuildContext context) {
+    final brands = ref.watch(brandsProvider).value ?? const [];
+    final catalog = ref.watch(catalogProvider);
+    final entries = catalog.value ?? const <CatalogEntry>[];
+    final visible = entries
+        .where(
+          (e) =>
+              (_brandId == null || e.brand.id == _brandId) && e.matches(_query),
+        )
+        .toList();
+
     return SectionPage(
       title: 'Catalogue',
-      subtitle: summary == null
-          ? null
-          : '${summary.brands} marque${summary.brands > 1 ? 's' : ''} · '
-                '${summary.paints} peinture${summary.paints > 1 ? 's' : ''}',
-      child: const ComingSoon(
-        icon: Icons.palette_outlined,
-        message: 'Les nuanciers Vallejo, Tamiya et Humbrol arriveront ici.',
+      subtitle: catalog.hasValue
+          ? '${plural(brands.length, 'marque')} · '
+                '${plural(entries.length, 'peinture')}'
+          : null,
+      action: FilledButton.icon(
+        onPressed: brands.isEmpty
+            ? null
+            : () => showAddPaintDialog(
+                context,
+                brands: brands,
+                brandId: _brandId,
+              ),
+        icon: const Icon(Icons.add),
+        label: const Text('Ajouter une référence'),
       ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  onChanged: (text) => setState(() => _query = text),
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search),
+                    hintText: 'Code ou nom (XF-62, olive…)',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              PillButton(
+                label: 'Toutes',
+                selected: _brandId == null,
+                onTap: () => setState(() => _brandId = null),
+              ),
+              for (final brand in brands) ...[
+                const SizedBox(width: 10),
+                PillButton(
+                  label: brand.name,
+                  selected: _brandId == brand.id,
+                  onTap: () => setState(() => _brandId = brand.id),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 18),
+          Expanded(
+            child: catalog.hasValue
+                ? _CatalogTable(visible)
+                : const Center(child: CircularProgressIndicator()),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CatalogTable extends StatelessWidget {
+  const _CatalogTable(this.entries);
+
+  final List<CatalogEntry> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTable(
+      columns: const [
+        TableColumn('Teinte', width: 56),
+        TableColumn('Marque', width: 120),
+        TableColumn('Gamme', width: 150),
+        TableColumn('Code', width: 110),
+        TableColumn('Nom'),
+        TableColumn('En stock', width: 110),
+      ],
+      rowCount: entries.length,
+      footer: TableHint(
+        entries.isEmpty
+            ? 'Aucune peinture ne correspond à la recherche.'
+            : 'Les teintes sont des aperçus approximatifs.',
+      ),
+      cellsOf: (i) {
+        final entry = entries[i];
+        final pots = entry.stock?.potCount ?? 0;
+        return [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ColorTile(color: Color(entry.paint.color)),
+          ),
+          Text(entry.brand.name, overflow: TextOverflow.ellipsis),
+          Text(entry.paint.range, overflow: TextOverflow.ellipsis),
+          Text(
+            entry.paint.code,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          Text(entry.paint.name, overflow: TextOverflow.ellipsis),
+          pots > 0
+              ? Text(
+                  plural(pots, 'pot'),
+                  style: const TextStyle(
+                    color: AppColors.inStockText,
+                    fontWeight: FontWeight.w600,
+                  ),
+                )
+              : const Text(
+                  '—',
+                  style: TextStyle(color: AppColors.textSecondary),
+                ),
+        ];
+      },
     );
   }
 }

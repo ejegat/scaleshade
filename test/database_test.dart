@@ -12,7 +12,7 @@ void main() {
   Future<int> addPaint() async {
     final brandId = await db
         .into(db.brands)
-        .insert(BrandsCompanion.insert(name: 'Tamiya'));
+        .insert(BrandsCompanion.insert(name: 'Test Brand'));
     return db
         .into(db.paints)
         .insert(

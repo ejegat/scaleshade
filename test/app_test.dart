@@ -12,6 +12,12 @@ void main() {
   setUp(() => db = AppDatabase(NativeDatabase.memory()));
   tearDown(() => db.close());
 
+  Future<void> disposeApp(WidgetTester tester) async {
+    // Unmount so drift stream queries are cancelled before the test ends.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(Duration.zero);
+  }
+
   Future<void> pumpApp(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1;
@@ -23,12 +29,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-  }
-
-  Future<void> disposeApp(WidgetTester tester) async {
-    // Unmount so drift stream queries are cancelled before the test ends.
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(Duration.zero);
+    // Runs even when the test fails, so the suite never hangs.
+    addTearDown(() => disposeApp(tester));
   }
 
   testWidgets('rail shows the four sections and opens Kits first', (
@@ -43,8 +45,6 @@ void main() {
       find.text('Vos maquettes et le stock de boîtes arriveront ici.'),
       findsOneWidget,
     );
-
-    await disposeApp(tester);
   });
 
   testWidgets('tapping Stock shows the stock screen with live counts', (
@@ -62,7 +62,57 @@ void main() {
 
     expect(find.text('Stock de peintures'), findsOneWidget);
     expect(find.text('0 référence · 0 pot'), findsOneWidget);
+  });
 
-    await disposeApp(tester);
+  testWidgets('adding two pots with Suivant then Terminé fills the stock', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationRail),
+        matching: find.text('Stock'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Ajouter'));
+    await tester.pumpAndSettle();
+    expect(find.text('1er ajout'), findsOneWidget);
+
+    // First addition: Vallejo 70.950, two pots, usual colour.
+    await tester.tap(find.text('Vallejo'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Référence'),
+      '70950',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('70.950'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithIcon(OutlinedButton, Icons.add));
+    await tester.tap(find.text('Couleur habituelle'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Suivant'));
+    await tester.pumpAndSettle();
+
+    // Brand stays selected: Vallejo results are listed again.
+    expect(find.text('2e ajout · 1 déjà enregistré'), findsOneWidget);
+    expect(find.text('70.951'), findsOneWidget);
+
+    // Second addition, then back to the stock.
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Référence'),
+      '70951',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('70.951'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Terminé'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2 références · 3 pots'), findsOneWidget);
+    expect(find.text('70.950'), findsOneWidget);
+    expect(find.text('Oui'), findsOneWidget);
   });
 }

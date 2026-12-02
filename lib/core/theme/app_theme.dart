@@ -81,6 +81,25 @@ ThemeData buildAppTheme() {
         borderRadius: BorderRadius.all(Radius.circular(16)),
       ),
     ),
+    // Text fields of the charter: white, rounded, grey border, dark when
+    // focused.
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: AppColors.surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: AppColors.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: AppColors.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: AppColors.text, width: 2),
+      ),
+    ),
     dividerTheme: const DividerThemeData(
       color: AppColors.borderLight,
       thickness: 1,

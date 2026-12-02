@@ -44,6 +44,7 @@ class Paints extends Table {
 }
 
 /// Equivalence between two paints. Not directional: look it up both ways.
+@DataClassName('PaintMatch')
 class PaintMatches extends Table {
   IntColumn get id => integer().autoIncrement()();
   @ReferenceName('matchesAsA')
@@ -179,6 +180,7 @@ class Parts extends Table {
 }
 
 /// A numbered colour of the kit's palette.
+@DataClassName('PaletteSwatch')
 class PaletteSwatches extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get kitId =>

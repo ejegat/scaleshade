@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
 import 'enums.dart';
+import 'starter_catalog.dart';
 import 'tables.dart';
 
 export 'enums.dart';
@@ -34,11 +35,21 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
     : super(executor ?? driftDatabase(name: 'scaleshade'));
 
+  /// History:
+  /// 1. Brick 0: tables of the V0 data model.
+  /// 2. Brick 1: starter paint catalogue (data only, no table change).
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) async {
+      await m.createAll();
+      await seedStarterCatalog(this);
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) await seedStarterCatalog(this);
+    },
     beforeOpen: (details) async {
       // SQLite ignores foreign keys unless asked to enforce them.
       await customStatement('PRAGMA foreign_keys = ON');

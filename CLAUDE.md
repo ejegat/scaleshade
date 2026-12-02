@@ -95,8 +95,11 @@ Ne pas commencer la brique suivante sans son accord.
 7. **Lecture automatique** : tableau des couleurs et pré-placement des pastilles, sur l'appareil.
 8. **Achats** : liste, partage PDF / Markdown, « Je ne trouve pas » (écrans 11 et 12).
 
-Brique en cours : **0 — Socle** terminée le 01/12/2026, en attente de validation d'Eric sur la tablette.
-Prochaine : 1 — Catalogue et stock.
+Brique 0 validée par Eric sur la tablette le 02/12/2026.
+Brique en cours : **1 — Catalogue et stock** terminée le 02/12/2026, en attente de validation d'Eric.
+Reporté hors brique 1 : scan du code-barres du pot (nouveau package caméra à proposer), « Racheter ? » au stock
+à 0 quand une maquette en cours en a besoin (brique 6, quand les pastilles existeront).
+Prochaine : 2 — Maquettes.
 
 ## Repères techniques
 
@@ -105,5 +108,9 @@ Prochaine : 1 — Catalogue et stock.
   est généré mais commité.
 - Positions sur une page de notice (zones, poses) : fractions de la taille de la page (0 à 1).
 - Table en plus du modèle V0 : `StepZones` (zones rectangulaires d'une étape, une par page couverte).
+- Catalogue de départ : `lib/core/database/starter_catalog.dart`, inséré à la création de la base et par la
+  migration 1 → 2 (idempotent). Teintes = aperçus approximatifs.
+- Accès aux données par fonctionnalité : `CatalogRepository`, `StockRepository` (+ providers Riverpod à côté).
+- Recherche de peintures : `lib/core/utils/text_search.dart` (ignore casse, accents, tirets et points).
 - Polices embarquées dans `assets/fonts` (pas de téléchargement à l'exécution, appli hors connexion).
 - SQLite est compilé pour Android : il faut le NDK 28.2 dans le SDK Android (installé le 01/12/2026).

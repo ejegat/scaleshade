@@ -585,7 +585,7 @@ class PaintsCompanion extends UpdateCompanion<Paint> {
 }
 
 class $PaintMatchesTable extends PaintMatches
-    with TableInfo<$PaintMatchesTable, PaintMatche> {
+    with TableInfo<$PaintMatchesTable, PaintMatch> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -664,7 +664,7 @@ class $PaintMatchesTable extends PaintMatches
   static const String $name = 'paint_matches';
   @override
   VerificationContext validateIntegrity(
-    Insertable<PaintMatche> instance, {
+    Insertable<PaintMatch> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -698,9 +698,9 @@ class $PaintMatchesTable extends PaintMatches
     {paintAId, paintBId, source},
   ];
   @override
-  PaintMatche map(Map<String, dynamic> data, {String? tablePrefix}) {
+  PaintMatch map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return PaintMatche(
+    return PaintMatch(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -741,13 +741,13 @@ class $PaintMatchesTable extends PaintMatches
       const EnumNameConverter<MatchSource>(MatchSource.values);
 }
 
-class PaintMatche extends DataClass implements Insertable<PaintMatche> {
+class PaintMatch extends DataClass implements Insertable<PaintMatch> {
   final int id;
   final int paintAId;
   final int paintBId;
   final MatchConfidence confidence;
   final MatchSource source;
-  const PaintMatche({
+  const PaintMatch({
     required this.id,
     required this.paintAId,
     required this.paintBId,
@@ -783,12 +783,12 @@ class PaintMatche extends DataClass implements Insertable<PaintMatche> {
     );
   }
 
-  factory PaintMatche.fromJson(
+  factory PaintMatch.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return PaintMatche(
+    return PaintMatch(
       id: serializer.fromJson<int>(json['id']),
       paintAId: serializer.fromJson<int>(json['paintAId']),
       paintBId: serializer.fromJson<int>(json['paintBId']),
@@ -816,21 +816,21 @@ class PaintMatche extends DataClass implements Insertable<PaintMatche> {
     };
   }
 
-  PaintMatche copyWith({
+  PaintMatch copyWith({
     int? id,
     int? paintAId,
     int? paintBId,
     MatchConfidence? confidence,
     MatchSource? source,
-  }) => PaintMatche(
+  }) => PaintMatch(
     id: id ?? this.id,
     paintAId: paintAId ?? this.paintAId,
     paintBId: paintBId ?? this.paintBId,
     confidence: confidence ?? this.confidence,
     source: source ?? this.source,
   );
-  PaintMatche copyWithCompanion(PaintMatchesCompanion data) {
-    return PaintMatche(
+  PaintMatch copyWithCompanion(PaintMatchesCompanion data) {
+    return PaintMatch(
       id: data.id.present ? data.id.value : this.id,
       paintAId: data.paintAId.present ? data.paintAId.value : this.paintAId,
       paintBId: data.paintBId.present ? data.paintBId.value : this.paintBId,
@@ -843,7 +843,7 @@ class PaintMatche extends DataClass implements Insertable<PaintMatche> {
 
   @override
   String toString() {
-    return (StringBuffer('PaintMatche(')
+    return (StringBuffer('PaintMatch(')
           ..write('id: $id, ')
           ..write('paintAId: $paintAId, ')
           ..write('paintBId: $paintBId, ')
@@ -858,7 +858,7 @@ class PaintMatche extends DataClass implements Insertable<PaintMatche> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is PaintMatche &&
+      (other is PaintMatch &&
           other.id == this.id &&
           other.paintAId == this.paintAId &&
           other.paintBId == this.paintBId &&
@@ -866,7 +866,7 @@ class PaintMatche extends DataClass implements Insertable<PaintMatche> {
           other.source == this.source);
 }
 
-class PaintMatchesCompanion extends UpdateCompanion<PaintMatche> {
+class PaintMatchesCompanion extends UpdateCompanion<PaintMatch> {
   final Value<int> id;
   final Value<int> paintAId;
   final Value<int> paintBId;
@@ -889,7 +889,7 @@ class PaintMatchesCompanion extends UpdateCompanion<PaintMatche> {
        paintBId = Value(paintBId),
        confidence = Value(confidence),
        source = Value(source);
-  static Insertable<PaintMatche> custom({
+  static Insertable<PaintMatch> custom({
     Expression<int>? id,
     Expression<int>? paintAId,
     Expression<int>? paintBId,
@@ -3596,7 +3596,7 @@ class PartsCompanion extends UpdateCompanion<Part> {
 }
 
 class $PaletteSwatchesTable extends PaletteSwatches
-    with TableInfo<$PaletteSwatchesTable, PaletteSwatche> {
+    with TableInfo<$PaletteSwatchesTable, PaletteSwatch> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -3685,7 +3685,7 @@ class $PaletteSwatchesTable extends PaletteSwatches
   static const String $name = 'palette_swatches';
   @override
   VerificationContext validateIntegrity(
-    Insertable<PaletteSwatche> instance, {
+    Insertable<PaletteSwatch> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -3735,9 +3735,9 @@ class $PaletteSwatchesTable extends PaletteSwatches
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  PaletteSwatche map(Map<String, dynamic> data, {String? tablePrefix}) {
+  PaletteSwatch map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return PaletteSwatche(
+    return PaletteSwatch(
       id: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}id'],
@@ -3771,7 +3771,7 @@ class $PaletteSwatchesTable extends PaletteSwatches
   }
 }
 
-class PaletteSwatche extends DataClass implements Insertable<PaletteSwatche> {
+class PaletteSwatch extends DataClass implements Insertable<PaletteSwatch> {
   final int id;
   final int kitId;
   final int number;
@@ -3784,7 +3784,7 @@ class PaletteSwatche extends DataClass implements Insertable<PaletteSwatche> {
 
   /// Paint chosen for this colour; null until Eric picks one.
   final int? paintId;
-  const PaletteSwatche({
+  const PaletteSwatch({
     required this.id,
     required this.kitId,
     required this.number,
@@ -3823,12 +3823,12 @@ class PaletteSwatche extends DataClass implements Insertable<PaletteSwatche> {
     );
   }
 
-  factory PaletteSwatche.fromJson(
+  factory PaletteSwatch.fromJson(
     Map<String, dynamic> json, {
     ValueSerializer? serializer,
   }) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return PaletteSwatche(
+    return PaletteSwatch(
       id: serializer.fromJson<int>(json['id']),
       kitId: serializer.fromJson<int>(json['kitId']),
       number: serializer.fromJson<int>(json['number']),
@@ -3850,14 +3850,14 @@ class PaletteSwatche extends DataClass implements Insertable<PaletteSwatche> {
     };
   }
 
-  PaletteSwatche copyWith({
+  PaletteSwatch copyWith({
     int? id,
     int? kitId,
     int? number,
     String? manualCode,
     Value<String?> scheme = const Value.absent(),
     Value<int?> paintId = const Value.absent(),
-  }) => PaletteSwatche(
+  }) => PaletteSwatch(
     id: id ?? this.id,
     kitId: kitId ?? this.kitId,
     number: number ?? this.number,
@@ -3865,8 +3865,8 @@ class PaletteSwatche extends DataClass implements Insertable<PaletteSwatche> {
     scheme: scheme.present ? scheme.value : this.scheme,
     paintId: paintId.present ? paintId.value : this.paintId,
   );
-  PaletteSwatche copyWithCompanion(PaletteSwatchesCompanion data) {
-    return PaletteSwatche(
+  PaletteSwatch copyWithCompanion(PaletteSwatchesCompanion data) {
+    return PaletteSwatch(
       id: data.id.present ? data.id.value : this.id,
       kitId: data.kitId.present ? data.kitId.value : this.kitId,
       number: data.number.present ? data.number.value : this.number,
@@ -3880,7 +3880,7 @@ class PaletteSwatche extends DataClass implements Insertable<PaletteSwatche> {
 
   @override
   String toString() {
-    return (StringBuffer('PaletteSwatche(')
+    return (StringBuffer('PaletteSwatch(')
           ..write('id: $id, ')
           ..write('kitId: $kitId, ')
           ..write('number: $number, ')
@@ -3897,7 +3897,7 @@ class PaletteSwatche extends DataClass implements Insertable<PaletteSwatche> {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is PaletteSwatche &&
+      (other is PaletteSwatch &&
           other.id == this.id &&
           other.kitId == this.kitId &&
           other.number == this.number &&
@@ -3906,7 +3906,7 @@ class PaletteSwatche extends DataClass implements Insertable<PaletteSwatche> {
           other.paintId == this.paintId);
 }
 
-class PaletteSwatchesCompanion extends UpdateCompanion<PaletteSwatche> {
+class PaletteSwatchesCompanion extends UpdateCompanion<PaletteSwatch> {
   final Value<int> id;
   final Value<int> kitId;
   final Value<int> number;
@@ -3931,7 +3931,7 @@ class PaletteSwatchesCompanion extends UpdateCompanion<PaletteSwatche> {
   }) : kitId = Value(kitId),
        number = Value(number),
        manualCode = Value(manualCode);
-  static Insertable<PaletteSwatche> custom({
+  static Insertable<PaletteSwatch> custom({
     Expression<int>? id,
     Expression<int>? kitId,
     Expression<int>? number,
@@ -4887,7 +4887,7 @@ final class $$PaintsTableReferences
     );
   }
 
-  static MultiTypedResultKey<$PaintMatchesTable, List<PaintMatche>>
+  static MultiTypedResultKey<$PaintMatchesTable, List<PaintMatch>>
   _matchesAsATable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.paintMatches,
     aliasName: 'paints__id__paint_matches__paint_a_id',
@@ -4905,7 +4905,7 @@ final class $$PaintsTableReferences
     );
   }
 
-  static MultiTypedResultKey<$PaintMatchesTable, List<PaintMatche>>
+  static MultiTypedResultKey<$PaintMatchesTable, List<PaintMatch>>
   _matchesAsBTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.paintMatches,
     aliasName: 'paints__id__paint_matches__paint_b_id',
@@ -4959,7 +4959,7 @@ final class $$PaintsTableReferences
     );
   }
 
-  static MultiTypedResultKey<$PaletteSwatchesTable, List<PaletteSwatche>>
+  static MultiTypedResultKey<$PaletteSwatchesTable, List<PaletteSwatch>>
   _paletteSwatchesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.paletteSwatches,
     aliasName: 'paints__id__palette_swatches__paint_id',
@@ -5521,7 +5521,7 @@ class $$PaintsTableTableManager
                         await $_getPrefetchedDataByColumns<
                           Paint,
                           $PaintsTable,
-                          PaintMatche,
+                          PaintMatch,
                           $PaintMatchesTable
                         >(
                           currentTable: table,
@@ -5537,7 +5537,7 @@ class $$PaintsTableTableManager
                         await $_getPrefetchedDataByColumns<
                           Paint,
                           $PaintsTable,
-                          PaintMatche,
+                          PaintMatch,
                           $PaintMatchesTable
                         >(
                           currentTable: table,
@@ -5593,7 +5593,7 @@ class $$PaintsTableTableManager
                         await $_getPrefetchedDataByColumns<
                           Paint,
                           $PaintsTable,
-                          PaletteSwatche,
+                          PaletteSwatch,
                           $PaletteSwatchesTable
                         >(
                           currentTable: table,
@@ -5656,7 +5656,7 @@ typedef $$PaintMatchesTableUpdateCompanionBuilder =
     });
 
 final class $$PaintMatchesTableReferences
-    extends BaseReferences<_$AppDatabase, $PaintMatchesTable, PaintMatche> {
+    extends BaseReferences<_$AppDatabase, $PaintMatchesTable, PaintMatch> {
   $$PaintMatchesTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
   static $PaintsTable _paintAIdTable(_$AppDatabase db) =>
@@ -5911,14 +5911,14 @@ class $$PaintMatchesTableTableManager
         RootTableManager<
           _$AppDatabase,
           $PaintMatchesTable,
-          PaintMatche,
+          PaintMatch,
           $$PaintMatchesTableFilterComposer,
           $$PaintMatchesTableOrderingComposer,
           $$PaintMatchesTableAnnotationComposer,
           $$PaintMatchesTableCreateCompanionBuilder,
           $$PaintMatchesTableUpdateCompanionBuilder,
-          (PaintMatche, $$PaintMatchesTableReferences),
-          PaintMatche,
+          (PaintMatch, $$PaintMatchesTableReferences),
+          PaintMatch,
           PrefetchHooks Function({bool paintAId, bool paintBId})
         > {
   $$PaintMatchesTableTableManager(_$AppDatabase db, $PaintMatchesTable table)
@@ -5963,7 +5963,7 @@ class $$PaintMatchesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$PaintMatchesTable, PaintMatche>(table),
+                  e.readTable<$PaintMatchesTable, PaintMatch>(table),
                   $$PaintMatchesTableReferences(db, table, e),
                 ),
               )
@@ -6026,14 +6026,14 @@ typedef $$PaintMatchesTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
       $PaintMatchesTable,
-      PaintMatche,
+      PaintMatch,
       $$PaintMatchesTableFilterComposer,
       $$PaintMatchesTableOrderingComposer,
       $$PaintMatchesTableAnnotationComposer,
       $$PaintMatchesTableCreateCompanionBuilder,
       $$PaintMatchesTableUpdateCompanionBuilder,
-      (PaintMatche, $$PaintMatchesTableReferences),
-      PaintMatche,
+      (PaintMatch, $$PaintMatchesTableReferences),
+      PaintMatch,
       PrefetchHooks Function({bool paintAId, bool paintBId})
     >;
 typedef $$StockItemsTableCreateCompanionBuilder = StockItemsCompanion Function({
@@ -6737,7 +6737,7 @@ final class $$KitsTableReferences
     );
   }
 
-  static MultiTypedResultKey<$PaletteSwatchesTable, List<PaletteSwatche>>
+  static MultiTypedResultKey<$PaletteSwatchesTable, List<PaletteSwatch>>
   _paletteSwatchesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.paletteSwatches,
     aliasName: 'kits__id__palette_swatches__kit_id',
@@ -7248,7 +7248,7 @@ class $$KitsTableTableManager
                         await $_getPrefetchedDataByColumns<
                           Kit,
                           $KitsTable,
-                          PaletteSwatche,
+                          PaletteSwatch,
                           $PaletteSwatchesTable
                         >(
                           currentTable: table,
@@ -9090,7 +9090,7 @@ typedef $$PaletteSwatchesTableUpdateCompanionBuilder =
 
 final class $$PaletteSwatchesTableReferences
     extends
-        BaseReferences<_$AppDatabase, $PaletteSwatchesTable, PaletteSwatche> {
+        BaseReferences<_$AppDatabase, $PaletteSwatchesTable, PaletteSwatch> {
   $$PaletteSwatchesTableReferences(
     super.$_db,
     super.$_table,
@@ -9427,14 +9427,14 @@ class $$PaletteSwatchesTableTableManager
         RootTableManager<
           _$AppDatabase,
           $PaletteSwatchesTable,
-          PaletteSwatche,
+          PaletteSwatch,
           $$PaletteSwatchesTableFilterComposer,
           $$PaletteSwatchesTableOrderingComposer,
           $$PaletteSwatchesTableAnnotationComposer,
           $$PaletteSwatchesTableCreateCompanionBuilder,
           $$PaletteSwatchesTableUpdateCompanionBuilder,
-          (PaletteSwatche, $$PaletteSwatchesTableReferences),
-          PaletteSwatche,
+          (PaletteSwatch, $$PaletteSwatchesTableReferences),
+          PaletteSwatch,
           PrefetchHooks Function({
             bool kitId,
             bool paintId,
@@ -9489,7 +9489,7 @@ class $$PaletteSwatchesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$PaletteSwatchesTable, PaletteSwatche>(table),
+                  e.readTable<$PaletteSwatchesTable, PaletteSwatch>(table),
                   $$PaletteSwatchesTableReferences(db, table, e),
                 ),
               )
@@ -9544,7 +9544,7 @@ class $$PaletteSwatchesTableTableManager
                     return [
                       if (placementsRefs)
                         await $_getPrefetchedDataByColumns<
-                          PaletteSwatche,
+                          PaletteSwatch,
                           $PaletteSwatchesTable,
                           Placement,
                           $PlacementsTable
@@ -9574,14 +9574,14 @@ typedef $$PaletteSwatchesTableProcessedTableManager =
     ProcessedTableManager<
       _$AppDatabase,
       $PaletteSwatchesTable,
-      PaletteSwatche,
+      PaletteSwatch,
       $$PaletteSwatchesTableFilterComposer,
       $$PaletteSwatchesTableOrderingComposer,
       $$PaletteSwatchesTableAnnotationComposer,
       $$PaletteSwatchesTableCreateCompanionBuilder,
       $$PaletteSwatchesTableUpdateCompanionBuilder,
-      (PaletteSwatche, $$PaletteSwatchesTableReferences),
-      PaletteSwatche,
+      (PaletteSwatch, $$PaletteSwatchesTableReferences),
+      PaletteSwatch,
       PrefetchHooks Function({bool kitId, bool paintId, bool placementsRefs})
     >;
 typedef $$PlacementsTableCreateCompanionBuilder = PlacementsCompanion Function({
