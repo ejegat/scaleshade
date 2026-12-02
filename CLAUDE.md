@@ -105,7 +105,10 @@ Brique 2 validée le 02/12/2026 (avec en plus : marques de maquettes en liste + 
 Stock : une couleur non habituelle qui tombe à 0 pot sort du stock ; une habituelle reste, « épuisé ».
 Brique 3 validée le 02/12/2026 (avec en plus : dupliquer une page, réinitialiser la notice).
 Reporté hors brique 3 : redressement automatique des photos prises de biais (avec la brique 7).
-Brique en cours : **4 — Découpage des étapes** (zones à la main) terminée le 02/12/2026, en attente de validation.
+Brique 4 validée le 02/12/2026 (zones à la main, avec en plus : zoom à deux doigts et boutons, « Toute la page »).
+Brique en cours : aucune ; Eric reprendra plus tard avec la brique 5.
+Question ouverte (à poser à la reprise) : « repérer les grappes » = (a) déclarer les grappes de la boîte (lettre,
+nombre de pièces), (b) marquer la page du plan des grappes dans la notice, (c) les deux, ou autre ?
 Décidé avec Eric : la détection automatique des numéros d'étape est faite à la brique 7, avec le moteur de
 reconnaissance de texte choisi une seule fois pour toute la lecture automatique.
 Reporté hors brique 1 : scan du code-barres du pot (nouveau package caméra à proposer), « Racheter ? » au stock
