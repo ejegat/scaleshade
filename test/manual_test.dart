@@ -98,6 +98,25 @@ void main() {
       expect([for (final p in list) p.pageNumber], [1, 2]);
     });
 
+    test('a duplicated page comes right after the original', () async {
+      await repo.addPages(kitId, [
+        (path: 'a.jpg', width: 100, height: 140),
+        (path: 'b.jpg', width: 100, height: 140),
+      ]);
+      var list = await pages();
+      await repo.saveAnnotations(list.first.id, '{"v":1,"strokes":[]}');
+      list = await pages();
+
+      final copyId = await repo.duplicatePage(list.first, imagePath: 'a2.jpg');
+      list = await pages();
+      expect(paths(list), ['a.jpg', 'a2.jpg', 'b.jpg']);
+      expect([for (final p in list) p.pageNumber], [1, 2, 3]);
+      final copy = list[1];
+      expect(copy.id, copyId);
+      expect((copy.imageWidth, copy.imageHeight), (100, 140));
+      expect(copy.annotations, list.first.annotations);
+    });
+
     test('a new image after cropping clears the annotations', () async {
       final id = (await repo.addPages(kitId, [
         (path: 'a.jpg', width: 100, height: 140),

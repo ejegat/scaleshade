@@ -87,6 +87,36 @@ class ManualRepository {
     });
   }
 
+  /// Inserts a copy of [page] right after it, using the image already copied
+  /// to [imagePath] and the same annotations. Returns the new page's id.
+  Future<int> duplicatePage(ManualPage page, {required String imagePath}) {
+    return _db.transaction(() async {
+      final id = await _db
+          .into(_db.manualPages)
+          .insert(
+            ManualPagesCompanion.insert(
+              kitId: page.kitId,
+              pageNumber: await _lastNumber(page.kitId) + 1,
+              imagePath: imagePath,
+              imageWidth: Value(page.imageWidth),
+              imageHeight: Value(page.imageHeight),
+              annotations: Value(page.annotations),
+            ),
+          );
+      final pages =
+          await (_db.select(_db.manualPages)
+                ..where(
+                  (p) => p.kitId.equals(page.kitId) & p.id.equals(id).not(),
+                )
+                ..orderBy([(p) => OrderingTerm.asc(p.pageNumber)]))
+              .get();
+      final ids = [for (final p in pages) p.id];
+      ids.insert(ids.indexOf(page.id) + 1, id);
+      await reorder(page.kitId, ids);
+      return id;
+    });
+  }
+
   /// Replaces a page's image (after cropping); its annotations no longer
   /// match and are cleared.
   Future<void> replaceImage(

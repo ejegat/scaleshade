@@ -53,6 +53,18 @@ class PhotoStore {
     return relative;
   }
 
+  /// Copies a stored photo into [folder]; returns the copy's relative path.
+  Future<String> copy(String relativePath, {required String folder}) async {
+    final dot = relativePath.lastIndexOf('.');
+    final copy = _newPath(
+      folder,
+      dot < 0 ? '.jpg' : relativePath.substring(dot),
+    );
+    await Directory('${root.path}/$folder').create(recursive: true);
+    await fileOf(relativePath).copy(fileOf(copy).path);
+    return copy;
+  }
+
   int _counter = 0;
 
   String _newPath(String folder, String extension) =>

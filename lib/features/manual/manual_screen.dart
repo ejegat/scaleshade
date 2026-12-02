@@ -190,6 +190,17 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
     if (mounted) setState(() {});
   }
 
+  /// Copies the page right after itself, e.g. to crop one step per page.
+  Future<void> _duplicate(ManualPage page) async {
+    final store = await ref.read(photoStoreProvider.future);
+    final path = await store.copy(
+      page.imagePath,
+      folder: manualFolder(widget.kitId),
+    );
+    final id = await _repo.duplicatePage(page, imagePath: path);
+    if (mounted) setState(() => _selectedId = id);
+  }
+
   Future<void> _delete(ManualPage page) async {
     final yes = await showConfirmDialog(
       context,
@@ -294,6 +305,11 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
                       onPressed: page == null ? null : () => _crop(page),
                       icon: const Icon(Icons.crop),
                       label: const Text('Recadrer'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: page == null ? null : () => _duplicate(page),
+                      icon: const Icon(Icons.copy_outlined),
+                      label: const Text('Dupliquer'),
                     ),
                     IconButton(
                       onPressed: page == null ? null : () => _delete(page),
