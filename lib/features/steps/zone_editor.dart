@@ -19,7 +19,8 @@ enum _Drag { none, newZone, move, resize, cut }
 
 /// A manual page with its step zones, edited with a finger or the stylus:
 /// draw a zone, tap to select, drag a selected zone or its corners, merge
-/// with another step, or cut with a line.
+/// with another step, or cut with a line. Two fingers (or the − / + buttons)
+/// zoom and move the page.
 class ZoneEditor extends StatefulWidget {
   const ZoneEditor({
     super.key,
@@ -73,6 +74,56 @@ class _ZoneEditorState extends State<ZoneEditor> {
   /// Smallest zone side, as a fraction of the page.
   static const _minSide = 0.02;
 
+  static const _maxZoom = 6.0;
+
+  /// Zoom factor (1 = whole page visible) and position of the page's top
+  /// left corner in the view; null centres the page.
+  double _zoom = 1;
+  Offset? _topLeft;
+
+  /// Two-finger gesture in progress, and its starting values.
+  bool _zooming = false;
+  double _zoomStart = 1;
+  double _scaleBase = 1;
+  Offset _focalStart = Offset.zero;
+  Offset _topLeftStart = Offset.zero;
+
+  /// Sizes from the last layout: the view, and the page at zoom 1.
+  Size _view = Size.zero;
+  Size _base = Size.zero;
+
+  Size get _pageSize => _base * _zoom;
+
+  /// Keeps the page centred when smaller than the view, and covering it
+  /// when larger.
+  Offset _clamp(Offset? topLeft, Size page) {
+    double axis(double? value, double pageSide, double viewSide) =>
+        pageSide <= viewSide
+        ? (viewSide - pageSide) / 2
+        : (value ?? (viewSide - pageSide) / 2).clamp(viewSide - pageSide, 0);
+    return Offset(
+      axis(topLeft?.dx, page.width, _view.width),
+      axis(topLeft?.dy, page.height, _view.height),
+    );
+  }
+
+  Offset get _origin => _clamp(_topLeft, _pageSize);
+
+  /// Zooms to [zoom] keeping the point [focus] of the view in place.
+  void _zoomAround(Offset focus, double zoom) {
+    final next = zoom.clamp(1.0, _maxZoom);
+    final pagePoint = (focus - _origin) / _zoom;
+    setState(() {
+      _zoom = next;
+      _topLeft = _clamp(focus - pagePoint * next, _base * next);
+    });
+  }
+
+  void _fit() => setState(() {
+    _zoom = 1;
+    _topLeft = null;
+  });
+
   double get _aspectRatio {
     final w = widget.page.imageWidth;
     final h = widget.page.imageHeight;
@@ -104,8 +155,8 @@ class _ZoneEditorState extends State<ZoneEditor> {
     return best;
   }
 
-  void _tap(TapUpDetails details, Size size) {
-    final hit = _zoneAt(_fraction(details.localPosition, size));
+  void _tap(TapUpDetails details) {
+    final hit = _zoneAt(_fraction(details.localPosition - _origin, _pageSize));
     final selected = _selected;
     if (widget.tool == StepTool.merge &&
         selected != null &&
@@ -117,8 +168,59 @@ class _ZoneEditorState extends State<ZoneEditor> {
     }
   }
 
-  void _panStart(DragStartDetails details, Size size) {
-    final local = details.localPosition;
+  void _scaleStart(ScaleStartDetails details) {
+    _zooming = details.pointerCount >= 2;
+    if (_zooming) {
+      _startZoom(details.localFocalPoint, 1);
+    } else {
+      _dragStart(details.localFocalPoint - _origin, _pageSize);
+    }
+  }
+
+  void _startZoom(Offset focal, double scale) {
+    _zooming = true;
+    _zoomStart = _zoom;
+    _scaleBase = scale;
+    _focalStart = focal;
+    _topLeftStart = _origin;
+  }
+
+  void _scaleUpdate(ScaleUpdateDetails details) {
+    if (!_zooming && details.pointerCount >= 2) {
+      // A second finger came down: stop drawing, start zooming.
+      setState(() {
+        _drag = _Drag.none;
+        _original = null;
+      });
+      _startZoom(details.localFocalPoint, details.scale);
+    }
+    if (_zooming) {
+      final zoom = (_zoomStart * details.scale / _scaleBase).clamp(
+        1.0,
+        _maxZoom,
+      );
+      final pagePoint = (_focalStart - _topLeftStart) / _zoomStart;
+      setState(() {
+        _zoom = zoom;
+        _topLeft = _clamp(
+          details.localFocalPoint - pagePoint * zoom,
+          _base * zoom,
+        );
+      });
+      return;
+    }
+    _dragUpdate(details.localFocalPoint - _origin, _pageSize);
+  }
+
+  void _scaleEnd(ScaleEndDetails details) {
+    if (_zooming) {
+      _zooming = false;
+      return;
+    }
+    _panEnd(_pageSize);
+  }
+
+  void _dragStart(Offset local, Size size) {
     _start = _current = _fraction(local, size);
     _drag = _Drag.none;
     final selected = _selected;
@@ -147,9 +249,9 @@ class _ZoneEditorState extends State<ZoneEditor> {
     setState(() {});
   }
 
-  void _panUpdate(DragUpdateDetails details, Size size) {
+  void _dragUpdate(Offset local, Size size) {
     if (_drag == _Drag.none) return;
-    setState(() => _current = _fraction(details.localPosition, size));
+    setState(() => _current = _fraction(local, size));
   }
 
   /// Rectangle shown while dragging, as fractions of the page.
@@ -232,74 +334,162 @@ class _ZoneEditorState extends State<ZoneEditor> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        _view = constraints.biggest;
         var width = constraints.maxWidth;
         var height = width / _aspectRatio;
         if (height > constraints.maxHeight) {
           height = constraints.maxHeight;
           width = height * _aspectRatio;
         }
-        final size = Size(width, height);
+        _base = Size(width, height);
+        final page = _pageSize;
+        final origin = _origin;
         final moving = _drag == _Drag.move || _drag == _Drag.resize;
         final preview = _preview;
 
+        // Zones are laid out at the zoomed size (not scaled), so their
+        // labels keep a readable size.
         Positioned box(Rect r, Widget child) => Positioned(
-          left: r.left * width,
-          top: r.top * height,
-          width: r.width * width,
-          height: r.height * height,
+          left: r.left * page.width,
+          top: r.top * page.height,
+          width: r.width * page.width,
+          height: r.height * page.height,
           child: child,
         );
 
-        return Center(
-          child: SizedBox.fromSize(
-            size: size,
-            child: GestureDetector(
-              onTapUp: (d) => _tap(d, size),
-              onPanStart: (d) => _panStart(d, size),
-              onPanUpdate: (d) => _panUpdate(d, size),
-              onPanEnd: (_) => _panEnd(size),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Image.file(
-                    widget.store.fileOf(widget.page.imagePath),
-                    fit: BoxFit.fill,
-                    errorBuilder: (_, _, _) => const ColoredBox(
-                      color: Colors.white,
-                      child: Center(child: Icon(Icons.broken_image_outlined)),
-                    ),
-                  ),
-                  for (final (:zone, :number) in widget.zones)
-                    if (!(moving && zone.id == widget.selectedZoneId))
-                      box(
-                        _rectOf(zone),
-                        _ZoneBox(
-                          number: number,
-                          selected: zone.id == widget.selectedZoneId,
+        return ClipRect(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapUp: _tap,
+                  onScaleStart: _scaleStart,
+                  onScaleUpdate: _scaleUpdate,
+                  onScaleEnd: _scaleEnd,
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        left: origin.dx,
+                        top: origin.dy,
+                        width: page.width,
+                        height: page.height,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Image.file(
+                              widget.store.fileOf(widget.page.imagePath),
+                              fit: BoxFit.fill,
+                              errorBuilder: (_, _, _) => const ColoredBox(
+                                color: Colors.white,
+                                child: Center(
+                                  child: Icon(Icons.broken_image_outlined),
+                                ),
+                              ),
+                            ),
+                            for (final (:zone, :number) in widget.zones)
+                              if (!(moving && zone.id == widget.selectedZoneId))
+                                box(
+                                  _rectOf(zone),
+                                  _ZoneBox(
+                                    number: number,
+                                    selected: zone.id == widget.selectedZoneId,
+                                  ),
+                                ),
+                            if (preview != null)
+                              box(
+                                preview,
+                                _ZoneBox(
+                                  number: moving
+                                      ? widget.zones
+                                            .firstWhere(
+                                              (z) =>
+                                                  z.zone.id ==
+                                                  widget.selectedZoneId,
+                                            )
+                                            .number
+                                      : null,
+                                  selected: true,
+                                ),
+                              ),
+                            if (_drag == _Drag.cut)
+                              CustomPaint(
+                                painter: _CutPainter(_start, _current),
+                              ),
+                          ],
                         ),
                       ),
-                  if (preview != null)
-                    box(
-                      preview,
-                      _ZoneBox(
-                        number: moving
-                            ? widget.zones
-                                  .firstWhere(
-                                    (z) => z.zone.id == widget.selectedZoneId,
-                                  )
-                                  .number
-                            : null,
-                        selected: true,
-                      ),
-                    ),
-                  if (_drag == _Drag.cut)
-                    CustomPaint(painter: _CutPainter(_start, _current)),
-                ],
+                    ],
+                  ),
+                ),
               ),
-            ),
+              Positioned(
+                right: 8,
+                bottom: 8,
+                child: _ZoomButtons(
+                  zoom: _zoom,
+                  onZoomOut: () =>
+                      _zoomAround(_view.center(Offset.zero), _zoom / 1.5),
+                  onZoomIn: () =>
+                      _zoomAround(_view.center(Offset.zero), _zoom * 1.5),
+                  onFit: _fit,
+                ),
+              ),
+            ],
           ),
         );
       },
+    );
+  }
+}
+
+/// "−", zoom level, "+" and "Ajuster" over the page.
+class _ZoomButtons extends StatelessWidget {
+  const _ZoomButtons({
+    required this.zoom,
+    required this.onZoomOut,
+    required this.onZoomIn,
+    required this.onFit,
+  });
+
+  final double zoom;
+  final VoidCallback onZoomOut;
+  final VoidCallback onZoomIn;
+  final VoidCallback onFit;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surface,
+      elevation: 3,
+      borderRadius: BorderRadius.circular(12),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            onPressed: zoom > 1 ? onZoomOut : null,
+            icon: const Icon(Icons.zoom_out),
+            tooltip: 'Dézoomer',
+          ),
+          SizedBox(
+            width: 52,
+            child: Text(
+              '${(zoom * 100).round()} %',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13),
+            ),
+          ),
+          IconButton(
+            onPressed: zoom < _ZoneEditorState._maxZoom ? onZoomIn : null,
+            icon: const Icon(Icons.zoom_in),
+            tooltip: 'Zoomer',
+          ),
+          TextButton(
+            onPressed: zoom > 1 ? onFit : null,
+            child: const Text('Ajuster'),
+          ),
+        ],
+      ),
     );
   }
 }

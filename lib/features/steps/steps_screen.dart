@@ -194,7 +194,7 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _toolbar(pages, pageIndex, selected),
+                          _toolbar(pages, pageIndex, selected, steps),
                           const SizedBox(height: 10),
                           if (pending != null)
                             _banner(
@@ -308,7 +308,12 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
     );
   }
 
-  Widget _toolbar(List<ManualPage> pages, int index, StepZone? selected) {
+  Widget _toolbar(
+    List<ManualPage> pages,
+    int index,
+    StepZone? selected,
+    List<StepWithZones> steps,
+  ) {
     void goTo(int i) => setState(() {
       _pageId = pages[i].id;
       _selectedZoneId = null;
@@ -361,6 +366,19 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
                   selected: _tool == tool,
                   onTap: () => setState(() => _tool = tool),
                 ),
+              // A step that fills the whole page, in one touch.
+              OutlinedButton.icon(
+                onPressed: index < 0
+                    ? null
+                    : () => _create(pages[index], (
+                        left: 0,
+                        top: 0,
+                        width: 1,
+                        height: 1,
+                      ), steps),
+                icon: const Icon(Icons.crop_free),
+                label: const Text('Toute la page'),
+              ),
               OutlinedButton.icon(
                 onPressed: selected == null
                     ? null

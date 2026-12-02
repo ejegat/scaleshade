@@ -211,6 +211,21 @@ void main() {
     expect(find.text('Étape 1'), findsNWidgets(2)); // On the page and listed.
     expect(find.text('1 étape'), findsOneWidget);
     expect(await db.select(db.stepZones).get(), hasLength(1));
+
+    // "Toute la page" adds a step covering the whole page.
+    await tester.tap(find.text('Toute la page'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 étapes'), findsOneWidget);
+    final whole = (await db.select(db.stepZones).get()).last;
+    expect((whole.left, whole.top, whole.width, whole.height), (0, 0, 1, 1));
+
+    // The zoom buttons change the zoom and fit the page back.
+    await tester.tap(find.byTooltip('Zoomer'));
+    await tester.pumpAndSettle();
+    expect(find.text('150 %'), findsOneWidget);
+    await tester.tap(find.text('Ajuster'));
+    await tester.pumpAndSettle();
+    expect(find.text('100 %'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
