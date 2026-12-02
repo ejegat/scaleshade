@@ -12,10 +12,18 @@ import 'page_images.dart';
 /// "Recadrer la page": rotate by quarter turns and drag a frame to keep part
 /// of the page. Replaces the page image (its annotations are cleared).
 class CropScreen extends ConsumerStatefulWidget {
-  const CropScreen({super.key, required this.page, required this.store});
+  const CropScreen({
+    super.key,
+    required this.page,
+    required this.store,
+    this.hasZones = false,
+  });
 
   final ManualPage page;
   final PhotoStore store;
+
+  /// The page has step zones, which cropping clears.
+  final bool hasZones;
 
   @override
   ConsumerState<CropScreen> createState() => _CropScreenState();
@@ -130,7 +138,10 @@ class _CropScreenState extends ConsumerState<CropScreen> {
   @override
   Widget build(BuildContext context) {
     final changed = _turns != 0 || _frame != const Rect.fromLTWH(0, 0, 1, 1);
-    final hasAnnotations = widget.page.annotations != null;
+    final lost = [
+      if (widget.page.annotations != null) 'annotations',
+      if (widget.hasZones) 'zones d’étapes',
+    ];
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -187,16 +198,16 @@ class _CropScreenState extends ConsumerState<CropScreen> {
                                 child: const Text('Tout réinitialiser'),
                               ),
                               const Spacer(),
-                              if (hasAnnotations) ...[
+                              if (lost.isNotEmpty) ...[
                                 Container(
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
                                     color: AppColors.toCheck,
                                     borderRadius: BorderRadius.circular(10),
                                   ),
-                                  child: const Text(
-                                    'Les annotations de cette page seront '
-                                    'effacées.',
+                                  child: Text(
+                                    'Les ${lost.join(' et les ')} de cette '
+                                    'page seront effacées.',
                                     style: TextStyle(
                                       color: AppColors.toCheckText,
                                     ),

@@ -12,6 +12,7 @@ import 'package:scaleshade/core/database/database_provider.dart';
 import 'package:scaleshade/core/files/photo_store.dart';
 import 'package:scaleshade/features/manual/annotations.dart';
 import 'package:scaleshade/features/manual/page_canvas.dart';
+import 'package:scaleshade/features/steps/zone_editor.dart';
 
 void main() {
   late AppDatabase db;
@@ -167,6 +168,49 @@ void main() {
     await tester.pumpAndSettle();
     final after = await db.select(db.manualPages).getSingle();
     expect(decodeStrokes(after.annotations), hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a step zone is drawn on the cutting screen', (tester) async {
+    final kitId = await db
+        .into(db.kits)
+        .insert(
+          KitsCompanion.insert(
+            name: 'Zero',
+            manufacturer: '',
+            reference: '',
+            scale: '',
+          ),
+        );
+    await db
+        .into(db.manualPages)
+        .insert(
+          ManualPagesCompanion.insert(
+            kitId: kitId,
+            pageNumber: 1,
+            imagePath: 'manual_pages/missing.jpg',
+            imageWidth: const Value(1000),
+            imageHeight: const Value(1400),
+          ),
+        );
+    await pumpApp(tester);
+    await tester.tap(find.text('Zero'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Découper les étapes'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 Notice · découpage'), findsOneWidget);
+
+    final page = tester.getCenter(find.byType(ZoneEditor));
+    await tester.dragFrom(
+      page - const Offset(100, 100),
+      const Offset(200, 150),
+      kind: PointerDeviceKind.stylus,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Étape 1'), findsNWidgets(2)); // On the page and listed.
+    expect(find.text('1 étape'), findsOneWidget);
+    expect(await db.select(db.stepZones).get(), hasLength(1));
     expect(tester.takeException(), isNull);
   });
 

@@ -1,20 +1,21 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/database/app_database.dart' show Kit, ManualPage;
+import '../../core/database/app_database.dart' show ManualPage;
 import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/utils/plural.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/pill_button.dart';
-import '../kits/kit_form_screen.dart';
 import '../kits/kit_repository.dart';
 import 'annotations.dart';
 import 'crop_screen.dart';
+import 'kit_header.dart';
 import 'manual_repository.dart';
 import 'page_canvas.dart';
 import 'page_import.dart';
+import '../steps/step_repository.dart';
+import '../steps/steps_screen.dart';
 
 /// Pen colours of the annotation layer.
 const _penColors = [
@@ -181,7 +182,11 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         fullscreenDialog: true,
-        builder: (_) => CropScreen(page: page, store: store),
+        builder: (_) => CropScreen(
+          page: page,
+          store: store,
+          hasZones: _zonesOn(page.id) > 0,
+        ),
       ),
     );
     // The image may have changed and its layer been cleared.
@@ -189,6 +194,14 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
     _undo.remove(page.id);
     if (mounted) setState(() {});
   }
+
+  List<StepWithZones> get _steps =>
+      ref.read(stepsProvider(widget.kitId)).value ?? const [];
+
+  int _zonesOn(int pageId) =>
+      [for (final s in _steps) ...s.zones]
+          .where((z) => z.pageId == pageId)
+          .length;
 
   /// Copies the page right after itself, e.g. to crop one step per page.
   Future<void> _duplicate(ManualPage page) async {
@@ -208,7 +221,8 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
       title: 'Réinitialiser la notice ?',
       message:
           '${pageCount > 1 ? 'Les $pageCount pages' : 'La page'} et '
-          '${pageCount > 1 ? 'leurs' : 'ses'} annotations seront supprimées. '
+          '${pageCount > 1 ? 'leurs' : 'ses'} annotations seront supprimées'
+          '${_steps.isEmpty ? '' : ', ainsi que le découpage des étapes'}. '
           'Vous pourrez réimporter la notice ensuite.',
       confirmLabel: 'Réinitialiser',
     );
@@ -229,7 +243,10 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
     final yes = await showConfirmDialog(
       context,
       title: 'Supprimer la page ${page.pageNumber} ?',
-      message: 'La page et ses annotations seront supprimées.',
+      message: _zonesOn(page.id) > 0
+          ? 'La page, ses annotations et ses zones d’étapes seront '
+                'supprimées.'
+          : 'La page et ses annotations seront supprimées.',
       confirmLabel: 'Supprimer',
     );
     if (!yes) return;
@@ -267,6 +284,8 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
         ref.watch(manualPagesProvider(widget.kitId)).value ??
         const <ManualPage>[];
     final store = ref.watch(photoStoreProvider).value;
+    // Keeps the step count of the "Découpage" button up to date.
+    ref.watch(stepsProvider(widget.kitId));
     final selected =
         pages.where((p) => p.id == _selectedId).firstOrNull ??
         pages.firstOrNull;
@@ -275,7 +294,7 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            if (kit != null) _Header(kit: kit),
+            if (kit != null) KitHeader(kit: kit, current: '2 Notice'),
             Expanded(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -397,208 +416,141 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
     return Material(
       color: AppColors.surface,
       shape: const Border(left: BorderSide(color: AppColors.borderLight)),
-      child: ListView(
-        padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Annotations', style: Theme.of(context).textTheme.headlineSmall),
-          const SizedBox(height: 4),
-          const Text(
-            'Sur un calque séparé : la notice reste intacte.',
-            style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final (tool, label) in [
-                (DrawTool.pen, 'Stylo'),
-                (DrawTool.highlighter, 'Surligneur'),
-                (DrawTool.eraser, 'Gomme'),
-              ])
-                PillButton(
-                  label: label,
-                  selected: _tool == tool,
-                  onTap: () => setState(() => _tool = tool),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                Text(
+                  'Annotations',
+                  style: Theme.of(context).textTheme.headlineSmall,
                 ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          const Text('Couleur', style: labelStyle),
-          const SizedBox(height: 8),
-          Wrap(
-            children: [
-              for (final color in _penColors)
-                InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: () => setState(() {
-                    _color = color;
-                    if (_tool == DrawTool.eraser) _tool = DrawTool.pen;
-                  }),
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: color,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: color == _color
-                              ? AppColors.text
-                              : Colors.transparent,
-                          width: 3,
+                const SizedBox(height: 4),
+                const Text(
+                  'Sur un calque séparé : la notice reste intacte.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final (tool, label) in [
+                      (DrawTool.pen, 'Stylo'),
+                      (DrawTool.highlighter, 'Surligneur'),
+                      (DrawTool.eraser, 'Gomme'),
+                    ])
+                      PillButton(
+                        label: label,
+                        selected: _tool == tool,
+                        onTap: () => setState(() => _tool = tool),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                const Text('Couleur', style: labelStyle),
+                const SizedBox(height: 8),
+                Wrap(
+                  children: [
+                    for (final color in _penColors)
+                      InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => setState(() {
+                          _color = color;
+                          if (_tool == DrawTool.eraser) _tool = DrawTool.pen;
+                        }),
+                        child: Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: color,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: color == _color
+                                    ? AppColors.text
+                                    : Colors.transparent,
+                                width: 3,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: canUndo ? () => _undoLast(page) : null,
+                  icon: const Icon(Icons.undo),
+                  label: const Text('Annuler'),
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _showLayer,
+                  onChanged: (v) => setState(() => _showLayer = v),
+                  title: const Text('Afficher les annotations'),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _fingerDraws,
+                  onChanged: (v) => setState(() => _fingerDraws = v),
+                  title: const Text('Dessiner au doigt'),
+                  subtitle: const Text('Sinon, le doigt sert à zoomer'),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Stylet : dessiner. Deux doigts : zoomer et déplacer. '
+                  'Le bout gomme du stylet efface.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
                   ),
                 ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          OutlinedButton.icon(
-            onPressed: canUndo ? () => _undoLast(page) : null,
-            icon: const Icon(Icons.undo),
-            label: const Text('Annuler'),
-          ),
-          const SizedBox(height: 8),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _showLayer,
-            onChanged: (v) => setState(() => _showLayer = v),
-            title: const Text('Afficher les annotations'),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _fingerDraws,
-            onChanged: (v) => setState(() => _fingerDraws = v),
-            title: const Text('Dessiner au doigt'),
-            subtitle: const Text('Sinon, le doigt sert à zoomer'),
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'Stylet : dessiner. Deux doigts : zoomer et déplacer. '
-            'Le bout gomme du stylet efface.',
-            style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.closeMatch,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Text(
-              'Couleurs de la notice : saisie à la brique 5, lecture '
-              'automatique à la brique 7.',
-              style: TextStyle(fontSize: 13),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Kit name and the preparation steps (Fiche, Notice, Palette, Pastilles).
-class _Header extends StatelessWidget {
-  const _Header({required this.kit});
-
-  final Kit kit;
-
-  @override
-  Widget build(BuildContext context) {
-    final details = [
-      kit.manufacturer,
-      kit.scale,
-    ].where((s) => s.isNotEmpty).join(' · ');
-    Widget step(String label, {bool current = false, VoidCallback? onTap}) {
-      return Padding(
-        padding: const EdgeInsets.only(left: 8),
-        child: Material(
-          color: current
-              ? AppColors.text
-              : onTap != null
-              ? const Color(0xFFE6E3DC)
-              : Colors.transparent,
-          shape: const StadiumBorder(),
-          child: InkWell(
-            customBorder: const StadiumBorder(),
-            onTap: onTap,
-            child: Container(
-              height: kMinTouchTarget,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              alignment: Alignment.center,
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: current ? FontWeight.w500 : FontWeight.w400,
-                  color: current
-                      ? AppColors.railTextSelected
-                      : onTap != null
-                      ? const Color(0xFF3A3F44)
-                      : AppColors.textSecondary,
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      height: 76,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(bottom: BorderSide(color: AppColors.borderLight)),
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.arrow_back),
-            tooltip: 'Retour',
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (details.isNotEmpty)
-                  Text(
-                    details,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppColors.textSecondary,
-                    ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.closeMatch,
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                Text(
-                  kit.name,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: AppFonts.title,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 20,
+                  child: const Text(
+                    'Couleurs de la notice : saisie à la brique 5, lecture '
+                    'automatique à la brique 7.',
+                    style: TextStyle(fontSize: 13),
                   ),
                 ),
               ],
             ),
           ),
-          step(
-            '1 Fiche',
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                fullscreenDialog: true,
-                builder: (_) => KitFormScreen(kit: kit),
+          // The next step stays visible below the scrolling tools.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+            child: FilledButton.icon(
+              onPressed: page == null
+                  ? null
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => StepsScreen(
+                          kitId: widget.kitId,
+                          initialPageId: page.id,
+                        ),
+                      ),
+                    ),
+              icon: const Icon(Icons.grid_view),
+              label: Text(
+                _steps.isEmpty
+                    ? 'Découper les étapes'
+                    : 'Découpage (${plural(_steps.length, 'étape')})',
               ),
             ),
           ),
-          step('2 Notice', current: true),
-          step('3 Palette'),
-          step('4 Pastilles'),
         ],
       ),
     );

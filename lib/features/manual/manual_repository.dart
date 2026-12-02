@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
+import '../steps/step_repository.dart';
 
 /// Folder of a kit's manual pages inside the app's files folder.
 String manualFolder(int kitId) => 'manual_pages/kit_$kitId';
@@ -84,15 +85,22 @@ class ManualRepository {
                 ..orderBy([(p) => OrderingTerm.asc(p.pageNumber)]))
               .get();
       await reorder(page.kitId, [for (final p in rest) p.id]);
+      // Its step zones went with it (cascade): drop steps left empty.
+      await removeEmptySteps(_db, page.kitId);
     });
   }
 
-  /// Deletes every page of a kit's manual, to import it again. The image
-  /// files are deleted by the caller.
+  /// Deletes every page of a kit's manual and its step cutting, to import
+  /// it again. The image files are deleted by the caller.
   Future<void> deleteAllPages(int kitId) {
-    return (_db.delete(
-      _db.manualPages,
-    )..where((p) => p.kitId.equals(kitId))).go();
+    return _db.transaction(() async {
+      await (_db.delete(
+        _db.manualPages,
+      )..where((p) => p.kitId.equals(kitId))).go();
+      await (_db.delete(
+        _db.buildSteps,
+      )..where((s) => s.kitId.equals(kitId))).go();
+    });
   }
 
   /// Inserts a copy of [page] right after it, using the image already copied
@@ -125,24 +133,33 @@ class ManualRepository {
     });
   }
 
-  /// Replaces a page's image (after cropping); its annotations no longer
-  /// match and are cleared.
+  /// Replaces a page's image (after cropping); its annotations and step
+  /// zones no longer match and are cleared.
   Future<void> replaceImage(
     int pageId, {
     required String path,
     required int width,
     required int height,
   }) {
-    return (_db.update(
-      _db.manualPages,
-    )..where((p) => p.id.equals(pageId))).write(
-      ManualPagesCompanion(
-        imagePath: Value(path),
-        imageWidth: Value(width),
-        imageHeight: Value(height),
-        annotations: const Value(null),
-      ),
-    );
+    return _db.transaction(() async {
+      await (_db.update(
+        _db.manualPages,
+      )..where((p) => p.id.equals(pageId))).write(
+        ManualPagesCompanion(
+          imagePath: Value(path),
+          imageWidth: Value(width),
+          imageHeight: Value(height),
+          annotations: const Value(null),
+        ),
+      );
+      final page = await (_db.select(
+        _db.manualPages,
+      )..where((p) => p.id.equals(pageId))).getSingle();
+      await (_db.delete(
+        _db.stepZones,
+      )..where((z) => z.pageId.equals(pageId))).go();
+      await removeEmptySteps(_db, page.kitId);
+    });
   }
 
   Future<void> saveAnnotations(int pageId, String? json) {

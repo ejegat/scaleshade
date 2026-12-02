@@ -1,0 +1,117 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/database/app_database.dart' show Kit;
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
+import '../kits/kit_form_screen.dart';
+
+/// Kit name and the preparation steps (Fiche, Notice, Palette, Pastilles).
+class KitHeader extends StatelessWidget {
+  const KitHeader({super.key, required this.kit, required this.current});
+
+  final Kit kit;
+
+  /// Label of the current preparation step, e.g. "2 Notice".
+  final String current;
+
+  @override
+  Widget build(BuildContext context) {
+    final details = [
+      kit.manufacturer,
+      kit.scale,
+    ].where((s) => s.isNotEmpty).join(' · ');
+    Widget step(String label, {bool current = false, VoidCallback? onTap}) {
+      return Padding(
+        padding: const EdgeInsets.only(left: 8),
+        child: Material(
+          color: current
+              ? AppColors.text
+              : onTap != null
+              ? const Color(0xFFE6E3DC)
+              : Colors.transparent,
+          shape: const StadiumBorder(),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: onTap,
+            child: Container(
+              height: kMinTouchTarget,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              alignment: Alignment.center,
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: current ? FontWeight.w500 : FontWeight.w400,
+                  color: current
+                      ? AppColors.railTextSelected
+                      : onTap != null
+                      ? const Color(0xFF3A3F44)
+                      : AppColors.textSecondary,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      height: 76,
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.borderLight)),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            onPressed: () => Navigator.pop(context),
+            icon: const Icon(Icons.arrow_back),
+            tooltip: 'Retour',
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (details.isNotEmpty)
+                  Text(
+                    details,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                Text(
+                  kit.name,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: AppFonts.title,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 20,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          step(
+            '1 Fiche',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                fullscreenDialog: true,
+                builder: (_) => KitFormScreen(kit: kit),
+              ),
+            ),
+          ),
+          if (current.startsWith('2'))
+            step(current, current: true)
+          else
+            step('2 Notice'),
+          step('3 Palette'),
+          step('4 Pastilles'),
+        ],
+      ),
+    );
+  }
+}

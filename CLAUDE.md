@@ -103,13 +103,16 @@ Brique 1 validée le 02/12/2026 (avec en plus : édition/suppression de référe
 marque, écran « Gérer le catalogue », icône de l'appli fournie par Eric).
 Brique 2 validée le 02/12/2026 (avec en plus : marques de maquettes en liste + « Gérer les marques »).
 Stock : une couleur non habituelle qui tombe à 0 pot sort du stock ; une habituelle reste, « épuisé ».
-Brique en cours : **3 — Notice** terminée le 02/12/2026, en attente de validation d'Eric.
+Brique 3 validée le 02/12/2026 (avec en plus : dupliquer une page, réinitialiser la notice).
 Reporté hors brique 3 : redressement automatique des photos prises de biais (avec la brique 7).
+Brique en cours : **4 — Découpage des étapes** (zones à la main) terminée le 02/12/2026, en attente de validation.
+Décidé avec Eric : la détection automatique des numéros d'étape est faite à la brique 7, avec le moteur de
+reconnaissance de texte choisi une seule fois pour toute la lecture automatique.
 Reporté hors brique 1 : scan du code-barres du pot (nouveau package caméra à proposer), « Racheter ? » au stock
 à 0 quand une maquette en cours en a besoin (brique 6, quand les pastilles existeront).
 Reporté hors brique 2 : scan du code-barres de la boîte (mobile_scanner, refusé pour l'instant par Eric).
 « Enregistrer et ouvrir la boîte » passe la maquette en cours ; l'import de la notice viendra en brique 3.
-Prochaine : 4 — Découpage des étapes.
+Prochaine : 5 — Palette, bilan et correspondances.
 
 ## Repères techniques
 
@@ -130,6 +133,9 @@ Prochaine : 4 — Découpage des étapes.
 - Notice : pages dans `manual_pages/kit_<id>/`, normalisées en JPEG (côté max 2400 px, taille en base). Calque
   d'annotations en JSON (`features/manual/annotations.dart`), coordonnées en fractions de la page. Le stylet
   dessine, le doigt zoome (option « Dessiner au doigt »). Toucher une maquette ouvre sa notice (onglet « 1 Fiche »).
+- Découpage : `features/steps/` ; numéros d'étape toujours continus (renumérotés après chaque changement),
+  une zone par page et par étape. Supprimer/recadrer une page efface ses zones ; réinitialiser la notice efface
+  les étapes (`removeEmptySteps`).
 - Conflit de noms : la classe drift `Paint` masque le `Paint` de Flutter ; dans un fichier qui dessine, importer
   `app_database.dart` avec `show`.
 - Polices embarquées dans `assets/fonts` (pas de téléchargement à l'exécution, appli hors connexion).
