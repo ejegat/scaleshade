@@ -49,6 +49,9 @@ class _CropScreenState extends ConsumerState<CropScreen> {
   int? _draggedCorner;
   bool _detecting = false;
 
+  /// The last detection found no sheet: the corners were placed by default.
+  bool _notFound = false;
+
   static const _minSide = 0.05;
 
   double get _aspectRatio {
@@ -62,13 +65,13 @@ class _CropScreenState extends ConsumerState<CropScreen> {
     _turns = (_turns + delta) % 4;
     _frame = const Rect.fromLTWH(0, 0, 1, 1);
     _quad = null;
+    _notFound = false;
   });
 
   /// Finds the sheet on the photo and places the four corners on it; they
   /// start at the frame's corners when the sheet does not stand out.
   Future<void> _straighten() async {
     setState(() => _detecting = true);
-    final messenger = ScaffoldMessenger.of(context);
     List<FracPoint>? corners;
     try {
       final file = widget.store.fileOf(widget.page.imagePath);
@@ -80,18 +83,9 @@ class _CropScreenState extends ConsumerState<CropScreen> {
       corners = null;
     }
     if (!mounted) return;
-    if (corners == null) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Bords de la feuille non repérés : placez les quatre coins à la '
-            'main.',
-          ),
-        ),
-      );
-    }
     setState(() {
       _detecting = false;
+      _notFound = corners == null;
       _quad = corners == null
           ? const [
               Offset(0.05, 0.05),
@@ -260,8 +254,7 @@ class _CropScreenState extends ConsumerState<CropScreen> {
                               ),
                               const SizedBox(height: 20),
                               OutlinedButton.icon(
-                                onPressed:
-                                    _saving || _detecting || _quad != null
+                                onPressed: _saving || _detecting
                                     ? null
                                     : _straighten,
                                 icon: _detecting
@@ -272,8 +265,29 @@ class _CropScreenState extends ConsumerState<CropScreen> {
                                         ),
                                       )
                                     : const Icon(Icons.crop_free),
-                                label: const Text('Photo de biais'),
+                                label: Text(
+                                  _quad == null
+                                      ? 'Redresser une photo de biais'
+                                      : 'Détecter à nouveau',
+                                ),
                               ),
+                              if (_notFound) ...[
+                                const SizedBox(height: 12),
+                                Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.toCheck,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: const Text(
+                                    'Bords de la feuille non repérés : '
+                                    'placez les quatre coins à la main.',
+                                    style: TextStyle(
+                                      color: AppColors.toCheckText,
+                                    ),
+                                  ),
+                                ),
+                              ],
                               const SizedBox(height: 12),
                               OutlinedButton.icon(
                                 onPressed: _saving ? null : () => _rotate(-1),
@@ -293,6 +307,7 @@ class _CropScreenState extends ConsumerState<CropScreen> {
                                     : () => setState(() {
                                         _turns = 0;
                                         _quad = null;
+                                        _notFound = false;
                                         _frame = const Rect.fromLTWH(
                                           0,
                                           0,
@@ -330,7 +345,11 @@ class _CropScreenState extends ConsumerState<CropScreen> {
                                           color: Colors.white,
                                         ),
                                       )
-                                    : const Text('Valider'),
+                                    : Text(
+                                        _quad == null
+                                            ? 'Recadrer la page'
+                                            : 'Redresser la page',
+                                      ),
                               ),
                             ],
                           ),
@@ -473,8 +492,8 @@ class _QuadPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3;
     for (final p in points) {
-      canvas.drawCircle(p, 14, handle);
-      canvas.drawCircle(p, 14, ring);
+      canvas.drawCircle(p, 18, handle);
+      canvas.drawCircle(p, 18, ring);
     }
   }
 

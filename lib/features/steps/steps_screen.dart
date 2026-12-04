@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -78,16 +80,60 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
     }
   }
 
-  /// Zones of the reading on [page], for the preview.
-  List<PreviewZone> _previewZones(ManualPage? page) {
+  /// Zones of the reading on [page], for the preview, each with the number
+  /// of Eric's step it covers.
+  List<PreviewZone> _previewZones(ManualPage? page, List<StepWithZones> steps) {
     final preview = _preview;
     if (preview == null || page == null) return const [];
     final index = preview.pageIds.indexOf(page.id);
     return [
       for (final step in preview.plan.steps)
         if (step.zones[index] case final rect?)
-          (rect: rect, number: step.number),
+          (
+            rect: rect,
+            number: step.number,
+            own: _ownStepUnder(page.id, rect, steps),
+          ),
     ];
+  }
+
+  /// Number of Eric's step whose zone on the page mostly overlaps [rect].
+  int? _ownStepUnder(int pageId, ZoneRect rect, List<StepWithZones> steps) {
+    double area(double l, double t, double r, double b) =>
+        math.max(0, r - l) * math.max(0, b - t);
+    int? best;
+    var bestShare = 0.5;
+    for (final s in steps) {
+      for (final z in s.zones) {
+        if (z.pageId != pageId) continue;
+        final common = area(
+          math.max(rect.left, z.left),
+          math.max(rect.top, z.top),
+          math.min(rect.left + rect.width, z.left + z.width),
+          math.min(rect.top + rect.height, z.top + z.height),
+        );
+        final share =
+            common / math.min(rect.width * rect.height, z.width * z.height);
+        if (share > bestShare) {
+          bestShare = share;
+          best = s.step.number;
+        }
+      }
+    }
+    return best;
+  }
+
+  /// The reading numbers some steps differently from Eric's cutting.
+  bool _previewDiffers(List<StepWithZones> steps) {
+    final preview = _preview;
+    if (preview == null) return false;
+    for (final step in preview.plan.steps) {
+      for (final MapEntry(key: index, value: rect) in step.zones.entries) {
+        final own = _ownStepUnder(preview.pageIds[index], rect, steps);
+        if (own != null && own != step.number) return true;
+      }
+    }
+    return false;
   }
 
   /// Touching a proposed zone accepts it: it becomes Eric's.
@@ -275,9 +321,14 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
                           else if (_preview != null)
                             _infoBanner(
                               'Aperçu de la lecture en pointillé bleu : votre '
-                              'découpage n’est pas modifié.',
+                              'découpage n’est pas modifié.'
+                              '${_previewDiffers(steps) ? ' Les numéros lus '
+                                        'diffèrent des vôtres : une étape de '
+                                        'la notice n’a peut-être pas de '
+                                        'numéro imprimé.' : ''}',
                               action: 'Masquer',
                               onAction: () => setState(() => _preview = null),
+                              neutral: true,
                             )
                           else if (proposed > 0)
                             _infoBanner(
@@ -331,7 +382,10 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
                                         selectedZoneId: _selectedZoneId,
                                         tool: _tool,
                                         onSelect: (z) => _select(z, steps),
-                                        previewZones: _previewZones(page),
+                                        previewZones: _previewZones(
+                                          page,
+                                          steps,
+                                        ),
                                         onCreate: (r) =>
                                             _create(page, r, steps),
                                         onChange: (z, r) =>
@@ -370,23 +424,37 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
     );
   }
 
+  /// A message about the reading. [neutral] for plain information (the
+  /// preview); otherwise "à vérifier" colours, for zones awaiting a check.
   Widget _infoBanner(
     String text, {
     required String action,
     required VoidCallback onAction,
+    bool neutral = false,
   }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.toCheck,
+        color: neutral ? AppColors.surface : AppColors.toCheck,
+        border: neutral ? Border.all(color: AppColors.border) : null,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
         children: [
+          if (neutral) ...[
+            const Icon(
+              Icons.info_outline,
+              size: 20,
+              color: AppColors.textSecondary,
+            ),
+            const SizedBox(width: 12),
+          ],
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(color: AppColors.toCheckText),
+              style: TextStyle(
+                color: neutral ? AppColors.text : AppColors.toCheckText,
+              ),
             ),
           ),
           TextButton(onPressed: onAction, child: Text(action)),
@@ -444,11 +512,8 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
               if (index >= 0)
                 TextSpan(
                   text: 'sur ${pages.length}',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(color: AppColors.textSecondary),
                 ),
             ],
           ),
@@ -504,12 +569,50 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
     );
   }
 
+  /// No step yet: reading the step numbers is the quickest way to start.
+  Widget _readInvitation(List<ManualPage> pages, List<StepWithZones> steps) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Icon(
+            Icons.document_scanner_outlined,
+            size: 40,
+            color: AppColors.textSecondary,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Notice NuNu / Platz ?',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'La tablette lit les numéros d’étape et propose une zone par '
+            'étape, à vérifier. Sinon, tracez les étapes à la main sur la '
+            'page.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: () => _readSteps(pages, steps),
+            icon: const Icon(Icons.document_scanner_outlined),
+            label: const Text('Lire les numéros d’étape'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _stepsPanel(
     List<StepWithZones> steps,
     Map<int, int> pageNumbers,
     StepZone? selected,
     List<ManualPage> pages,
   ) {
+    final canRead = MlKitTextReader.isAvailable && pages.isNotEmpty;
     return Material(
       color: AppColors.surface,
       shape: const Border(left: BorderSide(color: AppColors.borderLight)),
@@ -534,43 +637,48 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
             ),
             const SizedBox(height: 12),
             Expanded(
-              child: ListView(
-                children: [
-                  for (final s in steps)
-                    _StepTile(
-                      step: s.step,
-                      pagesText:
-                          _pagesText(
-                            [for (final z in s.zones) ?pageNumbers[z.pageId]]
-                              ..sort(),
-                          ) +
-                          (s.zones.any((z) => z.isProposed)
-                              ? ' · à vérifier'
-                              : ''),
-                      selected: selected?.stepId == s.step.id,
-                      onTap: () {
-                        final zone = s.zones.firstOrNull;
-                        if (zone == null) return;
-                        setState(() {
-                          _pageId = zone.pageId;
-                          _selectedZoneId = zone.id;
-                        });
-                      },
-                      onChangeNumber: () => _changeNumber(s.step, steps.length),
-                      onAddZone: () {
-                        setState(() {
-                          _addZoneTo = s.step.id;
-                          _tool = StepTool.draw;
-                        });
-                        _snack(
-                          'Allez sur l’autre page de l’étape '
-                          '${s.step.number} et tracez sa zone.',
-                        );
-                      },
-                      onDelete: () => _deleteStep(s.step),
+              child: steps.isEmpty && canRead
+                  ? _readInvitation(pages, steps)
+                  : ListView(
+                      children: [
+                        for (final s in steps)
+                          _StepTile(
+                            step: s.step,
+                            pagesText:
+                                _pagesText(
+                                  [
+                                    for (final z in s.zones)
+                                      ?pageNumbers[z.pageId],
+                                  ]..sort(),
+                                ) +
+                                (s.zones.any((z) => z.isProposed)
+                                    ? ' · à vérifier'
+                                    : ''),
+                            selected: selected?.stepId == s.step.id,
+                            onTap: () {
+                              final zone = s.zones.firstOrNull;
+                              if (zone == null) return;
+                              setState(() {
+                                _pageId = zone.pageId;
+                                _selectedZoneId = zone.id;
+                              });
+                            },
+                            onChangeNumber: () =>
+                                _changeNumber(s.step, steps.length),
+                            onAddZone: () {
+                              setState(() {
+                                _addZoneTo = s.step.id;
+                                _tool = StepTool.draw;
+                              });
+                              _snack(
+                                'Allez sur l’autre page de l’étape '
+                                '${s.step.number} et tracez sa zone.',
+                              );
+                            },
+                            onDelete: () => _deleteStep(s.step),
+                          ),
+                      ],
                     ),
-                ],
-              ),
             ),
             const SizedBox(height: 8),
             const Text(
@@ -578,18 +686,17 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
               'zone sur une autre page ».',
               style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
-            if (MlKitTextReader.isAvailable) ...[
+            if (canRead && steps.isNotEmpty) ...[
               const SizedBox(height: 12),
               OutlinedButton.icon(
-                onPressed: pages.isEmpty
-                    ? null
-                    : () => _readSteps(pages, steps),
+                onPressed: () => _readSteps(pages, steps),
                 icon: const Icon(Icons.document_scanner_outlined),
                 label: const Text('Lire les numéros d’étape'),
               ),
             ],
             const SizedBox(height: 12),
-            FilledButton(
+            // Orange once there is something to save.
+            (steps.isEmpty ? OutlinedButton.new : FilledButton.new)(
               onPressed: () {
                 final messenger = ScaffoldMessenger.of(context);
                 Navigator.pop(context);

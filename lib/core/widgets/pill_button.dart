@@ -45,13 +45,20 @@ class PillButton extends StatelessWidget {
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: onTap,
-          child: Container(
+          // As wide as its label (widthFactor 1): in a Wrap, an aligned
+          // Container would take the whole line. A parent that forces a
+          // width (Expanded, stretch) still widens it.
+          child: SizedBox(
             height: kMinTouchTarget,
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            alignment: Alignment.center,
-            child: Text(
-              label,
-              style: TextStyle(fontSize: 15, color: foreground),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: Align(
+                widthFactor: 1,
+                child: Text(
+                  label,
+                  style: TextStyle(fontSize: 15, color: foreground),
+                ),
+              ),
             ),
           ),
         ),

@@ -15,7 +15,14 @@ enum StepTool { draw, merge, cut }
 typedef NumberedZone = ({StepZone zone, int number});
 
 /// A zone the reading found, shown for comparison only (not editable).
-typedef PreviewZone = ({ZoneRect rect, int number});
+/// A zone read by the automatic reading, with the number of Eric's own step
+/// it overlaps (null when none).
+typedef PreviewZone = ({ZoneRect rect, int number, int? own});
+
+/// Height of a zone's label, in pixels: a zone far enough from the top of
+/// the page has its label above it, so the printed step number stays
+/// visible.
+const _labelHeight = 24.0;
 
 /// What the current drag gesture does.
 enum _Drag { none, newZone, move, resize, cut }
@@ -402,9 +409,13 @@ class _ZoneEditorState extends State<ZoneEditor> {
                                     number: number,
                                     selected: zone.id == widget.selectedZoneId,
                                     proposed: zone.isProposed,
+                                    labelAbove:
+                                        _rectOf(zone).top * page.height >=
+                                        _labelHeight,
                                   ),
                                 ),
-                            for (final (:rect, :number) in widget.previewZones)
+                            for (final (:rect, :number, :own)
+                                in widget.previewZones)
                               box(
                                 Rect.fromLTWH(
                                   rect.left,
@@ -413,7 +424,7 @@ class _ZoneEditorState extends State<ZoneEditor> {
                                   rect.height,
                                 ),
                                 IgnorePointer(
-                                  child: _PreviewBox(number: number),
+                                  child: _PreviewBox(number: number, own: own),
                                 ),
                               ),
                             if (preview != null)
@@ -521,7 +532,12 @@ class _ZoneBox extends StatelessWidget {
     required this.number,
     required this.selected,
     this.proposed = false,
+    this.labelAbove = false,
   });
+
+  /// The label sits just above the zone instead of over its top left
+  /// corner, where the manual prints the step number.
+  final bool labelAbove;
 
   /// Null for a zone being drawn.
   final int? number;
@@ -571,18 +587,22 @@ class _ZoneBox extends StatelessWidget {
         if (number != null)
           Positioned(
             left: 0,
-            top: 0,
+            top: labelAbove ? -_labelHeight : 0,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              height: _labelHeight,
+              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
               decoration: BoxDecoration(
                 color: proposed ? AppColors.toCheck : AppColors.accent,
                 border: proposed
                     ? Border.all(color: AppColors.accent, width: 1.5)
                     : null,
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(6),
-                  bottomRight: Radius.circular(6),
-                ),
+                borderRadius: labelAbove
+                    ? const BorderRadius.vertical(top: Radius.circular(6))
+                    : const BorderRadius.only(
+                        topLeft: Radius.circular(6),
+                        bottomRight: Radius.circular(6),
+                      ),
               ),
               child: Text(
                 proposed ? 'Étape $number · à vérifier' : 'Étape $number',
@@ -631,9 +651,12 @@ class _CutPainter extends CustomPainter {
 
 /// A zone read by the automatic reading, for comparison with Eric's own.
 class _PreviewBox extends StatelessWidget {
-  const _PreviewBox({required this.number});
+  const _PreviewBox({required this.number, this.own});
 
   final int number;
+
+  /// Number of Eric's step under this zone, shown when it differs.
+  final int? own;
 
   @override
   Widget build(BuildContext context) {
@@ -660,7 +683,9 @@ class _PreviewBox extends StatelessWidget {
               ),
             ),
             child: Text(
-              'Lu : étape $number',
+              own == null || own == number
+                  ? 'Lu : étape $number'
+                  : 'Lu : $number · votre étape $own',
               style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
