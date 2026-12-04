@@ -14,6 +14,9 @@ enum StepTool { draw, merge, cut }
 /// A zone shown on the page with its step number.
 typedef NumberedZone = ({StepZone zone, int number});
 
+/// A zone the reading found, shown for comparison only (not editable).
+typedef PreviewZone = ({ZoneRect rect, int number});
+
 /// What the current drag gesture does.
 enum _Drag { none, newZone, move, resize, cut }
 
@@ -35,9 +38,13 @@ class ZoneEditor extends StatefulWidget {
     required this.onMerge,
     required this.onCut,
     required this.onHint,
+    this.previewZones = const [],
   });
 
   final ManualPage page;
+
+  /// Zones read automatically, drawn over the page for comparison.
+  final List<PreviewZone> previewZones;
   final PhotoStore store;
   final List<NumberedZone> zones;
   final int? selectedZoneId;
@@ -394,8 +401,21 @@ class _ZoneEditorState extends State<ZoneEditor> {
                                   _ZoneBox(
                                     number: number,
                                     selected: zone.id == widget.selectedZoneId,
+                                    proposed: zone.isProposed,
                                   ),
                                 ),
+                            for (final (:rect, :number) in widget.previewZones)
+                              box(
+                                Rect.fromLTWH(
+                                  rect.left,
+                                  rect.top,
+                                  rect.width,
+                                  rect.height,
+                                ),
+                                IgnorePointer(
+                                  child: _PreviewBox(number: number),
+                                ),
+                              ),
                             if (preview != null)
                               box(
                                 preview,
@@ -497,11 +517,18 @@ class _ZoomButtons extends StatelessWidget {
 /// Outline of a zone with its "Étape N" label and, when selected, corner
 /// handles.
 class _ZoneBox extends StatelessWidget {
-  const _ZoneBox({required this.number, required this.selected});
+  const _ZoneBox({
+    required this.number,
+    required this.selected,
+    this.proposed = false,
+  });
 
   /// Null for a zone being drawn.
   final int? number;
   final bool selected;
+
+  /// Proposed by the reading, not checked yet: dashed, "à vérifier".
+  final bool proposed;
 
   @override
   Widget build(BuildContext context) {
@@ -518,16 +545,28 @@ class _ZoneBox extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: AppColors.accent.withValues(alpha: selected ? 0.12 : 0.05),
-              border: Border.all(
-                color: AppColors.accent,
-                width: selected ? 3 : 2,
-              ),
-              borderRadius: BorderRadius.circular(6),
-            ),
-          ),
+          child: proposed
+              ? CustomPaint(
+                  painter: DashedRectPainter(
+                    color: AppColors.accent,
+                    width: selected ? 3 : 2,
+                    fill: AppColors.accent.withValues(
+                      alpha: selected ? 0.12 : 0.04,
+                    ),
+                  ),
+                )
+              : DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.accent.withValues(
+                      alpha: selected ? 0.12 : 0.05,
+                    ),
+                    border: Border.all(
+                      color: AppColors.accent,
+                      width: selected ? 3 : 2,
+                    ),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ),
         ),
         if (number != null)
           Positioned(
@@ -535,19 +574,22 @@ class _ZoneBox extends StatelessWidget {
             top: 0,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: const BoxDecoration(
-                color: AppColors.accent,
-                borderRadius: BorderRadius.only(
+              decoration: BoxDecoration(
+                color: proposed ? AppColors.toCheck : AppColors.accent,
+                border: proposed
+                    ? Border.all(color: AppColors.accent, width: 1.5)
+                    : null,
+                borderRadius: const BorderRadius.only(
                   topLeft: Radius.circular(6),
                   bottomRight: Radius.circular(6),
                 ),
               ),
               child: Text(
-                'Étape $number',
-                style: const TextStyle(
+                proposed ? 'Étape $number · à vérifier' : 'Étape $number',
+                style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: Colors.white,
+                  color: proposed ? AppColors.toCheckText : Colors.white,
                 ),
               ),
             ),
@@ -585,4 +627,94 @@ class _CutPainter extends CustomPainter {
   @override
   bool shouldRepaint(_CutPainter oldDelegate) =>
       oldDelegate.start != start || oldDelegate.end != end;
+}
+
+/// A zone read by the automatic reading, for comparison with Eric's own.
+class _PreviewBox extends StatelessWidget {
+  const _PreviewBox({required this.number});
+
+  final int number;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: CustomPaint(
+            painter: DashedRectPainter(
+              color: AppColors.closeMatchText,
+              width: 2.5,
+            ),
+          ),
+        ),
+        Positioned(
+          right: 0,
+          top: 0,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: const BoxDecoration(
+              color: AppColors.closeMatch,
+              borderRadius: BorderRadius.only(
+                topRight: Radius.circular(6),
+                bottomLeft: Radius.circular(6),
+              ),
+            ),
+            child: Text(
+              'Lu : étape $number',
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.closeMatchText,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A rectangle with a dashed outline, for zones not checked yet.
+class DashedRectPainter extends CustomPainter {
+  const DashedRectPainter({
+    required this.color,
+    required this.width,
+    this.fill,
+  });
+
+  final Color color;
+  final double width;
+  final Color? fill;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    if (fill case final f?) canvas.drawRect(rect, Paint()..color = f);
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = width
+      ..style = PaintingStyle.stroke;
+    const dash = 10.0;
+    const gap = 6.0;
+    void line(Offset a, Offset b) {
+      final length = (b - a).distance;
+      final direction = (b - a) / length;
+      for (var d = 0.0; d < length; d += dash + gap) {
+        canvas.drawLine(
+          a + direction * d,
+          a + direction * min(d + dash, length),
+          paint,
+        );
+      }
+    }
+
+    line(rect.topLeft, rect.topRight);
+    line(rect.topRight, rect.bottomRight);
+    line(rect.bottomRight, rect.bottomLeft);
+    line(rect.bottomLeft, rect.topLeft);
+  }
+
+  @override
+  bool shouldRepaint(DashedRectPainter old) =>
+      old.color != color || old.width != width || old.fill != fill;
 }

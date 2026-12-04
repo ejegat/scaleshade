@@ -3390,6 +3390,21 @@ class $StepZonesTable extends StepZones
     type: DriftSqlType.double,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _isProposedMeta = const VerificationMeta(
+    'isProposed',
+  );
+  @override
+  late final GeneratedColumn<bool> isProposed = GeneratedColumn<bool>(
+    'is_proposed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_proposed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3399,6 +3414,7 @@ class $StepZonesTable extends StepZones
     top,
     width,
     height,
+    isProposed,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3463,6 +3479,12 @@ class $StepZonesTable extends StepZones
     } else if (isInserting) {
       context.missing(_heightMeta);
     }
+    if (data.containsKey('is_proposed')) {
+      context.handle(
+        _isProposedMeta,
+        isProposed.isAcceptableOrUnknown(data['is_proposed']!, _isProposedMeta),
+      );
+    }
     return context;
   }
 
@@ -3500,6 +3522,10 @@ class $StepZonesTable extends StepZones
         DriftSqlType.double,
         data['${effectivePrefix}height'],
       )!,
+      isProposed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_proposed'],
+      )!,
     );
   }
 
@@ -3517,6 +3543,10 @@ class StepZone extends DataClass implements Insertable<StepZone> {
   final double top;
   final double width;
   final double height;
+
+  /// Proposed by the automatic reading (brick 7) and not checked by Eric
+  /// yet. Any change by Eric makes it his own (false).
+  final bool isProposed;
   const StepZone({
     required this.id,
     required this.stepId,
@@ -3525,6 +3555,7 @@ class StepZone extends DataClass implements Insertable<StepZone> {
     required this.top,
     required this.width,
     required this.height,
+    required this.isProposed,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3536,6 +3567,7 @@ class StepZone extends DataClass implements Insertable<StepZone> {
     map['top'] = Variable<double>(top);
     map['width'] = Variable<double>(width);
     map['height'] = Variable<double>(height);
+    map['is_proposed'] = Variable<bool>(isProposed);
     return map;
   }
 
@@ -3548,6 +3580,7 @@ class StepZone extends DataClass implements Insertable<StepZone> {
       top: Value(top),
       width: Value(width),
       height: Value(height),
+      isProposed: Value(isProposed),
     );
   }
 
@@ -3564,6 +3597,7 @@ class StepZone extends DataClass implements Insertable<StepZone> {
       top: serializer.fromJson<double>(json['top']),
       width: serializer.fromJson<double>(json['width']),
       height: serializer.fromJson<double>(json['height']),
+      isProposed: serializer.fromJson<bool>(json['isProposed']),
     );
   }
   @override
@@ -3577,6 +3611,7 @@ class StepZone extends DataClass implements Insertable<StepZone> {
       'top': serializer.toJson<double>(top),
       'width': serializer.toJson<double>(width),
       'height': serializer.toJson<double>(height),
+      'isProposed': serializer.toJson<bool>(isProposed),
     };
   }
 
@@ -3588,6 +3623,7 @@ class StepZone extends DataClass implements Insertable<StepZone> {
     double? top,
     double? width,
     double? height,
+    bool? isProposed,
   }) => StepZone(
     id: id ?? this.id,
     stepId: stepId ?? this.stepId,
@@ -3596,6 +3632,7 @@ class StepZone extends DataClass implements Insertable<StepZone> {
     top: top ?? this.top,
     width: width ?? this.width,
     height: height ?? this.height,
+    isProposed: isProposed ?? this.isProposed,
   );
   StepZone copyWithCompanion(StepZonesCompanion data) {
     return StepZone(
@@ -3606,6 +3643,9 @@ class StepZone extends DataClass implements Insertable<StepZone> {
       top: data.top.present ? data.top.value : this.top,
       width: data.width.present ? data.width.value : this.width,
       height: data.height.present ? data.height.value : this.height,
+      isProposed: data.isProposed.present
+          ? data.isProposed.value
+          : this.isProposed,
     );
   }
 
@@ -3618,13 +3658,15 @@ class StepZone extends DataClass implements Insertable<StepZone> {
           ..write('left: $left, ')
           ..write('top: $top, ')
           ..write('width: $width, ')
-          ..write('height: $height')
+          ..write('height: $height, ')
+          ..write('isProposed: $isProposed')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, stepId, pageId, left, top, width, height);
+  int get hashCode =>
+      Object.hash(id, stepId, pageId, left, top, width, height, isProposed);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3635,7 +3677,8 @@ class StepZone extends DataClass implements Insertable<StepZone> {
           other.left == this.left &&
           other.top == this.top &&
           other.width == this.width &&
-          other.height == this.height);
+          other.height == this.height &&
+          other.isProposed == this.isProposed);
 }
 
 class StepZonesCompanion extends UpdateCompanion<StepZone> {
@@ -3646,6 +3689,7 @@ class StepZonesCompanion extends UpdateCompanion<StepZone> {
   final Value<double> top;
   final Value<double> width;
   final Value<double> height;
+  final Value<bool> isProposed;
   const StepZonesCompanion({
     this.id = const Value.absent(),
     this.stepId = const Value.absent(),
@@ -3654,6 +3698,7 @@ class StepZonesCompanion extends UpdateCompanion<StepZone> {
     this.top = const Value.absent(),
     this.width = const Value.absent(),
     this.height = const Value.absent(),
+    this.isProposed = const Value.absent(),
   });
   StepZonesCompanion.insert({
     this.id = const Value.absent(),
@@ -3663,6 +3708,7 @@ class StepZonesCompanion extends UpdateCompanion<StepZone> {
     required double top,
     required double width,
     required double height,
+    this.isProposed = const Value.absent(),
   }) : stepId = Value(stepId),
        pageId = Value(pageId),
        left = Value(left),
@@ -3677,6 +3723,7 @@ class StepZonesCompanion extends UpdateCompanion<StepZone> {
     Expression<double>? top,
     Expression<double>? width,
     Expression<double>? height,
+    Expression<bool>? isProposed,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -3686,6 +3733,7 @@ class StepZonesCompanion extends UpdateCompanion<StepZone> {
       if (top != null) 'top': top,
       if (width != null) 'width': width,
       if (height != null) 'height': height,
+      if (isProposed != null) 'is_proposed': isProposed,
     });
   }
 
@@ -3697,6 +3745,7 @@ class StepZonesCompanion extends UpdateCompanion<StepZone> {
     Value<double>? top,
     Value<double>? width,
     Value<double>? height,
+    Value<bool>? isProposed,
   }) {
     return StepZonesCompanion(
       id: id ?? this.id,
@@ -3706,6 +3755,7 @@ class StepZonesCompanion extends UpdateCompanion<StepZone> {
       top: top ?? this.top,
       width: width ?? this.width,
       height: height ?? this.height,
+      isProposed: isProposed ?? this.isProposed,
     );
   }
 
@@ -3733,6 +3783,9 @@ class StepZonesCompanion extends UpdateCompanion<StepZone> {
     if (height.present) {
       map['height'] = Variable<double>(height.value);
     }
+    if (isProposed.present) {
+      map['is_proposed'] = Variable<bool>(isProposed.value);
+    }
     return map;
   }
 
@@ -3745,7 +3798,8 @@ class StepZonesCompanion extends UpdateCompanion<StepZone> {
           ..write('left: $left, ')
           ..write('top: $top, ')
           ..write('width: $width, ')
-          ..write('height: $height')
+          ..write('height: $height, ')
+          ..write('isProposed: $isProposed')
           ..write(')'))
         .toString();
   }
@@ -5325,6 +5379,305 @@ class PlacementsCompanion extends UpdateCompanion<Placement> {
   }
 }
 
+class $PageReadingsTable extends PageReadings
+    with TableInfo<$PageReadingsTable, PageReading> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PageReadingsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _pageIdMeta = const VerificationMeta('pageId');
+  @override
+  late final GeneratedColumn<int> pageId = GeneratedColumn<int>(
+    'page_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'UNIQUE REFERENCES manual_pages (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _readAtMeta = const VerificationMeta('readAt');
+  @override
+  late final GeneratedColumn<DateTime> readAt = GeneratedColumn<DateTime>(
+    'read_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _resultJsonMeta = const VerificationMeta(
+    'resultJson',
+  );
+  @override
+  late final GeneratedColumn<String> resultJson = GeneratedColumn<String>(
+    'result_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, pageId, readAt, resultJson];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'page_readings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PageReading> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('page_id')) {
+      context.handle(
+        _pageIdMeta,
+        pageId.isAcceptableOrUnknown(data['page_id']!, _pageIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pageIdMeta);
+    }
+    if (data.containsKey('read_at')) {
+      context.handle(
+        _readAtMeta,
+        readAt.isAcceptableOrUnknown(data['read_at']!, _readAtMeta),
+      );
+    }
+    if (data.containsKey('result_json')) {
+      context.handle(
+        _resultJsonMeta,
+        resultJson.isAcceptableOrUnknown(data['result_json']!, _resultJsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_resultJsonMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PageReading map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PageReading(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      pageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}page_id'],
+      )!,
+      readAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}read_at'],
+      )!,
+      resultJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}result_json'],
+      )!,
+    );
+  }
+
+  @override
+  $PageReadingsTable createAlias(String alias) {
+    return $PageReadingsTable(attachedDatabase, alias);
+  }
+}
+
+class PageReading extends DataClass implements Insertable<PageReading> {
+  final int id;
+  final int pageId;
+  final DateTime readAt;
+  final String resultJson;
+  const PageReading({
+    required this.id,
+    required this.pageId,
+    required this.readAt,
+    required this.resultJson,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['page_id'] = Variable<int>(pageId);
+    map['read_at'] = Variable<DateTime>(readAt);
+    map['result_json'] = Variable<String>(resultJson);
+    return map;
+  }
+
+  PageReadingsCompanion toCompanion(bool nullToAbsent) {
+    return PageReadingsCompanion(
+      id: Value(id),
+      pageId: Value(pageId),
+      readAt: Value(readAt),
+      resultJson: Value(resultJson),
+    );
+  }
+
+  factory PageReading.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PageReading(
+      id: serializer.fromJson<int>(json['id']),
+      pageId: serializer.fromJson<int>(json['pageId']),
+      readAt: serializer.fromJson<DateTime>(json['readAt']),
+      resultJson: serializer.fromJson<String>(json['resultJson']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'pageId': serializer.toJson<int>(pageId),
+      'readAt': serializer.toJson<DateTime>(readAt),
+      'resultJson': serializer.toJson<String>(resultJson),
+    };
+  }
+
+  PageReading copyWith({
+    int? id,
+    int? pageId,
+    DateTime? readAt,
+    String? resultJson,
+  }) => PageReading(
+    id: id ?? this.id,
+    pageId: pageId ?? this.pageId,
+    readAt: readAt ?? this.readAt,
+    resultJson: resultJson ?? this.resultJson,
+  );
+  PageReading copyWithCompanion(PageReadingsCompanion data) {
+    return PageReading(
+      id: data.id.present ? data.id.value : this.id,
+      pageId: data.pageId.present ? data.pageId.value : this.pageId,
+      readAt: data.readAt.present ? data.readAt.value : this.readAt,
+      resultJson: data.resultJson.present
+          ? data.resultJson.value
+          : this.resultJson,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PageReading(')
+          ..write('id: $id, ')
+          ..write('pageId: $pageId, ')
+          ..write('readAt: $readAt, ')
+          ..write('resultJson: $resultJson')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, pageId, readAt, resultJson);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PageReading &&
+          other.id == this.id &&
+          other.pageId == this.pageId &&
+          other.readAt == this.readAt &&
+          other.resultJson == this.resultJson);
+}
+
+class PageReadingsCompanion extends UpdateCompanion<PageReading> {
+  final Value<int> id;
+  final Value<int> pageId;
+  final Value<DateTime> readAt;
+  final Value<String> resultJson;
+  const PageReadingsCompanion({
+    this.id = const Value.absent(),
+    this.pageId = const Value.absent(),
+    this.readAt = const Value.absent(),
+    this.resultJson = const Value.absent(),
+  });
+  PageReadingsCompanion.insert({
+    this.id = const Value.absent(),
+    required int pageId,
+    this.readAt = const Value.absent(),
+    required String resultJson,
+  }) : pageId = Value(pageId),
+       resultJson = Value(resultJson);
+  static Insertable<PageReading> custom({
+    Expression<int>? id,
+    Expression<int>? pageId,
+    Expression<DateTime>? readAt,
+    Expression<String>? resultJson,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (pageId != null) 'page_id': pageId,
+      if (readAt != null) 'read_at': readAt,
+      if (resultJson != null) 'result_json': resultJson,
+    });
+  }
+
+  PageReadingsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? pageId,
+    Value<DateTime>? readAt,
+    Value<String>? resultJson,
+  }) {
+    return PageReadingsCompanion(
+      id: id ?? this.id,
+      pageId: pageId ?? this.pageId,
+      readAt: readAt ?? this.readAt,
+      resultJson: resultJson ?? this.resultJson,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (pageId.present) {
+      map['page_id'] = Variable<int>(pageId.value);
+    }
+    if (readAt.present) {
+      map['read_at'] = Variable<DateTime>(readAt.value);
+    }
+    if (resultJson.present) {
+      map['result_json'] = Variable<String>(resultJson.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PageReadingsCompanion(')
+          ..write('id: $id, ')
+          ..write('pageId: $pageId, ')
+          ..write('readAt: $readAt, ')
+          ..write('resultJson: $resultJson')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -5344,6 +5697,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $PlacementsTable placements = $PlacementsTable(this);
+  late final $PageReadingsTable pageReadings = $PageReadingsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5363,6 +5717,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     parts,
     paletteSwatches,
     placements,
+    pageReadings,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -5463,6 +5818,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('placements', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'manual_pages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('page_readings', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -7824,6 +8186,24 @@ final class $$ManualPagesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$PageReadingsTable, List<PageReading>>
+  _pageReadingsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.pageReadings,
+    aliasName: 'manual_pages__id__page_readings__page_id',
+  );
+
+  $$PageReadingsTableProcessedTableManager get pageReadingsRefs {
+    final manager = $$PageReadingsTableTableManager(
+      $_db,
+      $_db.pageReadings,
+    ).filter((f) => f.pageId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_pageReadingsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ManualPagesTableFilterComposer
@@ -7954,6 +8334,31 @@ class $$ManualPagesTableFilterComposer
           }) => $$PlacementsTableFilterComposer(
             $db: $db,
             $table: $db.placements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> pageReadingsRefs(
+    Expression<bool> Function($$PageReadingsTableFilterComposer f) f,
+  ) {
+    final $$PageReadingsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pageReadings,
+      getReferencedColumn: (t) => t.pageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PageReadingsTableFilterComposer(
+            $db: $db,
+            $table: $db.pageReadings,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -8159,6 +8564,31 @@ class $$ManualPagesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> pageReadingsRefs<T extends Object>(
+    Expression<T> Function($$PageReadingsTableAnnotationComposer a) f,
+  ) {
+    final $$PageReadingsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pageReadings,
+      getReferencedColumn: (t) => t.pageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PageReadingsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pageReadings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ManualPagesTableTableManager
@@ -8179,6 +8609,7 @@ class $$ManualPagesTableTableManager
             bool kitsRefs,
             bool stepZonesRefs,
             bool placementsRefs,
+            bool pageReadingsRefs,
           })
         > {
   $$ManualPagesTableTableManager(_$AppDatabase db, $ManualPagesTable table)
@@ -8242,6 +8673,7 @@ class $$ManualPagesTableTableManager
                 kitsRefs = false,
                 stepZonesRefs = false,
                 placementsRefs = false,
+                pageReadingsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -8249,6 +8681,7 @@ class $$ManualPagesTableTableManager
                     if (kitsRefs) db.kits,
                     if (stepZonesRefs) db.stepZones,
                     if (placementsRefs) db.placements,
+                    if (pageReadingsRefs) db.pageReadings,
                   ],
                   addJoins:
                       <
@@ -8342,6 +8775,26 @@ class $$ManualPagesTableTableManager
                           referencedColumn: 'page_id',
                           typedResults: items,
                         ),
+                      if (pageReadingsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ManualPage,
+                          $ManualPagesTable,
+                          PageReading,
+                          $PageReadingsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ManualPagesTableReferences
+                              ._pageReadingsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ManualPagesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).pageReadingsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'page_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -8367,6 +8820,7 @@ typedef $$ManualPagesTableProcessedTableManager =
         bool kitsRefs,
         bool stepZonesRefs,
         bool placementsRefs,
+        bool pageReadingsRefs,
       })
     >;
 typedef $$KitsTableCreateCompanionBuilder = KitsCompanion Function({
@@ -9738,6 +10192,7 @@ typedef $$StepZonesTableCreateCompanionBuilder = StepZonesCompanion Function({
   required double top,
   required double width,
   required double height,
+  Value<bool> isProposed,
 });
 typedef $$StepZonesTableUpdateCompanionBuilder = StepZonesCompanion Function({
   Value<int> id,
@@ -9747,6 +10202,7 @@ typedef $$StepZonesTableUpdateCompanionBuilder = StepZonesCompanion Function({
   Value<double> top,
   Value<double> width,
   Value<double> height,
+  Value<bool> isProposed,
 });
 
 final class $$StepZonesTableReferences
@@ -9819,6 +10275,11 @@ class $$StepZonesTableFilterComposer
 
   ColumnFilters<double> get height => $composableBuilder(
     column: $table.height,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isProposed => $composableBuilder(
+    column: $table.isProposed,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9903,6 +10364,11 @@ class $$StepZonesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isProposed => $composableBuilder(
+    column: $table.isProposed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$BuildStepsTableOrderingComposer get stepId {
     final $$BuildStepsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -9973,6 +10439,11 @@ class $$StepZonesTableAnnotationComposer
 
   GeneratedColumn<double> get height =>
       $composableBuilder(column: $table.height, builder: (column) => column);
+
+  GeneratedColumn<bool> get isProposed => $composableBuilder(
+    column: $table.isProposed,
+    builder: (column) => column,
+  );
 
   $$BuildStepsTableAnnotationComposer get stepId {
     final $$BuildStepsTableAnnotationComposer composer = $composerBuilder(
@@ -10056,6 +10527,7 @@ class $$StepZonesTableTableManager
                 Value<double> top = const Value.absent(),
                 Value<double> width = const Value.absent(),
                 Value<double> height = const Value.absent(),
+                Value<bool> isProposed = const Value.absent(),
               }) => StepZonesCompanion(
                 id: id,
                 stepId: stepId,
@@ -10064,6 +10536,7 @@ class $$StepZonesTableTableManager
                 top: top,
                 width: width,
                 height: height,
+                isProposed: isProposed,
               ),
           createCompanionCallback:
               ({
@@ -10074,6 +10547,7 @@ class $$StepZonesTableTableManager
                 required double top,
                 required double width,
                 required double height,
+                Value<bool> isProposed = const Value.absent(),
               }) => StepZonesCompanion.insert(
                 id: id,
                 stepId: stepId,
@@ -10082,6 +10556,7 @@ class $$StepZonesTableTableManager
                 top: top,
                 width: width,
                 height: height,
+                isProposed: isProposed,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -12081,6 +12556,298 @@ typedef $$PlacementsTableProcessedTableManager =
         bool pageId,
       })
     >;
+typedef $$PageReadingsTableCreateCompanionBuilder =
+    PageReadingsCompanion Function({
+      Value<int> id,
+      required int pageId,
+      Value<DateTime> readAt,
+      required String resultJson,
+    });
+typedef $$PageReadingsTableUpdateCompanionBuilder =
+    PageReadingsCompanion Function({
+      Value<int> id,
+      Value<int> pageId,
+      Value<DateTime> readAt,
+      Value<String> resultJson,
+    });
+
+final class $$PageReadingsTableReferences
+    extends BaseReferences<_$AppDatabase, $PageReadingsTable, PageReading> {
+  $$PageReadingsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ManualPagesTable _pageIdTable(_$AppDatabase db) =>
+      db.manualPages.createAlias('page_readings__page_id__manual_pages__id');
+
+  $$ManualPagesTableProcessedTableManager get pageId {
+    final $_column = $_itemColumn<int>('page_id')!;
+
+    final manager = $$ManualPagesTableTableManager(
+      $_db,
+      $_db.manualPages,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_pageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PageReadingsTableFilterComposer
+    extends Composer<_$AppDatabase, $PageReadingsTable> {
+  $$PageReadingsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get readAt => $composableBuilder(
+    column: $table.readAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get resultJson => $composableBuilder(
+    column: $table.resultJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ManualPagesTableFilterComposer get pageId {
+    final $$ManualPagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pageId,
+      referencedTable: $db.manualPages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ManualPagesTableFilterComposer(
+            $db: $db,
+            $table: $db.manualPages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PageReadingsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PageReadingsTable> {
+  $$PageReadingsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get readAt => $composableBuilder(
+    column: $table.readAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get resultJson => $composableBuilder(
+    column: $table.resultJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ManualPagesTableOrderingComposer get pageId {
+    final $$ManualPagesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pageId,
+      referencedTable: $db.manualPages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ManualPagesTableOrderingComposer(
+            $db: $db,
+            $table: $db.manualPages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PageReadingsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PageReadingsTable> {
+  $$PageReadingsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get readAt =>
+      $composableBuilder(column: $table.readAt, builder: (column) => column);
+
+  GeneratedColumn<String> get resultJson => $composableBuilder(
+    column: $table.resultJson,
+    builder: (column) => column,
+  );
+
+  $$ManualPagesTableAnnotationComposer get pageId {
+    final $$ManualPagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pageId,
+      referencedTable: $db.manualPages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ManualPagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.manualPages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PageReadingsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PageReadingsTable,
+          PageReading,
+          $$PageReadingsTableFilterComposer,
+          $$PageReadingsTableOrderingComposer,
+          $$PageReadingsTableAnnotationComposer,
+          $$PageReadingsTableCreateCompanionBuilder,
+          $$PageReadingsTableUpdateCompanionBuilder,
+          (PageReading, $$PageReadingsTableReferences),
+          PageReading,
+          PrefetchHooks Function({bool pageId})
+        > {
+  $$PageReadingsTableTableManager(_$AppDatabase db, $PageReadingsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PageReadingsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PageReadingsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PageReadingsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> pageId = const Value.absent(),
+                Value<DateTime> readAt = const Value.absent(),
+                Value<String> resultJson = const Value.absent(),
+              }) => PageReadingsCompanion(
+                id: id,
+                pageId: pageId,
+                readAt: readAt,
+                resultJson: resultJson,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int pageId,
+                Value<DateTime> readAt = const Value.absent(),
+                required String resultJson,
+              }) => PageReadingsCompanion.insert(
+                id: id,
+                pageId: pageId,
+                readAt: readAt,
+                resultJson: resultJson,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PageReadingsTable, PageReading>(table),
+                  $$PageReadingsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({pageId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (pageId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.pageId,
+                        referencedTable: $$PageReadingsTableReferences
+                            ._pageIdTable(db),
+                        referencedColumn: $$PageReadingsTableReferences
+                            ._pageIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PageReadingsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PageReadingsTable,
+      PageReading,
+      $$PageReadingsTableFilterComposer,
+      $$PageReadingsTableOrderingComposer,
+      $$PageReadingsTableAnnotationComposer,
+      $$PageReadingsTableCreateCompanionBuilder,
+      $$PageReadingsTableUpdateCompanionBuilder,
+      (PageReading, $$PageReadingsTableReferences),
+      PageReading,
+      PrefetchHooks Function({bool pageId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -12112,4 +12879,6 @@ class $AppDatabaseManager {
       $$PaletteSwatchesTableTableManager(_db, _db.paletteSwatches);
   $$PlacementsTableTableManager get placements =>
       $$PlacementsTableTableManager(_db, _db.placements);
+  $$PageReadingsTableTableManager get pageReadings =>
+      $$PageReadingsTableTableManager(_db, _db.pageReadings);
 }

@@ -106,7 +106,7 @@ class StepRepository {
         .write(BuildStepsCompanion(isDone: Value(done)));
   }
 
-  /// Moves or resizes a zone.
+  /// Moves or resizes a zone. A proposed zone becomes Eric's.
   Future<void> updateZone(int zoneId, ZoneRect rect) {
     return (_db.update(_db.stepZones)..where((z) => z.id.equals(zoneId))).write(
       StepZonesCompanion(
@@ -114,8 +114,85 @@ class StepRepository {
         top: Value(rect.top),
         width: Value(rect.width),
         height: Value(rect.height),
+        isProposed: const Value(false),
       ),
     );
+  }
+
+  /// True when the kit has steps that are Eric's: a zone he drew or checked,
+  /// or colours placed on it. The reading never replaces those.
+  Future<bool> hasOwnSteps(int kitId) async {
+    final own =
+        await (_db.select(_db.stepZones).join([
+              innerJoin(
+                _db.buildSteps,
+                _db.buildSteps.id.equalsExp(_db.stepZones.stepId),
+              ),
+            ])..where(
+              _db.buildSteps.kitId.equals(kitId) &
+                  _db.stepZones.isProposed.equals(false),
+            ))
+            .get();
+    if (own.isNotEmpty) return true;
+    final placed = await (_db.select(_db.placements).join([
+      innerJoin(
+        _db.buildSteps,
+        _db.buildSteps.id.equalsExp(_db.placements.stepId),
+      ),
+    ])..where(_db.buildSteps.kitId.equals(kitId))).get();
+    return placed.isNotEmpty;
+  }
+
+  /// Replaces the kit's steps by the ones the reading proposes (zones by page
+  /// id), numbered 1, 2, 3… in order. Only for a kit without steps of its
+  /// own (see [hasOwnSteps]). Returns the number of steps created.
+  Future<int> replaceWithProposedSteps(
+    int kitId,
+    List<Map<int, ZoneRect>> steps,
+  ) {
+    return _db.transaction(() async {
+      if (await hasOwnSteps(kitId)) {
+        throw StateError('The kit has steps of its own');
+      }
+      await (_db.delete(
+        _db.buildSteps,
+      )..where((s) => s.kitId.equals(kitId))).go();
+      for (final (i, zones) in steps.indexed) {
+        final stepId = await _db
+            .into(_db.buildSteps)
+            .insert(BuildStepsCompanion.insert(kitId: kitId, number: i + 1));
+        for (final MapEntry(key: pageId, value: rect) in zones.entries) {
+          await _db
+              .into(_db.stepZones)
+              .insert(
+                StepZonesCompanion.insert(
+                  stepId: stepId,
+                  pageId: pageId,
+                  left: rect.left,
+                  top: rect.top,
+                  width: rect.width,
+                  height: rect.height,
+                  isProposed: const Value(true),
+                ),
+              );
+        }
+      }
+      return steps.length;
+    });
+  }
+
+  /// Eric accepts the proposed zones of a step, or of the whole kit.
+  Future<void> acceptProposed(int kitId, {int? stepId}) async {
+    final steps =
+        await (_db.select(_db.buildSteps)..where(
+              (s) =>
+                  s.kitId.equals(kitId) &
+                  (stepId == null ? const Constant(true) : s.id.equals(stepId)),
+            ))
+            .get();
+    await (_db.update(_db.stepZones)
+          ..where((z) => z.stepId.isIn([for (final s in steps) s.id])))
+        .write(const StepZonesCompanion(isProposed: Value(false)));
   }
 
   /// Deletes a zone; its step goes too when it has no zone left.
@@ -163,6 +240,7 @@ class StepRepository {
       await (_db.delete(
         _db.buildSteps,
       )..where((s) => s.id.equals(other.id))).go();
+      await acceptProposed(keep.kitId, stepId: keep.id);
       await _renumber(keep.kitId, await _orderedStepIds(keep.kitId));
     });
   }
@@ -240,6 +318,7 @@ class StepRepository {
       ids.remove(step.id);
       ids.insert((number - 1).clamp(0, ids.length), step.id);
       await _renumber(step.kitId, ids);
+      await acceptProposed(step.kitId, stepId: step.id);
     });
   }
 

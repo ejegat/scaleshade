@@ -26,6 +26,7 @@ dependencies:
   pdfx: ^2.11.1
   # Crop and rotate manual pages, re-encoded as JPEG (approved 2026-12-02).
   image: ^4.13.1
+  google_mlkit_text_recognition: ^1.0.3
 
 dev_dependencies:
   flutter_test:

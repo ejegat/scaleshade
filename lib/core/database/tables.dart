@@ -187,6 +187,24 @@ class StepZones extends Table {
   RealColumn get top => real()();
   RealColumn get width => real()();
   RealColumn get height => real()();
+
+  /// Proposed by the automatic reading (brick 7) and not checked by Eric
+  /// yet. Any change by Eric makes it his own (false).
+  BoolColumn get isProposed => boolean().withDefault(const Constant(false))();
+}
+
+/// What the automatic reading found on a page (brick 7): raw marks with
+/// their positions as fractions of the page, as JSON. Kept so proposals can
+/// be recomputed without reading the image again.
+class PageReadings extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get pageId => integer().unique().references(
+    ManualPages,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  DateTimeColumn get readAt => dateTime().withDefault(currentDateAndTime)();
+  TextColumn get resultJson => text()();
 }
 
 /// A sprue of the kit's box, declared by Eric: its letter and how many

@@ -158,6 +158,10 @@ class ManualRepository {
       await (_db.delete(
         _db.stepZones,
       )..where((z) => z.pageId.equals(pageId))).go();
+      // What was read on the old image no longer matches the page.
+      await (_db.delete(
+        _db.pageReadings,
+      )..where((r) => r.pageId.equals(pageId))).go();
       await removeEmptySteps(_db, page.kitId);
     });
   }

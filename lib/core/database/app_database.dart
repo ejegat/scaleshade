@@ -29,6 +29,7 @@ part 'app_database.g.dart';
     Parts,
     PaletteSwatches,
     Placements,
+    PageReadings,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -47,8 +48,9 @@ class AppDatabase extends _$AppDatabase {
   /// 7. Brick 5: paint called for by a swatch, scheme chosen for a kit.
   /// 8. Brick 6: sprues of a kit and the page of their plan.
   /// 9. Mr. Color (Mr. Hobby) added to the starter catalogue (data only).
+  /// 10. Brick 7a: proposed step zones and page readings.
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -81,6 +83,10 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(kits, kits.spruePlanPageId);
       }
       if (from < 9) await seedStarterCatalog(this, brands: {'Mr. Hobby'});
+      if (from < 10) {
+        await m.addColumn(stepZones, stepZones.isProposed);
+        await m.createTable(pageReadings);
+      }
     },
     beforeOpen: (details) async {
       // SQLite ignores foreign keys unless asked to enforce them.

@@ -12,6 +12,9 @@ import '../../core/widgets/pill_button.dart';
 import '../kits/kit_repository.dart';
 import '../manual/kit_header.dart';
 import '../manual/manual_repository.dart';
+import '../reading/marker_reader.dart';
+import '../reading/step_reading.dart';
+import '../reading/step_reading_dialogs.dart';
 import 'step_repository.dart';
 import 'zone_editor.dart';
 
@@ -34,6 +37,71 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
 
   /// Step getting a zone on another page (a step over two pages).
   int? _addZoneTo;
+
+  /// A reading shown for comparison over a manual already cut by hand.
+  StepReadingResult? _preview;
+
+  /// Reads the step numbers of the manual, then proposes the steps (or
+  /// shows them for comparison when the manual is already cut by hand).
+  Future<void> _readSteps(
+    List<ManualPage> pages,
+    List<StepWithZones> steps,
+  ) async {
+    final result = await runStepReading(context, ref, pages);
+    if (result == null || !mounted) return;
+    final own = await _repo.hasOwnSteps(widget.kitId);
+    if (!mounted) return;
+    final choice = await showReadingSummary(
+      context,
+      result,
+      hasOwnSteps: own,
+      currentSteps: steps.length,
+    );
+    if (!mounted) return;
+    switch (choice) {
+      case ReadingChoice.apply:
+        final count = await _repo.replaceWithProposedSteps(
+          widget.kitId,
+          result.stepsByPageId,
+        );
+        setState(() {
+          _preview = null;
+          _selectedZoneId = null;
+        });
+        _snack(
+          '${count == 1 ? '1 étape proposée' : '$count étapes proposées'} : vérifiez chaque zone.',
+        );
+      case ReadingChoice.preview:
+        setState(() => _preview = result);
+      case null:
+        break;
+    }
+  }
+
+  /// Zones of the reading on [page], for the preview.
+  List<PreviewZone> _previewZones(ManualPage? page) {
+    final preview = _preview;
+    if (preview == null || page == null) return const [];
+    final index = preview.pageIds.indexOf(page.id);
+    return [
+      for (final step in preview.plan.steps)
+        if (step.zones[index] case final rect?)
+          (rect: rect, number: step.number),
+    ];
+  }
+
+  /// Touching a proposed zone accepts it: it becomes Eric's.
+  Future<void> _select(StepZone? zone, List<StepWithZones> steps) async {
+    setState(() => _selectedZoneId = zone?.id);
+    if (zone == null || !zone.isProposed) return;
+    await _repo.acceptProposed(widget.kitId, stepId: zone.stepId);
+    final number = steps
+        .where((s) => s.step.id == zone.stepId)
+        .firstOrNull
+        ?.step
+        .number;
+    _snack('Étape ${number ?? ''} vérifiée.');
+  }
 
   StepRepository get _repo => ref.read(stepRepositoryProvider);
 
@@ -177,6 +245,9 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
         .where((z) => z.id == _selectedZoneId)
         .firstOrNull;
     final pending = steps.where((s) => s.step.id == _addZoneTo).firstOrNull;
+    final proposed = steps
+        .where((s) => s.zones.any((z) => z.isProposed))
+        .length;
 
     return Scaffold(
       body: SafeArea(
@@ -200,6 +271,22 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
                             _banner(
                               'Tracez la zone de l’étape '
                               '${pending.step.number} sur cette page.',
+                            )
+                          else if (_preview != null)
+                            _infoBanner(
+                              'Aperçu de la lecture en pointillé bleu : votre '
+                              'découpage n’est pas modifié.',
+                              action: 'Masquer',
+                              onAction: () => setState(() => _preview = null),
+                            )
+                          else if (proposed > 0)
+                            _infoBanner(
+                              '${proposed == 1 ? '1 étape proposée' : '$proposed étapes proposées'} par la '
+                              'lecture, à vérifier : touchez une zone pour la '
+                              'valider, ou corrigez-la.',
+                              action: 'Tout valider',
+                              onAction: () =>
+                                  _repo.acceptProposed(widget.kitId),
                             )
                           else
                             Text(
@@ -243,9 +330,8 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
                                         zones: zones,
                                         selectedZoneId: _selectedZoneId,
                                         tool: _tool,
-                                        onSelect: (z) => setState(
-                                          () => _selectedZoneId = z?.id,
-                                        ),
+                                        onSelect: (z) => _select(z, steps),
+                                        previewZones: _previewZones(page),
                                         onCreate: (r) =>
                                             _create(page, r, steps),
                                         onChange: (z, r) =>
@@ -273,13 +359,38 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
                   ),
                   SizedBox(
                     width: 320,
-                    child: _stepsPanel(steps, pageNumbers, selected),
+                    child: _stepsPanel(steps, pageNumbers, selected, pages),
                   ),
                 ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _infoBanner(
+    String text, {
+    required String action,
+    required VoidCallback onAction,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.toCheck,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(color: AppColors.toCheckText),
+            ),
+          ),
+          TextButton(onPressed: onAction, child: Text(action)),
+        ],
       ),
     );
   }
@@ -397,6 +508,7 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
     List<StepWithZones> steps,
     Map<int, int> pageNumbers,
     StepZone? selected,
+    List<ManualPage> pages,
   ) {
     return Material(
       color: AppColors.surface,
@@ -427,10 +539,14 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
                   for (final s in steps)
                     _StepTile(
                       step: s.step,
-                      pagesText: _pagesText(
-                        [for (final z in s.zones) ?pageNumbers[z.pageId]]
-                          ..sort(),
-                      ),
+                      pagesText:
+                          _pagesText(
+                            [for (final z in s.zones) ?pageNumbers[z.pageId]]
+                              ..sort(),
+                          ) +
+                          (s.zones.any((z) => z.isProposed)
+                              ? ' · à vérifier'
+                              : ''),
                       selected: selected?.stepId == s.step.id,
                       onTap: () {
                         final zone = s.zones.firstOrNull;
@@ -462,6 +578,16 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
               'zone sur une autre page ».',
               style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
+            if (MlKitTextReader.isAvailable) ...[
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: pages.isEmpty
+                    ? null
+                    : () => _readSteps(pages, steps),
+                icon: const Icon(Icons.document_scanner_outlined),
+                label: const Text('Lire les numéros d’étape'),
+              ),
+            ],
             const SizedBox(height: 12),
             FilledButton(
               onPressed: () {
