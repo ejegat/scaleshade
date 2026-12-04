@@ -135,8 +135,9 @@ class StepRepository {
     });
   }
 
-  /// Merges [other] into [keep]: its zones join [keep] (zones on the same
-  /// page become one rectangle around both) and it disappears.
+  /// Merges [other] into [keep]: its zones and placed colours join [keep]
+  /// (zones on the same page become one rectangle around both) and it
+  /// disappears.
   Future<void> mergeSteps(BuildStep keep, BuildStep other) {
     return _db.transaction(() async {
       final keepZones = await _zonesOf(keep.id);
@@ -149,6 +150,10 @@ class StepRepository {
           await updateZone(same.first.id, unionOf(same.first, zone));
         }
       }
+      // The colours placed on the merged step follow it.
+      await (_db.update(_db.placements)
+            ..where((p) => p.stepId.equals(other.id)))
+          .write(PlacementsCompanion(stepId: Value(keep.id)));
       await (_db.delete(
         _db.buildSteps,
       )..where((s) => s.id.equals(other.id))).go();
@@ -158,8 +163,8 @@ class StepRepository {
 
   /// Cuts a zone in two: [horizontal] cuts at the height [at] (top part
   /// stays with the step), otherwise at the abscissa [at] (left part stays).
-  /// The other part becomes a new step just after. [at] is a fraction of
-  /// the page.
+  /// The other part becomes a new step just after, with the colours placed
+  /// in it. [at] is a fraction of the page.
   Future<void> splitZone(
     StepZone zone, {
     required bool horizontal,
@@ -206,6 +211,16 @@ class StepRepository {
             BuildStepsCompanion.insert(kitId: step.kitId, number: -1000000),
           );
       await _insertZone(newId, zone.pageId, second);
+      // Colours placed in the second part move to the new step.
+      await (_db.update(_db.placements)..where(
+            (p) =>
+                p.stepId.equals(step.id) &
+                p.pageId.equals(zone.pageId) &
+                (horizontal
+                    ? p.y.isBiggerOrEqualValue(at)
+                    : p.x.isBiggerOrEqualValue(at)),
+          ))
+          .write(PlacementsCompanion(stepId: Value(newId)));
       ids.insert(ids.indexOf(step.id) + 1, newId);
       await _renumber(step.kitId, ids);
     });

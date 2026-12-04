@@ -14,6 +14,8 @@ import 'kit_header.dart';
 import 'manual_repository.dart';
 import 'page_canvas.dart';
 import 'page_import.dart';
+import '../placements/placement_repository.dart';
+import '../placements/sprues_dialog.dart';
 import '../steps/step_repository.dart';
 import '../steps/steps_screen.dart';
 
@@ -408,6 +410,16 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
     );
   }
 
+  int get _sprueCount =>
+      ref.watch(spruesProvider(widget.kitId)).value?.length ?? 0;
+
+  int? get _spruePlanPageId => ref
+      .watch(kitsProvider)
+      .value
+      ?.where((k) => k.id == widget.kitId)
+      .firstOrNull
+      ?.spruePlanPageId;
+
   Widget _toolsPanel(ManualPage? page) {
     const labelStyle = TextStyle(fontSize: 14, fontWeight: FontWeight.w500);
     final canUndo = page != null && (_undo[page.id]?.isNotEmpty ?? false);
@@ -512,6 +524,38 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
                     fontSize: 13,
                     color: AppColors.textSecondary,
                   ),
+                ),
+                const SizedBox(height: 20),
+                const Divider(),
+                const SizedBox(height: 12),
+                Text(
+                  'Grappes',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      showSpruesDialog(context, kitId: widget.kitId),
+                  icon: const Icon(Icons.view_module_outlined),
+                  label: Text(
+                    _sprueCount == 0
+                        ? 'Déclarer les grappes'
+                        : 'Grappes de la boîte ($_sprueCount)',
+                  ),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: page != null && _spruePlanPageId == page.id,
+                  onChanged: page == null
+                      ? null
+                      : (on) => ref
+                            .read(placementRepositoryProvider)
+                            .setSpruePlanPage(
+                              widget.kitId,
+                              on ? page.id : null,
+                            ),
+                  title: const Text('Plan des grappes'),
+                  subtitle: const Text('Cette page montre les grappes'),
                 ),
                 const SizedBox(height: 12),
                 Container(

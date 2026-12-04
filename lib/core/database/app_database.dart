@@ -25,6 +25,7 @@ part 'app_database.g.dart';
     ManualPages,
     BuildSteps,
     StepZones,
+    Sprues,
     Parts,
     PaletteSwatches,
     Placements,
@@ -44,8 +45,9 @@ class AppDatabase extends _$AppDatabase {
   /// 5. Kit brands table, filled with a starter list and existing kits.
   /// 6. Brick 3: image size of manual pages.
   /// 7. Brick 5: paint called for by a swatch, scheme chosen for a kit.
+  /// 8. Brick 6: sprues of a kit and the page of their plan.
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -72,6 +74,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 7) {
         await m.addColumn(paletteSwatches, paletteSwatches.manualPaintId);
         await m.addColumn(kits, kits.scheme);
+      }
+      if (from < 8) {
+        await m.createTable(sprues);
+        await m.addColumn(kits, kits.spruePlanPageId);
       }
     },
     beforeOpen: (details) async {

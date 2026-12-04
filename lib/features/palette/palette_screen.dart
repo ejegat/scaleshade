@@ -14,6 +14,7 @@ import '../catalog/catalog_repository.dart';
 import '../kits/kit_repository.dart';
 import '../manual/kit_header.dart';
 import '../catalog/match_repository.dart';
+import '../placements/placement_screen.dart';
 import 'paint_picker_dialog.dart';
 import 'palette_repository.dart';
 import 'palette_review.dart';
@@ -81,7 +82,11 @@ class PaletteScreen extends ConsumerWidget {
                     const SizedBox(width: 24),
                     SizedBox(
                       width: 320,
-                      child: _ReviewPanel(summary: summary, onList: onList),
+                      child: _ReviewPanel(
+                        kitId: kitId,
+                        summary: summary,
+                        onList: onList,
+                      ),
                     ),
                   ],
                 ),
@@ -386,8 +391,13 @@ Widget _statusChip(SwatchReview r) {
 
 /// Right panel: counts by status and "Ajouter à la liste d'achats".
 class _ReviewPanel extends ConsumerWidget {
-  const _ReviewPanel({required this.summary, required this.onList});
+  const _ReviewPanel({
+    required this.kitId,
+    required this.summary,
+    required this.onList,
+  });
 
+  final int kitId;
   final PaletteSummary summary;
 
   /// Paints already on the shopping list.
@@ -526,9 +536,14 @@ class _ReviewPanel extends ConsumerWidget {
               style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 16),
-            const FilledButton(
-              onPressed: null,
-              child: Text('Vérifier les pastilles (brique 6)'),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute<void>(
+                  builder: (_) => PlacementScreen(kitId: kitId),
+                ),
+                (route) => route.isFirst,
+              ),
+              child: const Text('Poser les pastilles'),
             ),
           ],
         ),

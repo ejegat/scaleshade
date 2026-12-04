@@ -108,7 +108,9 @@ Reporté hors brique 3 : redressement automatique des photos prises de biais (av
 Brique 4 validée le 02/12/2026 (zones à la main, avec en plus : zoom à deux doigts et boutons, « Toute la page »).
 Brique 5 validée le 04/12/2026 (avec en plus : correspondances perso gérées depuis le Catalogue, colonne
 « Corresp. »).
-Brique en cours : aucune ; prochaine : 6 — Établi.
+Brique 6 découpée avec Eric en 6a (grappes, pose des pastilles), 6b (reprise, arrivée, étape en cours),
+6c (pièces peintes). 6a validée le 04/12/2026.
+Brique en cours : 6b.
 Décidé le 04/12/2026 : « repérer les grappes » = les deux (déclarer les grappes de la boîte : lettre, nombre de
 pièces ; et marquer la page du plan des grappes dans la notice), pour la brique 6.
 Décidé le 04/12/2026 : correspondances de la brique 5 = correspondances perso (exacte / proche / approchante),
@@ -146,6 +148,9 @@ Prochaine : 6 — Établi (pastilles et poses, reprise, alerte d'arrivée, pièc
   les étapes (`removeEmptySteps`).
 - Correspondances : `features/catalog/match_repository.dart` (`MatchIndex`, dans les deux sens) ; fenêtre
   `paint_matches_dialog.dart` depuis le Catalogue ; lignes de peinture communes dans `paint_tile.dart`.
+- Pose : `features/placements/` (grappes `Sprues`, pièces créées à la première pose et supprimées quand plus
+  utilisées, `StepPageView` affiche la zone d'une étape, coordonnées en fractions de la page entière).
+  Fusionner / couper des étapes déplace les poses (`step_repository.dart`). `Kits.spruePlanPageId` = page du plan.
 - Palette : `features/palette/`. `PaletteSwatches.manualPaintId` = peinture citée par la notice ;
   `paintId` = choix d'Eric, null = proposition automatique (même référence en stock, sinon meilleur équivalent
   en stock, sinon manquante), recalculée à chaque changement de stock (`palette_review.dart`). Schéma choisi :

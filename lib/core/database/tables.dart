@@ -125,6 +125,13 @@ class Kits extends Table {
   /// Decoration scheme Eric chose (A, B, C…); null while the palette has
   /// only colours common to all schemes.
   TextColumn get scheme => text().nullable()();
+
+  /// Manual page showing the sprues, for quick access; null when not marked.
+  IntColumn get spruePlanPageId => integer().nullable().references(
+    ManualPages,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
@@ -180,6 +187,23 @@ class StepZones extends Table {
   RealColumn get top => real()();
   RealColumn get width => real()();
   RealColumn get height => real()();
+}
+
+/// A sprue of the kit's box, declared by Eric: its letter and how many
+/// parts it holds (parts are then picked by number).
+class Sprues extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get kitId =>
+      integer().references(Kits, #id, onDelete: KeyAction.cascade)();
+
+  /// Letter printed on the sprue, e.g. "B".
+  TextColumn get letter => text()();
+  IntColumn get partCount => integer()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {kitId, letter},
+  ];
 }
 
 /// A part on a sprue.

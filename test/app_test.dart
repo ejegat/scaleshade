@@ -14,6 +14,7 @@ import 'package:scaleshade/features/manual/annotations.dart';
 import 'package:scaleshade/features/manual/manual_screen.dart';
 import 'package:scaleshade/features/manual/page_canvas.dart';
 import 'package:scaleshade/features/palette/palette_screen.dart';
+import 'package:scaleshade/features/placements/step_page_view.dart';
 import 'package:scaleshade/features/steps/zone_editor.dart';
 
 void main() {
@@ -180,6 +181,84 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ManualScreen), findsOneWidget);
     expect(find.byType(PaletteScreen), findsNothing);
+  });
+
+  testWidgets('a colour is placed on a part of a step', (tester) async {
+    final kitId = await db
+        .into(db.kits)
+        .insert(
+          KitsCompanion.insert(
+            name: 'Zero',
+            manufacturer: 'Tamiya',
+            reference: '61016',
+            scale: '1/48',
+          ),
+        );
+    final pageId = await db
+        .into(db.manualPages)
+        .insert(
+          ManualPagesCompanion.insert(
+            kitId: kitId,
+            pageNumber: 1,
+            imagePath: 'manual_pages/missing.jpg',
+            imageWidth: const Value(1000),
+            imageHeight: const Value(1400),
+          ),
+        );
+    final stepId = await db
+        .into(db.buildSteps)
+        .insert(BuildStepsCompanion.insert(kitId: kitId, number: 1));
+    await db
+        .into(db.stepZones)
+        .insert(
+          StepZonesCompanion.insert(
+            stepId: stepId,
+            pageId: pageId,
+            left: 0.1,
+            top: 0.1,
+            width: 0.8,
+            height: 0.4,
+          ),
+        );
+    await db
+        .into(db.paletteSwatches)
+        .insert(
+          PaletteSwatchesCompanion.insert(
+            kitId: kitId,
+            number: 1,
+            manualCode: 'XF-62',
+          ),
+        );
+    await db
+        .into(db.sprues)
+        .insert(
+          SpruesCompanion.insert(kitId: kitId, letter: 'B', partCount: 14),
+        );
+
+    await pumpApp(tester);
+    await tester.tap(find.text('Zero'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('4 Pastilles'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aucune couleur posée sur cette étape.'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(InkWell, 'XF-62'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(StepPageView));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('B12'));
+    await tester.pumpAndSettle();
+
+    final placement = await db.select(db.placements).getSingle();
+    expect(placement.stepId, stepId);
+    // The tap in the middle of the zone is in the middle of the zone on the
+    // page.
+    expect(placement.x, closeTo(0.5, 0.02));
+    expect(placement.y, closeTo(0.3, 0.02));
+    expect(
+      find.text('À peindre avant cette étape : B12 en couleur 1 (XF-62).'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a stylus stroke on a manual page is saved', (tester) async {

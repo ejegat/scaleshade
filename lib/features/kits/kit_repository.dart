@@ -95,6 +95,13 @@ class KitRepository {
 
   /// Deletes a kit with its pages, steps, parts and palette (cascade).
   /// The photo file is deleted by the caller.
+  /// Changes the kit's progress (not started, in progress, finished).
+  Future<void> setStatus(int id, KitStatus status) {
+    return (_db.update(_db.kits)..where((k) => k.id.equals(id))).write(
+      KitsCompanion(status: Value(status)),
+    );
+  }
+
   Future<void> deleteKit(int id) {
     return (_db.delete(_db.kits)..where((k) => k.id.equals(id))).go();
   }

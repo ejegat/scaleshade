@@ -5,6 +5,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../kits/kit_form_screen.dart';
 import '../palette/palette_screen.dart';
+import '../placements/placement_screen.dart';
 import 'manual_screen.dart';
 
 /// Kit name and the preparation steps (Fiche, Notice, Palette, Pastilles).
@@ -16,7 +17,7 @@ class KitHeader extends StatelessWidget {
   /// Label of the current preparation step, e.g. "2 Notice".
   final String current;
 
-  /// Notice and Palette are tabs of the same kit: opening one closes the
+  /// Notice, Palette and Pastilles are tabs of the same kit: opening one closes the
   /// other, so "Retour" always goes back to the kit list.
   void _open(BuildContext context, Widget screen) {
     Navigator.of(context).pushAndRemoveUntil(
@@ -129,7 +130,13 @@ class KitHeader extends StatelessWidget {
               '3 Palette',
               onTap: () => _open(context, PaletteScreen(kitId: kit.id)),
             ),
-          step('4 Pastilles'),
+          if (current.startsWith('4'))
+            step(current, current: true)
+          else
+            step(
+              '4 Pastilles',
+              onTap: () => _open(context, PlacementScreen(kitId: kit.id)),
+            ),
         ],
       ),
     );
