@@ -106,16 +106,21 @@ Stock : une couleur non habituelle qui tombe à 0 pot sort du stock ; une habitu
 Brique 3 validée le 02/12/2026 (avec en plus : dupliquer une page, réinitialiser la notice).
 Reporté hors brique 3 : redressement automatique des photos prises de biais (avec la brique 7).
 Brique 4 validée le 02/12/2026 (zones à la main, avec en plus : zoom à deux doigts et boutons, « Toute la page »).
-Brique en cours : aucune ; Eric reprendra plus tard avec la brique 5.
-Question ouverte (à poser à la reprise) : « repérer les grappes » = (a) déclarer les grappes de la boîte (lettre,
-nombre de pièces), (b) marquer la page du plan des grappes dans la notice, (c) les deux, ou autre ?
+Brique 5 validée le 04/12/2026 (avec en plus : correspondances perso gérées depuis le Catalogue, colonne
+« Corresp. »).
+Brique en cours : aucune ; prochaine : 6 — Établi.
+Décidé le 04/12/2026 : « repérer les grappes » = les deux (déclarer les grappes de la boîte : lettre, nombre de
+pièces ; et marquer la page du plan des grappes dans la notice), pour la brique 6.
+Décidé le 04/12/2026 : correspondances de la brique 5 = correspondances perso (exacte / proche / approchante),
+plus « teintes voisines en stock » par distance de couleur, marquées aperçu indicatif. L'import des tables
+fabricants / communauté reste un chantier à part.
 Décidé avec Eric : la détection automatique des numéros d'étape est faite à la brique 7, avec le moteur de
 reconnaissance de texte choisi une seule fois pour toute la lecture automatique.
 Reporté hors brique 1 : scan du code-barres du pot (nouveau package caméra à proposer), « Racheter ? » au stock
 à 0 quand une maquette en cours en a besoin (brique 6, quand les pastilles existeront).
 Reporté hors brique 2 : scan du code-barres de la boîte (mobile_scanner, refusé pour l'instant par Eric).
 « Enregistrer et ouvrir la boîte » passe la maquette en cours ; l'import de la notice viendra en brique 3.
-Prochaine : 5 — Palette, bilan et correspondances.
+Prochaine : 6 — Établi (pastilles et poses, reprise, alerte d'arrivée, pièces peintes).
 
 ## Repères techniques
 
@@ -139,6 +144,14 @@ Prochaine : 5 — Palette, bilan et correspondances.
 - Découpage : `features/steps/` ; numéros d'étape toujours continus (renumérotés après chaque changement),
   une zone par page et par étape. Supprimer/recadrer une page efface ses zones ; réinitialiser la notice efface
   les étapes (`removeEmptySteps`).
+- Correspondances : `features/catalog/match_repository.dart` (`MatchIndex`, dans les deux sens) ; fenêtre
+  `paint_matches_dialog.dart` depuis le Catalogue ; lignes de peinture communes dans `paint_tile.dart`.
+- Palette : `features/palette/`. `PaletteSwatches.manualPaintId` = peinture citée par la notice ;
+  `paintId` = choix d'Eric, null = proposition automatique (même référence en stock, sinon meilleur équivalent
+  en stock, sinon manquante), recalculée à chaque changement de stock (`palette_review.dart`). Schéma choisi :
+  `Kits.scheme` ; pastille `scheme` null = commune à tous les schémas. Numéros de pastilles continus.
+- Ne jamais lancer `flutter install` sur la tablette : il désinstalle l'appli et efface ses données. Utiliser
+  `flutter run`.
 - Conflit de noms : la classe drift `Paint` masque le `Paint` de Flutter ; dans un fichier qui dessine, importer
   `app_database.dart` avec `show`.
 - Polices embarquées dans `assets/fonts` (pas de téléchargement à l'exécution, appli hors connexion).

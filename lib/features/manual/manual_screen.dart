@@ -521,8 +521,8 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Text(
-                    'Couleurs de la notice : saisie à la brique 5, lecture '
-                    'automatique à la brique 7.',
+                    'Couleurs de la notice : à saisir dans l’onglet '
+                    '« 3 Palette ». Lecture automatique à la brique 7.',
                     style: TextStyle(fontSize: 13),
                   ),
                 ),

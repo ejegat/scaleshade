@@ -1949,6 +1949,15 @@ class $KitsTable extends Kits with TableInfo<$KitsTable, Kit> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _schemeMeta = const VerificationMeta('scheme');
+  @override
+  late final GeneratedColumn<String> scheme = GeneratedColumn<String>(
+    'scheme',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1971,6 +1980,7 @@ class $KitsTable extends Kits with TableInfo<$KitsTable, Kit> {
     status,
     barcode,
     photoPath,
+    scheme,
     createdAt,
   ];
   @override
@@ -2035,6 +2045,12 @@ class $KitsTable extends Kits with TableInfo<$KitsTable, Kit> {
         photoPath.isAcceptableOrUnknown(data['photo_path']!, _photoPathMeta),
       );
     }
+    if (data.containsKey('scheme')) {
+      context.handle(
+        _schemeMeta,
+        scheme.isAcceptableOrUnknown(data['scheme']!, _schemeMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -2084,6 +2100,10 @@ class $KitsTable extends Kits with TableInfo<$KitsTable, Kit> {
         DriftSqlType.string,
         data['${effectivePrefix}photo_path'],
       ),
+      scheme: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scheme'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -2118,6 +2138,10 @@ class Kit extends DataClass implements Insertable<Kit> {
   /// Box photo, relative to the app's files folder (see PhotoStore); null
   /// when there is none.
   final String? photoPath;
+
+  /// Decoration scheme Eric chose (A, B, C…); null while the palette has
+  /// only colours common to all schemes.
+  final String? scheme;
   final DateTime createdAt;
   const Kit({
     required this.id,
@@ -2128,6 +2152,7 @@ class Kit extends DataClass implements Insertable<Kit> {
     required this.status,
     this.barcode,
     this.photoPath,
+    this.scheme,
     required this.createdAt,
   });
   @override
@@ -2149,6 +2174,9 @@ class Kit extends DataClass implements Insertable<Kit> {
     if (!nullToAbsent || photoPath != null) {
       map['photo_path'] = Variable<String>(photoPath);
     }
+    if (!nullToAbsent || scheme != null) {
+      map['scheme'] = Variable<String>(scheme);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -2167,6 +2195,9 @@ class Kit extends DataClass implements Insertable<Kit> {
       photoPath: photoPath == null && nullToAbsent
           ? const Value.absent()
           : Value(photoPath),
+      scheme: scheme == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scheme),
       createdAt: Value(createdAt),
     );
   }
@@ -2187,6 +2218,7 @@ class Kit extends DataClass implements Insertable<Kit> {
       ),
       barcode: serializer.fromJson<String?>(json['barcode']),
       photoPath: serializer.fromJson<String?>(json['photoPath']),
+      scheme: serializer.fromJson<String?>(json['scheme']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -2204,6 +2236,7 @@ class Kit extends DataClass implements Insertable<Kit> {
       ),
       'barcode': serializer.toJson<String?>(barcode),
       'photoPath': serializer.toJson<String?>(photoPath),
+      'scheme': serializer.toJson<String?>(scheme),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -2217,6 +2250,7 @@ class Kit extends DataClass implements Insertable<Kit> {
     KitStatus? status,
     Value<String?> barcode = const Value.absent(),
     Value<String?> photoPath = const Value.absent(),
+    Value<String?> scheme = const Value.absent(),
     DateTime? createdAt,
   }) => Kit(
     id: id ?? this.id,
@@ -2227,6 +2261,7 @@ class Kit extends DataClass implements Insertable<Kit> {
     status: status ?? this.status,
     barcode: barcode.present ? barcode.value : this.barcode,
     photoPath: photoPath.present ? photoPath.value : this.photoPath,
+    scheme: scheme.present ? scheme.value : this.scheme,
     createdAt: createdAt ?? this.createdAt,
   );
   Kit copyWithCompanion(KitsCompanion data) {
@@ -2241,6 +2276,7 @@ class Kit extends DataClass implements Insertable<Kit> {
       status: data.status.present ? data.status.value : this.status,
       barcode: data.barcode.present ? data.barcode.value : this.barcode,
       photoPath: data.photoPath.present ? data.photoPath.value : this.photoPath,
+      scheme: data.scheme.present ? data.scheme.value : this.scheme,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -2256,6 +2292,7 @@ class Kit extends DataClass implements Insertable<Kit> {
           ..write('status: $status, ')
           ..write('barcode: $barcode, ')
           ..write('photoPath: $photoPath, ')
+          ..write('scheme: $scheme, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -2271,6 +2308,7 @@ class Kit extends DataClass implements Insertable<Kit> {
     status,
     barcode,
     photoPath,
+    scheme,
     createdAt,
   );
   @override
@@ -2285,6 +2323,7 @@ class Kit extends DataClass implements Insertable<Kit> {
           other.status == this.status &&
           other.barcode == this.barcode &&
           other.photoPath == this.photoPath &&
+          other.scheme == this.scheme &&
           other.createdAt == this.createdAt);
 }
 
@@ -2297,6 +2336,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
   final Value<KitStatus> status;
   final Value<String?> barcode;
   final Value<String?> photoPath;
+  final Value<String?> scheme;
   final Value<DateTime> createdAt;
   const KitsCompanion({
     this.id = const Value.absent(),
@@ -2307,6 +2347,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
     this.status = const Value.absent(),
     this.barcode = const Value.absent(),
     this.photoPath = const Value.absent(),
+    this.scheme = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   KitsCompanion.insert({
@@ -2318,6 +2359,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
     this.status = const Value.absent(),
     this.barcode = const Value.absent(),
     this.photoPath = const Value.absent(),
+    this.scheme = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : name = Value(name),
        manufacturer = Value(manufacturer),
@@ -2332,6 +2374,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
     Expression<String>? status,
     Expression<String>? barcode,
     Expression<String>? photoPath,
+    Expression<String>? scheme,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -2343,6 +2386,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
       if (status != null) 'status': status,
       if (barcode != null) 'barcode': barcode,
       if (photoPath != null) 'photo_path': photoPath,
+      if (scheme != null) 'scheme': scheme,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -2356,6 +2400,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
     Value<KitStatus>? status,
     Value<String?>? barcode,
     Value<String?>? photoPath,
+    Value<String?>? scheme,
     Value<DateTime>? createdAt,
   }) {
     return KitsCompanion(
@@ -2367,6 +2412,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
       status: status ?? this.status,
       barcode: barcode ?? this.barcode,
       photoPath: photoPath ?? this.photoPath,
+      scheme: scheme ?? this.scheme,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -2400,6 +2446,9 @@ class KitsCompanion extends UpdateCompanion<Kit> {
     if (photoPath.present) {
       map['photo_path'] = Variable<String>(photoPath.value);
     }
+    if (scheme.present) {
+      map['scheme'] = Variable<String>(scheme.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2417,6 +2466,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
           ..write('status: $status, ')
           ..write('barcode: $barcode, ')
           ..write('photoPath: $photoPath, ')
+          ..write('scheme: $scheme, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -4002,6 +4052,20 @@ class $PaletteSwatchesTable extends PaletteSwatches
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _manualPaintIdMeta = const VerificationMeta(
+    'manualPaintId',
+  );
+  @override
+  late final GeneratedColumn<int> manualPaintId = GeneratedColumn<int>(
+    'manual_paint_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES paints (id)',
+    ),
+  );
   static const VerificationMeta _paintIdMeta = const VerificationMeta(
     'paintId',
   );
@@ -4023,6 +4087,7 @@ class $PaletteSwatchesTable extends PaletteSwatches
     number,
     manualCode,
     scheme,
+    manualPaintId,
     paintId,
   ];
   @override
@@ -4070,6 +4135,15 @@ class $PaletteSwatchesTable extends PaletteSwatches
         scheme.isAcceptableOrUnknown(data['scheme']!, _schemeMeta),
       );
     }
+    if (data.containsKey('manual_paint_id')) {
+      context.handle(
+        _manualPaintIdMeta,
+        manualPaintId.isAcceptableOrUnknown(
+          data['manual_paint_id']!,
+          _manualPaintIdMeta,
+        ),
+      );
+    }
     if (data.containsKey('paint_id')) {
       context.handle(
         _paintIdMeta,
@@ -4105,6 +4179,10 @@ class $PaletteSwatchesTable extends PaletteSwatches
         DriftSqlType.string,
         data['${effectivePrefix}scheme'],
       ),
+      manualPaintId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}manual_paint_id'],
+      ),
       paintId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}paint_id'],
@@ -4126,10 +4204,15 @@ class PaletteSwatch extends DataClass implements Insertable<PaletteSwatch> {
   /// Colour code as printed in the manual, e.g. "XF-62" or "H330".
   final String manualCode;
 
-  /// Decoration scheme (A, B, C…), null when the manual has only one.
+  /// Decoration scheme (A, B, C…); null for a colour used by all schemes.
   final String? scheme;
 
-  /// Paint chosen for this colour; null until Eric picks one.
+  /// Catalogue paint the manual calls for; null when its code is not in the
+  /// catalogue.
+  final int? manualPaintId;
+
+  /// Paint Eric chose himself (a variant or an equivalent); null to follow
+  /// the automatic proposal, which tracks the stock (see palette_review.dart).
   final int? paintId;
   const PaletteSwatch({
     required this.id,
@@ -4137,6 +4220,7 @@ class PaletteSwatch extends DataClass implements Insertable<PaletteSwatch> {
     required this.number,
     required this.manualCode,
     this.scheme,
+    this.manualPaintId,
     this.paintId,
   });
   @override
@@ -4148,6 +4232,9 @@ class PaletteSwatch extends DataClass implements Insertable<PaletteSwatch> {
     map['manual_code'] = Variable<String>(manualCode);
     if (!nullToAbsent || scheme != null) {
       map['scheme'] = Variable<String>(scheme);
+    }
+    if (!nullToAbsent || manualPaintId != null) {
+      map['manual_paint_id'] = Variable<int>(manualPaintId);
     }
     if (!nullToAbsent || paintId != null) {
       map['paint_id'] = Variable<int>(paintId);
@@ -4164,6 +4251,9 @@ class PaletteSwatch extends DataClass implements Insertable<PaletteSwatch> {
       scheme: scheme == null && nullToAbsent
           ? const Value.absent()
           : Value(scheme),
+      manualPaintId: manualPaintId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(manualPaintId),
       paintId: paintId == null && nullToAbsent
           ? const Value.absent()
           : Value(paintId),
@@ -4181,6 +4271,7 @@ class PaletteSwatch extends DataClass implements Insertable<PaletteSwatch> {
       number: serializer.fromJson<int>(json['number']),
       manualCode: serializer.fromJson<String>(json['manualCode']),
       scheme: serializer.fromJson<String?>(json['scheme']),
+      manualPaintId: serializer.fromJson<int?>(json['manualPaintId']),
       paintId: serializer.fromJson<int?>(json['paintId']),
     );
   }
@@ -4193,6 +4284,7 @@ class PaletteSwatch extends DataClass implements Insertable<PaletteSwatch> {
       'number': serializer.toJson<int>(number),
       'manualCode': serializer.toJson<String>(manualCode),
       'scheme': serializer.toJson<String?>(scheme),
+      'manualPaintId': serializer.toJson<int?>(manualPaintId),
       'paintId': serializer.toJson<int?>(paintId),
     };
   }
@@ -4203,6 +4295,7 @@ class PaletteSwatch extends DataClass implements Insertable<PaletteSwatch> {
     int? number,
     String? manualCode,
     Value<String?> scheme = const Value.absent(),
+    Value<int?> manualPaintId = const Value.absent(),
     Value<int?> paintId = const Value.absent(),
   }) => PaletteSwatch(
     id: id ?? this.id,
@@ -4210,6 +4303,9 @@ class PaletteSwatch extends DataClass implements Insertable<PaletteSwatch> {
     number: number ?? this.number,
     manualCode: manualCode ?? this.manualCode,
     scheme: scheme.present ? scheme.value : this.scheme,
+    manualPaintId: manualPaintId.present
+        ? manualPaintId.value
+        : this.manualPaintId,
     paintId: paintId.present ? paintId.value : this.paintId,
   );
   PaletteSwatch copyWithCompanion(PaletteSwatchesCompanion data) {
@@ -4221,6 +4317,9 @@ class PaletteSwatch extends DataClass implements Insertable<PaletteSwatch> {
           ? data.manualCode.value
           : this.manualCode,
       scheme: data.scheme.present ? data.scheme.value : this.scheme,
+      manualPaintId: data.manualPaintId.present
+          ? data.manualPaintId.value
+          : this.manualPaintId,
       paintId: data.paintId.present ? data.paintId.value : this.paintId,
     );
   }
@@ -4233,14 +4332,22 @@ class PaletteSwatch extends DataClass implements Insertable<PaletteSwatch> {
           ..write('number: $number, ')
           ..write('manualCode: $manualCode, ')
           ..write('scheme: $scheme, ')
+          ..write('manualPaintId: $manualPaintId, ')
           ..write('paintId: $paintId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, kitId, number, manualCode, scheme, paintId);
+  int get hashCode => Object.hash(
+    id,
+    kitId,
+    number,
+    manualCode,
+    scheme,
+    manualPaintId,
+    paintId,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4250,6 +4357,7 @@ class PaletteSwatch extends DataClass implements Insertable<PaletteSwatch> {
           other.number == this.number &&
           other.manualCode == this.manualCode &&
           other.scheme == this.scheme &&
+          other.manualPaintId == this.manualPaintId &&
           other.paintId == this.paintId);
 }
 
@@ -4259,6 +4367,7 @@ class PaletteSwatchesCompanion extends UpdateCompanion<PaletteSwatch> {
   final Value<int> number;
   final Value<String> manualCode;
   final Value<String?> scheme;
+  final Value<int?> manualPaintId;
   final Value<int?> paintId;
   const PaletteSwatchesCompanion({
     this.id = const Value.absent(),
@@ -4266,6 +4375,7 @@ class PaletteSwatchesCompanion extends UpdateCompanion<PaletteSwatch> {
     this.number = const Value.absent(),
     this.manualCode = const Value.absent(),
     this.scheme = const Value.absent(),
+    this.manualPaintId = const Value.absent(),
     this.paintId = const Value.absent(),
   });
   PaletteSwatchesCompanion.insert({
@@ -4274,6 +4384,7 @@ class PaletteSwatchesCompanion extends UpdateCompanion<PaletteSwatch> {
     required int number,
     required String manualCode,
     this.scheme = const Value.absent(),
+    this.manualPaintId = const Value.absent(),
     this.paintId = const Value.absent(),
   }) : kitId = Value(kitId),
        number = Value(number),
@@ -4284,6 +4395,7 @@ class PaletteSwatchesCompanion extends UpdateCompanion<PaletteSwatch> {
     Expression<int>? number,
     Expression<String>? manualCode,
     Expression<String>? scheme,
+    Expression<int>? manualPaintId,
     Expression<int>? paintId,
   }) {
     return RawValuesInsertable({
@@ -4292,6 +4404,7 @@ class PaletteSwatchesCompanion extends UpdateCompanion<PaletteSwatch> {
       if (number != null) 'number': number,
       if (manualCode != null) 'manual_code': manualCode,
       if (scheme != null) 'scheme': scheme,
+      if (manualPaintId != null) 'manual_paint_id': manualPaintId,
       if (paintId != null) 'paint_id': paintId,
     });
   }
@@ -4302,6 +4415,7 @@ class PaletteSwatchesCompanion extends UpdateCompanion<PaletteSwatch> {
     Value<int>? number,
     Value<String>? manualCode,
     Value<String?>? scheme,
+    Value<int?>? manualPaintId,
     Value<int?>? paintId,
   }) {
     return PaletteSwatchesCompanion(
@@ -4310,6 +4424,7 @@ class PaletteSwatchesCompanion extends UpdateCompanion<PaletteSwatch> {
       number: number ?? this.number,
       manualCode: manualCode ?? this.manualCode,
       scheme: scheme ?? this.scheme,
+      manualPaintId: manualPaintId ?? this.manualPaintId,
       paintId: paintId ?? this.paintId,
     );
   }
@@ -4332,6 +4447,9 @@ class PaletteSwatchesCompanion extends UpdateCompanion<PaletteSwatch> {
     if (scheme.present) {
       map['scheme'] = Variable<String>(scheme.value);
     }
+    if (manualPaintId.present) {
+      map['manual_paint_id'] = Variable<int>(manualPaintId.value);
+    }
     if (paintId.present) {
       map['paint_id'] = Variable<int>(paintId.value);
     }
@@ -4346,6 +4464,7 @@ class PaletteSwatchesCompanion extends UpdateCompanion<PaletteSwatch> {
           ..write('number: $number, ')
           ..write('manualCode: $manualCode, ')
           ..write('scheme: $scheme, ')
+          ..write('manualPaintId: $manualPaintId, ')
           ..write('paintId: $paintId')
           ..write(')'))
         .toString();
@@ -5309,19 +5428,41 @@ final class $$PaintsTableReferences
   }
 
   static MultiTypedResultKey<$PaletteSwatchesTable, List<PaletteSwatch>>
-  _paletteSwatchesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.paletteSwatches,
-    aliasName: 'paints__id__palette_swatches__paint_id',
-  );
+  _swatchesAsManualPaintTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.paletteSwatches,
+        aliasName: 'paints__id__palette_swatches__manual_paint_id',
+      );
 
-  $$PaletteSwatchesTableProcessedTableManager get paletteSwatchesRefs {
+  $$PaletteSwatchesTableProcessedTableManager get swatchesAsManualPaint {
+    final manager = $$PaletteSwatchesTableTableManager(
+      $_db,
+      $_db.paletteSwatches,
+    ).filter((f) => f.manualPaintId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _swatchesAsManualPaintTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$PaletteSwatchesTable, List<PaletteSwatch>>
+  _swatchesAsChosenPaintTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.paletteSwatches,
+        aliasName: 'paints__id__palette_swatches__paint_id',
+      );
+
+  $$PaletteSwatchesTableProcessedTableManager get swatchesAsChosenPaint {
     final manager = $$PaletteSwatchesTableTableManager(
       $_db,
       $_db.paletteSwatches,
     ).filter((f) => f.paintId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(
-      _paletteSwatchesRefsTable($_db),
+      _swatchesAsChosenPaintTable($_db),
     );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
@@ -5486,7 +5627,32 @@ class $$PaintsTableFilterComposer
     return f(composer);
   }
 
-  Expression<bool> paletteSwatchesRefs(
+  Expression<bool> swatchesAsManualPaint(
+    Expression<bool> Function($$PaletteSwatchesTableFilterComposer f) f,
+  ) {
+    final $$PaletteSwatchesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.manualPaintId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableFilterComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> swatchesAsChosenPaint(
     Expression<bool> Function($$PaletteSwatchesTableFilterComposer f) f,
   ) {
     final $$PaletteSwatchesTableFilterComposer composer = $composerBuilder(
@@ -5717,7 +5883,32 @@ class $$PaintsTableAnnotationComposer
     return f(composer);
   }
 
-  Expression<T> paletteSwatchesRefs<T extends Object>(
+  Expression<T> swatchesAsManualPaint<T extends Object>(
+    Expression<T> Function($$PaletteSwatchesTableAnnotationComposer a) f,
+  ) {
+    final $$PaletteSwatchesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.manualPaintId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> swatchesAsChosenPaint<T extends Object>(
     Expression<T> Function($$PaletteSwatchesTableAnnotationComposer a) f,
   ) {
     final $$PaletteSwatchesTableAnnotationComposer composer = $composerBuilder(
@@ -5762,7 +5953,8 @@ class $$PaintsTableTableManager
             bool matchesAsB,
             bool stockItemsRefs,
             bool shoppingItemsRefs,
-            bool paletteSwatchesRefs,
+            bool swatchesAsManualPaint,
+            bool swatchesAsChosenPaint,
           })
         > {
   $$PaintsTableTableManager(_$AppDatabase db, $PaintsTable table)
@@ -5823,7 +6015,8 @@ class $$PaintsTableTableManager
                 matchesAsB = false,
                 stockItemsRefs = false,
                 shoppingItemsRefs = false,
-                paletteSwatchesRefs = false,
+                swatchesAsManualPaint = false,
+                swatchesAsChosenPaint = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -5832,7 +6025,8 @@ class $$PaintsTableTableManager
                     if (matchesAsB) db.paintMatches,
                     if (stockItemsRefs) db.stockItems,
                     if (shoppingItemsRefs) db.shoppingItems,
-                    if (paletteSwatchesRefs) db.paletteSwatches,
+                    if (swatchesAsManualPaint) db.paletteSwatches,
+                    if (swatchesAsChosenPaint) db.paletteSwatches,
                   ],
                   addJoins:
                       <
@@ -5938,7 +6132,7 @@ class $$PaintsTableTableManager
                           referencedColumn: 'paint_id',
                           typedResults: items,
                         ),
-                      if (paletteSwatchesRefs)
+                      if (swatchesAsManualPaint)
                         await $_getPrefetchedDataByColumns<
                           Paint,
                           $PaintsTable,
@@ -5947,13 +6141,33 @@ class $$PaintsTableTableManager
                         >(
                           currentTable: table,
                           referencedTable: $$PaintsTableReferences
-                              ._paletteSwatchesRefsTable(db),
+                              ._swatchesAsManualPaintTable(db),
                           managerFromTypedResult: (p0) =>
                               $$PaintsTableReferences(
                                 db,
                                 table,
                                 p0,
-                              ).paletteSwatchesRefs,
+                              ).swatchesAsManualPaint,
+                          currentColumn: 'id',
+                          referencedColumn: 'manual_paint_id',
+                          typedResults: items,
+                        ),
+                      if (swatchesAsChosenPaint)
+                        await $_getPrefetchedDataByColumns<
+                          Paint,
+                          $PaintsTable,
+                          PaletteSwatch,
+                          $PaletteSwatchesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PaintsTableReferences
+                              ._swatchesAsChosenPaintTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PaintsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).swatchesAsChosenPaint,
                           currentColumn: 'id',
                           referencedColumn: 'paint_id',
                           typedResults: items,
@@ -5984,7 +6198,8 @@ typedef $$PaintsTableProcessedTableManager =
         bool matchesAsB,
         bool stockItemsRefs,
         bool shoppingItemsRefs,
-        bool paletteSwatchesRefs,
+        bool swatchesAsManualPaint,
+        bool swatchesAsChosenPaint,
       })
     >;
 typedef $$PaintMatchesTableCreateCompanionBuilder =
@@ -7145,6 +7360,7 @@ typedef $$KitsTableCreateCompanionBuilder = KitsCompanion Function({
   Value<KitStatus> status,
   Value<String?> barcode,
   Value<String?> photoPath,
+  Value<String?> scheme,
   Value<DateTime> createdAt,
 });
 typedef $$KitsTableUpdateCompanionBuilder = KitsCompanion Function({
@@ -7156,6 +7372,7 @@ typedef $$KitsTableUpdateCompanionBuilder = KitsCompanion Function({
   Value<KitStatus> status,
   Value<String?> barcode,
   Value<String?> photoPath,
+  Value<String?> scheme,
   Value<DateTime> createdAt,
 });
 
@@ -7285,6 +7502,11 @@ class $$KitsTableFilterComposer extends Composer<_$AppDatabase, $KitsTable> {
 
   ColumnFilters<String> get photoPath => $composableBuilder(
     column: $table.photoPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get scheme => $composableBuilder(
+    column: $table.scheme,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7442,6 +7664,11 @@ class $$KitsTableOrderingComposer extends Composer<_$AppDatabase, $KitsTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get scheme => $composableBuilder(
+    column: $table.scheme,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -7482,6 +7709,9 @@ class $$KitsTableAnnotationComposer
 
   GeneratedColumn<String> get photoPath =>
       $composableBuilder(column: $table.photoPath, builder: (column) => column);
+
+  GeneratedColumn<String> get scheme =>
+      $composableBuilder(column: $table.scheme, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -7628,6 +7858,7 @@ class $$KitsTableTableManager
                 Value<KitStatus> status = const Value.absent(),
                 Value<String?> barcode = const Value.absent(),
                 Value<String?> photoPath = const Value.absent(),
+                Value<String?> scheme = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => KitsCompanion(
                 id: id,
@@ -7638,6 +7869,7 @@ class $$KitsTableTableManager
                 status: status,
                 barcode: barcode,
                 photoPath: photoPath,
+                scheme: scheme,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -7650,6 +7882,7 @@ class $$KitsTableTableManager
                 Value<KitStatus> status = const Value.absent(),
                 Value<String?> barcode = const Value.absent(),
                 Value<String?> photoPath = const Value.absent(),
+                Value<String?> scheme = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => KitsCompanion.insert(
                 id: id,
@@ -7660,6 +7893,7 @@ class $$KitsTableTableManager
                 status: status,
                 barcode: barcode,
                 photoPath: photoPath,
+                scheme: scheme,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0
@@ -9616,6 +9850,7 @@ typedef $$PaletteSwatchesTableCreateCompanionBuilder =
       required int number,
       required String manualCode,
       Value<String?> scheme,
+      Value<int?> manualPaintId,
       Value<int?> paintId,
     });
 typedef $$PaletteSwatchesTableUpdateCompanionBuilder =
@@ -9625,6 +9860,7 @@ typedef $$PaletteSwatchesTableUpdateCompanionBuilder =
       Value<int> number,
       Value<String> manualCode,
       Value<String?> scheme,
+      Value<int?> manualPaintId,
       Value<int?> paintId,
     });
 
@@ -9648,6 +9884,23 @@ final class $$PaletteSwatchesTableReferences
       $_db.kits,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_kitIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PaintsTable _manualPaintIdTable(_$AppDatabase db) =>
+      db.paints.createAlias('palette_swatches__manual_paint_id__paints__id');
+
+  $$PaintsTableProcessedTableManager? get manualPaintId {
+    final $_column = $_itemColumn<int>('manual_paint_id');
+    if ($_column == null) return null;
+    final manager = $$PaintsTableTableManager(
+      $_db,
+      $_db.paints,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_manualPaintIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -9733,6 +9986,29 @@ class $$PaletteSwatchesTableFilterComposer
           }) => $$KitsTableFilterComposer(
             $db: $db,
             $table: $db.kits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaintsTableFilterComposer get manualPaintId {
+    final $$PaintsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.manualPaintId,
+      referencedTable: $db.paints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaintsTableFilterComposer(
+            $db: $db,
+            $table: $db.paints,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -9843,6 +10119,29 @@ class $$PaletteSwatchesTableOrderingComposer
     return composer;
   }
 
+  $$PaintsTableOrderingComposer get manualPaintId {
+    final $$PaintsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.manualPaintId,
+      referencedTable: $db.paints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaintsTableOrderingComposer(
+            $db: $db,
+            $table: $db.paints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   $$PaintsTableOrderingComposer get paintId {
     final $$PaintsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -9904,6 +10203,29 @@ class $$PaletteSwatchesTableAnnotationComposer
           }) => $$KitsTableAnnotationComposer(
             $db: $db,
             $table: $db.kits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaintsTableAnnotationComposer get manualPaintId {
+    final $$PaintsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.manualPaintId,
+      referencedTable: $db.paints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaintsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.paints,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -9977,6 +10299,7 @@ class $$PaletteSwatchesTableTableManager
           PaletteSwatch,
           PrefetchHooks Function({
             bool kitId,
+            bool manualPaintId,
             bool paintId,
             bool placementsRefs,
           })
@@ -10001,6 +10324,7 @@ class $$PaletteSwatchesTableTableManager
                 Value<int> number = const Value.absent(),
                 Value<String> manualCode = const Value.absent(),
                 Value<String?> scheme = const Value.absent(),
+                Value<int?> manualPaintId = const Value.absent(),
                 Value<int?> paintId = const Value.absent(),
               }) => PaletteSwatchesCompanion(
                 id: id,
@@ -10008,6 +10332,7 @@ class $$PaletteSwatchesTableTableManager
                 number: number,
                 manualCode: manualCode,
                 scheme: scheme,
+                manualPaintId: manualPaintId,
                 paintId: paintId,
               ),
           createCompanionCallback:
@@ -10017,6 +10342,7 @@ class $$PaletteSwatchesTableTableManager
                 required int number,
                 required String manualCode,
                 Value<String?> scheme = const Value.absent(),
+                Value<int?> manualPaintId = const Value.absent(),
                 Value<int?> paintId = const Value.absent(),
               }) => PaletteSwatchesCompanion.insert(
                 id: id,
@@ -10024,6 +10350,7 @@ class $$PaletteSwatchesTableTableManager
                 number: number,
                 manualCode: manualCode,
                 scheme: scheme,
+                manualPaintId: manualPaintId,
                 paintId: paintId,
               ),
           withReferenceMapper: (p0) => p0
@@ -10035,7 +10362,12 @@ class $$PaletteSwatchesTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({kitId = false, paintId = false, placementsRefs = false}) {
+              ({
+                kitId = false,
+                manualPaintId = false,
+                paintId = false,
+                placementsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [if (placementsRefs) db.placements],
@@ -10063,6 +10395,17 @@ class $$PaletteSwatchesTableTableManager
                                 ._kitIdTable(db),
                             referencedColumn: $$PaletteSwatchesTableReferences
                                 ._kitIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (manualPaintId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.manualPaintId,
+                            referencedTable: $$PaletteSwatchesTableReferences
+                                ._manualPaintIdTable(db),
+                            referencedColumn: $$PaletteSwatchesTableReferences
+                                ._manualPaintIdTable(db)
                                 .id,
                           ) as T;
                         }
@@ -10122,7 +10465,12 @@ typedef $$PaletteSwatchesTableProcessedTableManager =
       $$PaletteSwatchesTableUpdateCompanionBuilder,
       (PaletteSwatch, $$PaletteSwatchesTableReferences),
       PaletteSwatch,
-      PrefetchHooks Function({bool kitId, bool paintId, bool placementsRefs})
+      PrefetchHooks Function({
+        bool kitId,
+        bool manualPaintId,
+        bool paintId,
+        bool placementsRefs,
+      })
     >;
 typedef $$PlacementsTableCreateCompanionBuilder = PlacementsCompanion Function({
   Value<int> id,

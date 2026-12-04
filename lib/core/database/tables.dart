@@ -121,6 +121,10 @@ class Kits extends Table {
   /// Box photo, relative to the app's files folder (see PhotoStore); null
   /// when there is none.
   TextColumn get photoPath => text().nullable()();
+
+  /// Decoration scheme Eric chose (A, B, C…); null while the palette has
+  /// only colours common to all schemes.
+  TextColumn get scheme => text().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
@@ -207,10 +211,17 @@ class PaletteSwatches extends Table {
   /// Colour code as printed in the manual, e.g. "XF-62" or "H330".
   TextColumn get manualCode => text()();
 
-  /// Decoration scheme (A, B, C…), null when the manual has only one.
+  /// Decoration scheme (A, B, C…); null for a colour used by all schemes.
   TextColumn get scheme => text().nullable()();
 
-  /// Paint chosen for this colour; null until Eric picks one.
+  /// Catalogue paint the manual calls for; null when its code is not in the
+  /// catalogue.
+  @ReferenceName('swatchesAsManualPaint')
+  IntColumn get manualPaintId => integer().nullable().references(Paints, #id)();
+
+  /// Paint Eric chose himself (a variant or an equivalent); null to follow
+  /// the automatic proposal, which tracks the stock (see palette_review.dart).
+  @ReferenceName('swatchesAsChosenPaint')
   IntColumn get paintId => integer().nullable().references(Paints, #id)();
 }
 

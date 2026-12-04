@@ -215,7 +215,7 @@ class CatalogRepository {
     if (ids.isEmpty) return;
     final swatches = await (_db.select(
       _db.paletteSwatches,
-    )..where((s) => s.paintId.isIn(ids))).get();
+    )..where((s) => s.paintId.isIn(ids) | s.manualPaintId.isIn(ids))).get();
     if (swatches.isNotEmpty) throw const PaintInUseException();
     await (_db.delete(
       _db.shoppingItems,

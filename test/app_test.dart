@@ -11,7 +11,9 @@ import 'package:scaleshade/core/database/app_database.dart';
 import 'package:scaleshade/core/database/database_provider.dart';
 import 'package:scaleshade/core/files/photo_store.dart';
 import 'package:scaleshade/features/manual/annotations.dart';
+import 'package:scaleshade/features/manual/manual_screen.dart';
 import 'package:scaleshade/features/manual/page_canvas.dart';
+import 'package:scaleshade/features/palette/palette_screen.dart';
 import 'package:scaleshade/features/steps/zone_editor.dart';
 
 void main() {
@@ -117,6 +119,67 @@ void main() {
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('palette: a colour is compared with the stock and bought', (
+    tester,
+  ) async {
+    await db
+        .into(db.kits)
+        .insert(
+          KitsCompanion.insert(
+            name: 'Zero',
+            manufacturer: 'Tamiya',
+            reference: '61016',
+            scale: '1/48',
+          ),
+        );
+    final xf1 = await (db.select(
+      db.paints,
+    )..where((p) => p.code.equals('XF-1'))).getSingle();
+    await db
+        .into(db.stockItems)
+        .insert(
+          StockItemsCompanion.insert(paintId: xf1.id, potCount: const Value(2)),
+        );
+    await pumpApp(tester);
+    await tester.tap(find.text('Zero'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('3 Palette'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Aucune couleur pour'), findsOneWidget);
+
+    Future<void> addColour(String code) async {
+      await tester.tap(find.text('+ Ajouter une couleur'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Code de la notice'),
+        code,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ajouter'));
+      await tester.pumpAndSettle();
+    }
+
+    await addColour('xf1');
+    expect(find.text('Tamiya XF-1 Flat Black · 2 pots'), findsOneWidget);
+    expect(find.text('En stock'), findsWidgets);
+
+    await addColour('XF-64');
+    expect(find.text('À acheter : Tamiya XF-64 Red Brown'), findsOneWidget);
+    expect(find.text('Manquante'), findsWidgets);
+
+    await tester.tap(find.text('Ajouter à la liste d’achats'));
+    await tester.pumpAndSettle();
+    expect(find.text('Déjà dans la liste d’achats'), findsOneWidget);
+    final items = await db.select(db.shoppingItems).get();
+    expect(items.single.origin, ShoppingOrigin.review);
+
+    // Back to the manual through the header tabs.
+    await tester.tap(find.text('2 Notice'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ManualScreen), findsOneWidget);
+    expect(find.byType(PaletteScreen), findsNothing);
   });
 
   testWidgets('a stylus stroke on a manual page is saved', (tester) async {
@@ -304,6 +367,48 @@ void main() {
 
     expect(find.text('Stock de peintures'), findsOneWidget);
     expect(find.text('0 référence · 0 pot'), findsOneWidget);
+  });
+
+  testWidgets('a personal match is saved from the catalogue', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationRail),
+        matching: find.text('Catalogue'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Code ou nom (XF-62, olive…)'),
+      'olive',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('XF-62'));
+    await tester.pumpAndSettle();
+    expect(find.text('Correspondances (0)'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Marque, code ou nom (70.887, olive…)'),
+      '70887',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Vallejo 70.887', findRichText: true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Proche'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enregistrer la correspondance'));
+    await tester.pumpAndSettle();
+    expect(find.text('Correspondances (1)'), findsOneWidget);
+
+    final match = await db.select(db.paintMatches).getSingle();
+    expect(match.confidence, MatchConfidence.close);
+    expect(match.source, MatchSource.personal);
+
+    await tester.tap(find.text('Fermer'));
+    await tester.pumpAndSettle();
+    // XF-62 now shows one match in the table (70.887 is not in the
+    // "olive" search).
+    expect(find.text('1'), findsOneWidget);
   });
 
   testWidgets('catalogue offers the brand ranges and a new range entry', (

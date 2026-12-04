@@ -11,6 +11,8 @@ import '../../core/widgets/section_page.dart';
 import 'add_paint_dialog.dart';
 import 'catalog_manage_screen.dart';
 import 'catalog_repository.dart';
+import 'match_repository.dart';
+import 'paint_matches_dialog.dart';
 
 /// Paint catalogue of all brands, owned or not.
 class CatalogScreen extends ConsumerStatefulWidget {
@@ -30,6 +32,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   Widget build(BuildContext context) {
     final brands = ref.watch(brandsProvider).value ?? const [];
     final catalog = ref.watch(catalogProvider);
+    final matches = ref.watch(matchesProvider).value ?? MatchIndex.empty;
     final entries = catalog.value ?? const <CatalogEntry>[];
     // The filtered brand may have been deleted in "Gérer le catalogue".
     if (brands.isNotEmpty && !brands.any((b) => b.id == _brandId)) {
@@ -108,7 +111,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
           const SizedBox(height: 18),
           Expanded(
             child: catalog.hasValue
-                ? _CatalogTable(visible, brands: brands)
+                ? _CatalogTable(visible, brands: brands, matches: matches)
                 : const Center(child: CircularProgressIndicator()),
           ),
         ],
@@ -118,10 +121,15 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
 }
 
 class _CatalogTable extends StatelessWidget {
-  const _CatalogTable(this.entries, {required this.brands});
+  const _CatalogTable(
+    this.entries, {
+    required this.brands,
+    required this.matches,
+  });
 
   final List<CatalogEntry> entries;
   final List<Brand> brands;
+  final MatchIndex matches;
 
   @override
   Widget build(BuildContext context) {
@@ -132,16 +140,18 @@ class _CatalogTable extends StatelessWidget {
         TableColumn('Gamme', width: 150),
         TableColumn('Code', width: 110),
         TableColumn('Nom'),
+        TableColumn('Corresp.', width: 100),
         TableColumn('En stock', width: 110),
       ],
       rowCount: entries.length,
       onRowTap: (i) =>
-          showEditPaintDialog(context, brands: brands, entry: entries[i]),
+          showPaintMatchesDialog(context, brands: brands, entry: entries[i]),
       footer: TableHint(
         entries.isEmpty
             ? 'Aucune peinture ne correspond à la recherche.'
-            : 'Touchez une ligne pour modifier ou supprimer une référence. '
-                  'Les teintes sont des aperçus approximatifs.',
+            : 'Touchez une ligne pour voir et enregistrer ses '
+                  'correspondances, ou modifier la référence. Les teintes '
+                  'sont des aperçus approximatifs.',
       ),
       cellsOf: (i) {
         final entry = entries[i];
@@ -158,6 +168,26 @@ class _CatalogTable extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
           Text(entry.paint.name, overflow: TextOverflow.ellipsis),
+          if (matches.of(entry.paint.id).length case final n when n > 0)
+            Row(
+              children: [
+                const Icon(
+                  Icons.link,
+                  size: 18,
+                  color: AppColors.closeMatchText,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  '$n',
+                  style: const TextStyle(
+                    color: AppColors.closeMatchText,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            )
+          else
+            const Text('—', style: TextStyle(color: AppColors.textSecondary)),
           pots > 0
               ? Text(
                   plural(pots, 'pot'),

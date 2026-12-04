@@ -20,7 +20,11 @@ abstract final class AppColors {
   static const inStock = Color(0xFFE3F1EA);
   static const inStockText = Color(0xFF1F5A3F);
   static const closeMatch = Color(0xFFE6EEF8);
+  static const closeMatchText = Color(0xFF1C4A7A);
   static const partial = Color(0xFFFBEFD6);
+  static const partialText = Color(0xFF6E4A08);
+  static const myChoice = Color(0xFFEEE9F7);
+  static const myChoiceText = Color(0xFF4A3480);
   static const missing = Color(0xFFFBE4E1);
   static const missingText = Color(0xFF8A231A);
   static const toCheck = Color(0xFFFBEBD9);

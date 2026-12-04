@@ -43,8 +43,9 @@ class AppDatabase extends _$AppDatabase {
   /// 4. Brick 2: box photo on kits.
   /// 5. Kit brands table, filled with a starter list and existing kits.
   /// 6. Brick 3: image size of manual pages.
+  /// 7. Brick 5: paint called for by a swatch, scheme chosen for a kit.
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -67,6 +68,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 6) {
         await m.addColumn(manualPages, manualPages.imageWidth);
         await m.addColumn(manualPages, manualPages.imageHeight);
+      }
+      if (from < 7) {
+        await m.addColumn(paletteSwatches, paletteSwatches.manualPaintId);
+        await m.addColumn(kits, kits.scheme);
       }
     },
     beforeOpen: (details) async {
