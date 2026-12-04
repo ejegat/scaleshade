@@ -125,8 +125,8 @@ Brique 5 validée le 04/12/2026 (avec en plus : correspondances perso gérées d
 Brique 6 découpée avec Eric en 6a (grappes, pose des pastilles), 6b (reprise, arrivée, étape en cours),
 6c (pièces peintes). 6a validée le 04/12/2026. 6b validée le 04/12/2026 (avec « Racheter ? » sur les pots).
 6c validée le 04/12/2026 (avec en plus : un point par couleur sur les pièces à plusieurs couleurs).
-Brique 6 terminée. Brique en cours : 7a. Lecture des numéros d'étape validée le 04/12/2026 (BMW M8) ;
-reste le redressement des photos prises de biais.
+Brique 6 terminée. 7a validée le 04/12/2026 (lecture des numéros d'étape, redressement des photos de biais).
+Brique en cours : aucune (attendre l'accord d'Eric pour la 7b).
 Décidé le 04/12/2026 : « repérer les grappes » = les deux (déclarer les grappes de la boîte : lettre, nombre de
 pièces ; et marquer la page du plan des grappes dans la notice), pour la brique 6.
 Décidé le 04/12/2026 : correspondances de la brique 5 = correspondances perso (exacte / proche / approchante),
@@ -183,6 +183,8 @@ cases « peinte » en vert).
   `step_detection.dart`). Modèle latin ML Kit embarqué (hors connexion). Résultat par page dans `PageReadings`
   (JSON). `StepZones.isProposed` = zone proposée « à vérifier », devient celle d'Eric dès qu'il la touche ou la
   modifie ; une lecture ne remplace les étapes que si la maquette n'a aucune étape à Eric (sinon aperçu bleu).
+- Redressement d'une photo de biais : « Recadrer » › « Photo de biais » (`crop_screen.dart`) ; coins de la feuille
+  repérés et homographie dans `features/manual/page_images.dart` (`findSheetCorners`, `rectifyPage`).
 - Ne jamais lancer `flutter install` sur la tablette : il désinstalle l'appli et efface ses données. Utiliser
   `flutter run`.
 - Conflit de noms : la classe drift `Paint` masque le `Paint` de Flutter ; dans un fichier qui dessine, importer

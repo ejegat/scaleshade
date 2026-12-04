@@ -10,7 +10,9 @@ import 'manual_repository.dart';
 import 'page_images.dart';
 
 /// "Recadrer la page": rotate by quarter turns and drag a frame to keep part
-/// of the page. Replaces the page image (its annotations are cleared).
+/// of the page, or straighten a photo taken at an angle by placing the four
+/// corners of the sheet. Replaces the page image (its annotations are
+/// cleared).
 class CropScreen extends ConsumerStatefulWidget {
   const CropScreen({
     super.key,
@@ -40,6 +42,13 @@ class _CropScreenState extends ConsumerState<CropScreen> {
   _Handle? _dragging;
   bool _saving = false;
 
+  /// Corners of the sheet on a photo taken at an angle (top left, top right,
+  /// bottom right, bottom left, as fractions of the rotated page); null when
+  /// cropping with a straight frame.
+  List<Offset>? _quad;
+  int? _draggedCorner;
+  bool _detecting = false;
+
   static const _minSide = 0.05;
 
   double get _aspectRatio {
@@ -52,7 +61,70 @@ class _CropScreenState extends ConsumerState<CropScreen> {
   void _rotate(int delta) => setState(() {
     _turns = (_turns + delta) % 4;
     _frame = const Rect.fromLTWH(0, 0, 1, 1);
+    _quad = null;
   });
+
+  /// Finds the sheet on the photo and places the four corners on it; they
+  /// start at the frame's corners when the sheet does not stand out.
+  Future<void> _straighten() async {
+    setState(() => _detecting = true);
+    final messenger = ScaffoldMessenger.of(context);
+    List<FracPoint>? corners;
+    try {
+      final file = widget.store.fileOf(widget.page.imagePath);
+      corners = await findSheetCorners(
+        await file.readAsBytes(),
+        quarterTurns: _turns,
+      );
+    } on Exception {
+      corners = null;
+    }
+    if (!mounted) return;
+    if (corners == null) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Bords de la feuille non repérés : placez les quatre coins à la '
+            'main.',
+          ),
+        ),
+      );
+    }
+    setState(() {
+      _detecting = false;
+      _quad = corners == null
+          ? const [
+              Offset(0.05, 0.05),
+              Offset(0.95, 0.05),
+              Offset(0.95, 0.95),
+              Offset(0.05, 0.95),
+            ]
+          : [for (final c in corners) Offset(c.x, c.y)];
+    });
+  }
+
+  int? _hitCorner(Offset point, Size size) {
+    const reach = 40.0;
+    final quad = _quad!;
+    for (var k = 0; k < 4; k++) {
+      final c = Offset(quad[k].dx * size.width, quad[k].dy * size.height);
+      if ((c - point).distance <= reach) return k;
+    }
+    return null;
+  }
+
+  void _dragCorner(Offset delta, Size size) {
+    final k = _draggedCorner;
+    if (k == null) return;
+    final c = _quad![k];
+    setState(() {
+      _quad = [..._quad!]
+        ..[k] = Offset(
+          (c.dx + delta.dx / size.width).clamp(0.0, 1.0),
+          (c.dy + delta.dy / size.height).clamp(0.0, 1.0),
+        );
+    });
+  }
 
   _Handle? _hit(Offset point, Size size) {
     // Corners within 32 px win; inside the frame moves it.
@@ -105,14 +177,22 @@ class _CropScreenState extends ConsumerState<CropScreen> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final file = widget.store.fileOf(widget.page.imagePath);
-      final result = await cropPage(
-        await file.readAsBytes(),
-        quarterTurns: _turns,
-        left: _frame.left,
-        top: _frame.top,
-        width: _frame.width,
-        height: _frame.height,
-      );
+      final bytes = await file.readAsBytes();
+      final quad = _quad;
+      final result = quad != null
+          ? await rectifyPage(
+              bytes,
+              quarterTurns: _turns,
+              corners: [for (final c in quad) (x: c.dx, y: c.dy)],
+            )
+          : await cropPage(
+              bytes,
+              quarterTurns: _turns,
+              left: _frame.left,
+              top: _frame.top,
+              width: _frame.width,
+              height: _frame.height,
+            );
       final path = await widget.store.saveBytes(
         result.bytes,
         folder: manualFolder(widget.page.kitId),
@@ -137,7 +217,10 @@ class _CropScreenState extends ConsumerState<CropScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final changed = _turns != 0 || _frame != const Rect.fromLTWH(0, 0, 1, 1);
+    final changed =
+        _turns != 0 ||
+        _quad != null ||
+        _frame != const Rect.fromLTWH(0, 0, 1, 1);
     final lost = [
       if (widget.page.annotations != null) 'annotations',
       if (widget.hasZones) 'zones d’étapes',
@@ -163,14 +246,35 @@ class _CropScreenState extends ConsumerState<CropScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              const Text(
-                                'Tirez les coins du cadre, ou le cadre '
-                                'entier, pour garder la partie utile.',
-                                style: TextStyle(
+                              Text(
+                                _quad == null
+                                    ? 'Tirez les coins du cadre, ou le cadre '
+                                          'entier, pour garder la partie '
+                                          'utile.'
+                                    : 'Placez chaque coin sur un coin de la '
+                                          'feuille : la page sera remise '
+                                          'droite, comme scannée.',
+                                style: const TextStyle(
                                   color: AppColors.textSecondary,
                                 ),
                               ),
                               const SizedBox(height: 20),
+                              OutlinedButton.icon(
+                                onPressed:
+                                    _saving || _detecting || _quad != null
+                                    ? null
+                                    : _straighten,
+                                icon: _detecting
+                                    ? const SizedBox.square(
+                                        dimension: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Icon(Icons.crop_free),
+                                label: const Text('Photo de biais'),
+                              ),
+                              const SizedBox(height: 12),
                               OutlinedButton.icon(
                                 onPressed: _saving ? null : () => _rotate(-1),
                                 icon: const Icon(Icons.rotate_left),
@@ -188,6 +292,7 @@ class _CropScreenState extends ConsumerState<CropScreen> {
                                     ? null
                                     : () => setState(() {
                                         _turns = 0;
+                                        _quad = null;
                                         _frame = const Rect.fromLTWH(
                                           0,
                                           0,
@@ -256,9 +361,20 @@ class _CropScreenState extends ConsumerState<CropScreen> {
           child: SizedBox.fromSize(
             size: size,
             child: GestureDetector(
-              onPanStart: (d) => _dragging = _hit(d.localPosition, size),
-              onPanUpdate: (d) => _drag(d.delta, size),
-              onPanEnd: (_) => _dragging = null,
+              onPanStart: (d) {
+                if (_quad != null) {
+                  _draggedCorner = _hitCorner(d.localPosition, size);
+                } else {
+                  _dragging = _hit(d.localPosition, size);
+                }
+              },
+              onPanUpdate: (d) => _quad != null
+                  ? _dragCorner(d.delta, size)
+                  : _drag(d.delta, size),
+              onPanEnd: (_) {
+                _dragging = null;
+                _draggedCorner = null;
+              },
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -269,7 +385,11 @@ class _CropScreenState extends ConsumerState<CropScreen> {
                       fit: BoxFit.fill,
                     ),
                   ),
-                  CustomPaint(painter: _FramePainter(_frame)),
+                  CustomPaint(
+                    painter: _quad == null
+                        ? _FramePainter(_frame)
+                        : _QuadPainter(_quad!),
+                  ),
                 ],
               ),
             ),
@@ -320,4 +440,45 @@ class _FramePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_FramePainter oldDelegate) => oldDelegate.frame != frame;
+}
+
+/// Darkens what lies outside the sheet's four corners and draws them.
+class _QuadPainter extends CustomPainter {
+  _QuadPainter(this.corners);
+
+  final List<Offset> corners;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final points = [
+      for (final c in corners) Offset(c.dx * size.width, c.dy * size.height),
+    ];
+    final sheet = Path()..addPolygon(points, true);
+    final outside = Path.combine(
+      PathOperation.difference,
+      Path()..addRect(Offset.zero & size),
+      sheet,
+    );
+    canvas.drawPath(outside, Paint()..color = const Color(0x99000000));
+    canvas.drawPath(
+      sheet,
+      Paint()
+        ..color = AppColors.accent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+    final handle = Paint()..color = AppColors.accent;
+    final ring = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3;
+    for (final p in points) {
+      canvas.drawCircle(p, 14, handle);
+      canvas.drawCircle(p, 14, ring);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_QuadPainter oldDelegate) =>
+      oldDelegate.corners != corners;
 }
