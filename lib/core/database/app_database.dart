@@ -46,8 +46,9 @@ class AppDatabase extends _$AppDatabase {
   /// 6. Brick 3: image size of manual pages.
   /// 7. Brick 5: paint called for by a swatch, scheme chosen for a kit.
   /// 8. Brick 6: sprues of a kit and the page of their plan.
+  /// 9. Mr. Color (Mr. Hobby) added to the starter catalogue (data only).
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -79,6 +80,7 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(sprues);
         await m.addColumn(kits, kits.spruePlanPageId);
       }
+      if (from < 9) await seedStarterCatalog(this, brands: {'Mr. Hobby'});
     },
     beforeOpen: (details) async {
       // SQLite ignores foreign keys unless asked to enforce them.

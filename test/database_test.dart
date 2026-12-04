@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scaleshade/core/database/app_database.dart';
+import 'package:scaleshade/core/database/starter_catalog.dart';
 
 void main() {
   late AppDatabase db;
@@ -43,6 +44,26 @@ void main() {
     expect(item.potCount, 2);
     expect(item.openCount, 1);
     expect(item.isUsual, isTrue);
+  });
+
+  test('starter catalogue includes Mr. Color', () async {
+    final brand = await (db.select(
+      db.brands,
+    )..where((b) => b.name.equals('Mr. Hobby'))).getSingle();
+    final paint =
+        await (db.select(db.paints)
+              ..where((p) => p.brandId.equals(brand.id) & p.code.equals('C28')))
+            .getSingle();
+    expect(paint.range, 'Mr. Color');
+    expect(paint.name, 'Black Iron');
+  });
+
+  test('seeding one brand again adds nothing to the others', () async {
+    final before = await db.select(db.paints).get();
+    await (db.delete(db.paints)..where((p) => p.code.equals('XF-1'))).go();
+    await seedStarterCatalog(db, brands: {'Mr. Hobby'});
+    final after = await db.select(db.paints).get();
+    expect(after.length, before.length - 1);
   });
 
   test('foreign keys are enforced', () async {

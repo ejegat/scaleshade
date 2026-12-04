@@ -29,7 +29,12 @@ void main() {
 
   test('a new database contains the starter catalogue', () async {
     final brands = await catalog.watchBrands().first;
-    expect(brands.map((b) => b.name), ['Tamiya', 'Vallejo', 'Humbrol']);
+    expect(brands.map((b) => b.name), [
+      'Tamiya',
+      'Vallejo',
+      'Humbrol',
+      'Mr. Hobby',
+    ]);
     final xf62 = await paint('XF-62');
     expect(xf62.brand.name, 'Tamiya');
     expect(xf62.stock, isNull);
@@ -273,7 +278,7 @@ void main() {
     await catalog.deleteBrand(xf1.brand.id);
 
     final brands = await catalog.watchBrands().first;
-    expect(brands.map((b) => b.name), ['Vallejo', 'Humbrol']);
+    expect(brands.map((b) => b.name), ['Vallejo', 'Humbrol', 'Mr. Hobby']);
     final entries = await catalog.watchCatalog().first;
     expect(entries.where((e) => e.brand.id == xf1.brand.id), isEmpty);
     final stockLines = await stock.watchStock().first;

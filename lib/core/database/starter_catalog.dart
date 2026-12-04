@@ -83,13 +83,37 @@ const List<_StarterRange> _starterCatalog = [
       ('186', 'Brown', 0xFF6A452C),
     ],
   ),
+  // GSI Creos lacquers, often called for by Japanese kits (Platz, Hasegawa…).
+  // Codes read on the colour table of the Platz Audi R8 LMS manual, written
+  // with the "C" printed on the pots. Added for brick 7 (manual reading).
+  (
+    brand: 'Mr. Hobby',
+    range: 'Mr. Color',
+    paints: [
+      ('C1', 'White', 0xFFF4F4F1),
+      ('C3', 'Red', 0xFFB52222),
+      ('C5', 'Blue', 0xFF1F3F8F),
+      ('C8', 'Silver', 0xFFBDBFC1),
+      ('C10', 'Copper', 0xFFA0603A),
+      ('C11', 'Light Gull Gray', 0xFFB4B6B4),
+      ('C28', 'Black Iron', 0xFF3A3B3D),
+      ('C33', 'Flat Black', 0xFF1E1E1E),
+      ('C47', 'Clear Red', 0xFFB0202A),
+      ('C61', 'Burnt Iron', 0xFF55504A),
+      ('C63', 'Pink', 0xFFE48CA8),
+      ('C78', 'Metal Black', 0xFF2A2B2E),
+    ],
+  ),
 ];
 
-/// Inserts the starter catalogue. Safe to run again: existing brands are
-/// reused and existing paints are left untouched.
-Future<void> seedStarterCatalog(AppDatabase db) {
+/// Inserts the starter catalogue, or only the given [brands] (used by
+/// migrations that add a brand, so references Eric deleted in other brands
+/// do not come back). Safe to run again: existing brands are reused and
+/// existing paints are left untouched.
+Future<void> seedStarterCatalog(AppDatabase db, {Set<String>? brands}) {
   return db.transaction(() async {
     for (final entry in _starterCatalog) {
+      if (brands != null && !brands.contains(entry.brand)) continue;
       final existing = await (db.select(
         db.brands,
       )..where((b) => b.name.equals(entry.brand))).getSingleOrNull();
