@@ -100,6 +100,12 @@ class StepRepository {
         );
   }
 
+  /// Marks a step as finished (or not) on the workbench.
+  Future<void> setDone(int stepId, bool done) {
+    return (_db.update(_db.buildSteps)..where((s) => s.id.equals(stepId)))
+        .write(BuildStepsCompanion(isDone: Value(done)));
+  }
+
   /// Moves or resizes a zone.
   Future<void> updateZone(int zoneId, ZoneRect rect) {
     return (_db.update(_db.stepZones)..where((z) => z.id.equals(zoneId))).write(

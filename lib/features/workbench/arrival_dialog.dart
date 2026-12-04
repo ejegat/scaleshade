@@ -1,0 +1,160 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/swatch_dot.dart';
+import '../palette/palette_review.dart';
+import '../placements/placement_repository.dart';
+import 'kit_progress.dart';
+
+/// Screen 6: arriving on a step whose colours are not all ticked painted.
+/// For each one, "Elle est peinte" (forgot to tick) or "À peindre" (forgot
+/// to paint). Returns the placements to tick as painted; null if closed.
+Future<Set<int>?> showArrivalDialog(
+  BuildContext context, {
+  required int stepNumber,
+  required List<PlacedSwatch> unpainted,
+  required KitProgress progress,
+  required Map<int, SwatchReview> reviews,
+}) {
+  return showDialog<Set<int>>(
+    context: context,
+    builder: (_) => _ArrivalDialog(
+      stepNumber: stepNumber,
+      unpainted: unpainted,
+      progress: progress,
+      reviews: reviews,
+    ),
+  );
+}
+
+class _ArrivalDialog extends StatefulWidget {
+  const _ArrivalDialog({
+    required this.stepNumber,
+    required this.unpainted,
+    required this.progress,
+    required this.reviews,
+  });
+
+  final int stepNumber;
+  final List<PlacedSwatch> unpainted;
+  final KitProgress progress;
+  final Map<int, SwatchReview> reviews;
+
+  @override
+  State<_ArrivalDialog> createState() => _ArrivalDialogState();
+}
+
+class _ArrivalDialogState extends State<_ArrivalDialog> {
+  /// Answer per placement: true "Elle est peinte", false "À peindre".
+  final _answers = <int, bool>{};
+
+  @override
+  Widget build(BuildContext context) {
+    final count = widget.unpainted.length;
+    return AlertDialog(
+      icon: const Icon(
+        Icons.format_paint_outlined,
+        color: AppColors.toCheckText,
+      ),
+      title: Column(
+        children: [
+          Text(
+            'Avant de commencer l’étape ${widget.stepNumber}',
+            style: const TextStyle(fontSize: 14, color: AppColors.toCheckText),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            count == 1
+                ? '1 couleur n’est pas marquée peinte'
+                : '$count couleurs ne sont pas marquées peintes',
+          ),
+        ],
+      ),
+      content: SizedBox(
+        width: 640,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Oubli de cocher, ou pièce à peindre avant l’assemblage ?',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 16),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 360),
+              child: ListView(
+                shrinkWrap: true,
+                children: [for (final placed in widget.unpainted) _row(placed)],
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        const Text(
+          'Les couleurs « à peindre » restent dans À faire maintenant.',
+          style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+        ),
+        const SizedBox(width: 8),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, {
+            for (final MapEntry(:key, :value) in _answers.entries)
+              if (value) key,
+          }),
+          child: const Text('Continuer'),
+        ),
+      ],
+    );
+  }
+
+  Widget _row(PlacedSwatch placed) {
+    final id = placed.placement.id;
+    final review = widget.reviews[placed.placement.swatchId];
+    final rank = widget.progress.colourRank(placed);
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.borderLight)),
+      ),
+      child: Row(
+        children: [
+          SwatchDot(number: review?.swatch.number ?? 0, color: review?.color),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: placed.part.reference,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  TextSpan(text: ' · ${review?.swatch.manualCode ?? ''}'),
+                  if (rank != null)
+                    TextSpan(
+                      text: '  ($rank)',
+                      style: const TextStyle(color: AppColors.textSecondary),
+                    ),
+                ],
+              ),
+              style: const TextStyle(fontSize: 16),
+            ),
+          ),
+          PillButton(
+            label: 'Elle est peinte',
+            selected: _answers[id] == true,
+            onTap: () => setState(() => _answers[id] = true),
+          ),
+          const SizedBox(width: 8),
+          PillButton(
+            label: 'À peindre',
+            selected: _answers[id] == false,
+            onTap: () => setState(() => _answers[id] = false),
+          ),
+        ],
+      ),
+    );
+  }
+}

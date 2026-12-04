@@ -1,0 +1,31 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../catalog/catalog_repository.dart';
+import '../catalog/match_repository.dart';
+import '../palette/palette_repository.dart';
+import '../palette/palette_review.dart';
+import '../placements/placement_repository.dart';
+import '../steps/step_repository.dart';
+import 'kit_progress.dart';
+
+/// Progress of a kit: steps, placements and palette, kept up to date.
+final kitProgressProvider = Provider.family<KitProgress, int>((ref, kitId) {
+  return KitProgress(
+    steps: ref.watch(stepsProvider(kitId)).value ?? const [],
+    placements: ref.watch(placementsProvider(kitId)).value ?? const [],
+    swatches: ref.watch(swatchesProvider(kitId)).value ?? const [],
+  );
+});
+
+/// Every swatch of a kit compared with the stock, by swatch id: the paint
+/// used for "Pot ouvert" / "Pot terminé" and the colour drawn.
+final swatchReviewsProvider = Provider.family<Map<int, SwatchReview>, int>((
+  ref,
+  kitId,
+) {
+  final swatches = ref.watch(swatchesProvider(kitId)).value ?? const [];
+  final catalog = ref.watch(catalogProvider).value ?? const [];
+  final matches = ref.watch(matchesProvider).value ?? MatchIndex.empty;
+  final byId = {for (final e in catalog) e.paint.id: e};
+  return {for (final s in swatches) s.id: reviewSwatch(s, byId, matches)};
+});

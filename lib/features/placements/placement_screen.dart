@@ -18,6 +18,7 @@ import '../manual/manual_repository.dart';
 import '../palette/palette_repository.dart';
 import '../palette/palette_review.dart';
 import '../steps/step_repository.dart';
+import '../workbench/resume_screen.dart';
 import 'part_picker_dialog.dart';
 import 'placement_repository.dart';
 import 'placement_summary.dart';
@@ -274,7 +275,12 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
         .setStatus(widget.kitId, KitStatus.inProgress);
     if (!mounted) return;
     _snack('Préparation terminée : la maquette est en cours.');
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    await Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(
+        builder: (_) => ResumeScreen(kitId: widget.kitId),
+      ),
+      (route) => route.isFirst,
+    );
   }
 
   @override

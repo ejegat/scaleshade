@@ -1,0 +1,519 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/database/app_database.dart' show ManualPage, StepZone;
+import '../../core/files/photo_store.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/swatch_dot.dart';
+import '../catalog/paint_tile.dart';
+import '../kits/kit_repository.dart';
+import '../manual/annotations.dart';
+import '../manual/manual_repository.dart';
+import '../palette/palette_review.dart';
+import '../placements/placement_repository.dart';
+import '../placements/step_page_view.dart';
+import '../steps/step_repository.dart';
+import 'arrival_dialog.dart';
+import 'kit_progress.dart';
+import 'pot_actions.dart';
+import 'workbench_providers.dart';
+
+/// Arrives on a step: when some of its colours are not ticked painted,
+/// asks first (screen 6). Returns once the answers are saved; false when
+/// Eric closed the question without answering.
+Future<bool> arriveAtStep(
+  BuildContext context,
+  WidgetRef ref,
+  int kitId,
+  int stepId,
+) async {
+  final progress = ref.read(kitProgressProvider(kitId));
+  final unpainted = [
+    for (final p in progress.placementsOf(stepId))
+      if (!p.placement.isPainted) p,
+  ];
+  if (unpainted.isEmpty) return true;
+  final painted = await showArrivalDialog(
+    context,
+    stepNumber: progress.numberOf(stepId),
+    unpainted: unpainted,
+    progress: progress,
+    reviews: ref.read(swatchReviewsProvider(kitId)),
+  );
+  if (painted == null) return false;
+  if (painted.isNotEmpty) {
+    await ref.read(placementRepositoryProvider).setPainted(painted, true);
+  }
+  return true;
+}
+
+/// Opens a step at the workbench, with the arrival question first.
+Future<void> openStep(
+  BuildContext context,
+  WidgetRef ref,
+  int kitId,
+  int stepId,
+) async {
+  if (!await arriveAtStep(context, ref, kitId, stepId)) return;
+  if (!context.mounted) return;
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => StepScreen(kitId: kitId, stepId: stepId),
+    ),
+  );
+}
+
+/// Screen 7: the step being assembled, its colours to tick one by one, the
+/// pots of these colours, and "Étape terminée".
+class StepScreen extends ConsumerStatefulWidget {
+  const StepScreen({super.key, required this.kitId, required this.stepId});
+
+  final int kitId;
+  final int stepId;
+
+  @override
+  ConsumerState<StepScreen> createState() => _StepScreenState();
+}
+
+class _StepScreenState extends ConsumerState<StepScreen> {
+  late int _stepId = widget.stepId;
+
+  /// Page shown for a step over two pages; null for its first page.
+  int? _pageId;
+  bool _showNotes = false;
+
+  /// Colour whose pot actions are shown; null for the step's first colour.
+  int? _potSwatchId;
+
+  PlacementRepository get _placements => ref.read(placementRepositoryProvider);
+
+  void _show(int stepId) => setState(() {
+    _stepId = stepId;
+    _pageId = null;
+    _potSwatchId = null;
+  });
+
+  void _toggle(PlacedSwatch placed) {
+    _placements.setPainted([placed.placement.id], !placed.placement.isPainted);
+    setState(() => _potSwatchId = placed.placement.swatchId);
+  }
+
+  /// "Étape terminée": next step, with the arrival question. No question
+  /// about the step just finished (spec).
+  Future<void> _finish(KitProgress progress) async {
+    await ref.read(stepRepositoryProvider).setDone(_stepId, true);
+    if (!mounted) return;
+    final index = progress.steps.indexWhere((s) => s.step.id == _stepId);
+    final next = index + 1 < progress.steps.length
+        ? progress.steps[index + 1]
+        : null;
+    if (next == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Dernière étape terminée.')));
+      Navigator.pop(context);
+      return;
+    }
+    _show(next.step.id);
+    await arriveAtStep(context, ref, widget.kitId, next.step.id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final kit = ref
+        .watch(kitsProvider)
+        .value
+        ?.where((k) => k.id == widget.kitId)
+        .firstOrNull;
+    final progress = ref.watch(kitProgressProvider(widget.kitId));
+    final reviews = ref.watch(swatchReviewsProvider(widget.kitId));
+    final pages =
+        ref.watch(manualPagesProvider(widget.kitId)).value ??
+        const <ManualPage>[];
+    final store = ref.watch(photoStoreProvider).value;
+    final index = progress.steps.indexWhere((s) => s.step.id == _stepId);
+    if (kit == null || index < 0) return const Scaffold();
+
+    final step = progress.steps[index];
+    final zone =
+        step.zones.where((z) => z.pageId == _pageId).firstOrNull ??
+        step.zones.firstOrNull;
+    final page = pages.where((p) => p.id == zone?.pageId).firstOrNull;
+    final pageNumbers = {for (final p in pages) p.id: p.pageNumber};
+    final placements = progress.placementsOf(step.step.id);
+    final looks = {
+      for (final MapEntry(:key, :value) in reviews.entries)
+        key: (number: value.swatch.number, color: value.color),
+    };
+
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            _header(kit.name, progress, index, step, zone, pageNumbers),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Card(
+                        clipBehavior: Clip.antiAlias,
+                        child: page == null || zone == null || store == null
+                            ? const SizedBox()
+                            : Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: StepPageView(
+                                  key: ValueKey(zone.id),
+                                  page: page,
+                                  zone: zone,
+                                  store: store,
+                                  placements: [
+                                    for (final p in placements)
+                                      if (p.placement.pageId == zone.pageId) p,
+                                  ],
+                                  looks: looks,
+                                  strokes: _showNotes
+                                      ? decodeStrokes(page.annotations)
+                                      : const [],
+                                  onTapPage: (_) {},
+                                  onTapPlacement: _toggle,
+                                ),
+                              ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 340,
+                    child: _panel(progress, step, placements, reviews),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _header(
+    String kitName,
+    KitProgress progress,
+    int index,
+    StepWithZones step,
+    StepZone? zone,
+    Map<int, int> pageNumbers,
+  ) {
+    final steps = progress.steps;
+    return Container(
+      height: 76,
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.borderLight)),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            onPressed: () => Navigator.pop(context),
+            icon: const Icon(Icons.arrow_back),
+            tooltip: 'Retour à la reprise',
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  kitName,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: 'Étape ${step.step.number}'),
+                      TextSpan(
+                        text:
+                            ' sur ${steps.length}'
+                            '${zone == null ? '' : ' · page ${pageNumbers[zone.pageId] ?? '?'}'}',
+                        style: const TextStyle(
+                          fontFamily: AppFonts.text,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w400,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  style: const TextStyle(
+                    fontFamily: AppFonts.title,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 20,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (step.zones.length > 1)
+            for (final z in step.zones) ...[
+              PillButton(
+                label: 'page ${pageNumbers[z.pageId] ?? '?'}',
+                selected: z.id == zone?.id,
+                onTap: () => setState(() => _pageId = z.pageId),
+              ),
+              const SizedBox(width: 8),
+            ],
+          PillButton(
+            label: 'Mes notes',
+            selected: _showNotes,
+            onTap: () => setState(() => _showNotes = !_showNotes),
+          ),
+          const SizedBox(width: 12),
+          IconButton(
+            onPressed: index > 0 ? () => _show(steps[index - 1].step.id) : null,
+            icon: const Icon(Icons.chevron_left),
+            tooltip: 'Étape précédente',
+          ),
+          IconButton(
+            onPressed: index < steps.length - 1
+                ? () => _show(steps[index + 1].step.id)
+                : null,
+            icon: const Icon(Icons.chevron_right),
+            tooltip: 'Étape suivante',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _panel(
+    KitProgress progress,
+    StepWithZones step,
+    List<PlacedSwatch> placements,
+    Map<int, SwatchReview> reviews,
+  ) {
+    final painted = placements.where((p) => p.placement.isPainted).length;
+    // Colours of the step, once each, for the pot actions.
+    final colours =
+        {
+            for (final p in placements)
+              p.placement.swatchId: reviews[p.placement.swatchId],
+          }.values.nonNulls.toList()
+          ..sort((a, b) => a.swatch.number.compareTo(b.swatch.number));
+    final potColour =
+        colours.where((r) => r.swatch.id == _potSwatchId).firstOrNull ??
+        colours.firstOrNull;
+
+    return Material(
+      color: AppColors.surface,
+      shape: const Border(left: BorderSide(color: AppColors.borderLight)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                Text(
+                  'Couleurs de l’étape',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  placements.isEmpty
+                      ? 'Aucune couleur posée sur cette étape.'
+                      : '$painted sur ${placements.length} '
+                            '${placements.length > 1 ? 'peintes' : 'peinte'}',
+                  style: const TextStyle(color: AppColors.textSecondary),
+                ),
+                const SizedBox(height: 8),
+                for (final placed in placements)
+                  _ColourRow(
+                    placed: placed,
+                    review: reviews[placed.placement.swatchId],
+                    rank: progress.colourRank(placed),
+                    onChanged: () => _toggle(placed),
+                  ),
+                if (potColour != null) ...[
+                  const SizedBox(height: 16),
+                  const Divider(),
+                  const SizedBox(height: 12),
+                  _potSection(colours, potColour),
+                ],
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+            child: step.step.isDone
+                ? OutlinedButton.icon(
+                    onPressed: () => ref
+                        .read(stepRepositoryProvider)
+                        .setDone(step.step.id, false),
+                    icon: const Icon(
+                      Icons.check_circle,
+                      color: AppColors.inStockText,
+                    ),
+                    label: const Text('Terminée · rouvrir l’étape'),
+                  )
+                : FilledButton(
+                    onPressed: () => _finish(progress),
+                    child: const Text('Étape terminée'),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _potSection(List<SwatchReview> colours, SwatchReview colour) {
+    final paint = colour.paint;
+    final owned = isOwned(paint) && colour.status != SwatchStatus.missing;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Pots',
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 8),
+        if (colours.length > 1) ...[
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final c in colours)
+                Semantics(
+                  button: true,
+                  selected: c.swatch.id == colour.swatch.id,
+                  label: 'Couleur ${c.swatch.number}',
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => setState(() => _potSwatchId = c.swatch.id),
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: c.swatch.id == colour.swatch.id
+                              ? AppColors.accent
+                              : Colors.transparent,
+                          width: 3,
+                        ),
+                      ),
+                      child: SwatchDot(number: c.swatch.number, color: c.color),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
+        Text(
+          paint == null
+              ? 'Couleur ${colour.swatch.number} : aucune peinture choisie'
+              : 'Couleur ${colour.swatch.number} : ${paint.label} '
+                    '${paint.paint.name}',
+          style: const TextStyle(fontWeight: FontWeight.w500),
+        ),
+        Text(
+          paint == null || !owned ? 'pas en stock' : ownedText(paint),
+          style: TextStyle(
+            fontSize: 13,
+            color: owned ? AppColors.inStockText : AppColors.missingText,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: owned ? () => openPot(context, ref, paint!) : null,
+                child: const Text('Pot ouvert'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton(
+                onPressed: owned ? () => finishPot(context, ref, paint!) : null,
+                child: const Text('Pot terminé'),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// One colour of a part at this step, with its "painted" box.
+class _ColourRow extends StatelessWidget {
+  const _ColourRow({
+    required this.placed,
+    required this.review,
+    required this.rank,
+    required this.onChanged,
+  });
+
+  final PlacedSwatch placed;
+  final SwatchReview? review;
+  final String? rank;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final painted = placed.placement.isPainted;
+    return InkWell(
+      onTap: onChanged,
+      borderRadius: BorderRadius.circular(8),
+      child: SizedBox(
+        height: 52,
+        child: Row(
+          children: [
+            Checkbox(value: painted, onChanged: (_) => onChanged()),
+            SwatchDot(
+              number: review?.swatch.number ?? 0,
+              color: review?.color,
+              size: 28,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: placed.part.reference,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    TextSpan(text: ' · ${review?.swatch.manualCode ?? ''}'),
+                    if (rank != null)
+                      TextSpan(
+                        text: '  $rank',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                  ],
+                ),
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 15,
+                  color: painted ? AppColors.textSecondary : AppColors.text,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

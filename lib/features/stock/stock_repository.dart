@@ -153,6 +153,35 @@ class StockRepository {
     )..where((s) => s.paintId.equals(paintId))).go();
   }
 
+  /// True when a kit in progress still needs this paint: one of its palette
+  /// colours uses it (chosen, or called for by the manual) and is not
+  /// painted everywhere yet.
+  Future<bool> isNeededByKitInProgress(int paintId) async {
+    final swatches =
+        await (_db.select(_db.paletteSwatches).join([
+              innerJoin(
+                _db.kits,
+                _db.kits.id.equalsExp(_db.paletteSwatches.kitId),
+              ),
+            ])..where(
+              _db.kits.status.equalsValue(KitStatus.inProgress) &
+                  (_db.paletteSwatches.paintId.equals(paintId) |
+                      _db.paletteSwatches.manualPaintId.equals(paintId)),
+            ))
+            .map((row) => row.readTable(_db.paletteSwatches))
+            .get();
+    for (final swatch in swatches) {
+      final placements = await (_db.select(
+        _db.placements,
+      )..where((p) => p.swatchId.equals(swatch.id))).get();
+      // A colour not placed yet will be needed too.
+      if (placements.isEmpty || placements.any((p) => !p.isPainted)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /// Adds a paint to the shopping list after a "Racheter ?" prompt, unless
   /// it is already on it.
   Future<void> addToShoppingList(int paintId) {

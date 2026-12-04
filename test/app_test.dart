@@ -261,6 +261,119 @@ void main() {
     );
   });
 
+  testWidgets('resume, arrival on a step, tick and finish it', (tester) async {
+    final kitId = await db
+        .into(db.kits)
+        .insert(
+          KitsCompanion.insert(
+            name: 'Zero',
+            manufacturer: 'Tamiya',
+            reference: '61016',
+            scale: '1/48',
+            status: const Value(KitStatus.inProgress),
+          ),
+        );
+    final pageId = await db
+        .into(db.manualPages)
+        .insert(
+          ManualPagesCompanion.insert(
+            kitId: kitId,
+            pageNumber: 1,
+            imagePath: 'manual_pages/missing.jpg',
+          ),
+        );
+    final stepIds = <int>[];
+    for (var n = 1; n <= 2; n++) {
+      final id = await db
+          .into(db.buildSteps)
+          .insert(BuildStepsCompanion.insert(kitId: kitId, number: n));
+      stepIds.add(id);
+      await db
+          .into(db.stepZones)
+          .insert(
+            StepZonesCompanion.insert(
+              stepId: id,
+              pageId: pageId,
+              left: 0,
+              top: (n - 1) / 2,
+              width: 1,
+              height: 0.5,
+            ),
+          );
+    }
+    final swatchId = await db
+        .into(db.paletteSwatches)
+        .insert(
+          PaletteSwatchesCompanion.insert(
+            kitId: kitId,
+            number: 1,
+            manualCode: 'XF-62',
+          ),
+        );
+    for (final (part, step) in [('C8', 0), ('C9', 0), ('D4', 1)]) {
+      final partId = await db
+          .into(db.parts)
+          .insert(
+            PartsCompanion.insert(
+              kitId: kitId,
+              reference: part,
+              sprue: part[0],
+            ),
+          );
+      await db
+          .into(db.placements)
+          .insert(
+            PlacementsCompanion.insert(
+              stepId: stepIds[step],
+              partId: partId,
+              swatchId: swatchId,
+              pageId: pageId,
+              x: 0.5,
+              y: 0.2 + step / 2,
+            ),
+          );
+    }
+
+    await pumpApp(tester);
+    await tester.tap(find.text('Zero'));
+    await tester.pumpAndSettle();
+    // A kit in progress opens on its resume screen.
+    expect(find.text('Bloquant pour l’étape 1'), findsOneWidget);
+    expect(find.text('C8 et C9 à peindre en XF-62'), findsOneWidget);
+    expect(
+      find.text('1 autre pièce en XF-62 dans l’étape 2 : D4'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Ouvrir l’étape 1'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('2 couleurs ne sont pas marquées peintes'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Elle est peinte').first);
+    await tester.tap(find.text('À peindre').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continuer'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 sur 2 peintes'), findsOneWidget);
+    await tester.tap(find.byType(Checkbox).last);
+    await tester.pumpAndSettle();
+    expect(find.text('2 sur 2 peintes'), findsOneWidget);
+
+    await tester.tap(find.text('Étape terminée'));
+    await tester.pumpAndSettle();
+    // Arrival on step 2: D4 is not painted.
+    expect(find.text('Avant de commencer l’étape 2'), findsOneWidget);
+    await tester.tap(find.text('Continuer'));
+    await tester.pumpAndSettle();
+    expect(find.text('0 sur 1 peinte'), findsOneWidget);
+
+    final steps = await db.select(db.buildSteps).get();
+    expect(steps.map((s) => s.isDone), [true, false]);
+  });
+
   testWidgets('a stylus stroke on a manual page is saved', (tester) async {
     final kitId = await db
         .into(db.kits)
@@ -419,10 +532,11 @@ void main() {
       findsOneWidget,
     );
 
-    // Deleting from the form also leaves the manual.
+    // Now in progress, it opens on its resume screen; deleting from the
+    // form also leaves that screen.
     await tester.tap(find.text('Tiger I'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('1 Fiche'));
+    await tester.tap(find.text('Fiche'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Supprimer'));
     await tester.pumpAndSettle();
@@ -546,7 +660,8 @@ void main() {
 
     expect(find.text('Gérer le catalogue'), findsOneWidget);
     expect(find.text('Gammes Tamiya'), findsOneWidget);
-    expect(find.text('1 gamme · 12 références'), findsOneWidget);
+    // Humbrol and Mr. Hobby both have one range of 12 references.
+    expect(find.text('1 gamme · 12 références'), findsNWidgets(2));
 
     // Humbrol is the third brand: open its menu and delete it.
     await tester.tap(find.byTooltip('Actions').at(2));

@@ -11,6 +11,8 @@ balisage des maquettes dans `docs/screens/`. À lire avant toute fonctionnalité
 - Maquettes des écrans (canvas Design, 14 écrans tablette paysage + 1 téléphone) :
   https://claude.ai/artifact/RBaZzHFuAkn8PK4M6uu3Dt
 - `docs/specs.md` est une copie de travail des specs au 29/11/2026. En cas d'écart, demander à Eric.
+- `docs/specs_lecture_auto.md` : spec de la brique 7 (lecture automatique, profils de notice, découpage 7a à 7d).
+  À lire avant toute la brique 7.
 
 ## Cible et environnement
 
@@ -21,6 +23,8 @@ balisage des maquettes dans `docs/screens/`. À lire avant toute fonctionnalité
 - SDK : Flutter 3.50.1 / Dart 3.14, installé dans `C:\Users\jegat\Documents\dev\flutter`.
 - Éditeur : VS Code uniquement (pas Android Studio, qui ne sert qu'au SDK Android).
 - **Fonctionne hors connexion, sans IA ni service en ligne.** Pas de compte, pas de cloud en V1.
+  Exception validée par Eric le 04/12/2026 : la reconnaissance de texte ML Kit, petit modèle embarqué non
+  génératif, qui tourne sur l'appareil (brique 7).
 
 ## Conventions de code
 
@@ -55,7 +59,9 @@ Règles clés :
 
 ## Décisions déjà prises (ne pas rediscuter sans Eric)
 
-- Marques prioritaires : Vallejo, Tamiya, Humbrol ; ajout d'autres marques possible.
+- Marques prioritaires : Vallejo, Tamiya, Humbrol ; ajout d'autres marques possible. Mr. Color (marque
+  « Mr. Hobby », GSI Creos) est aussi dans le catalogue de départ depuis le 04/12/2026, car les notices
+  japonaises la citent (codes avec le « C » des pots : C28).
 - Correspondances : tables des fabricants + tableaux de la communauté, **sans** références pivot (FS/RAL/RLM).
   Les exemples d'équivalences cités dans les specs et maquettes sont illustratifs, non vérifiés.
 - Lecture automatique de la notice dès la V1 (tableau des couleurs, codes près des pièces, multilingue dont
@@ -76,8 +82,13 @@ Règles clés :
 - Notice : **file_picker** + **pdfx** (import PDF, rendu par Android) et **image** (recadrage, JPEG), validés le
   02/12/2026.
 - Toute autre dépendance : la proposer à Eric avec une phrase de justification avant de l'ajouter.
-- Pas encore décidé : moteur de reconnaissance de texte (brique 7), source et format d'import de la base de
-  correspondances (chantier de données à part).
+- Reconnaissance de texte (brique 7) : **ML Kit**, `google_mlkit_text_recognition`, décidé le 04/12/2026.
+  Le package s'ajoute à la brique 7a. Points à vérifier à ce moment-là : les modèles doivent être **embarqués
+  dans l'appli** (aucun téléchargement par les services Google Play, sinon pas de hors connexion) ; écriture
+  latine d'abord, japonais en option. ML Kit ne tourne que sur Android et iOS : sous Windows, la lecture
+  automatique est désactivée (saisie manuelle seulement).
+- Repérage des cases et cercles de la notice : en Dart avec le package `image` déjà présent, sans OpenCV.
+- Pas encore décidé : source et format d'import de la base de correspondances (chantier de données à part).
 
 ## Plan de développement V1
 
@@ -95,7 +106,10 @@ Ne pas commencer la brique suivante sans son accord.
 4. **Découpage des étapes** : zones manuelles d'abord, puis détection des numéros d'étape (écran 2b).
 5. **Palette, bilan et correspondances** (écran 3).
 6. **Établi** : pastilles et poses, reprise, alerte d'arrivée, étape en cours, pièces peintes (écrans 4 à 8).
-7. **Lecture automatique** : tableau des couleurs et pré-placement des pastilles, sur l'appareil.
+7. **Lecture automatique** : tableau des couleurs et pré-placement des pastilles, sur l'appareil. Découpée en
+   7a (moteur ML Kit, préparation des pages, numéros d'étape → zones proposées), 7b (tableau des couleurs →
+   pastilles), 7c (codes près des pièces → poses pré-placées), 7d (profils de notice et calibrage).
+   Détail dans `docs/specs_lecture_auto.md`.
 8. **Achats** : liste, partage PDF / Markdown, « Je ne trouve pas » (écrans 11 et 12).
 
 Brique 0 validée par Eric sur la tablette le 02/12/2026.
@@ -109,8 +123,8 @@ Brique 4 validée le 02/12/2026 (zones à la main, avec en plus : zoom à deux d
 Brique 5 validée le 04/12/2026 (avec en plus : correspondances perso gérées depuis le Catalogue, colonne
 « Corresp. »).
 Brique 6 découpée avec Eric en 6a (grappes, pose des pastilles), 6b (reprise, arrivée, étape en cours),
-6c (pièces peintes). 6a validée le 04/12/2026.
-Brique en cours : 6b.
+6c (pièces peintes). 6a validée le 04/12/2026. 6b validée le 04/12/2026 (avec « Racheter ? » sur les pots).
+Brique en cours : 6c (attendre l'accord d'Eric).
 Décidé le 04/12/2026 : « repérer les grappes » = les deux (déclarer les grappes de la boîte : lettre, nombre de
 pièces ; et marquer la page du plan des grappes dans la notice), pour la brique 6.
 Décidé le 04/12/2026 : correspondances de la brique 5 = correspondances perso (exacte / proche / approchante),
@@ -122,7 +136,10 @@ Reporté hors brique 1 : scan du code-barres du pot (nouveau package caméra à 
 à 0 quand une maquette en cours en a besoin (brique 6, quand les pastilles existeront).
 Reporté hors brique 2 : scan du code-barres de la boîte (mobile_scanner, refusé pour l'instant par Eric).
 « Enregistrer et ouvrir la boîte » passe la maquette en cours ; l'import de la notice viendra en brique 3.
-Prochaine : 6 — Établi (pastilles et poses, reprise, alerte d'arrivée, pièces peintes).
+Prochaine : 6c — pièces peintes (par grappe, par couleur, liste).
+Revue de design du 04/12/2026 (non appliquée) : priorités = pastilles qui cachent les numéros de pièces
+(écrans 4 et 7), liste d'achats visible avant la brique 8, code affiché à côté de chaque pastille et orange
+réservé à l'action principale.
 
 ## Repères techniques
 
@@ -134,7 +151,9 @@ Prochaine : 6 — Établi (pastilles et poses, reprise, alerte d'arrivée, pièc
 - Table `KitBrands` (marques de maquettes, liste de départ + « Gérer les marques ») : `Kits.manufacturer` garde le
   nom en texte, renommer une marque met à jour les maquettes. L'alerte doublon porte sur la référence seule.
 - Catalogue de départ : `lib/core/database/starter_catalog.dart`, inséré à la création de la base et par la
-  migration 1 → 2 (idempotent). Teintes = aperçus approximatifs.
+  migration 1 → 2 (idempotent). Teintes = aperçus approximatifs. Pour ajouter une marque à une base existante,
+  migration avec `seedStarterCatalog(this, brands: {...})` (ne fait pas revenir les références supprimées des
+  autres marques) ; exemple : migration 8 → 9 pour Mr. Color.
 - Accès aux données par fonctionnalité : `CatalogRepository`, `StockRepository` (+ providers Riverpod à côté).
 - Recherche de peintures : `lib/core/utils/text_search.dart` (ignore casse, accents, tirets et points).
 - Photos : copiées par `PhotoStore` (`lib/core/files/photo_store.dart`) dans le dossier privé ; la base stocke un

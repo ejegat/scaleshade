@@ -10,6 +10,7 @@ import 'kit_brands_screen.dart';
 import 'kit_form_screen.dart';
 import 'kit_repository.dart';
 import '../manual/manual_screen.dart';
+import '../workbench/resume_screen.dart';
 import 'kit_widgets.dart';
 
 /// List of Eric's kits: in progress, box stash and finished.
@@ -35,9 +36,15 @@ class _KitsScreenState extends ConsumerState<KitsScreen> {
     );
   }
 
+  /// A kit in progress opens on its resume screen, the others on their
+  /// manual (preparation).
   void _openManual(Kit kit) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => ManualScreen(kitId: kit.id)),
+      MaterialPageRoute<void>(
+        builder: (_) => kit.status == KitStatus.inProgress
+            ? ResumeScreen(kitId: kit.id)
+            : ManualScreen(kitId: kit.id),
+      ),
     );
   }
 

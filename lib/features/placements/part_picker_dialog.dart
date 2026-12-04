@@ -93,6 +93,8 @@ class _PartPickerState extends State<_PartPicker> {
         ? null
         : normalizePartReference(widget.initialReference!);
     return AlertDialog(
+      // The whole content scrolls: long sprues, or the keyboard open.
+      scrollable: true,
       title: Text(widget.title),
       content: SizedBox(
         width: 640,
@@ -127,24 +129,18 @@ class _PartPickerState extends State<_PartPicker> {
               const SizedBox(height: 16),
             ],
             if (sprue != null)
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 380),
-                child: SingleChildScrollView(
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (var n = 1; n <= sprue.partCount; n++)
-                        _NumberButton(
-                          label: '${sprue.letter}$n',
-                          selected: '${sprue.letter}$n' == current,
-                          marked: widget.marked.contains('${sprue.letter}$n'),
-                          onTap: () =>
-                              Navigator.pop(context, '${sprue.letter}$n'),
-                        ),
-                    ],
-                  ),
-                ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (var n = 1; n <= sprue.partCount; n++)
+                    _NumberButton(
+                      label: '${sprue.letter}$n',
+                      selected: '${sprue.letter}$n' == current,
+                      marked: widget.marked.contains('${sprue.letter}$n'),
+                      onTap: () => Navigator.pop(context, '${sprue.letter}$n'),
+                    ),
+                ],
               )
             else ...[
               TextField(

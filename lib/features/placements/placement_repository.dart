@@ -173,6 +173,13 @@ class PlacementRepository {
     });
   }
 
+  /// Ticks (or unticks) colours as painted.
+  Future<void> setPainted(Iterable<int> placementIds, bool painted) {
+    return (_db.update(_db.placements)
+          ..where((p) => p.id.isIn(placementIds.toList())))
+        .write(PlacementsCompanion(isPainted: Value(painted)));
+  }
+
   /// Moves a placement on its page.
   Future<void> movePlacement(int placementId, double x, double y) {
     return (_db.update(_db.placements)..where((p) => p.id.equals(placementId)))
