@@ -372,6 +372,31 @@ void main() {
 
     final steps = await db.select(db.buildSteps).get();
     expect(steps.map((s) => s.isDone), [true, false]);
+
+    // Screen 8 from the step: D4 blocks step 2; tick it from the list.
+    await tester.tap(find.text('Pièces peintes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Grappe C (non déclarée)'), findsOneWidget);
+    expect(find.text('D4 · étape 2'), findsOneWidget);
+    await tester.tap(find.text('Par couleur'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 sur 3 peintes'), findsOneWidget);
+    await tester.tap(find.text('Liste'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('D4'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pièce D4'), findsOneWidget);
+    await tester.tap(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fermer'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final painted = await db.select(db.placements).get();
+    expect(painted.every((p) => p.isPainted), isTrue);
+
+    await tester.tap(find.text('Retour à l’étape'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 sur 1 peinte'), findsOneWidget);
   });
 
   testWidgets('a stylus stroke on a manual page is saved', (tester) async {

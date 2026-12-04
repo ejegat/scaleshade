@@ -13,6 +13,7 @@ import '../palette/palette_screen.dart';
 import '../placements/placement_repository.dart';
 import '../placements/placement_summary.dart';
 import 'kit_progress.dart';
+import 'painted_parts_screen.dart';
 import 'step_screen.dart';
 import 'workbench_providers.dart';
 
@@ -63,6 +64,7 @@ class ResumeScreen extends ConsumerWidget {
                                 const SizedBox(height: 24),
                                 Expanded(
                                   child: _PaintingCard(
+                                    kitId: kitId,
                                     progress: progress,
                                     reviews: reviews,
                                   ),
@@ -304,8 +306,13 @@ class _AssemblyCard extends ConsumerWidget {
 }
 
 class _PaintingCard extends StatelessWidget {
-  const _PaintingCard({required this.progress, required this.reviews});
+  const _PaintingCard({
+    required this.kitId,
+    required this.progress,
+    required this.reviews,
+  });
 
+  final int kitId;
   final KitProgress progress;
   final Map<int, SwatchReview> reviews;
 
@@ -409,6 +416,16 @@ class _PaintingCard extends StatelessWidget {
                   ],
                 ),
               ),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => PaintedPartsScreen(kitId: kitId),
+                ),
+              ),
+              icon: const Icon(Icons.view_module_outlined),
+              label: const Text('Pièces peintes et grappes'),
             ),
           ],
         ),

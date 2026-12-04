@@ -124,7 +124,8 @@ Brique 5 validée le 04/12/2026 (avec en plus : correspondances perso gérées d
 « Corresp. »).
 Brique 6 découpée avec Eric en 6a (grappes, pose des pastilles), 6b (reprise, arrivée, étape en cours),
 6c (pièces peintes). 6a validée le 04/12/2026. 6b validée le 04/12/2026 (avec « Racheter ? » sur les pots).
-Brique en cours : 6c (attendre l'accord d'Eric).
+6c validée le 04/12/2026 (avec en plus : un point par couleur sur les pièces à plusieurs couleurs).
+Brique 6 terminée. Brique en cours : aucune (attendre l'accord d'Eric pour la 7).
 Décidé le 04/12/2026 : « repérer les grappes » = les deux (déclarer les grappes de la boîte : lettre, nombre de
 pièces ; et marquer la page du plan des grappes dans la notice), pour la brique 6.
 Décidé le 04/12/2026 : correspondances de la brique 5 = correspondances perso (exacte / proche / approchante),
@@ -136,7 +137,7 @@ Reporté hors brique 1 : scan du code-barres du pot (nouveau package caméra à 
 à 0 quand une maquette en cours en a besoin (brique 6, quand les pastilles existeront).
 Reporté hors brique 2 : scan du code-barres de la boîte (mobile_scanner, refusé pour l'instant par Eric).
 « Enregistrer et ouvrir la boîte » passe la maquette en cours ; l'import de la notice viendra en brique 3.
-Prochaine : 6c — pièces peintes (par grappe, par couleur, liste).
+Prochaine : 7 — lecture automatique, en commençant par 7a.
 Revue de design du 04/12/2026 appliquée et validée : pastilles posées décalées avec un trait
 vers la pièce, liste d'achats simple (lignes, retrait avec annulation ; partage à la brique 8), code à côté
 des pastilles, orange réservé aux actions et à la sélection (cases, interrupteurs, boutons texte neutres ;
@@ -175,6 +176,8 @@ cases « peinte » en vert).
   `paintId` = choix d'Eric, null = proposition automatique (même référence en stock, sinon meilleur équivalent
   en stock, sinon manquante), recalculée à chaque changement de stock (`palette_review.dart`). Schéma choisi :
   `Kits.scheme` ; pastille `scheme` null = commune à tous les schémas. Numéros de pastilles continus.
+- Pièces peintes (écran 8) : `features/workbench/painted_parts.dart` (calcul : peinte, bloquante, partielle,
+  plus tard, sans couleur) et `painted_parts_screen.dart` ; ouvert depuis la reprise et l'écran d'étape.
 - Ne jamais lancer `flutter install` sur la tablette : il désinstalle l'appli et efface ses données. Utiliser
   `flutter run`.
 - Conflit de noms : la classe drift `Paint` masque le `Paint` de Flutter ; dans un fichier qui dessine, importer

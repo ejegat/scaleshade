@@ -20,6 +20,7 @@ import '../steps/step_repository.dart';
 import '../stock/stock_repository.dart';
 import 'arrival_dialog.dart';
 import 'kit_progress.dart';
+import 'painted_parts_screen.dart';
 import 'pot_actions.dart';
 import 'workbench_providers.dart';
 
@@ -274,6 +275,20 @@ class _StepScreenState extends ConsumerState<StepScreen> {
               ),
               const SizedBox(width: 8),
             ],
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(kMinTouchTarget, kMinTouchTarget),
+            ),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    PaintedPartsScreen(kitId: widget.kitId, fromStep: true),
+              ),
+            ),
+            icon: const Icon(Icons.view_module_outlined),
+            label: const Text('Pièces peintes'),
+          ),
+          const SizedBox(width: 8),
           PillButton(
             label: 'Mes notes',
             selected: _showNotes,

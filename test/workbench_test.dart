@@ -9,6 +9,7 @@ import 'package:scaleshade/features/shopping/shopping_repository.dart';
 import 'package:scaleshade/features/stock/stock_repository.dart';
 import 'package:scaleshade/features/steps/step_repository.dart';
 import 'package:scaleshade/features/workbench/kit_progress.dart';
+import 'package:scaleshade/features/workbench/painted_parts.dart';
 
 void main() {
   late AppDatabase db;
@@ -152,6 +153,61 @@ void main() {
     expect(await shopping.watchItems().first, isEmpty);
     await shopping.restore(item);
     expect((await shopping.watchItems().first).single.id, item.id);
+  });
+
+  test('painted parts by sprue, by colour and filtered', () async {
+    final black = await palette.addSwatch(kitId: kitId, manualCode: 'XF-1');
+    final olive = await palette.addSwatch(kitId: kitId, manualCode: 'XF-62');
+    await placements.addSprue(kitId, 'A', 4);
+    await place(1, black, 'A1', painted: true);
+    await place(2, black, 'A2'); // current step: blocking
+    await place(3, black, 'A3', painted: true);
+    await place(3, olive, 'A3'); // partial
+    await place(3, olive, 'B7'); // undeclared sprue, later
+    await place(3, olive, '12'); // no sprue letter
+    await steps.setDone(await stepId(1), true);
+
+    final p = await progress();
+    final everything = await placements.watchPlacements(kitId).first;
+    final sprues = await placements.watchSprues(kitId).first;
+    PaintedParts parts({int? swatchId}) => PaintedParts(
+      progress: p,
+      placements: everything,
+      sprues: sprues,
+      swatches: [for (final c in p.perSwatch) c.swatch],
+      swatchId: swatchId,
+    );
+
+    final all = parts();
+    final groups = all.bySprue;
+    expect(groups.map((g) => g.title), [
+      'Grappe A',
+      'Grappe B (non déclarée)',
+      'Autres pièces',
+    ]);
+    final a = groups.first;
+    expect(a.parts.map((x) => (x.reference, x.state)), [
+      ('A1', PartState.painted),
+      ('A2', PartState.blocking),
+      ('A3', PartState.partial),
+      ('A4', PartState.none),
+    ]);
+    expect((a.painted, a.toPaint), (1, 3));
+    expect(groups[1].parts.single.state, PartState.later);
+
+    final byColour = all.byColour;
+    expect(byColour.map((c) => (c.swatch.manualCode, c.painted)), [
+      ('XF-1', 2),
+      ('XF-62', 0),
+    ]);
+    expect(all.stepsOf(all.parts.firstWhere((x) => x.reference == 'A3')), [3]);
+
+    // Filtered on olive: only its parts, A3 is now "later" for that colour.
+    final olives = parts(swatchId: olive);
+    expect(olives.bySprue.first.parts.map((x) => (x.reference, x.state)), [
+      ('A3', PartState.later),
+    ]);
+    expect(olives.byColour.single.swatch.id, olive);
   });
 
   test('all steps done: no current step, nothing blocking', () async {
