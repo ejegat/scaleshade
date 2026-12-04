@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +10,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/plural.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/text_input_dialog.dart';
 import '../kits/kit_repository.dart';
 import '../manual/kit_header.dart';
 import '../manual/manual_repository.dart';
@@ -187,8 +187,15 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
       }
       return;
     }
-    final zoneId = await _repo.addStep(widget.kitId, page.id, rect);
-    setState(() => _selectedZoneId = zoneId);
+    final added = await _repo.addStep(widget.kitId, page.id, rect);
+    if (!mounted) return;
+    setState(() => _selectedZoneId = added.zoneId);
+    if (added.shifted) {
+      _snack(
+        'Étape ${added.number} créée à sa place : les suivantes sont '
+        'décalées d’un numéro.',
+      );
+    }
   }
 
   Future<void> _merge(
@@ -211,37 +218,17 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
   }
 
   Future<void> _changeNumber(BuildStep step, int count) async {
-    final controller = TextEditingController(text: '${step.number}');
-    final number = await showDialog<int>(
-      context: context,
-      builder: (context) {
-        void submit() =>
-            Navigator.pop(context, int.tryParse(controller.text.trim()));
-        return AlertDialog(
-          title: Text('Numéro de l’étape ${step.number}'),
-          content: SizedBox(
-            width: 320,
-            child: TextField(
-              controller: controller,
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: InputDecoration(labelText: 'De 1 à $count'),
-              onSubmitted: (_) => submit(),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Annuler'),
-            ),
-            FilledButton(onPressed: submit, child: const Text('Valider')),
-          ],
-        );
-      },
+    // The shared dialog owns its text controller, so it outlives the
+    // closing animation.
+    final text = await showTextInputDialog(
+      context,
+      title: 'Numéro de l’étape ${step.number}',
+      label: 'De 1 à $count',
+      initialValue: '${step.number}',
+      digitsOnly: true,
     );
-    // Disposed after the dialog's closing animation.
-    WidgetsBinding.instance.addPostFrameCallback((_) => controller.dispose());
+    if (!mounted || text == null) return;
+    final number = int.tryParse(text);
     if (number == null || number == step.number) return;
     if (number < 1 || number > count) {
       _snack('Choisissez un numéro de 1 à $count.');

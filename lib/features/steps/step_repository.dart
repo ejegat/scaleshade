@@ -58,18 +58,81 @@ class StepRepository {
     });
   }
 
-  /// Creates a step after the last one, covering [rect] on [pageId].
-  /// Returns the new zone's id.
-  Future<int> addStep(int kitId, int pageId, ZoneRect rect) {
+  /// Creates a step covering [rect] on [pageId], at its place in the
+  /// manual: before the first step that comes after it in reading order
+  /// (pages in order, then top to bottom, then left to right on a row).
+  /// The following steps move up by one. Returns the new zone's id, the
+  /// step's number and whether other steps were renumbered.
+  Future<({int zoneId, int number, bool shifted})> addStep(
+    int kitId,
+    int pageId,
+    ZoneRect rect,
+  ) {
     return _db.transaction(() async {
-      final steps = await _orderedStepIds(kitId);
+      final ids = await _orderedStepIds(kitId);
+      final index = await _placeOf(kitId, ids, pageId, rect);
       final stepId = await _db
           .into(_db.buildSteps)
           .insert(
-            BuildStepsCompanion.insert(kitId: kitId, number: steps.length + 1),
+            // Out of the way of the numbers used while renumbering.
+            BuildStepsCompanion.insert(kitId: kitId, number: -(ids.length + 2)),
           );
-      return _insertZone(stepId, pageId, rect);
+      ids.insert(index, stepId);
+      await _renumber(kitId, ids);
+      final zoneId = await _insertZone(stepId, pageId, rect);
+      return (
+        zoneId: zoneId,
+        number: index + 1,
+        shifted: index < ids.length - 1,
+      );
     });
+  }
+
+  /// Where a step drawn at [rect] on [pageId] goes among the steps [ids]
+  /// (in order): the index of the first step that comes after it.
+  Future<int> _placeOf(
+    int kitId,
+    List<int> ids,
+    int pageId,
+    ZoneRect rect,
+  ) async {
+    final pageNumbers = {
+      for (final p in await (_db.select(
+        _db.manualPages,
+      )..where((p) => p.kitId.equals(kitId))).get())
+        p.id: p.pageNumber,
+    };
+    final here = pageNumbers[pageId] ?? 0;
+    final zonesByStep = <int, List<StepZone>>{};
+    for (final z in await (_db.select(
+      _db.stepZones,
+    )..where((z) => z.stepId.isIn(ids))).get()) {
+      zonesByStep.putIfAbsent(z.stepId, () => []).add(z);
+    }
+
+    /// Whether [z] is read after [rect].
+    bool after(StepZone z) {
+      final page = pageNumbers[z.pageId] ?? 0;
+      if (page != here) return page > here;
+      // Same row when they overlap over half the smaller height.
+      final overlap =
+          min(z.top + z.height, rect.top + rect.height) - max(z.top, rect.top);
+      if (overlap > min(z.height, rect.height) / 2) return z.left > rect.left;
+      return z.top > rect.top;
+    }
+
+    for (final (i, id) in ids.indexed) {
+      // A step over two pages is placed by its first zone.
+      final zones = zonesByStep[id] ?? const <StepZone>[];
+      if (zones.isEmpty) continue;
+      final first = zones.reduce(
+        (a, b) => (pageNumbers[a.pageId] ?? 0) <= (pageNumbers[b.pageId] ?? 0)
+            ? a
+            : b,
+      );
+      if (after(first)) return i;
+    }
+    return ids.length;
   }
 
   /// Adds the zone of [stepId] on another page (a step over two pages).

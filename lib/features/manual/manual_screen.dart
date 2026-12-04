@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/database/app_database.dart' show ManualPage;
+import '../../core/database/app_database.dart' show ColourTableRow, ManualPage;
 import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/plural.dart';
@@ -16,6 +16,8 @@ import 'page_canvas.dart';
 import 'page_import.dart';
 import '../placements/placement_repository.dart';
 import '../placements/sprues_dialog.dart';
+import '../reading/colour_table_repository.dart';
+import '../reading/colour_table_screen.dart';
 import '../steps/step_repository.dart';
 import '../steps/steps_screen.dart';
 
@@ -560,18 +562,8 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.closeMatch,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Text(
-                    'Couleurs de la notice : à saisir dans l’onglet '
-                    '« 3 Palette ». Lecture automatique à la brique 7.',
-                    style: TextStyle(fontSize: 13),
-                  ),
-                ),
+                const Divider(height: 32, color: AppColors.borderLight),
+                _ColourTableButton(kitId: widget.kitId),
               ],
             ),
           ),
@@ -749,6 +741,56 @@ class _PagesColumn extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Opens the manual's colour table, with how many colours it holds and how
+/// many wait for a check.
+class _ColourTableButton extends ConsumerWidget {
+  const _ColourTableButton({required this.kitId});
+
+  final int kitId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final rows =
+        ref.watch(colourTableRowsProvider(kitId)).value ??
+        const <ColourTableRow>[];
+    final waiting = rows.where((r) => r.swatchId == null).length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Couleurs de la notice',
+          style: TextStyle(fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          rows.isEmpty
+              ? 'Lisez le tableau des couleurs : chaque code devient une '
+                    'pastille de la palette.'
+              : waiting == 0
+              ? '${plural(rows.length, 'couleur')}, toutes vérifiées.'
+              : '${plural(rows.length, 'couleur')} · $waiting à vérifier',
+          style: TextStyle(
+            fontSize: 13,
+            color: waiting == 0
+                ? AppColors.textSecondary
+                : AppColors.toCheckText,
+          ),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => ColourTableScreen(kitId: kitId),
+            ),
+          ),
+          icon: const Icon(Icons.table_rows_outlined),
+          label: const Text('Tableau des couleurs'),
+        ),
+      ],
     );
   }
 }

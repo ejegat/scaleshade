@@ -162,6 +162,22 @@ class ManualRepository {
       await (_db.delete(
         _db.pageReadings,
       )..where((r) => r.pageId.equals(pageId))).go();
+      // Colour table rows read there: unchecked ones go, checked ones stay
+      // (their swatch is Eric's) but lose their box.
+      await (_db.delete(
+        _db.colourTableRows,
+      )..where((r) => r.pageId.equals(pageId) & r.swatchId.isNull())).go();
+      await (_db.update(
+        _db.colourTableRows,
+      )..where((r) => r.pageId.equals(pageId))).write(
+        const ColourTableRowsCompanion(
+          pageId: Value(null),
+          left: Value(null),
+          top: Value(null),
+          width: Value(null),
+          height: Value(null),
+        ),
+      );
       await removeEmptySteps(_db, page.kitId);
     });
   }

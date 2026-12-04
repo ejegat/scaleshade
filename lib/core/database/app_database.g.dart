@@ -5678,6 +5678,663 @@ class PageReadingsCompanion extends UpdateCompanion<PageReading> {
   }
 }
 
+class $ColourTableRowsTable extends ColourTableRows
+    with TableInfo<$ColourTableRowsTable, ColourTableRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ColourTableRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _kitIdMeta = const VerificationMeta('kitId');
+  @override
+  late final GeneratedColumn<int> kitId = GeneratedColumn<int>(
+    'kit_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES kits (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _codeMeta = const VerificationMeta('code');
+  @override
+  late final GeneratedColumn<String> code = GeneratedColumn<String>(
+    'code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _otherCodesMeta = const VerificationMeta(
+    'otherCodes',
+  );
+  @override
+  late final GeneratedColumn<String> otherCodes = GeneratedColumn<String>(
+    'other_codes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pageIdMeta = const VerificationMeta('pageId');
+  @override
+  late final GeneratedColumn<int> pageId = GeneratedColumn<int>(
+    'page_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES manual_pages (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _leftMeta = const VerificationMeta('left');
+  @override
+  late final GeneratedColumn<double> left = GeneratedColumn<double>(
+    'left',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _topMeta = const VerificationMeta('top');
+  @override
+  late final GeneratedColumn<double> top = GeneratedColumn<double>(
+    'top',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _widthMeta = const VerificationMeta('width');
+  @override
+  late final GeneratedColumn<double> width = GeneratedColumn<double>(
+    'width',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _heightMeta = const VerificationMeta('height');
+  @override
+  late final GeneratedColumn<double> height = GeneratedColumn<double>(
+    'height',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _swatchIdMeta = const VerificationMeta(
+    'swatchId',
+  );
+  @override
+  late final GeneratedColumn<int> swatchId = GeneratedColumn<int>(
+    'swatch_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES palette_swatches (id) ON DELETE SET NULL',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kitId,
+    position,
+    code,
+    otherCodes,
+    pageId,
+    left,
+    top,
+    width,
+    height,
+    swatchId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'colour_table_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ColourTableRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('kit_id')) {
+      context.handle(
+        _kitIdMeta,
+        kitId.isAcceptableOrUnknown(data['kit_id']!, _kitIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kitIdMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    if (data.containsKey('code')) {
+      context.handle(
+        _codeMeta,
+        code.isAcceptableOrUnknown(data['code']!, _codeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_codeMeta);
+    }
+    if (data.containsKey('other_codes')) {
+      context.handle(
+        _otherCodesMeta,
+        otherCodes.isAcceptableOrUnknown(data['other_codes']!, _otherCodesMeta),
+      );
+    }
+    if (data.containsKey('page_id')) {
+      context.handle(
+        _pageIdMeta,
+        pageId.isAcceptableOrUnknown(data['page_id']!, _pageIdMeta),
+      );
+    }
+    if (data.containsKey('left')) {
+      context.handle(
+        _leftMeta,
+        left.isAcceptableOrUnknown(data['left']!, _leftMeta),
+      );
+    }
+    if (data.containsKey('top')) {
+      context.handle(
+        _topMeta,
+        top.isAcceptableOrUnknown(data['top']!, _topMeta),
+      );
+    }
+    if (data.containsKey('width')) {
+      context.handle(
+        _widthMeta,
+        width.isAcceptableOrUnknown(data['width']!, _widthMeta),
+      );
+    }
+    if (data.containsKey('height')) {
+      context.handle(
+        _heightMeta,
+        height.isAcceptableOrUnknown(data['height']!, _heightMeta),
+      );
+    }
+    if (data.containsKey('swatch_id')) {
+      context.handle(
+        _swatchIdMeta,
+        swatchId.isAcceptableOrUnknown(data['swatch_id']!, _swatchIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ColourTableRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ColourTableRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      kitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}kit_id'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      code: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}code'],
+      )!,
+      otherCodes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}other_codes'],
+      ),
+      pageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}page_id'],
+      ),
+      left: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}left'],
+      ),
+      top: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}top'],
+      ),
+      width: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}width'],
+      ),
+      height: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}height'],
+      ),
+      swatchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}swatch_id'],
+      ),
+    );
+  }
+
+  @override
+  $ColourTableRowsTable createAlias(String alias) {
+    return $ColourTableRowsTable(attachedDatabase, alias);
+  }
+}
+
+class ColourTableRow extends DataClass implements Insertable<ColourTableRow> {
+  final int id;
+  final int kitId;
+
+  /// Order in the table, from 1.
+  final int position;
+
+  /// Catalogue code of the colour, e.g. "C28"; empty when not read.
+  final String code;
+
+  /// Codes of other ranges on the same row, for information ("H18 · 4681").
+  final String? otherCodes;
+
+  /// Page and box of the code as printed, fractions of the page; null for a
+  /// row Eric added by hand.
+  final int? pageId;
+  final double? left;
+  final double? top;
+  final double? width;
+  final double? height;
+
+  /// The palette colour of this row; null while it is not validated.
+  final int? swatchId;
+  const ColourTableRow({
+    required this.id,
+    required this.kitId,
+    required this.position,
+    required this.code,
+    this.otherCodes,
+    this.pageId,
+    this.left,
+    this.top,
+    this.width,
+    this.height,
+    this.swatchId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['kit_id'] = Variable<int>(kitId);
+    map['position'] = Variable<int>(position);
+    map['code'] = Variable<String>(code);
+    if (!nullToAbsent || otherCodes != null) {
+      map['other_codes'] = Variable<String>(otherCodes);
+    }
+    if (!nullToAbsent || pageId != null) {
+      map['page_id'] = Variable<int>(pageId);
+    }
+    if (!nullToAbsent || left != null) {
+      map['left'] = Variable<double>(left);
+    }
+    if (!nullToAbsent || top != null) {
+      map['top'] = Variable<double>(top);
+    }
+    if (!nullToAbsent || width != null) {
+      map['width'] = Variable<double>(width);
+    }
+    if (!nullToAbsent || height != null) {
+      map['height'] = Variable<double>(height);
+    }
+    if (!nullToAbsent || swatchId != null) {
+      map['swatch_id'] = Variable<int>(swatchId);
+    }
+    return map;
+  }
+
+  ColourTableRowsCompanion toCompanion(bool nullToAbsent) {
+    return ColourTableRowsCompanion(
+      id: Value(id),
+      kitId: Value(kitId),
+      position: Value(position),
+      code: Value(code),
+      otherCodes: otherCodes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(otherCodes),
+      pageId: pageId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pageId),
+      left: left == null && nullToAbsent ? const Value.absent() : Value(left),
+      top: top == null && nullToAbsent ? const Value.absent() : Value(top),
+      width: width == null && nullToAbsent
+          ? const Value.absent()
+          : Value(width),
+      height: height == null && nullToAbsent
+          ? const Value.absent()
+          : Value(height),
+      swatchId: swatchId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(swatchId),
+    );
+  }
+
+  factory ColourTableRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ColourTableRow(
+      id: serializer.fromJson<int>(json['id']),
+      kitId: serializer.fromJson<int>(json['kitId']),
+      position: serializer.fromJson<int>(json['position']),
+      code: serializer.fromJson<String>(json['code']),
+      otherCodes: serializer.fromJson<String?>(json['otherCodes']),
+      pageId: serializer.fromJson<int?>(json['pageId']),
+      left: serializer.fromJson<double?>(json['left']),
+      top: serializer.fromJson<double?>(json['top']),
+      width: serializer.fromJson<double?>(json['width']),
+      height: serializer.fromJson<double?>(json['height']),
+      swatchId: serializer.fromJson<int?>(json['swatchId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'kitId': serializer.toJson<int>(kitId),
+      'position': serializer.toJson<int>(position),
+      'code': serializer.toJson<String>(code),
+      'otherCodes': serializer.toJson<String?>(otherCodes),
+      'pageId': serializer.toJson<int?>(pageId),
+      'left': serializer.toJson<double?>(left),
+      'top': serializer.toJson<double?>(top),
+      'width': serializer.toJson<double?>(width),
+      'height': serializer.toJson<double?>(height),
+      'swatchId': serializer.toJson<int?>(swatchId),
+    };
+  }
+
+  ColourTableRow copyWith({
+    int? id,
+    int? kitId,
+    int? position,
+    String? code,
+    Value<String?> otherCodes = const Value.absent(),
+    Value<int?> pageId = const Value.absent(),
+    Value<double?> left = const Value.absent(),
+    Value<double?> top = const Value.absent(),
+    Value<double?> width = const Value.absent(),
+    Value<double?> height = const Value.absent(),
+    Value<int?> swatchId = const Value.absent(),
+  }) => ColourTableRow(
+    id: id ?? this.id,
+    kitId: kitId ?? this.kitId,
+    position: position ?? this.position,
+    code: code ?? this.code,
+    otherCodes: otherCodes.present ? otherCodes.value : this.otherCodes,
+    pageId: pageId.present ? pageId.value : this.pageId,
+    left: left.present ? left.value : this.left,
+    top: top.present ? top.value : this.top,
+    width: width.present ? width.value : this.width,
+    height: height.present ? height.value : this.height,
+    swatchId: swatchId.present ? swatchId.value : this.swatchId,
+  );
+  ColourTableRow copyWithCompanion(ColourTableRowsCompanion data) {
+    return ColourTableRow(
+      id: data.id.present ? data.id.value : this.id,
+      kitId: data.kitId.present ? data.kitId.value : this.kitId,
+      position: data.position.present ? data.position.value : this.position,
+      code: data.code.present ? data.code.value : this.code,
+      otherCodes: data.otherCodes.present
+          ? data.otherCodes.value
+          : this.otherCodes,
+      pageId: data.pageId.present ? data.pageId.value : this.pageId,
+      left: data.left.present ? data.left.value : this.left,
+      top: data.top.present ? data.top.value : this.top,
+      width: data.width.present ? data.width.value : this.width,
+      height: data.height.present ? data.height.value : this.height,
+      swatchId: data.swatchId.present ? data.swatchId.value : this.swatchId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ColourTableRow(')
+          ..write('id: $id, ')
+          ..write('kitId: $kitId, ')
+          ..write('position: $position, ')
+          ..write('code: $code, ')
+          ..write('otherCodes: $otherCodes, ')
+          ..write('pageId: $pageId, ')
+          ..write('left: $left, ')
+          ..write('top: $top, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('swatchId: $swatchId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    kitId,
+    position,
+    code,
+    otherCodes,
+    pageId,
+    left,
+    top,
+    width,
+    height,
+    swatchId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ColourTableRow &&
+          other.id == this.id &&
+          other.kitId == this.kitId &&
+          other.position == this.position &&
+          other.code == this.code &&
+          other.otherCodes == this.otherCodes &&
+          other.pageId == this.pageId &&
+          other.left == this.left &&
+          other.top == this.top &&
+          other.width == this.width &&
+          other.height == this.height &&
+          other.swatchId == this.swatchId);
+}
+
+class ColourTableRowsCompanion extends UpdateCompanion<ColourTableRow> {
+  final Value<int> id;
+  final Value<int> kitId;
+  final Value<int> position;
+  final Value<String> code;
+  final Value<String?> otherCodes;
+  final Value<int?> pageId;
+  final Value<double?> left;
+  final Value<double?> top;
+  final Value<double?> width;
+  final Value<double?> height;
+  final Value<int?> swatchId;
+  const ColourTableRowsCompanion({
+    this.id = const Value.absent(),
+    this.kitId = const Value.absent(),
+    this.position = const Value.absent(),
+    this.code = const Value.absent(),
+    this.otherCodes = const Value.absent(),
+    this.pageId = const Value.absent(),
+    this.left = const Value.absent(),
+    this.top = const Value.absent(),
+    this.width = const Value.absent(),
+    this.height = const Value.absent(),
+    this.swatchId = const Value.absent(),
+  });
+  ColourTableRowsCompanion.insert({
+    this.id = const Value.absent(),
+    required int kitId,
+    required int position,
+    required String code,
+    this.otherCodes = const Value.absent(),
+    this.pageId = const Value.absent(),
+    this.left = const Value.absent(),
+    this.top = const Value.absent(),
+    this.width = const Value.absent(),
+    this.height = const Value.absent(),
+    this.swatchId = const Value.absent(),
+  }) : kitId = Value(kitId),
+       position = Value(position),
+       code = Value(code);
+  static Insertable<ColourTableRow> custom({
+    Expression<int>? id,
+    Expression<int>? kitId,
+    Expression<int>? position,
+    Expression<String>? code,
+    Expression<String>? otherCodes,
+    Expression<int>? pageId,
+    Expression<double>? left,
+    Expression<double>? top,
+    Expression<double>? width,
+    Expression<double>? height,
+    Expression<int>? swatchId,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kitId != null) 'kit_id': kitId,
+      if (position != null) 'position': position,
+      if (code != null) 'code': code,
+      if (otherCodes != null) 'other_codes': otherCodes,
+      if (pageId != null) 'page_id': pageId,
+      if (left != null) 'left': left,
+      if (top != null) 'top': top,
+      if (width != null) 'width': width,
+      if (height != null) 'height': height,
+      if (swatchId != null) 'swatch_id': swatchId,
+    });
+  }
+
+  ColourTableRowsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? kitId,
+    Value<int>? position,
+    Value<String>? code,
+    Value<String?>? otherCodes,
+    Value<int?>? pageId,
+    Value<double?>? left,
+    Value<double?>? top,
+    Value<double?>? width,
+    Value<double?>? height,
+    Value<int?>? swatchId,
+  }) {
+    return ColourTableRowsCompanion(
+      id: id ?? this.id,
+      kitId: kitId ?? this.kitId,
+      position: position ?? this.position,
+      code: code ?? this.code,
+      otherCodes: otherCodes ?? this.otherCodes,
+      pageId: pageId ?? this.pageId,
+      left: left ?? this.left,
+      top: top ?? this.top,
+      width: width ?? this.width,
+      height: height ?? this.height,
+      swatchId: swatchId ?? this.swatchId,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (kitId.present) {
+      map['kit_id'] = Variable<int>(kitId.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (code.present) {
+      map['code'] = Variable<String>(code.value);
+    }
+    if (otherCodes.present) {
+      map['other_codes'] = Variable<String>(otherCodes.value);
+    }
+    if (pageId.present) {
+      map['page_id'] = Variable<int>(pageId.value);
+    }
+    if (left.present) {
+      map['left'] = Variable<double>(left.value);
+    }
+    if (top.present) {
+      map['top'] = Variable<double>(top.value);
+    }
+    if (width.present) {
+      map['width'] = Variable<double>(width.value);
+    }
+    if (height.present) {
+      map['height'] = Variable<double>(height.value);
+    }
+    if (swatchId.present) {
+      map['swatch_id'] = Variable<int>(swatchId.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ColourTableRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('kitId: $kitId, ')
+          ..write('position: $position, ')
+          ..write('code: $code, ')
+          ..write('otherCodes: $otherCodes, ')
+          ..write('pageId: $pageId, ')
+          ..write('left: $left, ')
+          ..write('top: $top, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('swatchId: $swatchId')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -5698,6 +6355,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $PlacementsTable placements = $PlacementsTable(this);
   late final $PageReadingsTable pageReadings = $PageReadingsTable(this);
+  late final $ColourTableRowsTable colourTableRows = $ColourTableRowsTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5718,6 +6378,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     paletteSwatches,
     placements,
     pageReadings,
+    colourTableRows,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -5825,6 +6486,27 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('page_readings', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'kits',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('colour_table_rows', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'manual_pages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('colour_table_rows', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'palette_swatches',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('colour_table_rows', kind: UpdateKind.update)],
     ),
   ]);
 }
@@ -8204,6 +8886,26 @@ final class $$ManualPagesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$ColourTableRowsTable, List<ColourTableRow>>
+  _colourTableRowsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.colourTableRows,
+    aliasName: 'manual_pages__id__colour_table_rows__page_id',
+  );
+
+  $$ColourTableRowsTableProcessedTableManager get colourTableRowsRefs {
+    final manager = $$ColourTableRowsTableTableManager(
+      $_db,
+      $_db.colourTableRows,
+    ).filter((f) => f.pageId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _colourTableRowsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ManualPagesTableFilterComposer
@@ -8359,6 +9061,31 @@ class $$ManualPagesTableFilterComposer
           }) => $$PageReadingsTableFilterComposer(
             $db: $db,
             $table: $db.pageReadings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> colourTableRowsRefs(
+    Expression<bool> Function($$ColourTableRowsTableFilterComposer f) f,
+  ) {
+    final $$ColourTableRowsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.colourTableRows,
+      getReferencedColumn: (t) => t.pageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ColourTableRowsTableFilterComposer(
+            $db: $db,
+            $table: $db.colourTableRows,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -8589,6 +9316,31 @@ class $$ManualPagesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> colourTableRowsRefs<T extends Object>(
+    Expression<T> Function($$ColourTableRowsTableAnnotationComposer a) f,
+  ) {
+    final $$ColourTableRowsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.colourTableRows,
+      getReferencedColumn: (t) => t.pageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ColourTableRowsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.colourTableRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ManualPagesTableTableManager
@@ -8610,6 +9362,7 @@ class $$ManualPagesTableTableManager
             bool stepZonesRefs,
             bool placementsRefs,
             bool pageReadingsRefs,
+            bool colourTableRowsRefs,
           })
         > {
   $$ManualPagesTableTableManager(_$AppDatabase db, $ManualPagesTable table)
@@ -8674,6 +9427,7 @@ class $$ManualPagesTableTableManager
                 stepZonesRefs = false,
                 placementsRefs = false,
                 pageReadingsRefs = false,
+                colourTableRowsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -8682,6 +9436,7 @@ class $$ManualPagesTableTableManager
                     if (stepZonesRefs) db.stepZones,
                     if (placementsRefs) db.placements,
                     if (pageReadingsRefs) db.pageReadings,
+                    if (colourTableRowsRefs) db.colourTableRows,
                   ],
                   addJoins:
                       <
@@ -8795,6 +9550,26 @@ class $$ManualPagesTableTableManager
                           referencedColumn: 'page_id',
                           typedResults: items,
                         ),
+                      if (colourTableRowsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ManualPage,
+                          $ManualPagesTable,
+                          ColourTableRow,
+                          $ColourTableRowsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ManualPagesTableReferences
+                              ._colourTableRowsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ManualPagesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).colourTableRowsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'page_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -8821,6 +9596,7 @@ typedef $$ManualPagesTableProcessedTableManager =
         bool stepZonesRefs,
         bool placementsRefs,
         bool pageReadingsRefs,
+        bool colourTableRowsRefs,
       })
     >;
 typedef $$KitsTableCreateCompanionBuilder = KitsCompanion Function({
@@ -8959,6 +9735,26 @@ final class $$KitsTableReferences
 
     final cache = $_typedResult.readTableOrNull(
       _paletteSwatchesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ColourTableRowsTable, List<ColourTableRow>>
+  _colourTableRowsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.colourTableRows,
+    aliasName: 'kits__id__colour_table_rows__kit_id',
+  );
+
+  $$ColourTableRowsTableProcessedTableManager get colourTableRowsRefs {
+    final manager = $$ColourTableRowsTableTableManager(
+      $_db,
+      $_db.colourTableRows,
+    ).filter((f) => f.kitId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _colourTableRowsRefsTable($_db),
     );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
@@ -9164,6 +9960,31 @@ class $$KitsTableFilterComposer extends Composer<_$AppDatabase, $KitsTable> {
           }) => $$PaletteSwatchesTableFilterComposer(
             $db: $db,
             $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> colourTableRowsRefs(
+    Expression<bool> Function($$ColourTableRowsTableFilterComposer f) f,
+  ) {
+    final $$ColourTableRowsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.colourTableRows,
+      getReferencedColumn: (t) => t.kitId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ColourTableRowsTableFilterComposer(
+            $db: $db,
+            $table: $db.colourTableRows,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -9444,6 +10265,31 @@ class $$KitsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> colourTableRowsRefs<T extends Object>(
+    Expression<T> Function($$ColourTableRowsTableAnnotationComposer a) f,
+  ) {
+    final $$ColourTableRowsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.colourTableRows,
+      getReferencedColumn: (t) => t.kitId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ColourTableRowsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.colourTableRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$KitsTableTableManager
@@ -9466,6 +10312,7 @@ class $$KitsTableTableManager
             bool spruesRefs,
             bool partsRefs,
             bool paletteSwatchesRefs,
+            bool colourTableRowsRefs,
           })
         > {
   $$KitsTableTableManager(_$AppDatabase db, $KitsTable table)
@@ -9547,6 +10394,7 @@ class $$KitsTableTableManager
                 spruesRefs = false,
                 partsRefs = false,
                 paletteSwatchesRefs = false,
+                colourTableRowsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -9556,6 +10404,7 @@ class $$KitsTableTableManager
                     if (spruesRefs) db.sprues,
                     if (partsRefs) db.parts,
                     if (paletteSwatchesRefs) db.paletteSwatches,
+                    if (colourTableRowsRefs) db.colourTableRows,
                   ],
                   addJoins:
                       <
@@ -9678,6 +10527,25 @@ class $$KitsTableTableManager
                           referencedColumn: 'kit_id',
                           typedResults: items,
                         ),
+                      if (colourTableRowsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Kit,
+                          $KitsTable,
+                          ColourTableRow,
+                          $ColourTableRowsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$KitsTableReferences
+                              ._colourTableRowsRefsTable(db),
+                          managerFromTypedResult: (p0) => $$KitsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).colourTableRowsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'kit_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -9705,6 +10573,7 @@ typedef $$KitsTableProcessedTableManager =
         bool spruesRefs,
         bool partsRefs,
         bool paletteSwatchesRefs,
+        bool colourTableRowsRefs,
       })
     >;
 typedef $$BuildStepsTableCreateCompanionBuilder = BuildStepsCompanion Function({
@@ -11392,6 +12261,26 @@ final class $$PaletteSwatchesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$ColourTableRowsTable, List<ColourTableRow>>
+  _colourTableRowsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.colourTableRows,
+    aliasName: 'palette_swatches__id__colour_table_rows__swatch_id',
+  );
+
+  $$ColourTableRowsTableProcessedTableManager get colourTableRowsRefs {
+    final manager = $$ColourTableRowsTableTableManager(
+      $_db,
+      $_db.colourTableRows,
+    ).filter((f) => f.swatchId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _colourTableRowsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$PaletteSwatchesTableFilterComposer
@@ -11508,6 +12397,31 @@ class $$PaletteSwatchesTableFilterComposer
           }) => $$PlacementsTableFilterComposer(
             $db: $db,
             $table: $db.placements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> colourTableRowsRefs(
+    Expression<bool> Function($$ColourTableRowsTableFilterComposer f) f,
+  ) {
+    final $$ColourTableRowsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.colourTableRows,
+      getReferencedColumn: (t) => t.swatchId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ColourTableRowsTableFilterComposer(
+            $db: $db,
+            $table: $db.colourTableRows,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -11733,6 +12647,31 @@ class $$PaletteSwatchesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> colourTableRowsRefs<T extends Object>(
+    Expression<T> Function($$ColourTableRowsTableAnnotationComposer a) f,
+  ) {
+    final $$ColourTableRowsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.colourTableRows,
+      getReferencedColumn: (t) => t.swatchId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ColourTableRowsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.colourTableRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$PaletteSwatchesTableTableManager
@@ -11753,6 +12692,7 @@ class $$PaletteSwatchesTableTableManager
             bool manualPaintId,
             bool paintId,
             bool placementsRefs,
+            bool colourTableRowsRefs,
           })
         > {
   $$PaletteSwatchesTableTableManager(
@@ -11818,10 +12758,14 @@ class $$PaletteSwatchesTableTableManager
                 manualPaintId = false,
                 paintId = false,
                 placementsRefs = false,
+                colourTableRowsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
-                  explicitlyWatchedTables: [if (placementsRefs) db.placements],
+                  explicitlyWatchedTables: [
+                    if (placementsRefs) db.placements,
+                    if (colourTableRowsRefs) db.colourTableRows,
+                  ],
                   addJoins:
                       <
                         T extends TableManagerState<
@@ -11896,6 +12840,26 @@ class $$PaletteSwatchesTableTableManager
                           referencedColumn: 'swatch_id',
                           typedResults: items,
                         ),
+                      if (colourTableRowsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          PaletteSwatch,
+                          $PaletteSwatchesTable,
+                          ColourTableRow,
+                          $ColourTableRowsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PaletteSwatchesTableReferences
+                              ._colourTableRowsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PaletteSwatchesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).colourTableRowsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'swatch_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -11921,6 +12885,7 @@ typedef $$PaletteSwatchesTableProcessedTableManager =
         bool manualPaintId,
         bool paintId,
         bool placementsRefs,
+        bool colourTableRowsRefs,
       })
     >;
 typedef $$PlacementsTableCreateCompanionBuilder = PlacementsCompanion Function({
@@ -12848,6 +13813,608 @@ typedef $$PageReadingsTableProcessedTableManager =
       PageReading,
       PrefetchHooks Function({bool pageId})
     >;
+typedef $$ColourTableRowsTableCreateCompanionBuilder =
+    ColourTableRowsCompanion Function({
+      Value<int> id,
+      required int kitId,
+      required int position,
+      required String code,
+      Value<String?> otherCodes,
+      Value<int?> pageId,
+      Value<double?> left,
+      Value<double?> top,
+      Value<double?> width,
+      Value<double?> height,
+      Value<int?> swatchId,
+    });
+typedef $$ColourTableRowsTableUpdateCompanionBuilder =
+    ColourTableRowsCompanion Function({
+      Value<int> id,
+      Value<int> kitId,
+      Value<int> position,
+      Value<String> code,
+      Value<String?> otherCodes,
+      Value<int?> pageId,
+      Value<double?> left,
+      Value<double?> top,
+      Value<double?> width,
+      Value<double?> height,
+      Value<int?> swatchId,
+    });
+
+final class $$ColourTableRowsTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $ColourTableRowsTable, ColourTableRow> {
+  $$ColourTableRowsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $KitsTable _kitIdTable(_$AppDatabase db) =>
+      db.kits.createAlias('colour_table_rows__kit_id__kits__id');
+
+  $$KitsTableProcessedTableManager get kitId {
+    final $_column = $_itemColumn<int>('kit_id')!;
+
+    final manager = $$KitsTableTableManager(
+      $_db,
+      $_db.kits,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_kitIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ManualPagesTable _pageIdTable(_$AppDatabase db) => db.manualPages
+      .createAlias('colour_table_rows__page_id__manual_pages__id');
+
+  $$ManualPagesTableProcessedTableManager? get pageId {
+    final $_column = $_itemColumn<int>('page_id');
+    if ($_column == null) return null;
+    final manager = $$ManualPagesTableTableManager(
+      $_db,
+      $_db.manualPages,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_pageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PaletteSwatchesTable _swatchIdTable(_$AppDatabase db) => db
+      .paletteSwatches
+      .createAlias('colour_table_rows__swatch_id__palette_swatches__id');
+
+  $$PaletteSwatchesTableProcessedTableManager? get swatchId {
+    final $_column = $_itemColumn<int>('swatch_id');
+    if ($_column == null) return null;
+    final manager = $$PaletteSwatchesTableTableManager(
+      $_db,
+      $_db.paletteSwatches,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_swatchIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ColourTableRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $ColourTableRowsTable> {
+  $$ColourTableRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get code => $composableBuilder(
+    column: $table.code,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get otherCodes => $composableBuilder(
+    column: $table.otherCodes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get left => $composableBuilder(
+    column: $table.left,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get top => $composableBuilder(
+    column: $table.top,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get width => $composableBuilder(
+    column: $table.width,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get height => $composableBuilder(
+    column: $table.height,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$KitsTableFilterComposer get kitId {
+    final $$KitsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.kitId,
+      referencedTable: $db.kits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KitsTableFilterComposer(
+            $db: $db,
+            $table: $db.kits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ManualPagesTableFilterComposer get pageId {
+    final $$ManualPagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pageId,
+      referencedTable: $db.manualPages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ManualPagesTableFilterComposer(
+            $db: $db,
+            $table: $db.manualPages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaletteSwatchesTableFilterComposer get swatchId {
+    final $$PaletteSwatchesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.swatchId,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableFilterComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ColourTableRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ColourTableRowsTable> {
+  $$ColourTableRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get code => $composableBuilder(
+    column: $table.code,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get otherCodes => $composableBuilder(
+    column: $table.otherCodes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get left => $composableBuilder(
+    column: $table.left,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get top => $composableBuilder(
+    column: $table.top,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get width => $composableBuilder(
+    column: $table.width,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get height => $composableBuilder(
+    column: $table.height,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$KitsTableOrderingComposer get kitId {
+    final $$KitsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.kitId,
+      referencedTable: $db.kits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KitsTableOrderingComposer(
+            $db: $db,
+            $table: $db.kits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ManualPagesTableOrderingComposer get pageId {
+    final $$ManualPagesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pageId,
+      referencedTable: $db.manualPages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ManualPagesTableOrderingComposer(
+            $db: $db,
+            $table: $db.manualPages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaletteSwatchesTableOrderingComposer get swatchId {
+    final $$PaletteSwatchesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.swatchId,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableOrderingComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ColourTableRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ColourTableRowsTable> {
+  $$ColourTableRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<String> get code =>
+      $composableBuilder(column: $table.code, builder: (column) => column);
+
+  GeneratedColumn<String> get otherCodes => $composableBuilder(
+    column: $table.otherCodes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get left =>
+      $composableBuilder(column: $table.left, builder: (column) => column);
+
+  GeneratedColumn<double> get top =>
+      $composableBuilder(column: $table.top, builder: (column) => column);
+
+  GeneratedColumn<double> get width =>
+      $composableBuilder(column: $table.width, builder: (column) => column);
+
+  GeneratedColumn<double> get height =>
+      $composableBuilder(column: $table.height, builder: (column) => column);
+
+  $$KitsTableAnnotationComposer get kitId {
+    final $$KitsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.kitId,
+      referencedTable: $db.kits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KitsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.kits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ManualPagesTableAnnotationComposer get pageId {
+    final $$ManualPagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pageId,
+      referencedTable: $db.manualPages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ManualPagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.manualPages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaletteSwatchesTableAnnotationComposer get swatchId {
+    final $$PaletteSwatchesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.swatchId,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ColourTableRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ColourTableRowsTable,
+          ColourTableRow,
+          $$ColourTableRowsTableFilterComposer,
+          $$ColourTableRowsTableOrderingComposer,
+          $$ColourTableRowsTableAnnotationComposer,
+          $$ColourTableRowsTableCreateCompanionBuilder,
+          $$ColourTableRowsTableUpdateCompanionBuilder,
+          (ColourTableRow, $$ColourTableRowsTableReferences),
+          ColourTableRow,
+          PrefetchHooks Function({bool kitId, bool pageId, bool swatchId})
+        > {
+  $$ColourTableRowsTableTableManager(
+    _$AppDatabase db,
+    $ColourTableRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ColourTableRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ColourTableRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ColourTableRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> kitId = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<String> code = const Value.absent(),
+                Value<String?> otherCodes = const Value.absent(),
+                Value<int?> pageId = const Value.absent(),
+                Value<double?> left = const Value.absent(),
+                Value<double?> top = const Value.absent(),
+                Value<double?> width = const Value.absent(),
+                Value<double?> height = const Value.absent(),
+                Value<int?> swatchId = const Value.absent(),
+              }) => ColourTableRowsCompanion(
+                id: id,
+                kitId: kitId,
+                position: position,
+                code: code,
+                otherCodes: otherCodes,
+                pageId: pageId,
+                left: left,
+                top: top,
+                width: width,
+                height: height,
+                swatchId: swatchId,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int kitId,
+                required int position,
+                required String code,
+                Value<String?> otherCodes = const Value.absent(),
+                Value<int?> pageId = const Value.absent(),
+                Value<double?> left = const Value.absent(),
+                Value<double?> top = const Value.absent(),
+                Value<double?> width = const Value.absent(),
+                Value<double?> height = const Value.absent(),
+                Value<int?> swatchId = const Value.absent(),
+              }) => ColourTableRowsCompanion.insert(
+                id: id,
+                kitId: kitId,
+                position: position,
+                code: code,
+                otherCodes: otherCodes,
+                pageId: pageId,
+                left: left,
+                top: top,
+                width: width,
+                height: height,
+                swatchId: swatchId,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ColourTableRowsTable, ColourTableRow>(table),
+                  $$ColourTableRowsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({kitId = false, pageId = false, swatchId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (kitId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.kitId,
+                            referencedTable: $$ColourTableRowsTableReferences
+                                ._kitIdTable(db),
+                            referencedColumn: $$ColourTableRowsTableReferences
+                                ._kitIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (pageId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.pageId,
+                            referencedTable: $$ColourTableRowsTableReferences
+                                ._pageIdTable(db),
+                            referencedColumn: $$ColourTableRowsTableReferences
+                                ._pageIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (swatchId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.swatchId,
+                            referencedTable: $$ColourTableRowsTableReferences
+                                ._swatchIdTable(db),
+                            referencedColumn: $$ColourTableRowsTableReferences
+                                ._swatchIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$ColourTableRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ColourTableRowsTable,
+      ColourTableRow,
+      $$ColourTableRowsTableFilterComposer,
+      $$ColourTableRowsTableOrderingComposer,
+      $$ColourTableRowsTableAnnotationComposer,
+      $$ColourTableRowsTableCreateCompanionBuilder,
+      $$ColourTableRowsTableUpdateCompanionBuilder,
+      (ColourTableRow, $$ColourTableRowsTableReferences),
+      ColourTableRow,
+      PrefetchHooks Function({bool kitId, bool pageId, bool swatchId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -12881,4 +14448,6 @@ class $AppDatabaseManager {
       $$PlacementsTableTableManager(_db, _db.placements);
   $$PageReadingsTableTableManager get pageReadings =>
       $$PageReadingsTableTableManager(_db, _db.pageReadings);
+  $$ColourTableRowsTableTableManager get colourTableRows =>
+      $$ColourTableRowsTableTableManager(_db, _db.colourTableRows);
 }

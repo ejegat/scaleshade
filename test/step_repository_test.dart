@@ -51,7 +51,11 @@ void main() {
   });
 
   test('a step can span two pages, once per page', () async {
-    final zoneId = await steps.addStep(kitId, pageIds[0], rect(0, 0.5, 1, 0.5));
+    final zoneId = (await steps.addStep(
+      kitId,
+      pageIds[0],
+      rect(0, 0.5, 1, 0.5),
+    )).zoneId;
     final step = (await list()).single.step;
     await steps.addZone(step.id, pageIds[1], rect(0, 0, 1, 0.3));
     expect((await list()).single.zones, hasLength(2));
@@ -131,5 +135,28 @@ void main() {
     await steps.addStep(kitId, pageIds[0], rect(0, 0, 1, 0.5));
     await manual.deleteAllPages(kitId);
     expect(await list(), isEmpty);
+  });
+
+  test('a step drawn between two others takes its place', () async {
+    // Step 2 was missed by the reading: steps 1 and "2" (really 3) exist.
+    await steps.addStep(kitId, pageIds[0], rect(0, 0, 1, 0.3));
+    await steps.addStep(kitId, pageIds[0], rect(0, 0.7, 1, 0.3));
+    await steps.addStep(kitId, pageIds[1], rect(0, 0, 1, 0.5));
+    final added = await steps.addStep(kitId, pageIds[0], rect(0, 0.35, 1, 0.3));
+    expect(added.number, 2);
+    expect(added.shifted, isTrue);
+    final tops = [for (final s in await list()) s.zones.single.top];
+    expect(tops, [0, 0.35, 0.7, 0]);
+    expect([for (final s in await list()) s.step.number], [1, 2, 3, 4]);
+
+    // On a row, left to right; after the last one, nothing moves.
+    final right = await steps.addStep(
+      kitId,
+      pageIds[0],
+      rect(0.6, 0.0, 0.3, 0.25),
+    );
+    expect(right.number, 2);
+    final last = await steps.addStep(kitId, pageIds[1], rect(0, 0.6, 1, 0.3));
+    expect((last.number, last.shifted), (6, false));
   });
 }

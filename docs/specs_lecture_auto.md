@@ -159,11 +159,53 @@ et un commit, et Eric valide avant de passer à la suivante.
 
 - **7a — Moteur et numéros d'étape** : choix du moteur, préparation des pages (avec le redressement des photos),
   lecture des numéros d'étape, zones proposées dans l'écran 2b. Profil Platz codé en dur à ce stade.
-- **7b — Tableau des couleurs** : lecture du tableau, couleurs proposées dans l'écran 2, pastilles créées dans
-  la palette.
+- **7b — Tableau des couleurs** : lecture du tableau, validation par Eric, repères de référence enregistrés,
+  pastilles créées dans la palette (détail en 8.1).
 - **7c — Codes près des pièces** : repérage des pièces et des cases couleur, séparation des repères collés,
   association, poses pré-placées dans l'écran 4 avec validation.
 - **7d — Profils et calibrage** : table `ManualProfiles`, dialogue de calibrage, profil mémorisé par marque.
+
+### 8.1 Le tableau des couleurs, référence de la lecture (décidé avec Eric le 04/12/2026)
+
+Le tableau des couleurs validé sert de **référence** pour toute la suite de la lecture : la 7c ne cherche près
+des pièces que les repères qu'il contient.
+
+0. **Choix de la page et du format** (ajouté avec Eric le 05/12/2026) : avant la lecture, Eric touche la
+   page qui porte le tableau parmi les vignettes de la notice, et choisit le format de notice : Platz / NuNu
+   (cases noires numérotées, Mr. Color) ou Tamiya (codes écrits en clair, X-1, XF-16, TS-100, sous « Paints
+   required » en page 1). Le format est proposé d'après la marque de la maquette. Pour Platz, « Chercher dans
+   toute la notice » reste possible. Chez Tamiya, tout le texte de la page est lu et les codes relevés colonne
+   par colonne ; un code entre parenthèses (« (X-18) » sous TS-29) est une variante, gardée comme autre code de
+   la ligne au-dessus. C'est un premier pas vers les profils de notice de la 7d.
+1. **Lecture du tableau** : sur la page qui le porte (page 2 chez Platz/NuNu), on repère les cases des codes
+   (même style que les repères posés près des pièces : petit carré noir plein et chiffre blanc pour Mr. Color),
+   on lit le code de chaque ligne, et on garde la colonne du profil (Mr. Color). Les codes des autres colonnes
+   sur la même ligne (Aqueous `H`n, Model Master nnnn) sont gardés pour information. Le tableau est encadré
+   sur la page.
+2. **Validation par Eric** (écran « Tableau des couleurs », ouvert depuis l'écran 2 par le bouton de la
+   section « Couleurs de la notice ») : à gauche le tableau sur sa page, chaque ligne encadrée (pointillé
+   orange « à vérifier », trait gris une fois validée) ; à droite une ligne par couleur avec le code tel
+   qu'imprimé, la peinture du catalogue trouvée (`28` → `C28`, sinon « hors catalogue ») et les autres
+   codes lus. Eric valide une ligne ou tout le tableau, corrige un code, ajoute ou retire une ligne (retrait
+   annulable) ; un code non lu reste « à vérifier » tant qu'il n'est pas saisi. Si la lecture échoue, il
+   saisit le tableau à la main (une couleur ajoutée à la main va directement dans la palette).
+3. **Repères de référence** : à la validation, chaque code est enregistré avec son style et sa **taille
+   mesurée** sur la page (fraction de la hauteur de page). Ce sont ces mesures que la 7c utilise pour chercher
+   les repères près des pièces, au lieu de tailles devinées par le profil.
+4. **Pastilles** : chaque ligne validée devient une pastille de la palette (`manualCode`, `manualPaintId` si le
+   code est au catalogue), avec la proposition de peinture existante (même référence en stock, sinon
+   équivalent, sinon manquante).
+
+Ce que le tableau apporte à la 7c :
+- **liste fermée des codes** : un nombre en case qui n'est pas dans le tableau (numéro de décalcomanie, cote)
+  est écarté ;
+- **taille exacte du repère**, mesurée sur le tableau ;
+- **séparation des repères collés** : « C833 » se coupe en `C8` + `33` d'autant plus sûrement que `33` est un
+  code du tableau ;
+- **rattachement direct** d'un repère trouvé près d'une pièce à sa pastille.
+
+Règle : la 7c ne pose rien tant que le tableau n'est pas validé par Eric. Relancer la lecture du tableau ne
+remplace que les lignes non validées.
 
 7a peut se faire tout de suite après 6c, puisque les zones de la brique 4 existent déjà. 7c dépend de 6a
 (pose des pastilles), déjà validée.

@@ -14,27 +14,55 @@ Future<StepReadingResult?> runStepReading(
   WidgetRef ref,
   List<ManualPage> pages,
 ) async {
+  final service = await ref.read(stepReadingServiceProvider.future);
+  if (!context.mounted) return null;
+  return runReading(
+    context,
+    title: 'Lecture des numéros d’étape',
+    pageCount: pages.length,
+    fallback: 'Le découpage à la main reste possible.',
+    read: (reader, onProgress, isCancelled) => service.read(
+      pages,
+      reader: reader,
+      onProgress: onProgress,
+      isCancelled: isCancelled,
+    ),
+  );
+}
+
+/// Runs a reading of [pageCount] pages behind a progress dialog with a
+/// cancel button. Null when cancelled or failed: a message says why, then
+/// [fallback] (what Eric can do by hand).
+Future<T?> runReading<T>(
+  BuildContext context, {
+  required String title,
+  required int pageCount,
+  required String fallback,
+  required Future<T> Function(
+    TextReader reader,
+    void Function(int done) onProgress,
+    bool Function() isCancelled,
+  )
+  read,
+}) async {
   final messenger = ScaffoldMessenger.of(context);
   final navigator = Navigator.of(context);
-  final service = await ref.read(stepReadingServiceProvider.future);
   final progress = ValueNotifier(0);
   var cancelled = false;
   final reader = MlKitTextReader();
 
-  final reading = service.read(
-    pages,
-    reader: reader,
-    onProgress: (done) => progress.value = done,
-    isCancelled: () => cancelled,
+  final reading = read(
+    reader,
+    (done) => progress.value = done,
+    () => cancelled,
   );
-  if (!context.mounted) return null;
   showDialog<void>(
     context: context,
     barrierDismissible: false,
     builder: (context) => PopScope(
       canPop: false,
       child: AlertDialog(
-        title: const Text('Lecture des numéros d’étape'),
+        title: Text(title),
         content: SizedBox(
           width: 420,
           child: ValueListenableBuilder(
@@ -44,12 +72,12 @@ Future<StepReadingResult?> runStepReading(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Page ${done < pages.length ? done + 1 : done} '
-                  'sur ${pages.length}',
+                  'Page ${done < pageCount ? done + 1 : done} '
+                  'sur $pageCount',
                 ),
                 const SizedBox(height: 12),
                 LinearProgressIndicator(
-                  value: pages.isEmpty ? null : done / pages.length,
+                  value: pageCount == 0 ? null : done / pageCount,
                   color: AppColors.text,
                   backgroundColor: AppColors.background,
                 ),
@@ -84,12 +112,7 @@ Future<StepReadingResult?> runStepReading(
     return null;
   } catch (e) {
     messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          'La lecture n’a pas abouti ($e). Le découpage à la main reste '
-          'possible.',
-        ),
-      ),
+      SnackBar(content: Text('La lecture n’a pas abouti ($e). $fallback')),
     );
     return null;
   } finally {

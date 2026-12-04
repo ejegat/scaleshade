@@ -126,7 +126,9 @@ Brique 6 découpée avec Eric en 6a (grappes, pose des pastilles), 6b (reprise, 
 6c (pièces peintes). 6a validée le 04/12/2026. 6b validée le 04/12/2026 (avec « Racheter ? » sur les pots).
 6c validée le 04/12/2026 (avec en plus : un point par couleur sur les pièces à plusieurs couleurs).
 Brique 6 terminée. 7a validée le 04/12/2026 (lecture des numéros d'étape, redressement des photos de biais).
-Brique en cours : aucune (attendre l'accord d'Eric pour la 7b).
+7b validée le 05/12/2026 (tableau des couleurs ; avec en plus : choix de la page et du format de notice
+Platz / Tamiya, étape dessinée placée à son rang avec décalage des suivantes).
+Brique en cours : 7c (codes près des pièces). Eric a ajouté une maquette Revel, à notice d'un autre format.
 Décidé le 04/12/2026 : « repérer les grappes » = les deux (déclarer les grappes de la boîte : lettre, nombre de
 pièces ; et marquer la page du plan des grappes dans la notice), pour la brique 6.
 Décidé le 04/12/2026 : correspondances de la brique 5 = correspondances perso (exacte / proche / approchante),
@@ -183,6 +185,14 @@ cases « peinte » en vert).
   `step_detection.dart`). Modèle latin ML Kit embarqué (hors connexion). Résultat par page dans `PageReadings`
   (JSON). `StepZones.isProposed` = zone proposée « à vérifier », devient celle d'Eric dès qu'il la touche ou la
   modifie ; une lecture ne remplace les étapes que si la maquette n'a aucune étape à Eric (sinon aperçu bleu).
+- Tableau des couleurs (7b) : `features/reading/colour_table.dart` (colonne de cases noires à pas régulier,
+  complétée par sondage), `colour_table_reading.dart`, `colour_table_repository.dart` et
+  `colour_table_screen.dart` (ouvert depuis la section « Couleurs de la notice » de l'écran 2). Table
+  `ColourTableRows` : `swatchId` null = ligne « à vérifier » ; valider crée la pastille (ou rejoint celle du
+  même `manualCode`). Relire ne remplace que les lignes non validées. Profils `ColourCodeProfile.platz` (cases noires) et `.tamiya` (codes écrits, `writtenCodes`/`writtenRows`), choisis
+  d'après `Kits.manufacturer` et modifiables dans la fenêtre de choix de la page ; profil Platz
+  (« 28 » → « C28 », marque « Mr. Hobby »). Les petites cases sont agrandies avec lissage et seuil propre à
+  la case sur la planche (`contactSheet`), sinon ML Kit lit mal.
 - Redressement d'une photo de biais : « Recadrer » › « Photo de biais » (`crop_screen.dart`) ; coins de la feuille
   repérés et homographie dans `features/manual/page_images.dart` (`findSheetCorners`, `rectifyPage`).
 - Ne jamais lancer `flutter install` sur la tablette : il désinstalle l'appli et efface ses données. Utiliser

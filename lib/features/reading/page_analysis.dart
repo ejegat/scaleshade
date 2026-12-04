@@ -163,12 +163,16 @@ List<Blob> findBlobs(PageBitmap page, {int minArea = 20}) {
 
 /// Filled boxes with light marks inside ("case pleine inversée": a white
 /// number on black), with a height between [minHeight] and [maxHeight]
-/// fractions of the page height.
+/// fractions of the page height and a width between [minAspect] and
+/// [maxAspect] times their height.
 List<Blob> findFilledBoxes(
   PageBitmap page,
   List<Blob> blobs, {
   required double minHeight,
   required double maxHeight,
+  double minAspect = 0.7,
+  double maxAspect = 1.45,
+  int fullSides = 3,
 }) {
   final minH = minHeight * page.height;
   final maxH = maxHeight * page.height;
@@ -176,22 +180,41 @@ List<Blob> findFilledBoxes(
     for (final b in blobs)
       if (b.height >= minH &&
           b.height <= maxH &&
-          b.width >= b.height * 0.7 &&
-          b.width <= b.height * 1.45 &&
+          b.width >= b.height * minAspect &&
+          b.width <= b.height * maxAspect &&
           b.density >= 0.45 &&
           b.density <= 0.96 &&
-          _hasInkedEdges(page, b))
+          _hasInkedEdges(page, b, fullSides))
         b,
   ];
 }
 
 /// The four sides of the box, a little inside its edges, are inked (rounded
-/// corners are skipped).
-bool _hasInkedEdges(PageBitmap page, Blob b) {
+/// corners are skipped): [fullSides] of them fully, the others partly.
+bool _hasInkedEdges(PageBitmap page, Blob b, int fullSides) {
   // A wide number ("10") can nearly cut one side: three full sides and a
-  // little ink on the fourth are enough.
+  // little ink on the fourth are enough for a step box. A small code box,
+  // whose digits come close to its sides, needs two.
   final sides = edgeInk(page, b)..sort();
-  return sides[0] >= 0.2 && sides[1] >= 0.85;
+  final weak = fullSides >= 3 ? 0.2 : 0.4;
+  return sides[0] >= weak && sides[4 - fullSides] >= 0.85;
+}
+
+/// Share of ink in the rectangle [left], [top], [width], [height] (pixels,
+/// clipped to the page).
+double inkShare(PageBitmap page, int left, int top, int width, int height) {
+  var ink = 0, all = 0;
+  for (var y = math.max(0, top); y < math.min(page.height, top + height); y++) {
+    for (
+      var x = math.max(0, left);
+      x < math.min(page.width, left + width);
+      x++
+    ) {
+      all++;
+      if (page.isInk(x, y)) ink++;
+    }
+  }
+  return all == 0 ? 0 : ink / all;
 }
 
 /// Ink share of the four sides of [b] (top, bottom, left, right), each the

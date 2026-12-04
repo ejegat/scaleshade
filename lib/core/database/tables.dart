@@ -207,6 +207,43 @@ class PageReadings extends Table {
   TextColumn get resultJson => text()();
 }
 
+/// A row of the manual's colour table (brick 7b): the code printed, where
+/// it is printed, and the palette swatch it became once Eric validated it.
+/// Validated rows are the reference the reading uses next to the parts.
+class ColourTableRows extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get kitId =>
+      integer().references(Kits, #id, onDelete: KeyAction.cascade)();
+
+  /// Order in the table, from 1.
+  IntColumn get position => integer()();
+
+  /// Catalogue code of the colour, e.g. "C28"; empty when not read.
+  TextColumn get code => text()();
+
+  /// Codes of other ranges on the same row, for information ("H18 · 4681").
+  TextColumn get otherCodes => text().nullable()();
+
+  /// Page and box of the code as printed, fractions of the page; null for a
+  /// row Eric added by hand.
+  IntColumn get pageId => integer().nullable().references(
+    ManualPages,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  RealColumn get left => real().nullable()();
+  RealColumn get top => real().nullable()();
+  RealColumn get width => real().nullable()();
+  RealColumn get height => real().nullable()();
+
+  /// The palette colour of this row; null while it is not validated.
+  IntColumn get swatchId => integer().nullable().references(
+    PaletteSwatches,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+}
+
 /// A sprue of the kit's box, declared by Eric: its letter and how many
 /// parts it holds (parts are then picked by number).
 class Sprues extends Table {

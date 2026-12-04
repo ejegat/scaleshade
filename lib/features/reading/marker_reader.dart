@@ -107,6 +107,27 @@ PageScan scanPage(Uint8List bytes, StepMarkerProfile profile) {
       cells: const [],
     );
   }
+  final sheet = contactSheet(page, boxes);
+  return PageScan(
+    width: page.width,
+    height: page.height,
+    boxes: boxes,
+    frames: frames,
+    sheet: sheet.png,
+    cells: sheet.cells,
+    shapes: sheet.shapes,
+  );
+}
+
+/// Copies of boxes holding white marks on black, laid out for the text
+/// reader: [png] is the image, [cells] where each box sits on it, [shapes]
+/// the number guessed from each mark's shape (see [PageScan.shapes]).
+typedef ContactSheet = ({Uint8List png, List<Rect> cells, List<int?> shapes});
+
+/// Builds the contact sheet of [boxes] (at least one): each box is
+/// inverted (black digits on white), enlarged to the same digit height and
+/// put in its own cell, so the text reader reads them all in one pass.
+ContactSheet contactSheet(PageBitmap page, List<Blob> boxes) {
   final rows = (boxes.length + _columns - 1) ~/ _columns;
   final sheet = img.Image(
     width: _cellWidth * math.min(_columns, boxes.length),
@@ -127,19 +148,52 @@ PageScan scanPage(Uint8List bytes, StepMarkerProfile profile) {
     // A thin rim of the box is left out: its grey edge would otherwise
     // stick to the digits as a stroke ("1|").
     final rim = math.max(2, (b.height * 0.07).round());
-    // Inverted and thresholded: white digits become black on white, the
-    // black box becomes the white background.
+    // A small box's digits may touch its sides (a narrow "215"): only one
+    // pixel is left out there.
+    // (A step box, 36 px or more, keeps the plain copy read in brick 7a.)
+    final small = scale >= 3;
+    final sideRim = small ? 1 : rim;
+    bool inside(int sx, int sy) =>
+        sx - b.left >= sideRim &&
+        b.right - sx >= sideRim &&
+        sy - b.top >= rim &&
+        b.bottom - sy >= rim;
+    // A small box (a colour code, some 24 px high) is enlarged three times or more: it is
+    // sampled smoothly, cut at its own mid-grey and its strokes thickened,
+    // or the text reader sees thin staircase digits.
+    final cut = small ? _midGrey(page, b, rim) : page.threshold;
+    final digits = Uint8List(w * h);
     for (var y = 0; y < h; y++) {
+      final fy = b.top + (y + 0.5) / scale - 0.5;
       final sy = b.top + (y / scale).floor();
       for (var x = 0; x < w; x++) {
+        final fx = b.left + (x + 0.5) / scale - 0.5;
         final sx = b.left + (x / scale).floor();
-        final inside =
-            sx - b.left >= rim &&
-            b.right - sx >= rim &&
-            sy - b.top >= rim &&
-            b.bottom - sy >= rim;
-        final digit = inside && !page.isInk(sx, sy);
-        sheet.setPixelR(ox + x, oy + y, digit ? 0 : 255);
+        // Inverted: white digits become black on white, the black box
+        // becomes the white background.
+        final light = small
+            ? _greyAt(page, fx, fy) >= cut
+            : !page.isInk(sx, sy);
+        if (inside(sx, sy) && light) digits[y * w + x] = 1;
+      }
+    }
+    const bold = 0;
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        var on = digits[y * w + x] == 1;
+        for (var dy = -bold; !on && dy <= bold; dy++) {
+          for (var dx = -bold; !on && dx <= bold; dx++) {
+            final nx = x + dx, ny = y + dy;
+            on =
+                nx >= 0 &&
+                ny >= 0 &&
+                nx < w &&
+                ny < h &&
+                dx * dx + dy * dy <= bold * bold &&
+                digits[ny * w + nx] == 1;
+          }
+        }
+        sheet.setPixelR(ox + x, oy + y, on ? 0 : 255);
       }
     }
     shapes.add(_shapeOf(sheet, ox, oy, w, h));
@@ -152,15 +206,34 @@ PageScan scanPage(Uint8List bytes, StepMarkerProfile profile) {
       ),
     );
   }
-  return PageScan(
-    width: page.width,
-    height: page.height,
-    boxes: boxes,
-    frames: frames,
-    sheet: img.encodePng(sheet),
-    cells: cells,
-    shapes: shapes,
-  );
+  return (png: img.encodePng(sheet), cells: cells, shapes: shapes);
+}
+
+/// Grey level of the page at a point between pixels (bilinear).
+double _greyAt(PageBitmap page, double x, double y) {
+  final x0 = x.floor().clamp(0, page.width - 1);
+  final y0 = y.floor().clamp(0, page.height - 1);
+  final x1 = math.min(x0 + 1, page.width - 1);
+  final y1 = math.min(y0 + 1, page.height - 1);
+  final ax = (x - x0).clamp(0.0, 1.0), ay = (y - y0).clamp(0.0, 1.0);
+  double g(int px, int py) => page.grey[py * page.width + px].toDouble();
+  final top = g(x0, y0) * (1 - ax) + g(x1, y0) * ax;
+  final bottom = g(x0, y1) * (1 - ax) + g(x1, y1) * ax;
+  return top * (1 - ay) + bottom * ay;
+}
+
+/// Halfway between the darkest and lightest grey inside a box: where its
+/// white digits part from its black ground.
+int _midGrey(PageBitmap page, Blob b, int rim) {
+  var low = 255, high = 0;
+  for (var y = b.top + rim; y <= b.bottom - rim; y++) {
+    for (var x = b.left + rim; x <= b.right - rim; x++) {
+      final g = page.grey[y * page.width + x];
+      if (g < low) low = g;
+      if (g > high) high = g;
+    }
+  }
+  return high - low < 40 ? page.threshold : low + (high - low) * 3 ~/ 5;
 }
 
 /// 1 when the copy of a box holds a single tall, narrow stroke (how a "1"
@@ -177,6 +250,18 @@ int? _shapeOf(img.Image sheet, int ox, int oy, int w, int h) {
   if (marks.length != 1) return null;
   final m = marks.single;
   return m.height >= h * 0.5 && m.width <= m.height * 0.45 ? 1 : null;
+}
+
+/// The text read in each cell of a contact sheet ('' when none).
+List<String> cellTexts(List<Rect> cells, List<ReadWord> words) {
+  final texts = List<String>.filled(cells.length, '');
+  for (final word in words) {
+    final centre = word.box.center;
+    for (var i = 0; i < cells.length; i++) {
+      if (cells[i].contains(centre)) texts[i] = '${texts[i]}${word.text}';
+    }
+  }
+  return texts;
 }
 
 /// A word found by the text reader, with its box on the image read.
@@ -215,16 +300,20 @@ class MlKitTextReader implements TextReader {
 
 /// A step number from read text: one or two digits, with the usual
 /// confusions of letters for digits fixed. Null when it is not a number.
-int? parseStepNumber(String text) {
+int? parseStepNumber(String text) => parseNumber(text, maxDigits: 2);
+
+/// A number of 1 to [maxDigits] digits from read text, with the usual
+/// confusions of letters for digits fixed; null when it is not one (or 0).
+int? parseNumber(String text, {required int maxDigits}) {
   final cleaned = text
       .trim()
       .replaceAll(RegExp('[OoDQ]'), '0')
-      .replaceAll(RegExp('[Il|!iLj]'), '1')
+      .replaceAll(RegExp(r'[Il|!iLj\[\]]'), '1')
       .replaceAll(RegExp('[Ss]'), '5')
       .replaceAll(RegExp('[Zz]'), '2')
       .replaceAll('B', '8')
       .replaceAll(RegExp(r'[\s.,]'), '');
-  if (!RegExp(r'^\d{1,2}$').hasMatch(cleaned)) return null;
+  if (!RegExp('^[0-9]{1,$maxDigits}\$').hasMatch(cleaned)) return null;
   final n = int.parse(cleaned);
   return n == 0 ? null : n;
 }
@@ -232,15 +321,7 @@ int? parseStepNumber(String text) {
 /// The step numbers of a scanned page: the words read on its contact sheet,
 /// matched to the cells they fall in.
 List<StepMark> marksOf(PageScan scan, List<ReadWord> words, int pageIndex) {
-  final texts = List<String>.filled(scan.cells.length, '');
-  for (final word in words) {
-    final centre = word.box.center;
-    for (var i = 0; i < scan.cells.length; i++) {
-      if (scan.cells[i].contains(centre)) {
-        texts[i] = '${texts[i]}${word.text}';
-      }
-    }
-  }
+  final texts = cellTexts(scan.cells, words);
   return [
     for (var i = 0; i < scan.cells.length; i++)
       if (parseStepNumber(texts[i]) ??

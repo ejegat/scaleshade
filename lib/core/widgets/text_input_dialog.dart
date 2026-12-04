@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Asks for one line of text. Returns the trimmed text, or null if cancelled
@@ -8,6 +9,7 @@ Future<String?> showTextInputDialog(
   required String label,
   String confirmLabel = 'Valider',
   String initialValue = '',
+  bool digitsOnly = false,
 }) async {
   final result = await showDialog<String>(
     context: context,
@@ -16,6 +18,7 @@ Future<String?> showTextInputDialog(
       label: label,
       confirmLabel: confirmLabel,
       initialValue: initialValue,
+      digitsOnly: digitsOnly,
     ),
   );
   return (result == null || result.isEmpty) ? null : result;
@@ -29,12 +32,16 @@ class _TextInputDialog extends StatefulWidget {
     required this.label,
     required this.confirmLabel,
     required this.initialValue,
+    required this.digitsOnly,
   });
 
   final String title;
   final String label;
   final String confirmLabel;
   final String initialValue;
+
+  /// A number: digit keyboard, nothing else typed.
+  final bool digitsOnly;
 
   @override
   State<_TextInputDialog> createState() => _TextInputDialogState();
@@ -60,7 +67,13 @@ class _TextInputDialogState extends State<_TextInputDialog> {
         child: TextField(
           controller: _controller,
           autofocus: true,
-          textCapitalization: TextCapitalization.words,
+          textCapitalization: widget.digitsOnly
+              ? TextCapitalization.none
+              : TextCapitalization.words,
+          keyboardType: widget.digitsOnly ? TextInputType.number : null,
+          inputFormatters: widget.digitsOnly
+              ? [FilteringTextInputFormatter.digitsOnly]
+              : null,
           decoration: InputDecoration(labelText: widget.label),
           onSubmitted: (_) => _submit(),
         ),

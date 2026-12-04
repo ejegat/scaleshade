@@ -30,6 +30,7 @@ part 'app_database.g.dart';
     PaletteSwatches,
     Placements,
     PageReadings,
+    ColourTableRows,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -50,7 +51,7 @@ class AppDatabase extends _$AppDatabase {
   /// 9. Mr. Color (Mr. Hobby) added to the starter catalogue (data only).
   /// 10. Brick 7a: proposed step zones and page readings.
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -86,6 +87,9 @@ class AppDatabase extends _$AppDatabase {
       if (from < 10) {
         await m.addColumn(stepZones, stepZones.isProposed);
         await m.createTable(pageReadings);
+      }
+      if (from < 11) {
+        await m.createTable(colourTableRows);
       }
     },
     beforeOpen: (details) async {
