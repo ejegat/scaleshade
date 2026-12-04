@@ -502,29 +502,6 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
                   icon: const Icon(Icons.undo),
                   label: const Text('Annuler'),
                 ),
-                const SizedBox(height: 8),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: _showLayer,
-                  onChanged: (v) => setState(() => _showLayer = v),
-                  title: const Text('Afficher les annotations'),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: _fingerDraws,
-                  onChanged: (v) => setState(() => _fingerDraws = v),
-                  title: const Text('Dessiner au doigt'),
-                  subtitle: const Text('Sinon, le doigt sert à zoomer'),
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Stylet : dessiner. Deux doigts : zoomer et déplacer. '
-                  'Le bout gomme du stylet efface.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
                 const SizedBox(height: 20),
                 const Divider(),
                 const SizedBox(height: 12),
@@ -556,6 +533,31 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
                             ),
                   title: const Text('Plan des grappes'),
                   subtitle: const Text('Cette page montre les grappes'),
+                ),
+                const SizedBox(height: 12),
+                const Divider(),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _showLayer,
+                  onChanged: (v) => setState(() => _showLayer = v),
+                  title: const Text('Afficher les annotations'),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _fingerDraws,
+                  onChanged: (v) => setState(() => _fingerDraws = v),
+                  title: const Text('Dessiner au doigt'),
+                  subtitle: const Text('Sinon, le doigt sert à zoomer'),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Stylet : dessiner. Deux doigts : zoomer et déplacer. '
+                  'Le bout gomme du stylet efface.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 Container(
@@ -633,14 +635,35 @@ class _PagesColumn extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-            child: Text(
-              plural(pages.length, 'page'),
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textSecondary,
-              ),
+            padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    plural(pages.length, 'page'),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+                // Erasing the whole manual stays out of reach of a stray tap.
+                if (pages.isNotEmpty)
+                  PopupMenuButton<void>(
+                    tooltip: 'Autres actions',
+                    icon: const Icon(Icons.more_horiz),
+                    itemBuilder: (context) => [
+                      PopupMenuItem(
+                        onTap: onReset,
+                        child: const Text(
+                          'Réinitialiser la notice',
+                          style: TextStyle(color: AppColors.missingText),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
             ),
           ),
           if (pages.length > 1)
@@ -721,17 +744,6 @@ class _PagesColumn extends StatelessWidget {
                   icon: const Icon(Icons.add),
                   label: const Text('Ajouter'),
                 ),
-                if (pages.isNotEmpty)
-                  TextButton(
-                    onPressed: onReset,
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.missingText,
-                    ),
-                    child: const Text(
-                      'Réinitialiser la notice',
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
               ],
             ),
           ),

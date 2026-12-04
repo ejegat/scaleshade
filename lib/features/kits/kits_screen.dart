@@ -164,8 +164,8 @@ class _KitsTable extends StatelessWidget {
       footer: TableHint(
         kits.isEmpty
             ? 'Aucune maquette ne correspond.'
-            : 'Touchez une maquette pour ouvrir sa notice ; sa fiche est '
-                  'dans l’onglet « 1 Fiche ».',
+            : 'Touchez une maquette pour la reprendre (en cours) ou ouvrir '
+                  'sa notice ; sa fiche est dans l’onglet « 1 Fiche ».',
       ),
       cellsOf: (i) {
         final kit = kits[i];

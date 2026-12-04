@@ -38,6 +38,10 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  # App logo shown at the top of the navigation rail.
+  assets:
+    - assets/images/logo.png
+
   # Bundled so the app works offline (licences: assets/fonts/OFL-*.txt).
   fonts:
     - family: Inter

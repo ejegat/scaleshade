@@ -111,7 +111,12 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
           const SizedBox(height: 18),
           Expanded(
             child: catalog.hasValue
-                ? _CatalogTable(visible, brands: brands, matches: matches)
+                ? _CatalogTable(
+                    visible,
+                    brands: brands,
+                    matches: matches,
+                    showBrand: _brandId == null,
+                  )
                 : const Center(child: CircularProgressIndicator()),
           ),
         ],
@@ -125,23 +130,37 @@ class _CatalogTable extends StatelessWidget {
     this.entries, {
     required this.brands,
     required this.matches,
+    required this.showBrand,
   });
 
   final List<CatalogEntry> entries;
   final List<Brand> brands;
   final MatchIndex matches;
 
+  /// False when one brand is filtered: the column would repeat it.
+  final bool showBrand;
+
+  /// Brand and range are written on the first row of each group only, so
+  /// the list reads as sections (entries come sorted by brand and range).
+  bool _startsGroup(int i, {required bool byRange}) {
+    if (i == 0) return true;
+    final a = entries[i - 1];
+    final b = entries[i];
+    return a.brand.id != b.brand.id ||
+        (byRange && a.paint.range != b.paint.range);
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListTable(
-      columns: const [
-        TableColumn('Teinte', width: 56),
-        TableColumn('Marque', width: 120),
-        TableColumn('Gamme', width: 150),
-        TableColumn('Code', width: 110),
-        TableColumn('Nom'),
-        TableColumn('Corresp.', width: 100),
-        TableColumn('En stock', width: 110),
+      columns: [
+        const TableColumn('Teinte', width: 56),
+        if (showBrand) const TableColumn('Marque', width: 120),
+        const TableColumn('Gamme', width: 150),
+        const TableColumn('Code', width: 110),
+        const TableColumn('Nom'),
+        const TableColumn('Corresp.', width: 100),
+        const TableColumn('En stock', width: 110),
       ],
       rowCount: entries.length,
       onRowTap: (i) =>
@@ -161,8 +180,17 @@ class _CatalogTable extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: ColorTile(color: Color(entry.paint.color)),
           ),
-          Text(entry.brand.name, overflow: TextOverflow.ellipsis),
-          Text(entry.paint.range, overflow: TextOverflow.ellipsis),
+          if (showBrand)
+            Text(
+              _startsGroup(i, byRange: false) ? entry.brand.name : '',
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w500),
+            ),
+          Text(
+            _startsGroup(i, byRange: true) ? entry.paint.range : '',
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: AppColors.textSecondary),
+          ),
           Text(
             entry.paint.code,
             style: const TextStyle(fontWeight: FontWeight.w600),

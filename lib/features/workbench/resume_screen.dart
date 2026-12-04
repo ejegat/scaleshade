@@ -383,11 +383,26 @@ class _PaintingCard extends StatelessWidget {
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              '${c.painted}/${c.total}',
+                              c.swatch.manualCode,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '${c.painted}/${c.total}',
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                            if (c.painted == c.total) ...[
+                              const SizedBox(width: 4),
+                              const Icon(
+                                Icons.check,
+                                size: 18,
+                                color: AppColors.inStockText,
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -436,12 +451,27 @@ class _ToDoCard extends ConsumerWidget {
           const SizedBox(height: 16),
           if (current == null)
             const _Hint('Toutes les étapes sont terminées.')
-          else if (blocking.isEmpty)
+          else if (blocking.isEmpty) ...[
             _Hint(
               'Rien à peindre avant l’étape ${current.step.number} : '
               'vous pouvez l’assembler.',
-            )
-          else ...[
+            ),
+            if (progress.upcoming().isNotEmpty) ...[
+              const SizedBox(height: 16),
+              const _SectionLabel('Pour prendre de l’avance'),
+              for (final group in progress.upcoming())
+                _GroupRow(
+                  group: group,
+                  review: reviews[group.swatch.id],
+                  text:
+                      '${frenchList(group.parts)} en '
+                      '${group.swatch.manualCode} pour '
+                      '${progress.stepsText(group)}',
+                  background: AppColors.background,
+                  onTick: () => tick(group),
+                ),
+            ],
+          ] else ...[
             _SectionLabel(
               'Bloquant pour l’étape ${current.step.number}',
               color: AppColors.missingText,

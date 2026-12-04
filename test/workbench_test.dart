@@ -5,6 +5,7 @@ import 'package:scaleshade/core/database/app_database.dart';
 import 'package:scaleshade/features/kits/kit_repository.dart';
 import 'package:scaleshade/features/palette/palette_repository.dart';
 import 'package:scaleshade/features/placements/placement_repository.dart';
+import 'package:scaleshade/features/shopping/shopping_repository.dart';
 import 'package:scaleshade/features/stock/stock_repository.dart';
 import 'package:scaleshade/features/steps/step_repository.dart';
 import 'package:scaleshade/features/workbench/kit_progress.dart';
@@ -126,6 +127,32 @@ void main() {
       expect(p.colourRank(c8Olive), '2e couleur');
     },
   );
+
+  test('nothing blocking: colours of the next steps to get ahead', () async {
+    final black = await palette.addSwatch(kitId: kitId, manualCode: 'XF-1');
+    await place(1, black, 'A1', painted: true);
+    await place(2, black, 'B2');
+    await place(3, black, 'C3', painted: true);
+    final p = await progress();
+    expect(p.current!.step.number, 1);
+    expect(p.blocking, isEmpty);
+    expect(p.upcoming().single.parts, ['B2']);
+    expect(p.upcoming(count: 0), isEmpty);
+  });
+
+  test('shopping lines can be removed and put back', () async {
+    final shopping = ShoppingRepository(db);
+    final xf1 = await (db.select(
+      db.paints,
+    )..where((p) => p.code.equals('XF-1'))).getSingle();
+    await StockRepository(db).addToShoppingList(xf1.id);
+    final item = (await shopping.watchItems().first).single;
+    expect(item.paintId, xf1.id);
+    await shopping.remove(item.id);
+    expect(await shopping.watchItems().first, isEmpty);
+    await shopping.restore(item);
+    expect((await shopping.watchItems().first).single.id, item.id);
+  });
 
   test('all steps done: no current step, nothing blocking', () async {
     for (var n = 1; n <= 3; n++) {

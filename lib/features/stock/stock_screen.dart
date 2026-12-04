@@ -141,8 +141,8 @@ class _StockTable extends StatelessWidget {
         TableColumn('Marque', width: 120),
         TableColumn('Code', width: 120),
         TableColumn('Nom'),
-        TableColumn('Pots', width: 200),
-        TableColumn('Habituelle', width: 100),
+        TableColumn('Pots', width: 220),
+        TableColumn('Habituelle', width: 110),
       ],
       rowCount: entries.length,
       onRowTap: (i) => showStockItemDialog(context, entries[i]),
@@ -165,10 +165,26 @@ class _StockTable extends StatelessWidget {
             entry.paint.code,
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
-          Text(entry.paint.name, overflow: TextOverflow.ellipsis),
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(entry.paint.name, overflow: TextOverflow.ellipsis),
+              Text(
+                entry.paint.range,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
           Text.rich(
             TextSpan(
-              text: '${item.potCount} ',
+              text: item.potCount == 0
+                  ? '0 pot · '
+                  : '${plural(item.potCount, 'pot')} · ',
               children: [
                 TextSpan(
                   text: status.text,
@@ -183,12 +199,12 @@ class _StockTable extends StatelessWidget {
             ),
           ),
           item.isUsual
-              ? const Text(
-                  'Oui',
-                  style: TextStyle(
-                    color: AppColors.accent,
-                    fontWeight: FontWeight.w600,
-                  ),
+              ? const Row(
+                  children: [
+                    Icon(Icons.push_pin, size: 18, color: AppColors.text),
+                    SizedBox(width: 6),
+                    Text('Oui', style: TextStyle(fontWeight: FontWeight.w600)),
+                  ],
                 )
               : const Text(
                   'Non',

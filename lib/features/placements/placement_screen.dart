@@ -225,6 +225,18 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     );
   }
 
+  /// Name of the paint behind each swatch, when known.
+  Map<int, String> _paintNames(List<PaletteSwatch> swatches) {
+    final catalog = ref.read(catalogProvider).value ?? const [];
+    final matches = ref.read(matchesProvider).value ?? MatchIndex.empty;
+    final byId = {for (final e in catalog) e.paint.id: e};
+    return {
+      for (final s in swatches)
+        if (reviewSwatch(s, byId, matches).paint case final paint?)
+          s.id: paint.paint.name,
+    };
+  }
+
   /// Colour of each swatch: the paint used, or the manual's one.
   Map<int, SwatchLook> _looks(List<PaletteSwatch> swatches) {
     final catalog = ref.read(catalogProvider).value ?? const [];
@@ -535,7 +547,8 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
       return _bannerBox(
         stepPlacements.isEmpty
             ? 'Aucune couleur posée sur cette étape.'
-            : 'Toutes les couleurs de cette étape sont peintes.',
+            : '${plural(stepPlacements.length, 'pastille')} sur cette '
+                  'étape, déjà peintes.',
         AppColors.background,
         AppColors.textSecondary,
         Icons.info_outline,
@@ -574,6 +587,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     int onStep,
     int total,
   ) {
+    final names = _paintNames(swatches);
     return Material(
       color: AppColors.surface,
       shape: const Border(left: BorderSide(color: AppColors.borderLight)),
@@ -603,6 +617,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                       _SwatchButton(
                         swatch: s,
                         look: looks[s.id],
+                        paintName: names[s.id],
                         selected: s.id == _swatchId,
                         onTap: () => setState(
                           () => _swatchId = s.id == _swatchId ? null : s.id,
@@ -644,17 +659,19 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
   }
 }
 
-/// A palette colour to place: numbered dot and manual code.
+/// A palette colour to place: numbered dot, manual code and paint name.
 class _SwatchButton extends StatelessWidget {
   const _SwatchButton({
     required this.swatch,
     required this.look,
+    required this.paintName,
     required this.selected,
     required this.onTap,
   });
 
   final PaletteSwatch swatch;
   final SwatchLook? look;
+  final String? paintName;
   final bool selected;
   final VoidCallback onTap;
 
@@ -663,32 +680,51 @@ class _SwatchButton extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
+      label: 'Couleur ${swatch.number}, ${swatch.manualCode}',
       child: Material(
-        color: selected ? const Color(0xFFFDF4EC) : AppColors.background,
+        color: selected ? AppColors.surface : AppColors.background,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: selected
               ? const BorderSide(color: AppColors.accent, width: 2)
-              : BorderSide.none,
+              : const BorderSide(color: Colors.transparent, width: 2),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: onTap,
           child: Container(
-            width: 122,
-            height: 52,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+            width: 126,
+            height: 60,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Row(
               children: [
                 SwatchDot(number: swatch.number, color: look?.color),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    swatch.manualCode,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        swatch.manualCode,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      if (paintName != null)
+                        Text(
+                          paintName!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
+                if (selected)
+                  const Icon(Icons.check, size: 18, color: AppColors.accent),
               ],
             ),
           ),

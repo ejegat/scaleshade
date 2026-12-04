@@ -73,6 +73,39 @@ ThemeData buildAppTheme() {
         shape: buttonShape,
       ),
     ),
+    // The accent is kept for the main action of a screen: secondary text
+    // buttons, boxes and switches stay neutral.
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.text,
+        minimumSize: const Size(kMinTouchTarget, kMinTouchTarget),
+      ),
+    ),
+    checkboxTheme: CheckboxThemeData(
+      fillColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? AppColors.text
+            : Colors.transparent,
+      ),
+      side: const BorderSide(color: AppColors.textSecondary, width: 2),
+    ),
+    switchTheme: SwitchThemeData(
+      trackColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? AppColors.text
+            : AppColors.borderLight,
+      ),
+      thumbColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? AppColors.surface
+            : AppColors.textSecondary,
+      ),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? Colors.transparent
+            : AppColors.border,
+      ),
+    ),
     cardTheme: const CardThemeData(
       color: AppColors.surface,
       elevation: 0,

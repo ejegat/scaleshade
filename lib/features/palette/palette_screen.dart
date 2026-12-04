@@ -296,7 +296,8 @@ class _PaletteSection extends ConsumerWidget {
                 text: '  → variante',
                 style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
               )
-            else if (swatch.scheme != null)
+            // Only worth saying when it is not the scheme shown.
+            else if (swatch.scheme != null && swatch.scheme != scheme)
               TextSpan(
                 text: '  schéma ${swatch.scheme}',
                 style: const TextStyle(
@@ -323,18 +324,12 @@ class _PaletteSection extends ConsumerWidget {
         ),
       ),
       Align(alignment: Alignment.centerLeft, child: _statusChip(r)),
-      SizedBox(
-        height: 40,
-        child: OutlinedButton(
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(kMinTouchTarget, 40),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
+      Align(
+        alignment: Alignment.centerRight,
+        child: TextButton.icon(
           onPressed: () => _choosePaint(context, ref, r),
-          child: Text(r.paint == null && !r.isChosen ? 'Choisir' : 'Changer'),
+          icon: const Icon(Icons.swap_horiz, size: 20),
+          label: Text(r.paint == null && !r.isChosen ? 'Choisir' : 'Changer'),
         ),
       ),
     ];
@@ -529,13 +524,13 @@ class _ReviewPanel extends ConsumerWidget {
                 ),
               ),
             ],
-            const Spacer(),
+            const SizedBox(height: 16),
             const Text(
               'La palette reste modifiable pendant le montage. Les teintes '
               'à l’écran sont indicatives.',
               style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
-            const SizedBox(height: 16),
+            const Spacer(),
             FilledButton(
               onPressed: () => Navigator.of(context).pushAndRemoveUntil(
                 MaterialPageRoute<void>(

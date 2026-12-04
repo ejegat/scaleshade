@@ -38,6 +38,9 @@ class _AddPotScreenState extends ConsumerState<AddPotScreen> {
   /// Additions saved since the screen opened.
   int _saved = 0;
 
+  /// The last additions, newest first, shown while nothing is selected.
+  final List<({CatalogEntry entry, int count})> _recent = [];
+
   @override
   void dispose() {
     _search.dispose();
@@ -106,6 +109,7 @@ class _AddPotScreenState extends ConsumerState<AddPotScreen> {
           isUsual: _usual,
         );
     _saved++;
+    _recent.insert(0, (entry: selected, count: _count));
     return true;
   }
 
@@ -208,6 +212,7 @@ class _AddPotScreenState extends ConsumerState<AddPotScreen> {
                       width: 380,
                       child: _QuantityPanel(
                         selected: selected,
+                        recent: _recent,
                         count: _count,
                         oneOpen: _oneOpen,
                         usual: _usual,
@@ -298,17 +303,29 @@ class _ReferencePanel extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             if (ranges.isNotEmpty) ...[
-              DropdownButtonFormField<String>(
-                // A new key resets the field when the brand changes.
-                key: ValueKey((brandId, range)),
-                initialValue: range,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Gamme'),
-                items: [
-                  for (final r in ranges)
-                    DropdownMenuItem(value: r, child: Text(r)),
+              // One tap per range (a brand has a handful of them).
+              Row(
+                children: [
+                  const Text('Gamme', style: _labelStyle),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (final r in ranges) ...[
+                            PillButton(
+                              label: r,
+                              selected: r == range,
+                              onTap: () => onRange(r),
+                            ),
+                            const SizedBox(width: 10),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
-                onChanged: (r) => onRange(r!),
               ),
               const SizedBox(height: 18),
               TextField(
@@ -447,6 +464,7 @@ class _ResultTile extends StatelessWidget {
 class _QuantityPanel extends StatelessWidget {
   const _QuantityPanel({
     required this.selected,
+    required this.recent,
     required this.count,
     required this.oneOpen,
     required this.usual,
@@ -458,6 +476,7 @@ class _QuantityPanel extends StatelessWidget {
   });
 
   final CatalogEntry? selected;
+  final List<({CatalogEntry entry, int count})> recent;
   final int count;
   final bool oneOpen;
   final bool usual;
@@ -476,12 +495,62 @@ class _QuantityPanel extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (entry == null)
+            if (entry == null) ...[
               const Text(
                 'Choisissez une référence à gauche.',
                 style: TextStyle(color: AppColors.textSecondary),
-              )
-            else ...[
+              ),
+              if (recent.isNotEmpty) ...[
+                const SizedBox(height: 24),
+                Text(
+                  recent.length == 1
+                      ? '1 ajout depuis l’ouverture'
+                      : '${recent.length} ajouts depuis l’ouverture',
+                  style: _labelStyle,
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: ListView(
+                    children: [
+                      for (final r in recent)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Row(
+                            children: [
+                              ColorTile(color: Color(r.entry.paint.color)),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text.rich(
+                                  TextSpan(
+                                    children: [
+                                      TextSpan(
+                                        text: r.entry.label,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      TextSpan(
+                                        text: '  ${r.entry.paint.name}',
+                                        style: const TextStyle(
+                                          color: AppColors.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(plural(r.count, 'pot')),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ] else ...[
               Row(
                 children: [
                   ColorTile(color: Color(entry.paint.color), size: 56),
@@ -549,7 +618,7 @@ class _QuantityPanel extends StatelessWidget {
                 subtitle: const Text("Garder au moins un pot neuf d'avance"),
               ),
             ],
-            const Spacer(),
+            if (entry != null || recent.isEmpty) const Spacer(),
             Row(
               children: [
                 Expanded(

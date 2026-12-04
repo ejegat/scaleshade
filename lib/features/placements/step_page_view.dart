@@ -118,14 +118,14 @@ class StepPageView extends StatelessWidget {
             IgnorePointer(child: CustomPaint(painter: StrokesPainter(strokes))),
           for (final placed in placements)
             if (looks[placed.placement.swatchId] case final look?)
-              Positioned(
-                // Wide enough for the reference, centred on the point.
-                left: placed.placement.x * size.width - _PlacedDot.width / 2,
-                top: placed.placement.y * size.height - _PlacedDot.size / 2,
-                width: _PlacedDot.width,
+              _PlacedDot.positioned(
+                placed: placed,
+                size: size,
                 child: _PlacedDot(
                   placed: placed,
                   look: look,
+                  // Near the right edge of the page, the dot goes to the left.
+                  leftward: placed.placement.x > 0.85,
                   highlighted: placed.placement.id == highlightedId,
                   onTap: () => onTapPlacement(placed),
                 ),
@@ -136,73 +136,159 @@ class StepPageView extends StatelessWidget {
   }
 }
 
-/// A swatch placed on a part: numbered dot, part reference below. Painted
-/// colours are faded with a check mark.
+/// A swatch placed on a part. A small anchor marks the tapped point; the
+/// numbered dot and the part reference sit beside it, joined by a thin line,
+/// so the reference printed on the manual stays readable. Painted colours
+/// keep their hue and get a check mark.
 class _PlacedDot extends StatelessWidget {
   const _PlacedDot({
     required this.placed,
     required this.look,
+    required this.leftward,
     required this.highlighted,
     required this.onTap,
   });
 
-  static const double size = 32;
-  static const double width = 88;
+  static const double dot = 32;
+  static const double boxWidth = 140;
+  static const double boxHeight = 64;
+
+  /// Offset of the dot centre from the anchor.
+  static const double reach = 30;
+
+  /// Positions the box so that its anchor is on the placement's point.
+  static Widget positioned({
+    required PlacedSwatch placed,
+    required Size size,
+    required _PlacedDot child,
+  }) {
+    final x = placed.placement.x * size.width;
+    final y = placed.placement.y * size.height;
+    return Positioned(
+      left: child.leftward ? x - boxWidth : x,
+      top: y - boxHeight,
+      width: boxWidth,
+      height: boxHeight,
+      child: child,
+    );
+  }
 
   final PlacedSwatch placed;
   final SwatchLook look;
+  final bool leftward;
   final bool highlighted;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final painted = placed.placement.isPainted;
+    // Anchor at the bottom corner of the box, on the placement's point.
+    final anchor = Offset(leftward ? boxWidth : 0, boxHeight);
+    final centre = anchor + Offset(leftward ? -reach : reach, -reach);
+    final label = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: painted ? AppColors.inStock : AppColors.surface,
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(
+          color: painted ? AppColors.inStockText : AppColors.border,
+        ),
+      ),
+      child: Text(
+        painted ? '${placed.part.reference} ✓' : placed.part.reference,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: painted ? AppColors.inStockText : AppColors.text,
+        ),
+      ),
+    );
+    final dotWidget = Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: highlighted ? AppColors.accent : AppColors.surface,
+          width: highlighted ? 3 : 2,
+        ),
+      ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          SwatchDot(number: look.number, color: look.color, size: dot),
+          if (painted)
+            Positioned(
+              right: -6,
+              bottom: -6,
+              child: Container(
+                width: 16,
+                height: 16,
+                decoration: BoxDecoration(
+                  color: AppColors.inStockText,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.surface, width: 1.5),
+                ),
+                child: const Icon(Icons.check, size: 11, color: Colors.white),
+              ),
+            ),
+        ],
+      ),
+    );
     return Semantics(
       button: true,
       label:
           'Couleur ${look.number} sur ${placed.part.reference}'
           '${painted ? ', peinte' : ''}',
-      child: GestureDetector(
-        onTap: onTap,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Opacity(
-              opacity: painted ? 0.45 : 1,
-              child: Container(
-                decoration: highlighted
-                    ? BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.accent, width: 3),
-                      )
-                    : null,
-                child: SwatchDot(
-                  number: look.number,
-                  color: look.color,
-                  size: size,
-                ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          IgnorePointer(
+            child: CustomPaint(
+              size: const Size(boxWidth, boxHeight),
+              painter: _LeaderPainter(from: anchor, to: centre),
+            ),
+          ),
+          Positioned(
+            left: leftward ? null : centre.dx - dot / 2 - 2,
+            right: leftward ? boxWidth - centre.dx - dot / 2 - 2 : null,
+            top: centre.dy - dot / 2 - 2,
+            child: GestureDetector(
+              onTap: onTap,
+              behavior: HitTestBehavior.opaque,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                textDirection: leftward ? TextDirection.rtl : TextDirection.ltr,
+                children: [dotWidget, const SizedBox(width: 4), label],
               ),
             ),
-            const SizedBox(height: 2),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-              decoration: BoxDecoration(
-                color: painted ? AppColors.inStock : AppColors.surface,
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Text(
-                painted ? '${placed.part.reference} ✓' : placed.part.reference,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: painted ? AppColors.inStockText : AppColors.text,
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
+}
+
+/// Thin line from the tapped point to the dot, with a small anchor point.
+class _LeaderPainter extends CustomPainter {
+  const _LeaderPainter({required this.from, required this.to});
+
+  final Offset from;
+  final Offset to;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final dark = Paint()
+      ..color = AppColors.text
+      ..strokeWidth = 1.5;
+    final light = Paint()
+      ..color = AppColors.surface
+      ..strokeWidth = 3.5;
+    canvas
+      ..drawLine(from, to, light)
+      ..drawLine(from, to, dark)
+      ..drawCircle(from, 4.5, light)
+      ..drawCircle(from, 3, dark);
+  }
+
+  @override
+  bool shouldRepaint(_LeaderPainter old) => old.from != from || old.to != to;
 }

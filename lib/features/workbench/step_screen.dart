@@ -7,14 +7,17 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/swatch_dot.dart';
+import '../catalog/catalog_repository.dart';
 import '../catalog/paint_tile.dart';
 import '../kits/kit_repository.dart';
 import '../manual/annotations.dart';
 import '../manual/manual_repository.dart';
+import '../palette/palette_repository.dart';
 import '../palette/palette_review.dart';
 import '../placements/placement_repository.dart';
 import '../placements/step_page_view.dart';
 import '../steps/step_repository.dart';
+import '../stock/stock_repository.dart';
 import 'arrival_dialog.dart';
 import 'kit_progress.dart';
 import 'pot_actions.dart';
@@ -391,26 +394,25 @@ class _StepScreenState extends ConsumerState<StepScreen> {
             runSpacing: 8,
             children: [
               for (final c in colours)
-                Semantics(
-                  button: true,
+                ChoiceChip(
                   selected: c.swatch.id == colour.swatch.id,
-                  label: 'Couleur ${c.swatch.number}',
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: () => setState(() => _potSwatchId = c.swatch.id),
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: c.swatch.id == colour.swatch.id
-                              ? AppColors.accent
-                              : Colors.transparent,
-                          width: 3,
-                        ),
-                      ),
-                      child: SwatchDot(number: c.swatch.number, color: c.color),
-                    ),
+                  showCheckmark: false,
+                  onSelected: (_) => setState(() => _potSwatchId = c.swatch.id),
+                  avatar: SwatchDot(
+                    number: c.swatch.number,
+                    color: c.color,
+                    size: 24,
+                  ),
+                  label: Text(
+                    c.swatch.manualCode,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  selectedColor: AppColors.background,
+                  side: BorderSide(
+                    color: c.swatch.id == colour.swatch.id
+                        ? AppColors.accent
+                        : AppColors.border,
+                    width: c.swatch.id == colour.swatch.id ? 2 : 1,
                   ),
                 ),
             ],
@@ -432,24 +434,63 @@ class _StepScreenState extends ConsumerState<StepScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: owned ? () => openPot(context, ref, paint!) : null,
-                child: const Text('Pot ouvert'),
+        if (owned)
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => openPot(context, ref, paint!),
+                  child: const Text('Pot ouvert'),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton(
-                onPressed: owned ? () => finishPot(context, ref, paint!) : null,
-                child: const Text('Pot terminé'),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => finishPot(context, ref, paint!),
+                  child: const Text('Pot terminé'),
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          )
+        else if (paint != null)
+          _shoppingButton(paint),
       ],
+    );
+  }
+
+  /// A colour not in stock: offer to put it on the shopping list.
+  Widget _shoppingButton(CatalogEntry paint) {
+    final onList =
+        ref.watch(shoppingPaintIdsProvider).value?.contains(paint.paint.id) ??
+        false;
+    if (onList) {
+      return const Row(
+        children: [
+          Icon(Icons.shopping_cart_outlined, color: AppColors.textSecondary),
+          SizedBox(width: 8),
+          Text(
+            'Déjà dans la liste d’achats',
+            style: TextStyle(color: AppColors.textSecondary),
+          ),
+        ],
+      );
+    }
+    return OutlinedButton.icon(
+      onPressed: () async {
+        await ref
+            .read(stockRepositoryProvider)
+            .addToShoppingList(paint.paint.id);
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('${paint.label} ajoutée à la liste d’achats.'),
+            ),
+          );
+      },
+      icon: const Icon(Icons.add_shopping_cart),
+      label: const Text('Ajouter à la liste d’achats'),
     );
   }
 }
@@ -478,7 +519,16 @@ class _ColourRow extends StatelessWidget {
         height: 52,
         child: Row(
           children: [
-            Checkbox(value: painted, onChanged: (_) => onChanged()),
+            Checkbox(
+              value: painted,
+              onChanged: (_) => onChanged(),
+              // Green says "painted"; the accent is for actions.
+              fillColor: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.selected)
+                    ? AppColors.inStockText
+                    : Colors.transparent,
+              ),
+            ),
             SwatchDot(
               number: review?.swatch.number ?? 0,
               color: review?.color,

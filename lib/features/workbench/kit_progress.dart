@@ -133,6 +133,19 @@ class KitProgress {
     );
   }
 
+  /// When nothing blocks: unpainted colours of the next [count] steps
+  /// after the current one, to get ahead.
+  List<ColourGroup> upcoming({int count = 3}) {
+    final now = current?.step.number;
+    if (now == null) return const [];
+    return _group(
+      _placements.where((p) {
+        final n = numberOf(p.placement.stepId);
+        return !p.placement.isPainted && n > now && n <= now + count;
+      }),
+    );
+  }
+
   /// Steps covered by a group, as "étape 9" or "étapes 9 à 14".
   String stepsText(ColourGroup group) {
     final numbers = {

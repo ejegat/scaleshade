@@ -5,7 +5,6 @@ import '../../features/kits/kits_screen.dart';
 import '../../features/shopping/shopping_screen.dart';
 import '../../features/stock/stock_screen.dart';
 import '../theme/app_colors.dart';
-import '../theme/app_theme.dart';
 
 /// Main layout: dark navigation rail on the left, current section on the
 /// right.
@@ -80,15 +79,19 @@ class _HomeShellState extends State<HomeShell> {
               color: AppColors.railText,
               fontSize: 12,
             ),
-            leading: const Padding(
-              padding: EdgeInsets.only(top: 16, bottom: 24),
-              child: Text(
-                'SS',
-                style: TextStyle(
-                  fontFamily: AppFonts.title,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 18,
-                  color: AppColors.railTextSelected,
+            leading: Padding(
+              padding: const EdgeInsets.only(top: 16, bottom: 24),
+              child: Semantics(
+                label: 'ScaleShade',
+                image: true,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.asset(
+                    'assets/images/logo.png',
+                    width: 44,
+                    height: 44,
+                    cacheWidth: 132,
+                  ),
                 ),
               ),
             ),

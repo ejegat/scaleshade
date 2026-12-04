@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show mergeSort;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -110,6 +111,12 @@ class _PaintMatchesDialogState extends ConsumerState<_PaintMatchesDialog> {
             e.matches(query))
           e,
     ];
+    // An equivalent is nearly always sought in another brand: those come
+    // first, owned paints first within each (stable sort keeps the order).
+    int rank(CatalogEntry e) =>
+        (e.brand.id == paint.brand.id ? 2 : 0) +
+        ((e.stock?.potCount ?? 0) > 0 ? 0 : 1);
+    mergeSort(results, compare: (a, b) => rank(a).compareTo(rank(b)));
 
     return Dialog(
       insetPadding: const EdgeInsets.all(24),
@@ -270,7 +277,7 @@ class _PaintMatchesDialogState extends ConsumerState<_PaintMatchesDialog> {
                 style: TextStyle(color: AppColors.textSecondary),
               ),
             ),
-            FilledButton(
+            OutlinedButton(
               onPressed: () => Navigator.pop(context),
               child: const Text('Fermer'),
             ),

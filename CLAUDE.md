@@ -137,9 +137,10 @@ Reporté hors brique 1 : scan du code-barres du pot (nouveau package caméra à 
 Reporté hors brique 2 : scan du code-barres de la boîte (mobile_scanner, refusé pour l'instant par Eric).
 « Enregistrer et ouvrir la boîte » passe la maquette en cours ; l'import de la notice viendra en brique 3.
 Prochaine : 6c — pièces peintes (par grappe, par couleur, liste).
-Revue de design du 04/12/2026 (non appliquée) : priorités = pastilles qui cachent les numéros de pièces
-(écrans 4 et 7), liste d'achats visible avant la brique 8, code affiché à côté de chaque pastille et orange
-réservé à l'action principale.
+Revue de design du 04/12/2026 appliquée et validée : pastilles posées décalées avec un trait
+vers la pièce, liste d'achats simple (lignes, retrait avec annulation ; partage à la brique 8), code à côté
+des pastilles, orange réservé aux actions et à la sélection (cases, interrupteurs, boutons texte neutres ;
+cases « peinte » en vert).
 
 ## Repères techniques
 
