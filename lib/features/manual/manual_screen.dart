@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../kits/preparation.dart';
-import '../../core/database/app_database.dart' show ColourTableRow, ManualPage;
+import '../../core/database/app_database.dart' show ManualPage;
 import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/plural.dart';
@@ -15,11 +15,7 @@ import 'kit_header.dart';
 import 'manual_repository.dart';
 import 'page_canvas.dart';
 import 'page_import.dart';
-import '../placements/placement_repository.dart';
-import '../reading/colour_table_repository.dart';
-import '../reading/colour_table_screen.dart';
 import '../steps/step_repository.dart';
-import '../steps/steps_screen.dart';
 
 /// Pen colours of the annotation layer.
 const _penColors = [
@@ -288,7 +284,7 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
         ref.watch(manualPagesProvider(widget.kitId)).value ??
         const <ManualPage>[];
     final store = ref.watch(photoStoreProvider).value;
-    // Keeps the step count of the "Découpage" button up to date.
+    // Kept up to date for the reset of the manual (it clears the steps).
     ref.watch(stepsProvider(widget.kitId));
     final selected =
         pages.where((p) => p.id == _selectedId).firstOrNull ??
@@ -412,16 +408,6 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
     );
   }
 
-  int get _sprueCount =>
-      ref.watch(spruesProvider(widget.kitId)).value?.length ?? 0;
-
-  int? get _spruePlanPageId => ref
-      .watch(kitsProvider)
-      .value
-      ?.where((k) => k.id == widget.kitId)
-      .firstOrNull
-      ?.spruePlanPageId;
-
   Widget _toolsPanel(ManualPage? page) {
     const labelStyle = TextStyle(fontSize: 14, fontWeight: FontWeight.w500);
     final canUndo = page != null && (_undo[page.id]?.isNotEmpty ?? false);
@@ -504,38 +490,6 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
                   icon: const Icon(Icons.undo),
                   label: const Text('Annuler'),
                 ),
-                const SizedBox(height: 20),
-                const Divider(),
-                const SizedBox(height: 12),
-                Text(
-                  'Grappes',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: () =>
-                      openKitTab(context, widget.kitId, PrepStep.sprues),
-                  icon: const Icon(Icons.view_module_outlined),
-                  label: Text(
-                    _sprueCount == 0
-                        ? 'Déclarer les grappes'
-                        : 'Grappes de la boîte ($_sprueCount)',
-                  ),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: page != null && _spruePlanPageId == page.id,
-                  onChanged: page == null
-                      ? null
-                      : (on) => ref
-                            .read(placementRepositoryProvider)
-                            .setSpruePlanPage(
-                              widget.kitId,
-                              on ? page.id : null,
-                            ),
-                  title: const Text('Plan des grappes'),
-                  subtitle: const Text('Cette page montre les grappes'),
-                ),
                 const SizedBox(height: 12),
                 const Divider(),
                 const SizedBox(height: 8),
@@ -561,32 +515,17 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
                     color: AppColors.textSecondary,
                   ),
                 ),
-                const SizedBox(height: 12),
-                const Divider(height: 32, color: AppColors.borderLight),
-                _ColourTableButton(kitId: widget.kitId),
               ],
             ),
           ),
-          // The next step stays visible below the scrolling tools.
+          // The next preparation step stays visible below the tools.
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
             child: FilledButton.icon(
-              onPressed: page == null
-                  ? null
-                  : () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => StepsScreen(
-                          kitId: widget.kitId,
-                          initialPageId: page.id,
-                        ),
-                      ),
-                    ),
-              icon: const Icon(Icons.grid_view),
-              label: Text(
-                _steps.isEmpty
-                    ? 'Découper les étapes'
-                    : 'Découpage (${plural(_steps.length, 'étape')})',
-              ),
+              onPressed: () =>
+                  openKitTab(context, widget.kitId, PrepStep.colours),
+              icon: const Icon(Icons.arrow_forward),
+              label: const Text('Suivant : Couleurs'),
             ),
           ),
         ],
@@ -741,56 +680,6 @@ class _PagesColumn extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Opens the manual's colour table, with how many colours it holds and how
-/// many wait for a check.
-class _ColourTableButton extends ConsumerWidget {
-  const _ColourTableButton({required this.kitId});
-
-  final int kitId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final rows =
-        ref.watch(colourTableRowsProvider(kitId)).value ??
-        const <ColourTableRow>[];
-    final waiting = rows.where((r) => r.swatchId == null).length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Text(
-          'Couleurs de la notice',
-          style: TextStyle(fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          rows.isEmpty
-              ? 'Lisez le tableau des couleurs : chaque code devient une '
-                    'pastille de la palette.'
-              : waiting == 0
-              ? '${plural(rows.length, 'couleur')}, toutes vérifiées.'
-              : '${plural(rows.length, 'couleur')} · $waiting à vérifier',
-          style: TextStyle(
-            fontSize: 13,
-            color: waiting == 0
-                ? AppColors.textSecondary
-                : AppColors.toCheckText,
-          ),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => ColourTableScreen(kitId: kitId),
-            ),
-          ),
-          icon: const Icon(Icons.table_rows_outlined),
-          label: const Text('Tableau des couleurs'),
-        ),
-      ],
     );
   }
 }

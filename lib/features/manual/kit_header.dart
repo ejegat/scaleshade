@@ -60,8 +60,8 @@ class KitHeader extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final preparing = kit.status == KitStatus.preparing;
-    final progress = preparing ? ref.watch(preparationProvider(kit.id)) : null;
+    // The ✓ of the steps done show whatever the kit's status.
+    final progress = ref.watch(preparationProvider(kit.id));
     final details = [
       kit.manufacturer,
       kit.scale,

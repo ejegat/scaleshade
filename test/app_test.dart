@@ -509,9 +509,12 @@ void main() {
     await pumpApp(tester);
     await tester.tap(find.text('Zero'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Découper les étapes'));
+    // The Notice tab leads on to the colours; the steps have their tab.
+    expect(find.text('Découper les étapes'), findsNothing);
+    expect(find.text('Suivant : Couleurs'), findsOneWidget);
+    await tester.ensureVisible(find.text('5 Étapes'));
+    await tester.tap(find.text('5 Étapes'));
     await tester.pumpAndSettle();
-    expect(find.text('5 Étapes'), findsOneWidget);
 
     final page = tester.getCenter(find.byType(ZoneEditor));
     await tester.dragFrom(

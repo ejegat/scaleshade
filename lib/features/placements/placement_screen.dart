@@ -539,8 +539,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                       child: step == null || zone == null
                           ? _empty(
                               'Découpez d’abord les étapes de la notice : '
-                              'onglet « 2 Notice », bouton « Découper les '
-                              'étapes ».',
+                              'onglet « 5 Étapes ».',
                             )
                           : Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -835,7 +834,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                 if (swatches.isEmpty)
                   const Text(
                     'Ajoutez d’abord les couleurs de la notice dans l’onglet '
-                    '« 3 Palette ».',
+                    '« 3 Couleurs ».',
                     style: TextStyle(color: AppColors.textSecondary),
                   ),
                 Wrap(
