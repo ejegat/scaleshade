@@ -4468,8 +4468,30 @@ class $PartsTable extends Parts with TableInfo<$PartsTable, Part> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _fromPlanMeta = const VerificationMeta(
+    'fromPlan',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, kitId, reference, sprue, isUnused];
+  late final GeneratedColumn<bool> fromPlan = GeneratedColumn<bool>(
+    'from_plan',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("from_plan" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kitId,
+    reference,
+    sprue,
+    isUnused,
+    fromPlan,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -4513,6 +4535,12 @@ class $PartsTable extends Parts with TableInfo<$PartsTable, Part> {
         isUnused.isAcceptableOrUnknown(data['is_unused']!, _isUnusedMeta),
       );
     }
+    if (data.containsKey('from_plan')) {
+      context.handle(
+        _fromPlanMeta,
+        fromPlan.isAcceptableOrUnknown(data['from_plan']!, _fromPlanMeta),
+      );
+    }
     return context;
   }
 
@@ -4546,6 +4574,10 @@ class $PartsTable extends Parts with TableInfo<$PartsTable, Part> {
         DriftSqlType.bool,
         data['${effectivePrefix}is_unused'],
       )!,
+      fromPlan: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}from_plan'],
+      )!,
     );
   }
 
@@ -4568,12 +4600,17 @@ class Part extends DataClass implements Insertable<Part> {
 
   /// Greyed out on the parts plan: not used in this version of the kit.
   final bool isUnused;
+
+  /// Listed by the reading of the parts plan, validated by Eric: kept even
+  /// without a colour (other parts go with their last colour).
+  final bool fromPlan;
   const Part({
     required this.id,
     required this.kitId,
     required this.reference,
     this.sprue,
     required this.isUnused,
+    required this.fromPlan,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4585,6 +4622,7 @@ class Part extends DataClass implements Insertable<Part> {
       map['sprue'] = Variable<String>(sprue);
     }
     map['is_unused'] = Variable<bool>(isUnused);
+    map['from_plan'] = Variable<bool>(fromPlan);
     return map;
   }
 
@@ -4597,6 +4635,7 @@ class Part extends DataClass implements Insertable<Part> {
           ? const Value.absent()
           : Value(sprue),
       isUnused: Value(isUnused),
+      fromPlan: Value(fromPlan),
     );
   }
 
@@ -4611,6 +4650,7 @@ class Part extends DataClass implements Insertable<Part> {
       reference: serializer.fromJson<String>(json['reference']),
       sprue: serializer.fromJson<String?>(json['sprue']),
       isUnused: serializer.fromJson<bool>(json['isUnused']),
+      fromPlan: serializer.fromJson<bool>(json['fromPlan']),
     );
   }
   @override
@@ -4622,6 +4662,7 @@ class Part extends DataClass implements Insertable<Part> {
       'reference': serializer.toJson<String>(reference),
       'sprue': serializer.toJson<String?>(sprue),
       'isUnused': serializer.toJson<bool>(isUnused),
+      'fromPlan': serializer.toJson<bool>(fromPlan),
     };
   }
 
@@ -4631,12 +4672,14 @@ class Part extends DataClass implements Insertable<Part> {
     String? reference,
     Value<String?> sprue = const Value.absent(),
     bool? isUnused,
+    bool? fromPlan,
   }) => Part(
     id: id ?? this.id,
     kitId: kitId ?? this.kitId,
     reference: reference ?? this.reference,
     sprue: sprue.present ? sprue.value : this.sprue,
     isUnused: isUnused ?? this.isUnused,
+    fromPlan: fromPlan ?? this.fromPlan,
   );
   Part copyWithCompanion(PartsCompanion data) {
     return Part(
@@ -4645,6 +4688,7 @@ class Part extends DataClass implements Insertable<Part> {
       reference: data.reference.present ? data.reference.value : this.reference,
       sprue: data.sprue.present ? data.sprue.value : this.sprue,
       isUnused: data.isUnused.present ? data.isUnused.value : this.isUnused,
+      fromPlan: data.fromPlan.present ? data.fromPlan.value : this.fromPlan,
     );
   }
 
@@ -4655,13 +4699,15 @@ class Part extends DataClass implements Insertable<Part> {
           ..write('kitId: $kitId, ')
           ..write('reference: $reference, ')
           ..write('sprue: $sprue, ')
-          ..write('isUnused: $isUnused')
+          ..write('isUnused: $isUnused, ')
+          ..write('fromPlan: $fromPlan')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, kitId, reference, sprue, isUnused);
+  int get hashCode =>
+      Object.hash(id, kitId, reference, sprue, isUnused, fromPlan);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4670,7 +4716,8 @@ class Part extends DataClass implements Insertable<Part> {
           other.kitId == this.kitId &&
           other.reference == this.reference &&
           other.sprue == this.sprue &&
-          other.isUnused == this.isUnused);
+          other.isUnused == this.isUnused &&
+          other.fromPlan == this.fromPlan);
 }
 
 class PartsCompanion extends UpdateCompanion<Part> {
@@ -4679,12 +4726,14 @@ class PartsCompanion extends UpdateCompanion<Part> {
   final Value<String> reference;
   final Value<String?> sprue;
   final Value<bool> isUnused;
+  final Value<bool> fromPlan;
   const PartsCompanion({
     this.id = const Value.absent(),
     this.kitId = const Value.absent(),
     this.reference = const Value.absent(),
     this.sprue = const Value.absent(),
     this.isUnused = const Value.absent(),
+    this.fromPlan = const Value.absent(),
   });
   PartsCompanion.insert({
     this.id = const Value.absent(),
@@ -4692,6 +4741,7 @@ class PartsCompanion extends UpdateCompanion<Part> {
     required String reference,
     this.sprue = const Value.absent(),
     this.isUnused = const Value.absent(),
+    this.fromPlan = const Value.absent(),
   }) : kitId = Value(kitId),
        reference = Value(reference);
   static Insertable<Part> custom({
@@ -4700,6 +4750,7 @@ class PartsCompanion extends UpdateCompanion<Part> {
     Expression<String>? reference,
     Expression<String>? sprue,
     Expression<bool>? isUnused,
+    Expression<bool>? fromPlan,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -4707,6 +4758,7 @@ class PartsCompanion extends UpdateCompanion<Part> {
       if (reference != null) 'reference': reference,
       if (sprue != null) 'sprue': sprue,
       if (isUnused != null) 'is_unused': isUnused,
+      if (fromPlan != null) 'from_plan': fromPlan,
     });
   }
 
@@ -4716,6 +4768,7 @@ class PartsCompanion extends UpdateCompanion<Part> {
     Value<String>? reference,
     Value<String?>? sprue,
     Value<bool>? isUnused,
+    Value<bool>? fromPlan,
   }) {
     return PartsCompanion(
       id: id ?? this.id,
@@ -4723,6 +4776,7 @@ class PartsCompanion extends UpdateCompanion<Part> {
       reference: reference ?? this.reference,
       sprue: sprue ?? this.sprue,
       isUnused: isUnused ?? this.isUnused,
+      fromPlan: fromPlan ?? this.fromPlan,
     );
   }
 
@@ -4744,6 +4798,9 @@ class PartsCompanion extends UpdateCompanion<Part> {
     if (isUnused.present) {
       map['is_unused'] = Variable<bool>(isUnused.value);
     }
+    if (fromPlan.present) {
+      map['from_plan'] = Variable<bool>(fromPlan.value);
+    }
     return map;
   }
 
@@ -4754,7 +4811,8 @@ class PartsCompanion extends UpdateCompanion<Part> {
           ..write('kitId: $kitId, ')
           ..write('reference: $reference, ')
           ..write('sprue: $sprue, ')
-          ..write('isUnused: $isUnused')
+          ..write('isUnused: $isUnused, ')
+          ..write('fromPlan: $fromPlan')
           ..write(')'))
         .toString();
   }
@@ -12501,6 +12559,7 @@ typedef $$PartsTableCreateCompanionBuilder = PartsCompanion Function({
   required String reference,
   Value<String?> sprue,
   Value<bool> isUnused,
+  Value<bool> fromPlan,
 });
 typedef $$PartsTableUpdateCompanionBuilder = PartsCompanion Function({
   Value<int> id,
@@ -12508,6 +12567,7 @@ typedef $$PartsTableUpdateCompanionBuilder = PartsCompanion Function({
   Value<String> reference,
   Value<String?> sprue,
   Value<bool> isUnused,
+  Value<bool> fromPlan,
 });
 
 final class $$PartsTableReferences
@@ -12575,6 +12635,11 @@ class $$PartsTableFilterComposer extends Composer<_$AppDatabase, $PartsTable> {
 
   ColumnFilters<bool> get isUnused => $composableBuilder(
     column: $table.isUnused,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get fromPlan => $composableBuilder(
+    column: $table.fromPlan,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12656,6 +12721,11 @@ class $$PartsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get fromPlan => $composableBuilder(
+    column: $table.fromPlan,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$KitsTableOrderingComposer get kitId {
     final $$KitsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -12700,6 +12770,9 @@ class $$PartsTableAnnotationComposer
 
   GeneratedColumn<bool> get isUnused =>
       $composableBuilder(column: $table.isUnused, builder: (column) => column);
+
+  GeneratedColumn<bool> get fromPlan =>
+      $composableBuilder(column: $table.fromPlan, builder: (column) => column);
 
   $$KitsTableAnnotationComposer get kitId {
     final $$KitsTableAnnotationComposer composer = $composerBuilder(
@@ -12783,12 +12856,14 @@ class $$PartsTableTableManager
                 Value<String> reference = const Value.absent(),
                 Value<String?> sprue = const Value.absent(),
                 Value<bool> isUnused = const Value.absent(),
+                Value<bool> fromPlan = const Value.absent(),
               }) => PartsCompanion(
                 id: id,
                 kitId: kitId,
                 reference: reference,
                 sprue: sprue,
                 isUnused: isUnused,
+                fromPlan: fromPlan,
               ),
           createCompanionCallback:
               ({
@@ -12797,12 +12872,14 @@ class $$PartsTableTableManager
                 required String reference,
                 Value<String?> sprue = const Value.absent(),
                 Value<bool> isUnused = const Value.absent(),
+                Value<bool> fromPlan = const Value.absent(),
               }) => PartsCompanion.insert(
                 id: id,
                 kitId: kitId,
                 reference: reference,
                 sprue: sprue,
                 isUnused: isUnused,
+                fromPlan: fromPlan,
               ),
           withReferenceMapper: (p0) => p0
               .map(

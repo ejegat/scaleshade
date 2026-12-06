@@ -10,9 +10,13 @@ import '../kits/kit_repository.dart';
 import '../kits/preparation.dart';
 import '../manual/kit_header.dart';
 import '../manual/manual_repository.dart';
+import '../reading/marker_reader.dart' show MlKitTextReader;
+import '../reading/parts_plan_reading.dart';
+import '../reading/step_reading_dialogs.dart' show runReading;
 import '../steps/step_repository.dart' show ZoneRect;
 import '../steps/zone_editor.dart';
 import 'placement_repository.dart';
+import 'plan_parts.dart';
 import 'sprues_dialog.dart';
 
 /// Preparation step "Grappes" (every maker): the sprues of the box, and the
@@ -59,6 +63,33 @@ class _SpruesScreenState extends ConsumerState<SpruesScreen> {
     if (id != null && mounted) setState(() => _selectedId = id);
   }
 
+  /// Reads the part numbers printed on the plan, shown to be checked.
+  Future<void> _readPlan(ManualPage plan) async {
+    final service = await ref.read(partsPlanReadingServiceProvider.future);
+    if (!mounted) return;
+    final numbers = await runReading(
+      context,
+      title: 'Lecture des numéros du plan',
+      pageCount: 5,
+      unit: 'Partie de la page',
+      fallback: 'Les pièces restent à choisir à la pose des couleurs.',
+      read: (reader, onProgress, isCancelled) => service.read(
+        plan,
+        reader: reader,
+        onProgress: onProgress,
+        isCancelled: isCancelled,
+      ),
+    );
+    if (numbers == null || !mounted) return;
+    final unused = numbers.where((n) => n.unused).length;
+    _snack(
+      numbers.isEmpty
+          ? 'Aucun numéro de pièce lu sur cette page.'
+          : '${plural(numbers.length, 'numéro')} lu${numbers.length > 1 ? 's' : ''}, '
+                'dont $unused sur fond gris : vérifiez-les sur le plan.',
+    );
+  }
+
   Future<void> _add(List<Sprue> sprues) async {
     final id = await editSprue(
       context,
@@ -82,8 +113,16 @@ class _SpruesScreenState extends ConsumerState<SpruesScreen> {
     final sprues =
         ref.watch(spruesProvider(widget.kitId)).value ?? const <Sprue>[];
     final store = ref.watch(photoStoreProvider).value;
+    // Once the plan's parts are validated, they follow the sprue zones.
+    ref.listen(spruesProvider(widget.kitId), (before, after) {
+      if (before?.value != null && after.value != null) {
+        ref.read(planPartsRepositoryProvider).refresh(widget.kitId);
+      }
+    });
     if (kit == null) return const Scaffold();
     final plan = pages.where((p) => p.id == kit.spruePlanPageId).firstOrNull;
+    final reading = ref.watch(planReadingProvider(widget.kitId)).value;
+    final planReading = reading?.pageId == plan?.id ? reading : null;
 
     return Scaffold(
       body: SafeArea(
@@ -99,10 +138,13 @@ class _SpruesScreenState extends ConsumerState<SpruesScreen> {
                       padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
                       child: plan == null || store == null
                           ? _choosePlan(pages)
-                          : _planView(plan, pages, sprues, store),
+                          : _planView(plan, pages, sprues, store, planReading),
                     ),
                   ),
-                  SizedBox(width: 340, child: _panel(sprues, plan)),
+                  SizedBox(
+                    width: 340,
+                    child: _panel(sprues, plan, planReading),
+                  ),
                 ],
               ),
             ),
@@ -163,6 +205,7 @@ class _SpruesScreenState extends ConsumerState<SpruesScreen> {
     List<ManualPage> pages,
     List<Sprue> sprues,
     PhotoStore store,
+    PlanReading? reading,
   ) {
     final zones = <EditorZone>[
       for (final s in sprues)
@@ -239,6 +282,23 @@ class _SpruesScreenState extends ConsumerState<SpruesScreen> {
               onCreate: (rect) => _drawn(plan, rect, sprues),
               onChange: (id, rect) => _repo.setSprueZone(id, plan.id, rect),
               onHint: _snack,
+              marks: [
+                for (final (i, n) in (reading?.numbers ?? const []).indexed)
+                  (id: i, rect: n.box, muted: n.unused),
+              ],
+              onMarkTap: reading == null
+                  ? null
+                  : (i) {
+                      final n = reading.numbers[i];
+                      ref
+                          .read(planPartsRepositoryProvider)
+                          .setUnused(widget.kitId, reading, i, !n.unused);
+                      _snack(
+                        n.unused
+                            ? 'Pièce ${n.number} utilisée.'
+                            : 'Pièce ${n.number} inutilisée (fond gris).',
+                      );
+                    },
             ),
           ),
         ),
@@ -246,7 +306,7 @@ class _SpruesScreenState extends ConsumerState<SpruesScreen> {
     );
   }
 
-  Widget _panel(List<Sprue> sprues, ManualPage? plan) {
+  Widget _panel(List<Sprue> sprues, ManualPage? plan, PlanReading? reading) {
     final total = sprues.fold(0, (sum, s) => sum + s.partCount * s.copies);
     final selected = sprues.where((s) => s.id == _selectedId).firstOrNull;
     return Material(
@@ -310,9 +370,96 @@ class _SpruesScreenState extends ConsumerState<SpruesScreen> {
               icon: const Icon(Icons.add),
               label: const Text('Ajouter une grappe'),
             ),
+            if (plan != null) ...[
+              const SizedBox(height: 16),
+              const Divider(),
+              const SizedBox(height: 8),
+              _planSection(plan, sprues, reading),
+            ],
           ],
         ),
       ),
+    );
+  }
+
+  /// The part numbers of the plan: read them, check them, validate.
+  Widget _planSection(
+    ManualPage plan,
+    List<Sprue> sprues,
+    PlanReading? reading,
+  ) {
+    const secondary = TextStyle(fontSize: 13, color: AppColors.textSecondary);
+    final canRead = MlKitTextReader.isAvailable;
+    if (reading == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Si le plan imprime les numéros des pièces, la tablette peut les '
+            'lire : chaque pièce rejoint la grappe dont la zone la contient, '
+            'et celles sur fond gris sont marquées inutilisées.',
+            style: secondary,
+          ),
+          if (canRead) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => _readPlan(plan),
+              icon: const Icon(Icons.document_scanner_outlined),
+              label: const Text('Lire les numéros du plan'),
+            ),
+          ],
+        ],
+      );
+    }
+    final parts = planParts(reading.numbers, sprues, plan.id);
+    final outside = parts.where((p) => p.sprue == null).length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          [
+            '${plural(parts.length, 'pièce')} sur le plan',
+            '${reading.unused} inutilisée${reading.unused > 1 ? 's' : ''}',
+            if (outside > 0) '$outside hors des grappes',
+          ].join(' · '),
+          style: const TextStyle(fontWeight: FontWeight.w500),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          reading.validated
+              ? 'Pièces enregistrées : elles suivent les zones des grappes. '
+                    'Touchez un numéro pour le passer en inutilisé ou non.'
+              : 'À vérifier : numéros lus en bleu, inutilisés en gris. '
+                    'Touchez un numéro pour corriger, puis validez.',
+          style: secondary,
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            if (canRead)
+              TextButton(
+                onPressed: () => _readPlan(plan),
+                style: TextButton.styleFrom(foregroundColor: AppColors.text),
+                child: const Text('Relire'),
+              ),
+            const Spacer(),
+            if (!reading.validated)
+              FilledButton(
+                onPressed: () async {
+                  await ref
+                      .read(planPartsRepositoryProvider)
+                      .apply(widget.kitId);
+                  if (!mounted) return;
+                  _snack(
+                    '${plural(parts.length, 'pièce')} enregistrée'
+                    '${parts.length > 1 ? 's' : ''}.',
+                  );
+                },
+                child: const Text('Valider les pièces'),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

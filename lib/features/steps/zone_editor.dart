@@ -22,6 +22,10 @@ typedef EditorZone = ({
 });
 
 /// A zone the reading found, shown for comparison only (not editable).
+/// A small box over something read on the page (a part number on the
+/// parts plan), touched to correct it; [muted] ones are greyed.
+typedef EditorMark = ({int id, ZoneRect rect, bool muted});
+
 /// A zone read by the automatic reading, with the number of Eric's own step
 /// it overlaps (null when none).
 typedef PreviewZone = ({ZoneRect rect, int number, int? own});
@@ -53,7 +57,13 @@ class ZoneEditor extends StatefulWidget {
     this.onCut,
     this.onHint,
     this.previewZones = const [],
+    this.marks = const [],
+    this.onMarkTap,
   });
+
+  /// Boxes drawn over the page, touched before the zones.
+  final List<EditorMark> marks;
+  final ValueChanged<int>? onMarkTap;
 
   final ManualPage page;
 
@@ -174,7 +184,29 @@ class _ZoneEditorState extends State<ZoneEditor> {
   }
 
   void _tap(TapUpDetails details) {
-    final hit = _zoneAt(_fraction(details.localPosition - _origin, _pageSize));
+    final point = _fraction(details.localPosition - _origin, _pageSize);
+    if (widget.onMarkTap case final onMarkTap?) {
+      // A little room around the small boxes, for the finger.
+      final slack = Offset(12 / _pageSize.width, 12 / _pageSize.height);
+      for (final m in widget.marks) {
+        final r = Rect.fromLTWH(
+          m.rect.left,
+          m.rect.top,
+          m.rect.width,
+          m.rect.height,
+        );
+        if (Rect.fromLTRB(
+          r.left - slack.dx,
+          r.top - slack.dy,
+          r.right + slack.dx,
+          r.bottom + slack.dy,
+        ).contains(point)) {
+          onMarkTap(m.id);
+          return;
+        }
+      }
+    }
+    final hit = _zoneAt(point);
     final selected = _selected;
     if (widget.tool == StepTool.merge &&
         selected != null &&
@@ -418,6 +450,35 @@ class _ZoneEditorState extends State<ZoneEditor> {
                                         _labelHeight,
                                   ),
                                 ),
+                            for (final mark in widget.marks)
+                              box(
+                                Rect.fromLTWH(
+                                  mark.rect.left,
+                                  mark.rect.top,
+                                  mark.rect.width,
+                                  mark.rect.height,
+                                ).inflate(3 / page.height),
+                                IgnorePointer(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: mark.muted
+                                          ? AppColors.textSecondary.withValues(
+                                              alpha: 0.35,
+                                            )
+                                          : AppColors.closeMatch.withValues(
+                                              alpha: 0.35,
+                                            ),
+                                      border: Border.all(
+                                        color: mark.muted
+                                            ? AppColors.textSecondary
+                                            : AppColors.closeMatchText,
+                                        width: 1.5,
+                                      ),
+                                      borderRadius: BorderRadius.circular(3),
+                                    ),
+                                  ),
+                                ),
+                              ),
                             for (final (:rect, :number, :own)
                                 in widget.previewZones)
                               box(

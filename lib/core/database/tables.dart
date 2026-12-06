@@ -299,6 +299,10 @@ class Parts extends Table {
   /// Greyed out on the parts plan: not used in this version of the kit.
   BoolColumn get isUnused => boolean().withDefault(const Constant(false))();
 
+  /// Listed by the reading of the parts plan, validated by Eric: kept even
+  /// without a colour (other parts go with their last colour).
+  BoolColumn get fromPlan => boolean().withDefault(const Constant(false))();
+
   @override
   List<Set<Column>> get uniqueKeys => [
     {kitId, reference},

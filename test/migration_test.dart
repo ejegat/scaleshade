@@ -87,4 +87,27 @@ void main() {
     expect(await db.select(db.placements).get(), hasLength(2));
     await db.close();
   });
+
+  test('13 → 14: parts get "from the plan"', () async {
+    final file = File('${dir.path}/db.sqlite');
+    var db = AppDatabase(NativeDatabase(file));
+    final kitId = await KitRepository(db).addKit(
+      name: 'Shelby',
+      manufacturer: 'Revell',
+      reference: '07242',
+      scale: '1/24',
+      status: KitStatus.preparing,
+    );
+    await db
+        .into(db.parts)
+        .insert(PartsCompanion.insert(kitId: kitId, reference: '26'));
+    await db.customStatement('ALTER TABLE parts DROP COLUMN from_plan');
+    await db.customStatement('PRAGMA user_version = 13');
+    await db.close();
+
+    db = AppDatabase(NativeDatabase(file));
+    final part = await db.select(db.parts).getSingle();
+    expect((part.reference, part.fromPlan), ('26', false));
+    await db.close();
+  });
 }

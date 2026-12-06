@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/database/app_database.dart' show Sprue;
+import '../../core/database/app_database.dart' show Part, Sprue;
+import '../../core/utils/text_search.dart' show naturalCompare;
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/pill_button.dart';
 import 'placement_repository.dart';
@@ -16,6 +17,7 @@ Future<PickedPart?> showPartPicker(
   BuildContext context, {
   required String title,
   required List<Sprue> sprues,
+  List<Part> parts = const [],
   String? initialReference,
   String? initialSprue,
   String? lastSprue,
@@ -26,6 +28,7 @@ Future<PickedPart?> showPartPicker(
     builder: (_) => _PartPicker(
       title: title,
       sprues: sprues,
+      parts: parts,
       initialReference: initialReference,
       initialSprue: initialSprue,
       lastSprue: lastSprue,
@@ -38,6 +41,7 @@ class _PartPicker extends StatefulWidget {
   const _PartPicker({
     required this.title,
     required this.sprues,
+    required this.parts,
     required this.initialReference,
     required this.initialSprue,
     required this.lastSprue,
@@ -46,6 +50,10 @@ class _PartPicker extends StatefulWidget {
 
   final String title;
   final List<Sprue> sprues;
+
+  /// The kit's parts: those of the parts plan fill the grid of a named
+  /// sprue; unused ones are greyed.
+  final List<Part> parts;
   final String? initialReference;
 
   /// Sprue of the part being changed.
@@ -103,6 +111,17 @@ class _PartPickerState extends State<_PartPicker> {
   Widget build(BuildContext context) {
     final sprue = widget.sprues.where((s) => s.name == _sprue).firstOrNull;
     final numbers = sprue != null && isLetterSprue(sprue.name);
+    final unused = {
+      for (final p in widget.parts)
+        if (p.isUnused) p.reference,
+    };
+    // A named sprue lists the parts the plan put in its zone.
+    final listed = sprue == null || numbers
+        ? const <String>[]
+        : ([
+            for (final p in widget.parts)
+              if (p.sprue == sprue.name && p.fromPlan) p.reference,
+          ]..sort(naturalCompare));
     final current = widget.initialReference == null
         ? null
         : normalizePartReference(widget.initialReference!);
@@ -152,6 +171,7 @@ class _PartPickerState extends State<_PartPicker> {
                       label: '${sprue.name}$n',
                       selected: '${sprue.name}$n' == current,
                       marked: widget.marked.contains('${sprue.name}$n'),
+                      unused: unused.contains('${sprue.name}$n'),
                       onTap: () => Navigator.pop(context, (
                         reference: '${sprue.name}$n',
                         sprue: null,
@@ -160,6 +180,26 @@ class _PartPickerState extends State<_PartPicker> {
                 ],
               )
             else ...[
+              if (listed.isNotEmpty) ...[
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final reference in listed)
+                      _NumberButton(
+                        label: reference,
+                        selected: reference == current,
+                        marked: widget.marked.contains(reference),
+                        unused: unused.contains(reference),
+                        onTap: () => Navigator.pop(context, (
+                          reference: reference,
+                          sprue: sprue!.name,
+                        )),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+              ],
               TextField(
                 // A new field when the sprue changes, so it takes the focus.
                 key: ValueKey(_sprue),
@@ -167,9 +207,11 @@ class _PartPickerState extends State<_PartPicker> {
                 autofocus: true,
                 textCapitalization: TextCapitalization.characters,
                 decoration: InputDecoration(
-                  labelText: sprue != null
+                  labelText: sprue == null
+                      ? 'Référence de la pièce'
+                      : listed.isEmpty
                       ? 'Numéro de la pièce sur « ${sprue.name} »'
-                      : 'Référence de la pièce',
+                      : 'Autre numéro sur « ${sprue.name} »',
                   hintText: sprue != null ? 'ex. 26' : 'ex. B12, PE3',
                 ),
                 onSubmitted: (_) => _submitTyped(),
@@ -202,18 +244,20 @@ class _PartPickerState extends State<_PartPicker> {
 }
 
 /// A part number of the grid. [marked] parts already have this colour at
-/// this step.
+/// this step; [unused] ones are greyed on the parts plan.
 class _NumberButton extends StatelessWidget {
   const _NumberButton({
     required this.label,
     required this.selected,
     required this.marked,
     required this.onTap,
+    this.unused = false,
   });
 
   final String label;
   final bool selected;
   final bool marked;
+  final bool unused;
   final VoidCallback onTap;
 
   @override
@@ -240,7 +284,12 @@ class _NumberButton extends StatelessWidget {
                   ? AppColors.railTextSelected
                   : marked
                   ? AppColors.inStockText
+                  : unused
+                  ? AppColors.textSecondary
                   : AppColors.text,
+              decoration: unused && !selected
+                  ? TextDecoration.lineThrough
+                  : null,
             ),
           ),
         ),

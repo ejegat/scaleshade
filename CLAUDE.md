@@ -371,5 +371,13 @@ Fait : 3b-1 (06/12/2026). Écran Grappes (`features/placements/sprues_screen.dar
 page du plan (`Kits.spruePlanPageId`), un rectangle tracé sur le plan déclare une grappe (ou trace la zone de la
 grappe sélectionnée qui n'en a pas), zones déplaçables, « Effacer la zone ». `ZoneEditor` est générique (`EditorZone` :
 id, rectangle, libellé, groupe), partagé avec le découpage des étapes. La fenêtre `sprues_dialog.dart` reste pour
-l'écran Pastilles (`editSprue`, `deleteSprueAsked` partagés). Reste 3b-2 : lecture des numéros du plan (pièces
-existantes, rattachées à la grappe dont la zone les contient) et pièces inutilisées (fond gris).
+l'écran Pastilles (`editSprue`, `deleteSprueAsked` partagés).
+Fait : 3b-2 (06/12/2026, migration 13 → 14). « Lire les numéros du plan » sur l'écran Grappes : ML Kit lit la page
+puis ses 4 quarts agrandis ×2 (`features/reading/parts_plan.dart`, `parts_plan_reading.dart`) ; numéros de 1 à 3
+chiffres, hors phrases et titres ; fond gris = pièce inutilisée, repéré au nombre de petits points d'encre autour
+du numéro (seuil 25 pour 1000 px², calibré sur la Revell 07242). Résultat dans `PageReadings` (`planParts`,
+`planValidated`) ; toucher une case corrige « inutilisée ». « Valider les pièces » crée les pièces
+(`features/placements/plan_parts.dart`, `Parts.fromPlan`), chacune dans la grappe dont la zone la contient (la plus
+petite), et elles suivent quand une zone change. Une pièce du plan reste sans couleur posée ; une pièce que le plan
+ne liste plus part, sauf si une couleur y est posée. Le choix de pièce montre la grille des pièces du plan d'une
+grappe à nom (inutilisées grisées et barrées).

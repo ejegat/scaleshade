@@ -40,6 +40,7 @@ Future<T?> runReading<T>(
   required String title,
   required int pageCount,
   required String fallback,
+  String unit = 'Page',
   required Future<T> Function(
     TextReader reader,
     void Function(int done) onProgress,
@@ -74,7 +75,7 @@ Future<T?> runReading<T>(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Page ${done < pageCount ? done + 1 : done} '
+                  '$unit ${done < pageCount ? done + 1 : done} '
                   'sur $pageCount',
                 ),
                 const SizedBox(height: 12),

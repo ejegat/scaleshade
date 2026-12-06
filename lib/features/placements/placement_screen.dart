@@ -29,6 +29,7 @@ import '../steps/step_repository.dart';
 import 'part_picker_dialog.dart';
 import 'placement_repository.dart';
 import 'placement_summary.dart';
+import 'plan_parts.dart' show partsProvider;
 import 'sprues_dialog.dart';
 import 'step_page_view.dart';
 
@@ -94,10 +95,12 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
       return;
     }
     final sprues = ref.read(spruesProvider(widget.kitId)).value ?? const [];
+    final parts = ref.read(partsProvider(widget.kitId)).value ?? const [];
     final picked = await showPartPicker(
       context,
       title: 'Pièce en ${_swatchTitle(swatch)}',
       sprues: sprues,
+      parts: parts,
       lastSprue: _lastSprue,
       marked: {
         for (final p in stepPlacements)
@@ -162,8 +165,10 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     if (!mounted) return;
     switch (action) {
       case 'part':
+        final parts = ref.read(partsProvider(widget.kitId)).value ?? const [];
         final picked = await showPartPicker(
           context,
+          parts: parts,
           title:
               'Pièce en ${swatch == null ? 'couleur' : _swatchTitle(swatch)}',
           sprues: ref.read(spruesProvider(widget.kitId)).value ?? const [],
@@ -434,6 +439,8 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     final codeMarks =
         ref.watch(codeMarksProvider(widget.kitId)).value ??
         const <int, List<CodeMark>>{};
+    // Kept up to date for the part picker.
+    ref.watch(partsProvider(widget.kitId));
     // Rebuild when the paints behind the swatch colours change.
     ref.watch(catalogProvider);
     ref.watch(matchesProvider);

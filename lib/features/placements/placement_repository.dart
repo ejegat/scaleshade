@@ -306,12 +306,15 @@ class PlacementRepository {
         );
   }
 
+  /// Removes a part left without a colour, unless the parts plan lists it.
   Future<void> _dropIfUnused(int partId) async {
     final used = await (_db.select(
       _db.placements,
     )..where((p) => p.partId.equals(partId))).get();
     if (used.isEmpty) {
-      await (_db.delete(_db.parts)..where((p) => p.id.equals(partId))).go();
+      await (_db.delete(
+        _db.parts,
+      )..where((p) => p.id.equals(partId) & p.fromPlan.not())).go();
     }
   }
 }
