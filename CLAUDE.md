@@ -115,7 +115,7 @@ Règles clés :
   (`archive`, `share_plus`). Nouvelle 7e : une page est vérifiée quand toutes ses étapes le sont, boîtes tirées
   des zones, marques, poses et repères du tableau ; l'écran Repères ne servira plus qu'aux repères que la pose
   ne couvre pas.
-- La brique 7 est terminée **avant** la brique 8 (8.1 déjà faite, en attente de validation).
+- La brique 7 est terminée **avant** la brique 8 (8.1 déjà faite et validée).
 
 **Variantes de schéma** (détail : `docs/specs_variantes.md`)
 - Une variante n'enregistre que des **écarts** par rapport à l'original : **remplacer** une pastille ou
@@ -156,20 +156,22 @@ avec un trait vers la pièce ; code à côté des pastilles.
 | 7a | ML Kit, numéros d'étape → zones proposées, photos de biais ; étapes Revell en cadres | validée |
 | 7b | Tableau des couleurs Platz / Tamiya, puis Revell (drapeaux, repère ≠ code, mélanges) | validée |
 | Parcours | Statut en préparation, onglets dans l'ordre + « Prochaine étape » | validé |
-| 7c | Déclaration des pièces : onglet Pièces, par grappe ou numéro simple ; retrait de la lecture près des pièces et du plan | **à valider** |
+| 7c | Déclaration des pièces : onglet Pièces, par grappe ou numéro simple ; retrait de la lecture près des pièces et du plan | validée |
 | 7d | Pose guidée : 7d-1 modèle des poses à plusieurs couleurs, 7d-2 outils Pastille et Pièce | à faire |
 | 7e | Pages vérifiées et export YOLO : fait avec l'écran Repères ; à adapter aux saisies de la 7d | à adapter |
-| 8 | Achats refondus : 8.1 stock (pots fermés / ouverts) et consommables, 8.2 besoins, 8.3 liste calculée, 8.4 export | **8.1 à valider** |
+| 8 | Achats refondus : 8.1 stock (pots fermés / ouverts) et consommables, 8.2 besoins, 8.3 liste calculée, 8.4 export | 8.1 validée |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire |
 
 ## Reste à faire (dans l'ordre convenu)
 
 Ordre décidé avec Eric le 06/12/2026 (brique 7 révisée) :
 
-1. **7c** déclaration des pièces (fait, à valider).
-2. **7d** pose guidée : 7d-1 puis 7d-2.
+1. **7c** déclaration des pièces (validée le 06/12/2026).
+2. **7d** pose guidée : 7d-1 puis 7d-2. Retour d'Eric (06/12/2026) : les pastilles posées masquent trop la
+   page scannée et l'empêchent de repérer toutes les couleurs ; à régler dans la 7d (pastilles plus petites ou
+   translucides, masquables).
 3. **7e** export d'entraînement adapté aux saisies.
-4. **Brique 8** achats (prompt séparé d'Eric ; 8.1 stock déjà faite, à valider) : 8.2 onglet Besoins
+4. **Brique 8** achats (prompt séparé d'Eric ; 8.1 stock validée) : 8.2 onglet Besoins
    (`KitExtraNeeds`), 8.3 liste calculée (`PurchaseMarks`, suppression de `ShoppingItems`), 8.4 export générique.
 5. **Brique 9** : variantes (9a, 9b, 9c).
 6. **Détecteur de repères** (§7 de la spec) dès 10 à 20 notices vérifiées : il **propose** marques et pièces
