@@ -149,9 +149,9 @@ avec un trait vers la pièce ; code à côté des pastilles.
 | 7b | Tableau des couleurs Platz / Tamiya, puis Revell (drapeaux, repère ≠ code, mélanges) | validée |
 | Parcours | Statut en préparation, onglets dans l'ordre + « Prochaine étape », écran Grappes, lecture du plan des pièces | validé (lecture du plan imparfaite, acceptée) |
 | 7c | Codes près des pièces (Platz) : lecture, poses proposées à vérifier ; lecture faible, à reprendre avec le détecteur | close |
-| 7e | Pages vérifiées et export YOLO | **en cours** |
+| 7e | Pages vérifiées (écran Repères) et export YOLO | validée |
 | 7d | Profils de notice (allégée, après le détecteur) | à faire |
-| 8 | Achats (écrans 11, 12) avec `resolveScheme` | à faire |
+| 8 | Achats (écrans 11, 12) avec `resolveScheme` | **en cours** |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire |
 
 ## Reste à faire (dans l'ordre convenu)
@@ -159,9 +159,8 @@ avec un trait vers la pièce ; code à côté des pastilles.
 Décidé avec Eric le 06/12/2026 : la lecture à règles près des pièces donne de mauvais résultats ; on arrête de
 la régler et on revoit le repérage avec le détecteur entraînable (§7.1), après avoir accumulé des pages vérifiées.
 
-1. **7e — pages vérifiées et export** (en cours) : marquer tous les repères d'une page (préremplis par la lecture,
-   corrigés à la main), statut « page entièrement vérifiée », export `.zip` au format YOLO des pages vérifiées.
-2. **Brique 8** : `resolveScheme` (original), liste d'achats, partage PDF/Markdown (module Markdown réutilisable),
+1. ~~7e~~ : validée le 06/12/2026 (écran Repères, export `.zip` YOLO).
+2. **Brique 8** (en cours) : `resolveScheme` (original), liste d'achats, partage PDF/Markdown (module Markdown réutilisable),
    « Je ne trouve pas » ; avec le dialogue « Lancer la maquette » (couleurs manquantes) et le signal de couleur
    manquante sur la Reprise.
 3. **Détecteur de repères** (§7.1) quand assez de pages vérifiées (10 à 20 notices) : entraînement sur le PC,
