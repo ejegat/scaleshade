@@ -103,6 +103,11 @@ Règles clés :
 - **Couleur sans pièce** : posée à l'endroit de la case ; « Choisir la pièce » ou « Valider sans pièce ». Validée,
   elle a sa ligne dans l'étape et le groupe « Sans pièce » de Pièces peintes.
 - **Décalcomanies ignorées en V1** : leurs repères servent seulement à être écartés.
+- **Pages vérifiées** (7e) : 7e-1 = écran Repères (depuis l'onglet Notice) + « page entièrement vérifiée » ;
+  7e-2 = export `.zip` YOLO et partage (`archive`, `share_plus` acceptés). 7 sortes de repères (numéro d'étape,
+  cadre d'étape, repère de pièce, case couleur, pointe de drapeau, décalcomanie, sous-ensemble). Boîtes
+  préremplies par la lecture (proposées, en pointillé), validées une à une ou toutes ; une page ne se marque
+  vérifiée qu'une fois sans proposition. Seules les pages vérifiées s'exportent, jamais une boîte proposée.
 - La brique 7 est terminée **avant** la brique 8.
 
 **Variantes de schéma** (détail : `docs/specs_variantes.md`)
@@ -177,7 +182,7 @@ pages 6 à 10).
 
 **Base**
 - Après une modification de `lib/core/database/tables.dart` : `dart run build_runner build`, monter
-  `schemaVersion` (15 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
+  `schemaVersion` (16 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
   coupées pendant `onUpgrade`. Tester une migration sur une copie de la vraie base avant la tablette
   (`test/migration_test.dart`).
 - `KitStatus` est stocké par son nom (ajouter une valeur ne demande pas de migration).
@@ -232,3 +237,8 @@ pages 6 à 10).
     `PlacedSwatch.partLabel` = référence ou « sans pièce ».
   - Plan des pièces : `parts_plan.dart` (page puis 4 quarts agrandis ×2 ; fond gris = au moins 25 petits points
     d'encre pour 1000 px² autour du numéro, calibré sur la 07242), `parts_plan_reading.dart`.
+- `markers/` (7e) : `PageMarkers` (sorte `MarkerKind`, boîte en fractions, `isProposed`), `ManualPages.verifiedAt`.
+  `proposedMarkers` tire les boîtes de la lecture enregistrée (`stepMarks`, `frames` si Revell, `codeMarks`,
+  `partLabels`) ; `MarkerRepository.propose` seulement sur une page sans repère et non vérifiée ; `move`/`setKind`
+  valident ; `setVerified` lève `ProposedMarkersLeft`. `markers_screen.dart` réutilise `ZoneEditor` (`minSide`,
+  `maxZoom`, `zoneColor` : boîtes sans étiquette, couleur par sorte).

@@ -9,6 +9,7 @@ import '../../core/utils/plural.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/pill_button.dart';
 import '../kits/kit_repository.dart';
+import '../markers/markers_screen.dart';
 import 'annotations.dart';
 import 'crop_screen.dart';
 import 'kit_header.dart';
@@ -521,14 +522,52 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
           // The next preparation step stays visible below the tools.
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-            child: FilledButton.icon(
-              onPressed: () =>
-                  openKitTab(context, widget.kitId, PrepStep.colours),
-              icon: const Icon(Icons.arrow_forward),
-              label: const Text('Suivant : Couleurs'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _MarkersButton(kitId: widget.kitId, pageId: page?.id),
+                const SizedBox(height: 8),
+                FilledButton.icon(
+                  onPressed: () =>
+                      openKitTab(context, widget.kitId, PrepStep.colours),
+                  icon: const Icon(Icons.arrow_forward),
+                  label: const Text('Suivant : Couleurs'),
+                ),
+              ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Opens the markers screen (brick 7e), with how many pages are checked.
+class _MarkersButton extends ConsumerWidget {
+  const _MarkersButton({required this.kitId, required this.pageId});
+
+  final int kitId;
+  final int? pageId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pages =
+        ref.watch(manualPagesProvider(kitId)).value ?? const <ManualPage>[];
+    final verified = pages.where((p) => p.verifiedAt != null).length;
+    return OutlinedButton.icon(
+      onPressed: pages.isEmpty
+          ? null
+          : () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    MarkersScreen(kitId: kitId, initialPageId: pageId),
+              ),
+            ),
+      icon: const Icon(Icons.crop_free),
+      label: Text(
+        verified == 0
+            ? 'Repères pour l’apprentissage'
+            : 'Repères · $verified/${pages.length} vérifiées',
       ),
     );
   }

@@ -1947,6 +1947,17 @@ class $ManualPagesTable extends ManualPages
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _verifiedAtMeta = const VerificationMeta(
+    'verifiedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> verifiedAt = GeneratedColumn<DateTime>(
+    'verified_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1956,6 +1967,7 @@ class $ManualPagesTable extends ManualPages
     imageWidth,
     imageHeight,
     annotations,
+    verifiedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2020,6 +2032,12 @@ class $ManualPagesTable extends ManualPages
         ),
       );
     }
+    if (data.containsKey('verified_at')) {
+      context.handle(
+        _verifiedAtMeta,
+        verifiedAt.isAcceptableOrUnknown(data['verified_at']!, _verifiedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -2061,6 +2079,10 @@ class $ManualPagesTable extends ManualPages
         DriftSqlType.string,
         data['${effectivePrefix}annotations'],
       ),
+      verifiedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}verified_at'],
+      ),
     );
   }
 
@@ -2087,6 +2109,10 @@ class ManualPage extends DataClass implements Insertable<ManualPage> {
   /// Stylus annotation layer as JSON (see features/manual/annotations.dart),
   /// null when empty. The page image itself is never modified by it.
   final String? annotations;
+
+  /// When Eric marked every marker of the page (PageMarkers): only such
+  /// pages are exported to train the detector. Null: not checked.
+  final DateTime? verifiedAt;
   const ManualPage({
     required this.id,
     required this.kitId,
@@ -2095,6 +2121,7 @@ class ManualPage extends DataClass implements Insertable<ManualPage> {
     required this.imageWidth,
     required this.imageHeight,
     this.annotations,
+    this.verifiedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2107,6 +2134,9 @@ class ManualPage extends DataClass implements Insertable<ManualPage> {
     map['image_height'] = Variable<int>(imageHeight);
     if (!nullToAbsent || annotations != null) {
       map['annotations'] = Variable<String>(annotations);
+    }
+    if (!nullToAbsent || verifiedAt != null) {
+      map['verified_at'] = Variable<DateTime>(verifiedAt);
     }
     return map;
   }
@@ -2122,6 +2152,9 @@ class ManualPage extends DataClass implements Insertable<ManualPage> {
       annotations: annotations == null && nullToAbsent
           ? const Value.absent()
           : Value(annotations),
+      verifiedAt: verifiedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(verifiedAt),
     );
   }
 
@@ -2138,6 +2171,7 @@ class ManualPage extends DataClass implements Insertable<ManualPage> {
       imageWidth: serializer.fromJson<int>(json['imageWidth']),
       imageHeight: serializer.fromJson<int>(json['imageHeight']),
       annotations: serializer.fromJson<String?>(json['annotations']),
+      verifiedAt: serializer.fromJson<DateTime?>(json['verifiedAt']),
     );
   }
   @override
@@ -2151,6 +2185,7 @@ class ManualPage extends DataClass implements Insertable<ManualPage> {
       'imageWidth': serializer.toJson<int>(imageWidth),
       'imageHeight': serializer.toJson<int>(imageHeight),
       'annotations': serializer.toJson<String?>(annotations),
+      'verifiedAt': serializer.toJson<DateTime?>(verifiedAt),
     };
   }
 
@@ -2162,6 +2197,7 @@ class ManualPage extends DataClass implements Insertable<ManualPage> {
     int? imageWidth,
     int? imageHeight,
     Value<String?> annotations = const Value.absent(),
+    Value<DateTime?> verifiedAt = const Value.absent(),
   }) => ManualPage(
     id: id ?? this.id,
     kitId: kitId ?? this.kitId,
@@ -2170,6 +2206,7 @@ class ManualPage extends DataClass implements Insertable<ManualPage> {
     imageWidth: imageWidth ?? this.imageWidth,
     imageHeight: imageHeight ?? this.imageHeight,
     annotations: annotations.present ? annotations.value : this.annotations,
+    verifiedAt: verifiedAt.present ? verifiedAt.value : this.verifiedAt,
   );
   ManualPage copyWithCompanion(ManualPagesCompanion data) {
     return ManualPage(
@@ -2188,6 +2225,9 @@ class ManualPage extends DataClass implements Insertable<ManualPage> {
       annotations: data.annotations.present
           ? data.annotations.value
           : this.annotations,
+      verifiedAt: data.verifiedAt.present
+          ? data.verifiedAt.value
+          : this.verifiedAt,
     );
   }
 
@@ -2200,7 +2240,8 @@ class ManualPage extends DataClass implements Insertable<ManualPage> {
           ..write('imagePath: $imagePath, ')
           ..write('imageWidth: $imageWidth, ')
           ..write('imageHeight: $imageHeight, ')
-          ..write('annotations: $annotations')
+          ..write('annotations: $annotations, ')
+          ..write('verifiedAt: $verifiedAt')
           ..write(')'))
         .toString();
   }
@@ -2214,6 +2255,7 @@ class ManualPage extends DataClass implements Insertable<ManualPage> {
     imageWidth,
     imageHeight,
     annotations,
+    verifiedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -2225,7 +2267,8 @@ class ManualPage extends DataClass implements Insertable<ManualPage> {
           other.imagePath == this.imagePath &&
           other.imageWidth == this.imageWidth &&
           other.imageHeight == this.imageHeight &&
-          other.annotations == this.annotations);
+          other.annotations == this.annotations &&
+          other.verifiedAt == this.verifiedAt);
 }
 
 class ManualPagesCompanion extends UpdateCompanion<ManualPage> {
@@ -2236,6 +2279,7 @@ class ManualPagesCompanion extends UpdateCompanion<ManualPage> {
   final Value<int> imageWidth;
   final Value<int> imageHeight;
   final Value<String?> annotations;
+  final Value<DateTime?> verifiedAt;
   const ManualPagesCompanion({
     this.id = const Value.absent(),
     this.kitId = const Value.absent(),
@@ -2244,6 +2288,7 @@ class ManualPagesCompanion extends UpdateCompanion<ManualPage> {
     this.imageWidth = const Value.absent(),
     this.imageHeight = const Value.absent(),
     this.annotations = const Value.absent(),
+    this.verifiedAt = const Value.absent(),
   });
   ManualPagesCompanion.insert({
     this.id = const Value.absent(),
@@ -2253,6 +2298,7 @@ class ManualPagesCompanion extends UpdateCompanion<ManualPage> {
     this.imageWidth = const Value.absent(),
     this.imageHeight = const Value.absent(),
     this.annotations = const Value.absent(),
+    this.verifiedAt = const Value.absent(),
   }) : kitId = Value(kitId),
        pageNumber = Value(pageNumber),
        imagePath = Value(imagePath);
@@ -2264,6 +2310,7 @@ class ManualPagesCompanion extends UpdateCompanion<ManualPage> {
     Expression<int>? imageWidth,
     Expression<int>? imageHeight,
     Expression<String>? annotations,
+    Expression<DateTime>? verifiedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2273,6 +2320,7 @@ class ManualPagesCompanion extends UpdateCompanion<ManualPage> {
       if (imageWidth != null) 'image_width': imageWidth,
       if (imageHeight != null) 'image_height': imageHeight,
       if (annotations != null) 'annotations': annotations,
+      if (verifiedAt != null) 'verified_at': verifiedAt,
     });
   }
 
@@ -2284,6 +2332,7 @@ class ManualPagesCompanion extends UpdateCompanion<ManualPage> {
     Value<int>? imageWidth,
     Value<int>? imageHeight,
     Value<String?>? annotations,
+    Value<DateTime?>? verifiedAt,
   }) {
     return ManualPagesCompanion(
       id: id ?? this.id,
@@ -2293,6 +2342,7 @@ class ManualPagesCompanion extends UpdateCompanion<ManualPage> {
       imageWidth: imageWidth ?? this.imageWidth,
       imageHeight: imageHeight ?? this.imageHeight,
       annotations: annotations ?? this.annotations,
+      verifiedAt: verifiedAt ?? this.verifiedAt,
     );
   }
 
@@ -2320,6 +2370,9 @@ class ManualPagesCompanion extends UpdateCompanion<ManualPage> {
     if (annotations.present) {
       map['annotations'] = Variable<String>(annotations.value);
     }
+    if (verifiedAt.present) {
+      map['verified_at'] = Variable<DateTime>(verifiedAt.value);
+    }
     return map;
   }
 
@@ -2332,7 +2385,8 @@ class ManualPagesCompanion extends UpdateCompanion<ManualPage> {
           ..write('imagePath: $imagePath, ')
           ..write('imageWidth: $imageWidth, ')
           ..write('imageHeight: $imageHeight, ')
-          ..write('annotations: $annotations')
+          ..write('annotations: $annotations, ')
+          ..write('verifiedAt: $verifiedAt')
           ..write(')'))
         .toString();
   }
@@ -6920,6 +6974,503 @@ class ColourTableRowsCompanion extends UpdateCompanion<ColourTableRow> {
   }
 }
 
+class $PageMarkersTable extends PageMarkers
+    with TableInfo<$PageMarkersTable, PageMarker> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PageMarkersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _pageIdMeta = const VerificationMeta('pageId');
+  @override
+  late final GeneratedColumn<int> pageId = GeneratedColumn<int>(
+    'page_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES manual_pages (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<MarkerKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<MarkerKind>($PageMarkersTable.$converterkind);
+  static const VerificationMeta _leftMeta = const VerificationMeta('left');
+  @override
+  late final GeneratedColumn<double> left = GeneratedColumn<double>(
+    'left',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _topMeta = const VerificationMeta('top');
+  @override
+  late final GeneratedColumn<double> top = GeneratedColumn<double>(
+    'top',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _widthMeta = const VerificationMeta('width');
+  @override
+  late final GeneratedColumn<double> width = GeneratedColumn<double>(
+    'width',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _heightMeta = const VerificationMeta('height');
+  @override
+  late final GeneratedColumn<double> height = GeneratedColumn<double>(
+    'height',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isProposedMeta = const VerificationMeta(
+    'isProposed',
+  );
+  @override
+  late final GeneratedColumn<bool> isProposed = GeneratedColumn<bool>(
+    'is_proposed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_proposed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    pageId,
+    kind,
+    left,
+    top,
+    width,
+    height,
+    isProposed,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'page_markers';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PageMarker> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('page_id')) {
+      context.handle(
+        _pageIdMeta,
+        pageId.isAcceptableOrUnknown(data['page_id']!, _pageIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pageIdMeta);
+    }
+    if (data.containsKey('left')) {
+      context.handle(
+        _leftMeta,
+        left.isAcceptableOrUnknown(data['left']!, _leftMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_leftMeta);
+    }
+    if (data.containsKey('top')) {
+      context.handle(
+        _topMeta,
+        top.isAcceptableOrUnknown(data['top']!, _topMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_topMeta);
+    }
+    if (data.containsKey('width')) {
+      context.handle(
+        _widthMeta,
+        width.isAcceptableOrUnknown(data['width']!, _widthMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_widthMeta);
+    }
+    if (data.containsKey('height')) {
+      context.handle(
+        _heightMeta,
+        height.isAcceptableOrUnknown(data['height']!, _heightMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_heightMeta);
+    }
+    if (data.containsKey('is_proposed')) {
+      context.handle(
+        _isProposedMeta,
+        isProposed.isAcceptableOrUnknown(data['is_proposed']!, _isProposedMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PageMarker map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PageMarker(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      pageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}page_id'],
+      )!,
+      kind: $PageMarkersTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      left: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}left'],
+      )!,
+      top: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}top'],
+      )!,
+      width: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}width'],
+      )!,
+      height: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}height'],
+      )!,
+      isProposed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_proposed'],
+      )!,
+    );
+  }
+
+  @override
+  $PageMarkersTable createAlias(String alias) {
+    return $PageMarkersTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<MarkerKind, String, String> $converterkind =
+      const EnumNameConverter<MarkerKind>(MarkerKind.values);
+}
+
+class PageMarker extends DataClass implements Insertable<PageMarker> {
+  final int id;
+  final int pageId;
+  final MarkerKind kind;
+  final double left;
+  final double top;
+  final double width;
+  final double height;
+
+  /// Proposed by the reading, not checked yet: never exported.
+  final bool isProposed;
+  const PageMarker({
+    required this.id,
+    required this.pageId,
+    required this.kind,
+    required this.left,
+    required this.top,
+    required this.width,
+    required this.height,
+    required this.isProposed,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['page_id'] = Variable<int>(pageId);
+    {
+      map['kind'] = Variable<String>(
+        $PageMarkersTable.$converterkind.toSql(kind),
+      );
+    }
+    map['left'] = Variable<double>(left);
+    map['top'] = Variable<double>(top);
+    map['width'] = Variable<double>(width);
+    map['height'] = Variable<double>(height);
+    map['is_proposed'] = Variable<bool>(isProposed);
+    return map;
+  }
+
+  PageMarkersCompanion toCompanion(bool nullToAbsent) {
+    return PageMarkersCompanion(
+      id: Value(id),
+      pageId: Value(pageId),
+      kind: Value(kind),
+      left: Value(left),
+      top: Value(top),
+      width: Value(width),
+      height: Value(height),
+      isProposed: Value(isProposed),
+    );
+  }
+
+  factory PageMarker.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PageMarker(
+      id: serializer.fromJson<int>(json['id']),
+      pageId: serializer.fromJson<int>(json['pageId']),
+      kind: $PageMarkersTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
+      ),
+      left: serializer.fromJson<double>(json['left']),
+      top: serializer.fromJson<double>(json['top']),
+      width: serializer.fromJson<double>(json['width']),
+      height: serializer.fromJson<double>(json['height']),
+      isProposed: serializer.fromJson<bool>(json['isProposed']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'pageId': serializer.toJson<int>(pageId),
+      'kind': serializer.toJson<String>(
+        $PageMarkersTable.$converterkind.toJson(kind),
+      ),
+      'left': serializer.toJson<double>(left),
+      'top': serializer.toJson<double>(top),
+      'width': serializer.toJson<double>(width),
+      'height': serializer.toJson<double>(height),
+      'isProposed': serializer.toJson<bool>(isProposed),
+    };
+  }
+
+  PageMarker copyWith({
+    int? id,
+    int? pageId,
+    MarkerKind? kind,
+    double? left,
+    double? top,
+    double? width,
+    double? height,
+    bool? isProposed,
+  }) => PageMarker(
+    id: id ?? this.id,
+    pageId: pageId ?? this.pageId,
+    kind: kind ?? this.kind,
+    left: left ?? this.left,
+    top: top ?? this.top,
+    width: width ?? this.width,
+    height: height ?? this.height,
+    isProposed: isProposed ?? this.isProposed,
+  );
+  PageMarker copyWithCompanion(PageMarkersCompanion data) {
+    return PageMarker(
+      id: data.id.present ? data.id.value : this.id,
+      pageId: data.pageId.present ? data.pageId.value : this.pageId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      left: data.left.present ? data.left.value : this.left,
+      top: data.top.present ? data.top.value : this.top,
+      width: data.width.present ? data.width.value : this.width,
+      height: data.height.present ? data.height.value : this.height,
+      isProposed: data.isProposed.present
+          ? data.isProposed.value
+          : this.isProposed,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PageMarker(')
+          ..write('id: $id, ')
+          ..write('pageId: $pageId, ')
+          ..write('kind: $kind, ')
+          ..write('left: $left, ')
+          ..write('top: $top, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('isProposed: $isProposed')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, pageId, kind, left, top, width, height, isProposed);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PageMarker &&
+          other.id == this.id &&
+          other.pageId == this.pageId &&
+          other.kind == this.kind &&
+          other.left == this.left &&
+          other.top == this.top &&
+          other.width == this.width &&
+          other.height == this.height &&
+          other.isProposed == this.isProposed);
+}
+
+class PageMarkersCompanion extends UpdateCompanion<PageMarker> {
+  final Value<int> id;
+  final Value<int> pageId;
+  final Value<MarkerKind> kind;
+  final Value<double> left;
+  final Value<double> top;
+  final Value<double> width;
+  final Value<double> height;
+  final Value<bool> isProposed;
+  const PageMarkersCompanion({
+    this.id = const Value.absent(),
+    this.pageId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.left = const Value.absent(),
+    this.top = const Value.absent(),
+    this.width = const Value.absent(),
+    this.height = const Value.absent(),
+    this.isProposed = const Value.absent(),
+  });
+  PageMarkersCompanion.insert({
+    this.id = const Value.absent(),
+    required int pageId,
+    required MarkerKind kind,
+    required double left,
+    required double top,
+    required double width,
+    required double height,
+    this.isProposed = const Value.absent(),
+  }) : pageId = Value(pageId),
+       kind = Value(kind),
+       left = Value(left),
+       top = Value(top),
+       width = Value(width),
+       height = Value(height);
+  static Insertable<PageMarker> custom({
+    Expression<int>? id,
+    Expression<int>? pageId,
+    Expression<String>? kind,
+    Expression<double>? left,
+    Expression<double>? top,
+    Expression<double>? width,
+    Expression<double>? height,
+    Expression<bool>? isProposed,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (pageId != null) 'page_id': pageId,
+      if (kind != null) 'kind': kind,
+      if (left != null) 'left': left,
+      if (top != null) 'top': top,
+      if (width != null) 'width': width,
+      if (height != null) 'height': height,
+      if (isProposed != null) 'is_proposed': isProposed,
+    });
+  }
+
+  PageMarkersCompanion copyWith({
+    Value<int>? id,
+    Value<int>? pageId,
+    Value<MarkerKind>? kind,
+    Value<double>? left,
+    Value<double>? top,
+    Value<double>? width,
+    Value<double>? height,
+    Value<bool>? isProposed,
+  }) {
+    return PageMarkersCompanion(
+      id: id ?? this.id,
+      pageId: pageId ?? this.pageId,
+      kind: kind ?? this.kind,
+      left: left ?? this.left,
+      top: top ?? this.top,
+      width: width ?? this.width,
+      height: height ?? this.height,
+      isProposed: isProposed ?? this.isProposed,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (pageId.present) {
+      map['page_id'] = Variable<int>(pageId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $PageMarkersTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (left.present) {
+      map['left'] = Variable<double>(left.value);
+    }
+    if (top.present) {
+      map['top'] = Variable<double>(top.value);
+    }
+    if (width.present) {
+      map['width'] = Variable<double>(width.value);
+    }
+    if (height.present) {
+      map['height'] = Variable<double>(height.value);
+    }
+    if (isProposed.present) {
+      map['is_proposed'] = Variable<bool>(isProposed.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PageMarkersCompanion(')
+          ..write('id: $id, ')
+          ..write('pageId: $pageId, ')
+          ..write('kind: $kind, ')
+          ..write('left: $left, ')
+          ..write('top: $top, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('isProposed: $isProposed')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -6943,6 +7494,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ColourTableRowsTable colourTableRows = $ColourTableRowsTable(
     this,
   );
+  late final $PageMarkersTable pageMarkers = $PageMarkersTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -6964,6 +7516,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     placements,
     pageReadings,
     colourTableRows,
+    pageMarkers,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -7099,6 +7652,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('colour_table_rows', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'manual_pages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('page_markers', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -9373,6 +9933,7 @@ typedef $$ManualPagesTableCreateCompanionBuilder =
       Value<int> imageWidth,
       Value<int> imageHeight,
       Value<String?> annotations,
+      Value<DateTime?> verifiedAt,
     });
 typedef $$ManualPagesTableUpdateCompanionBuilder =
     ManualPagesCompanion Function({
@@ -9383,6 +9944,7 @@ typedef $$ManualPagesTableUpdateCompanionBuilder =
       Value<int> imageWidth,
       Value<int> imageHeight,
       Value<String?> annotations,
+      Value<DateTime?> verifiedAt,
     });
 
 final class $$ManualPagesTableReferences
@@ -9517,6 +10079,24 @@ final class $$ManualPagesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$PageMarkersTable, List<PageMarker>>
+  _pageMarkersRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.pageMarkers,
+    aliasName: 'manual_pages__id__page_markers__page_id',
+  );
+
+  $$PageMarkersTableProcessedTableManager get pageMarkersRefs {
+    final manager = $$PageMarkersTableTableManager(
+      $_db,
+      $_db.pageMarkers,
+    ).filter((f) => f.pageId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_pageMarkersRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ManualPagesTableFilterComposer
@@ -9555,6 +10135,11 @@ class $$ManualPagesTableFilterComposer
 
   ColumnFilters<String> get annotations => $composableBuilder(
     column: $table.annotations,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get verifiedAt => $composableBuilder(
+    column: $table.verifiedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9730,6 +10315,31 @@ class $$ManualPagesTableFilterComposer
     );
     return f(composer);
   }
+
+  Expression<bool> pageMarkersRefs(
+    Expression<bool> Function($$PageMarkersTableFilterComposer f) f,
+  ) {
+    final $$PageMarkersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pageMarkers,
+      getReferencedColumn: (t) => t.pageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PageMarkersTableFilterComposer(
+            $db: $db,
+            $table: $db.pageMarkers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ManualPagesTableOrderingComposer
@@ -9768,6 +10378,11 @@ class $$ManualPagesTableOrderingComposer
 
   ColumnOrderings<String> get annotations => $composableBuilder(
     column: $table.annotations,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get verifiedAt => $composableBuilder(
+    column: $table.verifiedAt,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -9827,6 +10442,11 @@ class $$ManualPagesTableAnnotationComposer
 
   GeneratedColumn<String> get annotations => $composableBuilder(
     column: $table.annotations,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get verifiedAt => $composableBuilder(
+    column: $table.verifiedAt,
     builder: (column) => column,
   );
 
@@ -10002,6 +10622,31 @@ class $$ManualPagesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> pageMarkersRefs<T extends Object>(
+    Expression<T> Function($$PageMarkersTableAnnotationComposer a) f,
+  ) {
+    final $$PageMarkersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pageMarkers,
+      getReferencedColumn: (t) => t.pageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PageMarkersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pageMarkers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ManualPagesTableTableManager
@@ -10025,6 +10670,7 @@ class $$ManualPagesTableTableManager
             bool placementsRefs,
             bool pageReadingsRefs,
             bool colourTableRowsRefs,
+            bool pageMarkersRefs,
           })
         > {
   $$ManualPagesTableTableManager(_$AppDatabase db, $ManualPagesTable table)
@@ -10047,6 +10693,7 @@ class $$ManualPagesTableTableManager
                 Value<int> imageWidth = const Value.absent(),
                 Value<int> imageHeight = const Value.absent(),
                 Value<String?> annotations = const Value.absent(),
+                Value<DateTime?> verifiedAt = const Value.absent(),
               }) => ManualPagesCompanion(
                 id: id,
                 kitId: kitId,
@@ -10055,6 +10702,7 @@ class $$ManualPagesTableTableManager
                 imageWidth: imageWidth,
                 imageHeight: imageHeight,
                 annotations: annotations,
+                verifiedAt: verifiedAt,
               ),
           createCompanionCallback:
               ({
@@ -10065,6 +10713,7 @@ class $$ManualPagesTableTableManager
                 Value<int> imageWidth = const Value.absent(),
                 Value<int> imageHeight = const Value.absent(),
                 Value<String?> annotations = const Value.absent(),
+                Value<DateTime?> verifiedAt = const Value.absent(),
               }) => ManualPagesCompanion.insert(
                 id: id,
                 kitId: kitId,
@@ -10073,6 +10722,7 @@ class $$ManualPagesTableTableManager
                 imageWidth: imageWidth,
                 imageHeight: imageHeight,
                 annotations: annotations,
+                verifiedAt: verifiedAt,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -10091,6 +10741,7 @@ class $$ManualPagesTableTableManager
                 placementsRefs = false,
                 pageReadingsRefs = false,
                 colourTableRowsRefs = false,
+                pageMarkersRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -10101,6 +10752,7 @@ class $$ManualPagesTableTableManager
                     if (placementsRefs) db.placements,
                     if (pageReadingsRefs) db.pageReadings,
                     if (colourTableRowsRefs) db.colourTableRows,
+                    if (pageMarkersRefs) db.pageMarkers,
                   ],
                   addJoins:
                       <
@@ -10254,6 +10906,26 @@ class $$ManualPagesTableTableManager
                           referencedColumn: 'page_id',
                           typedResults: items,
                         ),
+                      if (pageMarkersRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ManualPage,
+                          $ManualPagesTable,
+                          PageMarker,
+                          $PageMarkersTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ManualPagesTableReferences
+                              ._pageMarkersRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ManualPagesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).pageMarkersRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'page_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -10282,6 +10954,7 @@ typedef $$ManualPagesTableProcessedTableManager =
         bool placementsRefs,
         bool pageReadingsRefs,
         bool colourTableRowsRefs,
+        bool pageMarkersRefs,
       })
     >;
 typedef $$KitsTableCreateCompanionBuilder = KitsCompanion Function({
@@ -15398,6 +16071,375 @@ typedef $$ColourTableRowsTableProcessedTableManager =
       ColourTableRow,
       PrefetchHooks Function({bool kitId, bool pageId, bool swatchId})
     >;
+typedef $$PageMarkersTableCreateCompanionBuilder =
+    PageMarkersCompanion Function({
+      Value<int> id,
+      required int pageId,
+      required MarkerKind kind,
+      required double left,
+      required double top,
+      required double width,
+      required double height,
+      Value<bool> isProposed,
+    });
+typedef $$PageMarkersTableUpdateCompanionBuilder =
+    PageMarkersCompanion Function({
+      Value<int> id,
+      Value<int> pageId,
+      Value<MarkerKind> kind,
+      Value<double> left,
+      Value<double> top,
+      Value<double> width,
+      Value<double> height,
+      Value<bool> isProposed,
+    });
+
+final class $$PageMarkersTableReferences
+    extends BaseReferences<_$AppDatabase, $PageMarkersTable, PageMarker> {
+  $$PageMarkersTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ManualPagesTable _pageIdTable(_$AppDatabase db) =>
+      db.manualPages.createAlias('page_markers__page_id__manual_pages__id');
+
+  $$ManualPagesTableProcessedTableManager get pageId {
+    final $_column = $_itemColumn<int>('page_id')!;
+
+    final manager = $$ManualPagesTableTableManager(
+      $_db,
+      $_db.manualPages,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_pageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PageMarkersTableFilterComposer
+    extends Composer<_$AppDatabase, $PageMarkersTable> {
+  $$PageMarkersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<MarkerKind, MarkerKind, String> get kind =>
+      $composableBuilder(
+        column: $table.kind,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<double> get left => $composableBuilder(
+    column: $table.left,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get top => $composableBuilder(
+    column: $table.top,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get width => $composableBuilder(
+    column: $table.width,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get height => $composableBuilder(
+    column: $table.height,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isProposed => $composableBuilder(
+    column: $table.isProposed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ManualPagesTableFilterComposer get pageId {
+    final $$ManualPagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pageId,
+      referencedTable: $db.manualPages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ManualPagesTableFilterComposer(
+            $db: $db,
+            $table: $db.manualPages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PageMarkersTableOrderingComposer
+    extends Composer<_$AppDatabase, $PageMarkersTable> {
+  $$PageMarkersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get left => $composableBuilder(
+    column: $table.left,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get top => $composableBuilder(
+    column: $table.top,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get width => $composableBuilder(
+    column: $table.width,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get height => $composableBuilder(
+    column: $table.height,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isProposed => $composableBuilder(
+    column: $table.isProposed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ManualPagesTableOrderingComposer get pageId {
+    final $$ManualPagesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pageId,
+      referencedTable: $db.manualPages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ManualPagesTableOrderingComposer(
+            $db: $db,
+            $table: $db.manualPages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PageMarkersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PageMarkersTable> {
+  $$PageMarkersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<MarkerKind, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<double> get left =>
+      $composableBuilder(column: $table.left, builder: (column) => column);
+
+  GeneratedColumn<double> get top =>
+      $composableBuilder(column: $table.top, builder: (column) => column);
+
+  GeneratedColumn<double> get width =>
+      $composableBuilder(column: $table.width, builder: (column) => column);
+
+  GeneratedColumn<double> get height =>
+      $composableBuilder(column: $table.height, builder: (column) => column);
+
+  GeneratedColumn<bool> get isProposed => $composableBuilder(
+    column: $table.isProposed,
+    builder: (column) => column,
+  );
+
+  $$ManualPagesTableAnnotationComposer get pageId {
+    final $$ManualPagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pageId,
+      referencedTable: $db.manualPages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ManualPagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.manualPages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PageMarkersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PageMarkersTable,
+          PageMarker,
+          $$PageMarkersTableFilterComposer,
+          $$PageMarkersTableOrderingComposer,
+          $$PageMarkersTableAnnotationComposer,
+          $$PageMarkersTableCreateCompanionBuilder,
+          $$PageMarkersTableUpdateCompanionBuilder,
+          (PageMarker, $$PageMarkersTableReferences),
+          PageMarker,
+          PrefetchHooks Function({bool pageId})
+        > {
+  $$PageMarkersTableTableManager(_$AppDatabase db, $PageMarkersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PageMarkersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PageMarkersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PageMarkersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> pageId = const Value.absent(),
+                Value<MarkerKind> kind = const Value.absent(),
+                Value<double> left = const Value.absent(),
+                Value<double> top = const Value.absent(),
+                Value<double> width = const Value.absent(),
+                Value<double> height = const Value.absent(),
+                Value<bool> isProposed = const Value.absent(),
+              }) => PageMarkersCompanion(
+                id: id,
+                pageId: pageId,
+                kind: kind,
+                left: left,
+                top: top,
+                width: width,
+                height: height,
+                isProposed: isProposed,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int pageId,
+                required MarkerKind kind,
+                required double left,
+                required double top,
+                required double width,
+                required double height,
+                Value<bool> isProposed = const Value.absent(),
+              }) => PageMarkersCompanion.insert(
+                id: id,
+                pageId: pageId,
+                kind: kind,
+                left: left,
+                top: top,
+                width: width,
+                height: height,
+                isProposed: isProposed,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PageMarkersTable, PageMarker>(table),
+                  $$PageMarkersTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({pageId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (pageId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.pageId,
+                        referencedTable: $$PageMarkersTableReferences
+                            ._pageIdTable(db),
+                        referencedColumn: $$PageMarkersTableReferences
+                            ._pageIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PageMarkersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PageMarkersTable,
+      PageMarker,
+      $$PageMarkersTableFilterComposer,
+      $$PageMarkersTableOrderingComposer,
+      $$PageMarkersTableAnnotationComposer,
+      $$PageMarkersTableCreateCompanionBuilder,
+      $$PageMarkersTableUpdateCompanionBuilder,
+      (PageMarker, $$PageMarkersTableReferences),
+      PageMarker,
+      PrefetchHooks Function({bool pageId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -15433,4 +16475,6 @@ class $AppDatabaseManager {
       $$PageReadingsTableTableManager(_db, _db.pageReadings);
   $$ColourTableRowsTableTableManager get colourTableRows =>
       $$ColourTableRowsTableTableManager(_db, _db.colourTableRows);
+  $$PageMarkersTableTableManager get pageMarkers =>
+      $$PageMarkersTableTableManager(_db, _db.pageMarkers);
 }

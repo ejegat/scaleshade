@@ -8,6 +8,12 @@ import 'package:scaleshade/features/palette/palette_repository.dart';
 import 'package:scaleshade/features/placements/placement_repository.dart';
 import 'package:scaleshade/features/steps/step_repository.dart';
 
+/// Takes away what version 16 added: the markers table, the checked date.
+Future<void> _undo16(AppDatabase db) async {
+  await db.customStatement('DROP TABLE page_markers');
+  await db.customStatement('ALTER TABLE manual_pages DROP COLUMN verified_at');
+}
+
 void main() {
   late Directory dir;
   setUp(() => dir = Directory.systemTemp.createTempSync('scaleshade_db'));
@@ -51,6 +57,7 @@ void main() {
     }
 
     // Back to the tables of version 12.
+    await _undo16(db);
     await db.customStatement('PRAGMA foreign_keys = OFF');
     for (final statement in [
       'DROP TABLE sprues',
@@ -101,6 +108,7 @@ void main() {
     await db
         .into(db.parts)
         .insert(PartsCompanion.insert(kitId: kitId, reference: '26'));
+    await _undo16(db);
     await db.customStatement('ALTER TABLE parts DROP COLUMN from_plan');
     await db.customStatement('PRAGMA user_version = 13');
     await db.close();
@@ -146,6 +154,7 @@ void main() {
     );
 
     // Back to the placements of version 14.
+    await _undo16(db);
     await db.customStatement('PRAGMA foreign_keys = OFF');
     for (final statement in [
       'CREATE TABLE placements_v14 (id INTEGER NOT NULL PRIMARY KEY '
@@ -181,6 +190,50 @@ void main() {
       y: 0.2,
     );
     expect(await db.select(db.placements).get(), hasLength(2));
+    await db.close();
+  });
+
+  test('15 → 16: page markers, pages may be checked', () async {
+    final file = File('${dir.path}/db.sqlite');
+    var db = AppDatabase(NativeDatabase(file));
+    final kitId = await KitRepository(db).addKit(
+      name: 'Audi R8',
+      manufacturer: 'Nunu Model',
+      reference: '24004',
+      scale: '1/24',
+      status: KitStatus.inProgress,
+    );
+    await db
+        .into(db.manualPages)
+        .insert(
+          ManualPagesCompanion.insert(
+            kitId: kitId,
+            pageNumber: 1,
+            imagePath: 'p1.jpg',
+          ),
+        );
+
+    // Back to version 15: no markers table, no checked date.
+    await _undo16(db);
+    await db.customStatement('PRAGMA user_version = 15');
+    await db.close();
+
+    db = AppDatabase(NativeDatabase(file));
+    final page = await db.select(db.manualPages).getSingle();
+    expect((page.pageNumber, page.verifiedAt), (1, null));
+    await db
+        .into(db.pageMarkers)
+        .insert(
+          PageMarkersCompanion.insert(
+            pageId: page.id,
+            kind: MarkerKind.colourMarker,
+            left: 0.1,
+            top: 0.1,
+            width: 0.02,
+            height: 0.01,
+          ),
+        );
+    expect(await db.select(db.pageMarkers).get(), hasLength(1));
     await db.close();
   });
 }

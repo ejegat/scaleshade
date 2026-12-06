@@ -138,6 +138,13 @@ class PartCodeReadingService {
         all.addAll(marks);
         await savePageReading(_db, entry.page.id, {
           'codeMarks': [for (final m in marks) m.toJson()],
+          // The part references found, kept to propose the markers of the
+          // page (brick 7e).
+          'partLabels': [
+            for (final l in scan.labels)
+              if (scan.fraction(l.box) case final b)
+                [b.left, b.top, b.width, b.height],
+          ],
         });
         onProgress?.call(index + 1, pages.length);
       }

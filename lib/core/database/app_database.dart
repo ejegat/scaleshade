@@ -31,6 +31,7 @@ part 'app_database.g.dart';
     Placements,
     PageReadings,
     ColourTableRows,
+    PageMarkers,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -56,8 +57,9 @@ class AppDatabase extends _$AppDatabase {
   ///     a part's sprue may be unknown; unused parts.
   /// 14. Parts listed by the parts plan.
   /// 15. Placements proposed by the reading, possibly without a part.
+  /// 16. Markers of the pages boxed for training; pages checked.
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -144,6 +146,10 @@ class AppDatabase extends _$AppDatabase {
             newColumns: [placements.isProposed, placements.isUncertain],
           ),
         );
+      }
+      if (from < 16) {
+        await m.createTable(pageMarkers);
+        await m.addColumn(manualPages, manualPages.verifiedAt);
       }
     },
     beforeOpen: (details) async {

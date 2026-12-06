@@ -155,10 +155,31 @@ class ManualPages extends Table {
   /// null when empty. The page image itself is never modified by it.
   TextColumn get annotations => text().nullable()();
 
+  /// When Eric marked every marker of the page (PageMarkers): only such
+  /// pages are exported to train the detector. Null: not checked.
+  DateTimeColumn get verifiedAt => dateTime().nullable()();
+
   @override
   List<Set<Column>> get uniqueKeys => [
     {kitId, pageNumber},
   ];
+}
+
+/// A marker of a manual page boxed for training the detector (brick 7e):
+/// proposed from the reading, then checked, moved or drawn by Eric.
+/// Position in fractions of the page.
+class PageMarkers extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get pageId =>
+      integer().references(ManualPages, #id, onDelete: KeyAction.cascade)();
+  TextColumn get kind => textEnum<MarkerKind>()();
+  RealColumn get left => real()();
+  RealColumn get top => real()();
+  RealColumn get width => real()();
+  RealColumn get height => real()();
+
+  /// Proposed by the reading, not checked yet: never exported.
+  BoolColumn get isProposed => boolean().withDefault(const Constant(false))();
 }
 
 /// An assembly step of the manual.

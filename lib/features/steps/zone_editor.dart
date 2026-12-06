@@ -59,7 +59,21 @@ class ZoneEditor extends StatefulWidget {
     this.previewZones = const [],
     this.marks = const [],
     this.onMarkTap,
+    this.minSide = 0.02,
+    this.maxZoom = 6,
+    this.zoneColor,
   });
+
+  /// Smallest zone side, as a fraction of the page: small for the markers
+  /// of a page (brick 7e).
+  final double minSide;
+
+  /// Largest zoom factor.
+  final double maxZoom;
+
+  /// Colour of a zone's group: zones are then plain outlines with no label
+  /// (the markers of a page). Null: zones with their label.
+  final Color Function(int group)? zoneColor;
 
   /// Boxes drawn over the page, touched before the zones.
   final List<EditorMark> marks;
@@ -102,10 +116,9 @@ class _ZoneEditorState extends State<ZoneEditor> {
   /// Corner being dragged when resizing (each 0 or 1: left/right, top/bottom).
   ({int x, int y}) _corner = (x: 0, y: 0);
 
-  /// Smallest zone side, as a fraction of the page.
-  static const _minSide = 0.02;
+  double get _minSide => widget.minSide;
 
-  static const _maxZoom = 6.0;
+  double get _maxZoom => widget.maxZoom;
 
   /// Zoom factor (1 = whole page visible) and position of the page's top
   /// left corner in the view; null centres the page.
@@ -172,12 +185,27 @@ class _ZoneEditorState extends State<ZoneEditor> {
     (local.dy / size.height).clamp(0.0, 1.0),
   );
 
-  /// Smallest zone under [point], so a zone inside another stays reachable.
+  /// Smallest zone under [point], so a zone inside another stays reachable;
+  /// failing that, a small one within reach of the finger.
   EditorZone? _zoneAt(Offset point) {
     EditorZone? best;
     double area(EditorZone z) => z.rect.width * z.rect.height;
     for (final zone in widget.zones) {
       if (!_rectOf(zone).contains(point)) continue;
+      if (best == null || area(zone) < area(best)) best = zone;
+    }
+    if (best != null) return best;
+    final slack = Offset(12 / _pageSize.width, 12 / _pageSize.height);
+    for (final zone in widget.zones) {
+      final r = _rectOf(zone);
+      if (!Rect.fromLTRB(
+        r.left - slack.dx,
+        r.top - slack.dy,
+        r.right + slack.dx,
+        r.bottom + slack.dy,
+      ).contains(point)) {
+        continue;
+      }
       if (best == null || area(zone) < area(best)) best = zone;
     }
     return best;
@@ -276,12 +304,17 @@ class _ZoneEditorState extends State<ZoneEditor> {
     final selected = _selected;
     if (selected != null && widget.tool != StepTool.cut) {
       final rect = _rectOf(selected);
+      // A small box keeps its middle for moving it.
+      final reach = min(
+        32.0,
+        min(rect.width * size.width, rect.height * size.height) * 0.35,
+      );
       for (final (x, y) in [(0, 0), (1, 0), (0, 1), (1, 1)]) {
         final corner = Offset(
           (x == 0 ? rect.left : rect.right) * size.width,
           (y == 0 ? rect.top : rect.bottom) * size.height,
         );
-        if ((corner - local).distance <= 32) {
+        if ((corner - local).distance <= reach) {
           _drag = _Drag.resize;
           _corner = (x: x, y: y);
         }
@@ -344,7 +377,7 @@ class _ZoneEditorState extends State<ZoneEditor> {
     final selected = _selected;
     switch (_drag) {
       case _Drag.newZone when preview != null:
-        if (preview.width >= 0.03 && preview.height >= _minSide) {
+        if (preview.width >= _minSide * 1.5 && preview.height >= _minSide) {
           widget.onCreate(_zoneRect(preview));
         }
       case _Drag.move || _Drag.resize when preview != null && selected != null:
@@ -441,14 +474,22 @@ class _ZoneEditorState extends State<ZoneEditor> {
                               if (!(moving && zone.id == widget.selectedZoneId))
                                 box(
                                   _rectOf(zone),
-                                  _ZoneBox(
-                                    label: zone.label,
-                                    selected: zone.id == widget.selectedZoneId,
-                                    proposed: zone.proposed,
-                                    labelAbove:
-                                        _rectOf(zone).top * page.height >=
-                                        _labelHeight,
-                                  ),
+                                  widget.zoneColor != null
+                                      ? _OutlineBox(
+                                          color: widget.zoneColor!(zone.group),
+                                          selected:
+                                              zone.id == widget.selectedZoneId,
+                                          proposed: zone.proposed,
+                                        )
+                                      : _ZoneBox(
+                                          label: zone.label,
+                                          selected:
+                                              zone.id == widget.selectedZoneId,
+                                          proposed: zone.proposed,
+                                          labelAbove:
+                                              _rectOf(zone).top * page.height >=
+                                              _labelHeight,
+                                        ),
                                 ),
                             for (final mark in widget.marks)
                               box(
@@ -495,10 +536,15 @@ class _ZoneEditorState extends State<ZoneEditor> {
                             if (preview != null)
                               box(
                                 preview,
-                                _ZoneBox(
-                                  label: moving ? _selected?.label : null,
-                                  selected: true,
-                                ),
+                                widget.zoneColor != null
+                                    ? const _OutlineBox(
+                                        color: AppColors.accent,
+                                        selected: true,
+                                      )
+                                    : _ZoneBox(
+                                        label: moving ? _selected?.label : null,
+                                        selected: true,
+                                      ),
                               ),
                             if (_drag == _Drag.cut)
                               CustomPaint(
@@ -516,6 +562,7 @@ class _ZoneEditorState extends State<ZoneEditor> {
                 bottom: 8,
                 child: _ZoomButtons(
                   zoom: _zoom,
+                  maxZoom: _maxZoom,
                   onZoomOut: () =>
                       _zoomAround(_view.center(Offset.zero), _zoom / 1.5),
                   onZoomIn: () =>
@@ -535,12 +582,14 @@ class _ZoneEditorState extends State<ZoneEditor> {
 class _ZoomButtons extends StatelessWidget {
   const _ZoomButtons({
     required this.zoom,
+    required this.maxZoom,
     required this.onZoomOut,
     required this.onZoomIn,
     required this.onFit,
   });
 
   final double zoom;
+  final double maxZoom;
   final VoidCallback onZoomOut;
   final VoidCallback onZoomIn;
   final VoidCallback onFit;
@@ -568,7 +617,7 @@ class _ZoomButtons extends StatelessWidget {
             ),
           ),
           IconButton(
-            onPressed: zoom < _ZoneEditorState._maxZoom ? onZoomIn : null,
+            onPressed: zoom < maxZoom ? onZoomIn : null,
             icon: const Icon(Icons.zoom_in),
             tooltip: 'Zoomer',
           ),
@@ -576,6 +625,70 @@ class _ZoomButtons extends StatelessWidget {
             onPressed: zoom > 1 ? onFit : null,
             child: const Text('Ajuster'),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A small box with no label (a marker of the page): outlined in its
+/// kind's colour, dashed while proposed, in orange when selected.
+class _OutlineBox extends StatelessWidget {
+  const _OutlineBox({
+    required this.color,
+    required this.selected,
+    this.proposed = false,
+  });
+
+  final Color color;
+  final bool selected;
+  final bool proposed;
+
+  @override
+  Widget build(BuildContext context) {
+    final line = selected ? AppColors.accent : color;
+    final width = selected ? 3.0 : 2.0;
+    return IgnorePointer(
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: proposed
+                ? CustomPaint(
+                    painter: DashedRectPainter(
+                      color: line,
+                      width: width,
+                      fill: line.withValues(alpha: 0.08),
+                    ),
+                  )
+                : DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: line.withValues(alpha: selected ? 0.15 : 0.08),
+                      border: Border.all(color: line, width: width),
+                    ),
+                  ),
+          ),
+          if (selected)
+            for (final (l, t) in [
+              (-5.0, -5.0),
+              (null, -5.0),
+              (-5.0, null),
+              (null, null),
+            ])
+              Positioned(
+                left: l,
+                top: t,
+                right: l == null ? -5 : null,
+                bottom: t == null ? -5 : null,
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: const BoxDecoration(
+                    color: AppColors.accent,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
         ],
       ),
     );
