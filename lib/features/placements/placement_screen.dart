@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../kits/preparation.dart';
 import '../../core/database/app_database.dart'
     show ManualPage, PaletteSwatch, StepZone;
+import '../../core/database/database_provider.dart';
 import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
@@ -354,7 +355,12 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
         .firstOrNull;
     if (kit == null) return;
     final messenger = ScaffoldMessenger.of(context);
-    final rows = await ref.read(colourTableRowsProvider(widget.kitId).future);
+    // Read from the database: the `.future` of a provider nobody watches
+    // here never completes.
+    final rows = await ref
+        .read(colourTableRepositoryProvider)
+        .watchRows(widget.kitId)
+        .first;
     if (!mounted) return;
     final profile = ColourCodeProfile.forKit(kit.manufacturer, [
       for (final r in rows) (code: r.code, label: r.label),
@@ -394,10 +400,19 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
       ),
     );
     if (result == null || !mounted) return;
-    final marks = await ref.read(codeMarksProvider(widget.kitId).future);
-    final steps = await ref.read(stepsProvider(widget.kitId).future);
-    final allSwatches = await ref.read(swatchesProvider(widget.kitId).future);
-    final parts = await ref.read(partsProvider(widget.kitId).future);
+    final db = ref.read(databaseProvider);
+    final marks = await watchCodeMarks(db, widget.kitId).first;
+    final steps = await ref
+        .read(stepRepositoryProvider)
+        .watchSteps(widget.kitId)
+        .first;
+    final allSwatches = await ref
+        .read(paletteRepositoryProvider)
+        .watchSwatches(widget.kitId)
+        .first;
+    final parts = await (db.select(
+      db.parts,
+    )..where((p) => p.kitId.equals(widget.kitId))).get();
     final proposals = proposalsFrom(
       marks: marks,
       steps: steps,
