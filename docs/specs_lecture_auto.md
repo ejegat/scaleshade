@@ -86,6 +86,13 @@ dans la liste de l'étape, sans bloquer.
 Bouton « Étape vérifiée » : l'étape est complète (toutes les marques et pièces posées). Une page dont toutes
 les étapes sont vérifiées passe « page vérifiée » (sert à l'export §6).
 
+### 5.6 La page reste lisible (retour d'Eric, 06/12/2026)
+Constat sur la 7c : les pastilles posées masquent trop la page scannée, et Eric ne voit plus tous les repères
+de couleur imprimés. Dans la 7d :
+- pastilles et marques plus petites, à demi transparentes, décalées du repère qu'elles désignent ;
+- un bouton pour **masquer ou montrer les pastilles d'un geste** (voir la page nue, puis revenir) ;
+- une marque posée laisse toujours voir le repère imprimé qu'elle recouvre (cadre ou contour, pas un aplat).
+
 ## 6. Données (drift)
 
 Migrations, `schemaVersion` + 1. Réutiliser les tables existantes chaque fois que possible (vérifier
@@ -132,11 +139,18 @@ Une pose porte maintenant plusieurs couleurs. Dans `docs/specs_variantes.md`, «
 
 ## 9. Découpage
 
-- **7c — Déclaration des pièces** : mode par grappe / numéro simple, écran de déclaration, migration.
-- **7d — Pose guidée** : outils Pastille et Pièce, sélecteur de couleurs avec pré-sélection, marques sans
-  pièce, « Étape vérifiée », migration des anciennes poses, retrait de l'ancienne 7c de l'interface.
-- **7e — Export d'entraînement**.
-- Puis brique 8 (achats), brique 9 (variantes), détecteur.
+- **7c — Déclaration des pièces** : mode par grappe / numéro simple, onglet « Pièces », migration ;
+  ancienne 7c (lecture près des pièces, poses proposées) et plan des pièces retirés. **Validée le 06/12/2026.**
+- **7d — Pose guidée**, en deux temps (plan validé le 06/12/2026) :
+  - **7d-1** : nouveau modèle des poses (une pose = une pièce dans une étape, plusieurs couleurs
+    `PlacementColours` avec « peinte » par couleur, marques `ColourMarks`, `StepZones.isVerified`), migration
+    des anciennes poses sans perte, établi adapté ;
+  - **7d-2** : outils Pastille et Pièce (pavé numérique), sélecteur de couleurs avec pré-sélection, marques sans
+    pièce « à vérifier », « Étape vérifiée » (un seul bouton pour une étape sur deux pages), page lisible (§5.6).
+- **7e — Export d'entraînement** adapté aux saisies de la 7d (l'écran Repères reste tel quel d'ici là).
+- Puis brique 8 (achats ; 8.1 stock validée le 06/12/2026, puis 8.2 besoins, 8.3 liste calculée, 8.4 export),
+  brique 9 (variantes), détecteur de repères (dès 10 à 20 notices vérifiées), reconstruction du catalogue avec
+  Revell.
 
 Chaque sous-brique : appli lancée sur la tablette, `flutter analyze` propre, tests, commit, validation d'Eric.
 
@@ -148,6 +162,8 @@ Chaque sous-brique : appli lancée sur la tablette, `flutter analyze` propre, te
 - Notice Platz de référence entièrement posée en moins de 15 min.
 - La vue étape montre pour chaque pièce ses couleurs, et pour l'étape la liste des peintures à préparer.
 - Les anciennes poses sont reprises sans perte par la migration.
+- Avec les pastilles affichées, tous les repères de couleur imprimés de l'étape restent visibles ; un geste
+  masque toutes les pastilles.
 - Tout fonctionne en mode avion.
 
 ## 11. Questions ouvertes

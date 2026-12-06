@@ -281,6 +281,23 @@ Décidée avec Eric : la V1 couvre le trajet notice → palette → stock → li
 | Variantes de schéma (remplacer, scinder, comparer) | Indispensable | Brique 9, décidée le 05/12/2026 |
 | Suivi d'avancement | Indispensable | Simplifie la reprise d'une maquette |
 
+## État et reste à faire (06/12/2026)
+
+Validé par Eric : briques 0 à 6, 7a, 7b, parcours de préparation, **7c** (déclaration des pièces, onglet
+« Pièces ») et **8.1** (stock en pots fermés et ouverts, consommables). Les données de stock de la tablette sont
+des essais d'affichage : pas de reprise des anciens nombres de pots.
+
+Reste à faire, dans l'ordre :
+1. **7d** pose guidée : 7d-1 (poses à plusieurs couleurs, marques de couleur, migration, établi), puis 7d-2
+   (outils Pastille et Pièce, « Étape vérifiée »). Retour d'Eric à traiter : les pastilles posées masquent trop la
+   page scannée ; elles doivent laisser voir les repères imprimés et pouvoir se masquer d'un geste
+   (`docs/specs_lecture_auto.md` §5.6).
+2. **7e** export d'entraînement adapté aux saisies de la 7d.
+3. **Brique 8** achats : 8.2 besoins par maquette, 8.3 liste d'achats calculée, 8.4 export.
+4. **Brique 9** variantes de schéma (9a, 9b, 9c).
+5. **Détecteur de repères**, dès 10 à 20 notices vérifiées.
+6. **Reconstruction du catalogue** avec Revell, quand Eric le décide.
+
 ## Points ouverts
 
 - [ ] Quelles marques reviennent le plus dans les notices ?
