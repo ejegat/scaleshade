@@ -1,6 +1,6 @@
 /// The preparation of a kit, in the order of parcours 1 (decided with Eric
-/// on 06/12/2026): notice → colours → sprues → steps → placements → palette
-/// and summary → launch. Each step is done when the data it produces exists.
+/// on 06/12/2026, brick 7 revised): notice → colours → parts → steps →
+/// placements → palette and summary → launch. Each step is done when the data it produces exists.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,7 +17,10 @@ enum PrepStep {
   fiche('Fiche', ''),
   notice('Notice', 'importez les pages de la notice (photos ou PDF).'),
   colours('Couleurs', 'lisez le tableau des couleurs et validez-le.'),
-  sprues('Grappes', 'déclarez les grappes de la boîte.'),
+  sprues(
+    'Pièces',
+    'déclarez les pièces de la boîte, par grappe ou par numéro.',
+  ),
   steps('Étapes', 'découpez la notice en étapes et validez-les.'),
   placements('Pastilles', 'posez les couleurs sur les pièces.'),
   palette(
@@ -58,18 +61,17 @@ PreparationProgress preparationProgress({
   required int pages,
   required int swatches,
   required int rowsToCheck,
-  required int sprues,
+  required int parts,
   required int steps,
   required int proposedSteps,
   required int placements,
-  int proposedPlacements = 0,
 }) {
   return PreparationProgress({
     if (pages > 0) PrepStep.notice,
     if (swatches > 0 && rowsToCheck == 0) PrepStep.colours,
-    if (sprues > 0) PrepStep.sprues,
+    if (parts > 0) PrepStep.sprues,
     if (steps > 0 && proposedSteps == 0) PrepStep.steps,
-    if (placements > 0 && proposedPlacements == 0) PrepStep.placements,
+    if (placements > 0) PrepStep.placements,
   });
 }
 
@@ -81,13 +83,13 @@ final preparationProvider = Provider.family<PreparationProgress?, int>((
   final pages = ref.watch(manualPagesProvider(kitId)).value;
   final swatches = ref.watch(swatchesProvider(kitId)).value;
   final rows = ref.watch(colourTableRowsProvider(kitId)).value;
-  final sprues = ref.watch(spruesProvider(kitId)).value;
+  final parts = ref.watch(partsProvider(kitId)).value;
   final steps = ref.watch(stepsProvider(kitId)).value;
-  final placements = ref.watch(placementsWithProposalsProvider(kitId)).value;
+  final placements = ref.watch(placementsProvider(kitId)).value;
   if (pages == null ||
       swatches == null ||
       rows == null ||
-      sprues == null ||
+      parts == null ||
       steps == null ||
       placements == null) {
     return null;
@@ -96,10 +98,9 @@ final preparationProvider = Provider.family<PreparationProgress?, int>((
     pages: pages.length,
     swatches: swatches.length,
     rowsToCheck: rows.where((ColourTableRow r) => r.swatchId == null).length,
-    sprues: sprues.length,
+    parts: parts.length,
     steps: steps.length,
     proposedSteps: steps.where((s) => s.zones.any((z) => z.isProposed)).length,
-    placements: placements.where((p) => !p.isProposed).length,
-    proposedPlacements: placements.where((p) => p.isProposed).length,
+    placements: placements.length,
   );
 });

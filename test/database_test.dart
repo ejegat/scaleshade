@@ -95,11 +95,7 @@ void main() {
     await db
         .into(db.parts)
         .insert(
-          PartsCompanion.insert(
-            kitId: kitId,
-            reference: 'B12',
-            sprue: const Value('B'),
-          ),
+          PartsCompanion.insert(kitId: kitId, number: 12, reference: 'B12'),
         );
 
     final kit = await db.select(db.kits).getSingle();

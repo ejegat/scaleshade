@@ -96,8 +96,10 @@ Migrations, `schemaVersion` + 1 :
 - `VariantSwatches` : `id`, `variantId`, `parentSwatchId` (pastille d'origine scindée), `paintId` nullable,
   `manualCode` nullable, `potPaintId` nullable, `suffix` (`a`, `b`…), `label` facultatif. Pastilles créées par
   un « Scinder ».
-- `VariantPlacementOverrides` : `variantId`, `placementId`, `variantSwatchId`. Clé (`variantId`,
-  `placementId`).
+- `VariantPlacementOverrides` : `variantId`, `placementId`, `swatchId` (la couleur de la pose qui change),
+  `variantSwatchId`. Clé (`variantId`, `placementId`, `swatchId`). Depuis la brique 7 révisée (06/12/2026), une
+  pose (une pièce dans une étape) porte plusieurs couleurs (`PlacementColours`) : « Scinder » porte sur **une
+  couleur d'une pose**.
 
 **Résolution** : une seule fonction, `resolveScheme(kitId, variantId?)`, renvoie les pastilles résolues
 (numéro affiché, couleur demandée, pot proposé ou choisi, statut stock) et, pour chaque pose, la pastille

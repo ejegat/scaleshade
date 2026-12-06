@@ -7,7 +7,7 @@ correspondances de teintes entre marques. Lire avant toute fonctionnalité ou é
 | --- | --- |
 | `docs/specs.md` | specs fonctionnelles (copie de travail, plus à jour que la doc claude.ai ; en cas d'écart, demander à Eric) |
 | `docs/screens.md`, `docs/screens/` | écrans validés : charte, contenu, enchaînements |
-| `docs/specs_lecture_auto.md` | brique 7 : lecture automatique, profils de notice, cas Platz et Revell, 7e et détecteur (§7.1) |
+| `docs/specs_lecture_auto.md` | brique 7 révisée (06/12/2026) : notice en saisie guidée, déclaration des pièces, pose guidée, export et détecteur |
 | `docs/specs_variantes.md` | brique 9 : variantes de schéma ; à lire aussi avant la brique 8 (`resolveScheme`) |
 
 Hors dépôt : doc de specs https://claude.ai/artifact/V2iVy5PWY6XBRANjVxypgG ; maquettes des écrans
@@ -43,11 +43,11 @@ specs 7 et 9, `specs/SOURCES_catalogue_peintures.md`).
 | Correspondance | `PaintMatch` | confiance (exacte / proche / approchante), source (fabricant / communauté / perso) | deux peintures |
 | Stock | `StockItem` | pots fermés et ouverts (`closedCount`, `openedCount`), libellé si consommable | une peinture ou rien |
 | Ligne d'achat | `ShoppingItem` | nb de pots, origine (bilan / racheter / manuel) | une peinture |
-| Maquette | `Kit` | nom, marque, référence, échelle, statut, page du plan | pages, étapes, grappes, pièces, pastilles |
+| Maquette | `Kit` | nom, marque, référence, échelle, statut, numérotation des pièces (`partNumbering`) | pages, étapes, grappes, pièces, pastilles |
 | Page de notice | `ManualPage` | numéro, image, calque d'annotations | une maquette |
 | Étape | `BuildStep` | numéro, terminée | zones `StepZones` (une par page) |
-| Grappe | `Sprue` | nom (lettre ou nom libre), nb de pièces, exemplaires, zone sur le plan | une maquette |
-| Pièce | `Part` | référence (`B12` ou `26`), grappe (peut être inconnue), inutilisée, issue du plan | une maquette |
+| Grappe | `Sprue` | nom (lettre ou nom libre), nb de pièces, exemplaires, ordre | une maquette |
+| Pièce | `Part` | numéro, grappe (ou aucune), nom affiché (`B12`, `26`), inutilisée | une maquette |
 | Pastille | `PaletteSwatch` | numéro, code de la notice, schéma | une maquette, une peinture |
 | Pose | `Placement` | position sur la page, **peinte oui/non** | une étape, une pièce, une pastille |
 
@@ -85,39 +85,37 @@ Règles clés :
 
 **Parcours de préparation** (détail : `docs/specs.md`, parcours 1)
 - 4 statuts : pas commencée → **en préparation** → en cours → terminée.
-- Ordre : notice → tableau des couleurs → grappes → étapes → pastilles et poses → palette et bilan →
+- Ordre : notice → tableau des couleurs → pièces → étapes → pastilles et poses → palette et bilan →
   **« Lancer la maquette »**.
-- Étape **Grappes** pour toutes les marques ; grappes tracées à la main sur le plan des pièces (pas de détection).
+- Onglet **Pièces** (7c, remplace l'onglet Grappes et le plan des pièces) : par grappe (nom, nb de pièces,
+  exemplaires → A1 à A30 créées) ou numéro simple (1 à N, Revell), choisi par maquette (`Kits.partNumbering`).
 - « Lancer la maquette » : couleurs manquantes du schéma actif avec la première étape où elles servent, envoi en
   liste d'achats, **sans bloquer** ; passe la maquette en cours. La Reprise signale une couleur manquante pour
   l'étape en cours ou la suivante.
 - Alerte « pièce non peinte » **en arrivant sur une étape** ; choix « elle est peinte » ou « à peindre ».
 
-**Lecture automatique** (détail : `docs/specs_lecture_auto.md`)
-- Dès la V1, sur l'appareil, toujours corrigeable à la main. Le tableau des couleurs validé est la référence :
-  la lecture près des pièces ne cherche que ses repères.
-- ML Kit ne se ré-entraîne pas : on enrichit la lecture par les **profils de notice**. Un détecteur YOLO
-  entraînable est prévu **après** la brique 7 (§7.1), préparé par l'export des pages vérifiées (7e).
-- Numérotation des pièces : `lettered` (Platz, Tamiya : `B28`) ou `sequential` (Revell : `26`, unique dans la
-  maquette ; une pièce sans grappe n'y est pas « à vérifier »).
-- Revell : couleur = **lettre** dans un drapeau (case + chevron) qui vise le dessin ; tableau lettre → code
-  (dernier nombre de la 1re ligne du bloc). Pièces : cercle = plastique, triangle = chromée, carré =
-  transparente. Grand nombre gras sans cadre = sous-ensemble. Étapes : chiffre détouré dans un cadre. Plan des
-  pièces : numéros = pièces existantes, fond gris = pièce inutilisée.
-- **Poses proposées** (7c-2) : de vraies poses marquées « proposée » (bleues), visibles **seulement sur l'écran
-  Pastilles** ; ni Établi, ni Pièces peintes, ni alerte, ni ✓ de l'onglet tant qu'Eric ne les a pas validées.
-  Confiance à deux niveaux : incertaine (entourée d'orange) sans pièce, pièce aussi proche qu'une autre, pièce
-  inutilisée ou absente du plan. « Tout valider » ne valide que les sûres. Déplacer ou changer une proposition la
-  valide. Relire ne remplace que les propositions non touchées et ne recrée pas une pose déjà faite.
-- **Couleur sans pièce** : posée à l'endroit de la case ; « Choisir la pièce » ou « Valider sans pièce ». Validée,
-  elle a sa ligne dans l'étape et le groupe « Sans pièce » de Pièces peintes.
-- **Décalcomanies ignorées en V1** : leurs repères servent seulement à être écartés.
-- **Pages vérifiées** (7e) : 7e-1 = écran Repères (depuis l'onglet Notice) + « page entièrement vérifiée » ;
-  7e-2 = export `.zip` YOLO et partage (`archive`, `share_plus` acceptés). 7 sortes de repères (numéro d'étape,
-  cadre d'étape, repère de pièce, case couleur, pointe de drapeau, décalcomanie, sous-ensemble). Boîtes
-  préremplies par la lecture (proposées, en pointillé), validées une à une ou toutes ; une page ne se marque
-  vérifiée qu'une fois sans proposition. Seules les pages vérifiées s'exportent, jamais une boîte proposée.
-- La brique 7 est terminée **avant** la brique 8.
+**Notice : saisie guidée** (brique 7 révisée le 06/12/2026, détail : `docs/specs_lecture_auto.md`)
+- La pose automatique des couleurs près des pièces est **abandonnée** (moins de 10 % de détections justes). On
+  garde la 7a (numéros d'étape, zones proposées) et la 7b (tableau des couleurs → pastilles). L'ancienne 7c
+  (lecture près des pièces, poses proposées) et le plan des pièces (zones de grappes, lecture des numéros) sont
+  retirés de l'interface et du code (historique git) ; l'ancienne 7d (profils, calibrage) est abandonnée.
+- Revell : couleur = **lettre** dans un drapeau ; tableau lettre → code (dernier nombre de la 1re ligne du
+  bloc). Étapes : chiffre détouré dans un cadre.
+- **7c** déclaration des pièces (onglet Pièces). **7d** pose guidée, écran Pastilles, en deux temps :
+  7d-1 = nouveau modèle (une pose = une pièce dans une étape, plusieurs couleurs `PlacementColours` avec
+  « peinte » par couleur, marques de couleur `ColourMarks`, `StepZones.isVerified`), migration des anciennes
+  poses, établi adapté ; 7d-2 = outils Pastille et Pièce (pavé numérique), sélecteur de couleurs avec
+  pré-sélection des marques proches, marque sans pièce « à vérifier », « Étape vérifiée ».
+- Décisions du 06/12/2026 (plan validé) : les poses restent rattachées à `stepId` + `pageId` (pas à la zone,
+  qui est recréée au recadrage) ; poses proposées non validées supprimées à la migration ; zones de grappes et
+  page du plan supprimées ; Revell en numéro simple (Shelby : « 13 » au lieu de « B13 ») ; une étape sur deux
+  pages se vérifie d'un seul bouton ; l'écran Repères (ancienne 7e) reste tel quel jusqu'à la nouvelle 7e.
+- **Décalcomanies ignorées en V1**.
+- **Pages vérifiées et export** : aujourd'hui écran Repères (depuis l'onglet Notice) + export `.zip` YOLO
+  (`archive`, `share_plus`). Nouvelle 7e : une page est vérifiée quand toutes ses étapes le sont, boîtes tirées
+  des zones, marques, poses et repères du tableau ; l'écran Repères ne servira plus qu'aux repères que la pose
+  ne couvre pas.
+- La brique 7 est terminée **avant** la brique 8 (8.1 déjà faite, en attente de validation).
 
 **Variantes de schéma** (détail : `docs/specs_variantes.md`)
 - Une variante n'enregistre que des **écarts** par rapport à l'original : **remplacer** une pastille ou
@@ -157,33 +155,26 @@ avec un trait vers la pièce ; code à côté des pastilles.
 | 6 | Établi : poses, reprise, arrivée, étape en cours, pièces peintes (écrans 4 à 8) | validée |
 | 7a | ML Kit, numéros d'étape → zones proposées, photos de biais ; étapes Revell en cadres | validée |
 | 7b | Tableau des couleurs Platz / Tamiya, puis Revell (drapeaux, repère ≠ code, mélanges) | validée |
-| Parcours | Statut en préparation, onglets dans l'ordre + « Prochaine étape », écran Grappes, lecture du plan des pièces | validé (lecture du plan imparfaite, acceptée) |
-| 7c | Codes près des pièces (Platz) : lecture, poses proposées à vérifier ; lecture faible, à reprendre avec le détecteur | close |
-| 7e | Pages vérifiées (écran Repères) et export YOLO | validée |
-| 7d | Profils de notice (allégée, après le détecteur) | à faire |
+| Parcours | Statut en préparation, onglets dans l'ordre + « Prochaine étape » | validé |
+| 7c | Déclaration des pièces : onglet Pièces, par grappe ou numéro simple ; retrait de la lecture près des pièces et du plan | **à valider** |
+| 7d | Pose guidée : 7d-1 modèle des poses à plusieurs couleurs, 7d-2 outils Pastille et Pièce | à faire |
+| 7e | Pages vérifiées et export YOLO : fait avec l'écran Repères ; à adapter aux saisies de la 7d | à adapter |
 | 8 | Achats refondus : 8.1 stock (pots fermés / ouverts) et consommables, 8.2 besoins, 8.3 liste calculée, 8.4 export | **8.1 à valider** |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire |
 
 ## Reste à faire (dans l'ordre convenu)
 
-Décidé avec Eric le 06/12/2026 : la lecture à règles près des pièces donne de mauvais résultats ; on arrête de
-la régler et on revoit le repérage avec le détecteur entraînable (§7.1), après avoir accumulé des pages vérifiées.
+Ordre décidé avec Eric le 06/12/2026 (brique 7 révisée) :
 
-1. ~~7e~~ : validée le 06/12/2026 (écran Repères, export `.zip` YOLO).
-2. **Brique 8 refondue** (en cours, plan dans `docs/specs.md` parcours 3 et 4) : 8.1 stock (pots fermés /
-   ouverts) et consommables (fait, à valider) ; 8.2 onglet Besoins (`KitExtraNeeds`) ; 8.3 liste calculée (`PurchaseMarks`,
-   suppression de `ShoppingItems`, Commandé / Reçu, filtre par maquette, « Lancer la maquette » et Reprise
-   adaptés) ; 8.4 export générique (Markdown, PDF) réutilisable en 9c.
-3. **Détecteur de repères** (§7.1) quand assez de pages vérifiées (10 à 20 notices) : entraînement sur le PC,
-   intégration derrière l'interface du repérage, comparaison avec les règles (gardées en repli). Remplace les
-   anciens chantiers « 7c pour Revell » (repères `sequential`, drapeaux) et la partie « formes » de la 7d.
-4. **7d allégée** : profils de notice (`ManualProfiles` : numérotation des pièces, `28B`, numérotation par
-   grappe, tableau, plan des pièces), à revoir une fois le détecteur en place.
-5. **Reconstruction du catalogue** avec Revell Email Color.
-6. **Brique 9** : variantes (9a, 9b, 9c).
-
-Faits et validés, limites connues : lecture du plan des pièces (pas d'ajout à la main d'un numéro manqué, grille
-d'une grappe à lettre sans pièces inutilisées grisées) ; 7c-2 (poses proposées, Platz seulement, lecture faible).
+1. **7c** déclaration des pièces (fait, à valider).
+2. **7d** pose guidée : 7d-1 puis 7d-2.
+3. **7e** export d'entraînement adapté aux saisies.
+4. **Brique 8** achats (prompt séparé d'Eric ; 8.1 stock déjà faite, à valider) : 8.2 onglet Besoins
+   (`KitExtraNeeds`), 8.3 liste calculée (`PurchaseMarks`, suppression de `ShoppingItems`), 8.4 export générique.
+5. **Brique 9** : variantes (9a, 9b, 9c).
+6. **Détecteur de repères** (§7 de la spec) dès 10 à 20 notices vérifiées : il **propose** marques et pièces
+   dans l'écran de pose.
+7. **Reconstruction du catalogue** avec Revell Email Color (quand Eric le décide).
 
 Notices de test : Platz (cas n° 1) ; Revell 07242 Shelby GT 350 H (11 pages ; tableau page 4, plan page 5, étapes
 pages 6 à 10).
@@ -192,7 +183,7 @@ pages 6 à 10).
 
 **Base**
 - Après une modification de `lib/core/database/tables.dart` : `dart run build_runner build`, monter
-  `schemaVersion` (19 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
+  `schemaVersion` (20 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
   coupées pendant `onUpgrade`. Tester une migration sur une copie de la vraie base avant la tablette
   (`test/migration_test.dart`).
 - `KitStatus` est stocké par son nom (ajouter une valeur ne demande pas de migration).
@@ -210,7 +201,7 @@ pages 6 à 10).
 **Par fonctionnalité** (`lib/features/`)
 - `kits/` : `KitBrands` (renommer une marque met à jour `Kits.manufacturer`), alerte doublon sur la référence.
   `preparation.dart` : `PrepStep` (7 onglets) et `preparationProvider` (✓ calculés : pages, tableau sans ligne à
-  vérifier, grappes, étapes sans zone proposée, poses). `manual/kit_header.dart` : onglets, barre « Préparer »
+  vérifier, pièces déclarées, étapes sans zone proposée, poses). `manual/kit_header.dart` : onglets, barre « Préparer »
   ou « Prochaine étape » avec « Lancer la maquette ».
 - `palette/scheme.dart` : `resolveScheme` (original seulement avant la brique 9 : schéma de la maquette + pastilles
   communes, triées) et `resolvedSchemeProvider` (null tant qu'il charge). Palette, « Lancer la maquette »
@@ -229,36 +220,32 @@ pages 6 à 10).
 - `manual/` : calque d'annotations JSON (`annotations.dart`) ; le stylet dessine, le doigt zoome. Photo de biais :
   `crop_screen.dart`, `page_images.dart` (`findSheetCorners`, `rectifyPage`).
 - `steps/` : numéros toujours continus, une zone par page et par étape ; supprimer ou recadrer une page efface
-  ses zones. `zone_editor.dart` est générique (`EditorZone`, `EditorMark`), partagé avec l'écran Grappes.
-- `placements/` : grappes `Sprues.name` = lettre imprimée (`isLetterSprue`, pièces `B12`) ou nom libre (pièce =
-  numéro) ; renommer ou supprimer une grappe à nom déplace ou détache ses pièces. Une pièce est créée à la première
-  pose et supprimée quand plus utilisée, sauf `fromPlan`. `sprues_screen.dart` (onglet Grappes : page du plan
-  `Kits.spruePlanPageId`, zones tracées) ; `sprues_dialog.dart` (fenêtre depuis Pastilles) ;
-  `part_picker_dialog.dart` (grille des pièces). `plan_parts.dart` : pièces du plan, chacune dans la plus petite
-  zone de grappe qui la contient, recalculées quand une zone change ; une pièce que le plan ne liste plus part,
-  sauf si une couleur y est posée.
+  ses zones. `zone_editor.dart` est générique (`EditorZone`, `EditorMark`), partagé avec l'écran Repères.
+- `placements/` : `PlacementRepository` (poses : `addPlacement` crée la pièce tapée si elle n'est pas déclarée,
+  `updatePlacement`, `movePlacement`, `setPainted`, `deletePlacement` ; une pièce reste déclarée sans pose),
+  `placementsProvider` ; `part_picker_dialog.dart` (grappes puis grille des pièces déclarées, ou référence
+  tapée) ; écran Pastilles `placement_screen.dart` (bouton « Pièces » vers l'onglet). Grappes : `Sprues.name` =
+  lettre imprimée (`isLetterSprue`, pièces `B12`) ou nom libre (« Roues 3 »).
+- `parts/` (7c) : `PartsRepository` (`addSprue` crée les pièces 1 à N par grappe, `updateSprue` en ajoute ou
+  retire celles sans couleur, `deleteSprue` supprime ses pièces et leurs poses, `setPlainCount`, `setNumbering`,
+  `addPart`, `setUnused`, `deletePart`, `ensurePart` pour une pièce tapée à la pose), `spruesProvider`,
+  `partsProvider` ; `parts_screen.dart` (onglet Pièces). Nom affiché stocké dans `Parts.reference`, unique par
+  maquette, recalculé par `core/database/parts_upkeep.dart` (`partLabel`, `relabelParts`, `fillSprueParts`,
+  `isLetterSprue`) ; en numéro simple, deux pièces de même numéro gardent leur nom de grappe.
 - `palette/` : `manualPaintId` = peinture citée ; `paintId` = choix d'Eric, null = proposition automatique
   recalculée à chaque changement de stock (`palette_review.dart`). `Kits.scheme` ; pastille `scheme` null =
   commune. Numéros de pastilles continus.
 - `workbench/painted_parts.dart` : peinte, bloquante, partielle, plus tard, sans couleur.
 - `reading/` : analyse d'image en Dart pur dans un isolate (`page_analysis.dart`), lecture ML Kit sur une planche
-  (`marker_reader.dart`). Résultats par page dans `PageReadings` (JSON fusionné par `savePageReading` : étapes,
-  `codeMarks`, `planParts`/`planValidated`). Une zone ou une ligne proposée est « à vérifier » et devient celle
+  (`marker_reader.dart`). Résultats par page dans `PageReadings` (JSON fusionné par `savePageReading`,
+  `reading/page_reading_store.dart` : étapes ; d'anciennes clés `codeMarks`, `planParts` restent sans lecteur,
+  sauf `codeMarks`/`partLabels` encore repris par les propositions de l'écran Repères). Une zone ou une ligne proposée est « à vérifier » et devient celle
   d'Eric dès qu'il la touche ; une lecture ne remplace pas ce qu'Eric a fait.
   - Étapes : `step_detection.dart` (cases noires, Platz) ; `framed_steps.dart` (Revell : cadres = grandes zones de
     papier, numéro détouré rempli puis lu, numéro manquant déduit des voisins, doublon final mis de côté).
   - Tableau : `colour_table.dart` (Platz, Tamiya), `flag_table.dart` (Revell) ; `ColourTableRows.label` = repère
     imprimé, `code` = code catalogue ; `ColourCodeProfile.forKit` (marque inconnue = format demandé). Les petites
     cases sont agrandies avec seuil propre avant ML Kit.
-  - Codes près des pièces : `part_codes.dart` (`findCodeBoxes`, `partsNextTo` : la plus proche d'abord,
-    `CodeMark.ambiguous` si une autre est presque aussi proche), `part_code_reading.dart` ; exige un tableau validé.
-    Propositions : `placements/proposals.dart` (`proposalsFrom` : étape dont la zone contient la case, pastille du
-    même code, point = centre de la case) puis `PlacementRepository.replaceProposals`. `Placements.partId`
-    nullable, `isProposed`, `isUncertain` ; `placementsProvider` = poses d'Eric seulement,
-    `placementsWithProposalsProvider` = avec les propositions (écran Pastilles, préparation).
-    `PlacedSwatch.partLabel` = référence ou « sans pièce ».
-  - Plan des pièces : `parts_plan.dart` (page puis 4 quarts agrandis ×2 ; fond gris = au moins 25 petits points
-    d'encre pour 1000 px² autour du numéro, calibré sur la 07242), `parts_plan_reading.dart`.
 - `markers/` (7e) : `PageMarkers` (sorte `MarkerKind`, boîte en fractions, `isProposed`), `ManualPages.verifiedAt`.
   `proposedMarkers` tire les boîtes de la lecture enregistrée (`stepMarks`, `frames` si Revell, `codeMarks`,
   `partLabels`) ; `MarkerRepository.propose` seulement sur une page sans repère et non vérifiée ; `move`/`setKind`

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:scaleshade/core/database/app_database.dart';
 import 'package:scaleshade/features/kits/kit_repository.dart';
 import 'package:scaleshade/features/palette/palette_repository.dart';
+import 'package:scaleshade/features/parts/parts_repository.dart';
 import 'package:scaleshade/features/placements/placement_repository.dart';
 import 'package:scaleshade/features/shopping/shopping_repository.dart';
 import 'package:scaleshade/features/stock/stock_repository.dart';
@@ -182,24 +183,27 @@ void main() {
   test('painted parts by sprue, by colour and filtered', () async {
     final black = await palette.addSwatch(kitId: kitId, manualCode: 'XF-1');
     final olive = await palette.addSwatch(kitId: kitId, manualCode: 'XF-62');
-    await placements.addSprue(kitId, 'A', 4);
+    final partsRepo = PartsRepository(db);
+    await partsRepo.addSprue(kitId, 'A', 4);
     await place(1, black, 'A1', painted: true);
     await place(2, black, 'A2'); // current step: blocking
     await place(3, black, 'A3', painted: true);
     await place(3, olive, 'A3'); // partial
-    await place(3, olive, 'B7'); // undeclared sprue, later
+    await place(3, olive, 'B7'); // sprue B added with it, later
     await place(3, olive, '12'); // no sprue letter
-    await placements.addSprue(kitId, 'Roues', 6);
+    await partsRepo.addSprue(kitId, 'Roues', 6);
     await place(3, olive, '26', sprue: 'Roues'); // a named sprue
     await steps.setDone(await stepId(1), true);
 
     final p = await progress();
     final everything = await placements.watchPlacements(kitId).first;
-    final sprues = await placements.watchSprues(kitId).first;
+    final sprues = await partsRepo.watchSprues(kitId).first;
+    final declared = await partsRepo.watchParts(kitId).first;
     PaintedParts parts({int? swatchId}) => PaintedParts(
       progress: p,
       placements: everything,
       sprues: sprues,
+      declared: declared,
       swatches: [for (final c in p.perSwatch) c.swatch],
       swatchId: swatchId,
     );
@@ -208,12 +212,13 @@ void main() {
     final groups = all.bySprue;
     expect(groups.map((g) => g.title), [
       'Grappe A',
+      'Grappe B',
       'Roues',
-      'Grappe B (non déclarée)',
       'Autres pièces',
     ]);
-    // A named sprue only lists the parts placed on it.
-    expect(groups[1].parts.map((x) => x.reference), ['26']);
+    // A named sprue lists its declared parts and the one placed on it.
+    expect(groups[2].parts.map((x) => x.reference).last, 'Roues 26');
+    expect(groups[2].parts, hasLength(7));
     final a = groups.first;
     expect(a.parts.map((x) => (x.reference, x.state)), [
       ('A1', PartState.painted),
@@ -222,7 +227,7 @@ void main() {
       ('A4', PartState.none),
     ]);
     expect((a.painted, a.toPaint), (1, 3));
-    expect(groups[2].parts.single.state, PartState.later);
+    expect(groups[1].parts.single.state, PartState.later);
 
     final byColour = all.byColour;
     expect(byColour.map((c) => (c.swatch.manualCode, c.painted)), [

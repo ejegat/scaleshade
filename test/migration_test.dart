@@ -9,9 +9,55 @@ import 'package:scaleshade/features/palette/palette_repository.dart';
 import 'package:scaleshade/features/placements/placement_repository.dart';
 import 'package:scaleshade/features/steps/step_repository.dart';
 
+/// Back to the kits, sprues and parts of version 19: zones on the parts
+/// plan, a part's sprue by name, parts from the plan (tables rebuilt).
+Future<void> _undo20(AppDatabase db) async {
+  for (final statement in [
+    'PRAGMA foreign_keys = OFF',
+    'CREATE TABLE kits_v19 ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, '
+        '"name" TEXT NOT NULL, "manufacturer" TEXT NOT NULL, "reference" TEXT '
+        'NOT NULL, "scale" TEXT NOT NULL, "status" TEXT NOT NULL DEFAULT '
+        "'notStarted', \"barcode\" TEXT NULL, \"photo_path\" TEXT NULL, "
+        '"scheme" TEXT NULL, "created_at" INTEGER NOT NULL DEFAULT '
+        "(CAST(strftime('%s', CURRENT_TIMESTAMP) AS INTEGER)), "
+        '"sprue_plan_page_id" INTEGER NULL REFERENCES manual_pages (id) ON '
+        'DELETE SET NULL)',
+    'INSERT INTO kits_v19 (id, name, manufacturer, reference, scale, status, '
+        'barcode, photo_path, scheme, created_at) SELECT id, name, '
+        'manufacturer, reference, scale, status, barcode, photo_path, scheme, '
+        'created_at FROM kits',
+    'DROP TABLE kits',
+    'ALTER TABLE kits_v19 RENAME TO kits',
+    'CREATE TABLE parts_v19 ("id" INTEGER NOT NULL PRIMARY KEY '
+        'AUTOINCREMENT, "kit_id" INTEGER NOT NULL REFERENCES kits (id) ON '
+        'DELETE CASCADE, "reference" TEXT NOT NULL, "sprue" TEXT NULL, '
+        '"is_unused" INTEGER NOT NULL DEFAULT 0, "from_plan" INTEGER NOT NULL '
+        'DEFAULT 0, UNIQUE ("kit_id", "reference"))',
+    'INSERT INTO parts_v19 (id, kit_id, reference, sprue, is_unused) SELECT '
+        'p.id, p.kit_id, p.reference, (SELECT s.name FROM sprues s WHERE '
+        's.id = p.sprue_id), p.is_unused FROM parts p',
+    'DROP TABLE parts',
+    'ALTER TABLE parts_v19 RENAME TO parts',
+    'CREATE TABLE sprues_v19 ("id" INTEGER NOT NULL PRIMARY KEY '
+        'AUTOINCREMENT, "kit_id" INTEGER NOT NULL REFERENCES kits (id) ON '
+        'DELETE CASCADE, "name" TEXT NOT NULL, "part_count" INTEGER NOT NULL, '
+        '"copies" INTEGER NOT NULL DEFAULT 1, "page_id" INTEGER NULL '
+        'REFERENCES manual_pages (id) ON DELETE SET NULL, "left" REAL NULL, '
+        '"top" REAL NULL, "width" REAL NULL, "height" REAL NULL, UNIQUE '
+        '("kit_id", "name"))',
+    'INSERT INTO sprues_v19 (id, kit_id, name, part_count, copies) SELECT id, '
+        'kit_id, name, part_count, copies FROM sprues',
+    'DROP TABLE sprues',
+    'ALTER TABLE sprues_v19 RENAME TO sprues',
+  ]) {
+    await db.customStatement(statement);
+  }
+}
+
 /// Back to the stock of version 17: pots counted per paint (rebuilt, as a
 /// column in a foreign key cannot be dropped; consumables go).
 Future<void> _undo18(AppDatabase db) async {
+  await _undo20(db);
   for (final statement in [
     'PRAGMA foreign_keys = OFF',
     'CREATE TABLE stock_items_v17 (id INTEGER NOT NULL PRIMARY KEY '
@@ -30,6 +76,7 @@ Future<void> _undo18(AppDatabase db) async {
 
 /// Back to the stock of version 18: one state per item, no count.
 Future<void> _undo19(AppDatabase db) async {
+  await _undo20(db);
   for (final statement in [
     'CREATE TABLE stock_items_v18 (id INTEGER NOT NULL PRIMARY KEY '
         'AUTOINCREMENT, paint_id INTEGER NULL UNIQUE REFERENCES paints (id), '
@@ -138,12 +185,12 @@ void main() {
     db = AppDatabase(NativeDatabase(file));
     final sprue = await db.select(db.sprues).getSingle();
     expect((sprue.name, sprue.partCount, sprue.copies), ('B', 14, 1));
-    expect(sprue.pageId, isNull);
     final parts = {
       for (final p in await db.select(db.parts).get()) p.reference: p,
     };
-    expect(parts['B12']!.sprue, 'B');
-    expect(parts['26']!.sprue, isNull);
+    // A Revell kit: plain numbers, B12 is 12 on sprue B.
+    expect((parts['12']!.sprueId, parts['12']!.number), (sprue.id, 12));
+    expect(parts['26']!.sprueId, isNull);
     expect(parts.values.any((p) => p.isUnused), isFalse);
     // The colours placed on the parts are still there.
     expect(await db.select(db.placements).get(), hasLength(2));
@@ -162,7 +209,9 @@ void main() {
     );
     await db
         .into(db.parts)
-        .insert(PartsCompanion.insert(kitId: kitId, reference: '26'));
+        .insert(
+          PartsCompanion.insert(kitId: kitId, number: 26, reference: '26'),
+        );
     await _undo16(db);
     await db.customStatement('ALTER TABLE parts DROP COLUMN from_plan');
     await db.customStatement('PRAGMA user_version = 13');
@@ -170,7 +219,7 @@ void main() {
 
     db = AppDatabase(NativeDatabase(file));
     final part = await db.select(db.parts).getSingle();
-    expect((part.reference, part.fromPlan), ('26', false));
+    expect((part.reference, part.number), ('26', 26));
     await db.close();
   });
 
@@ -233,7 +282,7 @@ void main() {
     final placed = (await PlacementRepository(
       db,
     ).watchPlacements(kitId).first).single;
-    expect((placed.partLabel, placed.isProposed), ('26', false));
+    expect(placed.partLabel, '26');
     // A colour with no part can now be placed.
     await PlacementRepository(db).addPlacement(
       kitId: kitId,
@@ -395,6 +444,84 @@ void main() {
         (null, 'Apprêt', 1, 0),
       ],
     );
+    await db.close();
+  });
+
+  test('19 → 20: parts declared, plan and proposals gone', () async {
+    final file = File('${dir.path}/db.sqlite');
+    var db = AppDatabase(NativeDatabase(file));
+    final kits = KitRepository(db);
+    final nunu = await kits.addKit(
+      name: 'Audi R8',
+      manufacturer: 'Nunu Model',
+      reference: 'PN24001',
+      scale: '1/24',
+      status: KitStatus.preparing,
+    );
+    final revell = await kits.addKit(
+      name: 'Shelby',
+      manufacturer: 'Revell',
+      reference: '07242',
+      scale: '1/24',
+      status: KitStatus.preparing,
+    );
+    final pageId = await db
+        .into(db.manualPages)
+        .insert(
+          ManualPagesCompanion.insert(
+            kitId: nunu,
+            pageNumber: 1,
+            imagePath: 'p1.jpg',
+          ),
+        );
+    await StepRepository(db)
+        .addStep(nunu, pageId, (left: 0, top: 0, width: 1, height: 1));
+    final stepId = (await db.select(db.buildSteps).getSingle()).id;
+    final swatch = await PaletteRepository(db)
+        .addSwatch(kitId: nunu, manualCode: '31');
+    await _undo20(db);
+    for (final statement in [
+      "INSERT INTO sprues (kit_id, name, part_count, page_id, \"left\", "
+          "\"top\", width, height) VALUES ($nunu, 'B', 3, $pageId, 0.1, 0.1, "
+          '0.5, 0.5)',
+      "INSERT INTO sprues (kit_id, name, part_count) VALUES ($revell, 'B', 20)",
+      "INSERT INTO parts (kit_id, reference, sprue, from_plan) VALUES "
+          "($nunu, 'B2', 'B', 1), ($nunu, 'B207', 'B', 0), "
+          "($revell, 'B13', 'B', 1), ($revell, '3', NULL, 1)",
+      'UPDATE kits SET sprue_plan_page_id = $pageId',
+      'INSERT INTO placements (step_id, part_id, swatch_id, page_id, x, y, '
+          'is_painted, is_proposed) SELECT $stepId, id, $swatch, $pageId, 0.5, '
+          "0.5, reference = 'B2', reference = 'B207' FROM parts WHERE kit_id = "
+          '$nunu',
+      'PRAGMA user_version = 19',
+    ]) {
+      await db.customStatement(statement);
+    }
+    await db.close();
+
+    db = AppDatabase(NativeDatabase(file));
+    final byKit = <int, List<String>>{};
+    for (final p in await db.select(db.parts).get()) {
+      byKit.putIfAbsent(p.kitId, () => []).add(p.reference);
+    }
+    // Per sprue: B1 to B3 created, B207 kept.
+    expect(byKit[nunu]!..sort(), ['B1', 'B2', 'B207', 'B3']);
+    // Revell: plain numbers.
+    expect(byKit[revell]!..sort(), ['13', '3']);
+    final numbering = {
+      for (final k in await db.select(db.kits).get()) k.id: k.partNumbering,
+    };
+    expect(numbering, {
+      nunu: PartNumbering.bySprue,
+      revell: PartNumbering.plain,
+    });
+    // The proposed placement on B207 is gone; the painted one on B2 stays.
+    final placed = (await PlacementRepository(
+      db,
+    ).watchPlacements(nunu).first).single;
+    expect((placed.partLabel, placed.placement.isPainted), ('B2', true));
+    final sprue = (await db.select(db.sprues).get()).first;
+    expect((sprue.name, sprue.partCount, sprue.sortOrder), ('B', 3, 0));
     await db.close();
   });
 }

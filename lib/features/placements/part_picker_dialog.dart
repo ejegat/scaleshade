@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/app_database.dart' show Part, Sprue;
-import '../../core/utils/text_search.dart' show naturalCompare;
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/pill_button.dart';
 import 'placement_repository.dart';
@@ -10,16 +9,16 @@ import 'placement_repository.dart';
 /// a named sprue, that sprue's name.
 typedef PickedPart = ({String reference, String? sprue});
 
-/// Asks which part receives a colour: a sprue then the part (its number on
-/// a sprue with a letter, typed on a named sprue), or a reference typed by
-/// hand. Null if cancelled.
+/// Asks which part receives a colour: a sprue then one of its declared
+/// parts (or a number typed), or a reference typed by hand. Null if
+/// cancelled.
 Future<PickedPart?> showPartPicker(
   BuildContext context, {
   required String title,
   required List<Sprue> sprues,
   List<Part> parts = const [],
   String? initialReference,
-  String? initialSprue,
+  int? initialSprueId,
   String? lastSprue,
   Set<String> marked = const {},
 }) {
@@ -30,7 +29,10 @@ Future<PickedPart?> showPartPicker(
       sprues: sprues,
       parts: parts,
       initialReference: initialReference,
-      initialSprue: initialSprue,
+      initialSprue: sprues
+          .where((s) => s.id == initialSprueId)
+          .firstOrNull
+          ?.name,
       lastSprue: lastSprue,
       marked: marked,
     ),
@@ -51,8 +53,8 @@ class _PartPicker extends StatefulWidget {
   final String title;
   final List<Sprue> sprues;
 
-  /// The kit's parts: those of the parts plan fill the grid of a named
-  /// sprue; unused ones are greyed.
+  /// The kit's declared parts: those of the sprue shown fill its grid;
+  /// unused ones are greyed.
   final List<Part> parts;
   final String? initialReference;
 
@@ -77,9 +79,8 @@ class _PartPickerState extends State<_PartPicker> {
     final names = {for (final s in widget.sprues) s.name};
     final reference = widget.initialReference;
     if (reference != null) {
-      // A part of a named sprue opens on that sprue.
-      if (widget.initialSprue case final sprue?
-          when names.contains(sprue) && !isLetterSprue(sprue)) {
+      // A part of a sprue opens on that sprue.
+      if (widget.initialSprue case final sprue? when names.contains(sprue)) {
         return sprue;
       }
       // "Letter + number of a declared sprue" opens on its numbers; any
@@ -101,27 +102,29 @@ class _PartPickerState extends State<_PartPicker> {
   }
 
   void _submitTyped() {
-    final reference = normalizePartReference(_typed.text);
+    var reference = normalizePartReference(_typed.text);
     if (reference.isEmpty) return;
-    final named = _sprue != null && !isLetterSprue(_sprue!) ? _sprue : null;
+    final sprue = _sprue;
+    // A number typed on a letter sprue: "12" on B is "B12".
+    if (sprue != null &&
+        isLetterSprue(sprue) &&
+        int.tryParse(reference) != null) {
+      reference = '$sprue$reference';
+    }
+    final named = sprue != null && !isLetterSprue(sprue) ? sprue : null;
     Navigator.pop(context, (reference: reference, sprue: named));
   }
 
   @override
   Widget build(BuildContext context) {
     final sprue = widget.sprues.where((s) => s.name == _sprue).firstOrNull;
-    final numbers = sprue != null && isLetterSprue(sprue.name);
-    final unused = {
-      for (final p in widget.parts)
-        if (p.isUnused) p.reference,
-    };
-    // A named sprue lists the parts the plan put in its zone.
-    final listed = sprue == null || numbers
-        ? const <String>[]
-        : ([
+    // The declared parts of the sprue shown, in order.
+    final listed = sprue == null
+        ? const <Part>[]
+        : [
             for (final p in widget.parts)
-              if (p.sprue == sprue.name && p.fromPlan) p.reference,
-          ]..sort(naturalCompare));
+              if (p.sprueId == sprue.id) p,
+          ];
     final current = widget.initialReference == null
         ? null
         : normalizePartReference(widget.initialReference!);
@@ -161,72 +164,50 @@ class _PartPickerState extends State<_PartPicker> {
               ),
               const SizedBox(height: 16),
             ],
-            if (numbers)
+            if (listed.isNotEmpty) ...[
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (var n = 1; n <= sprue.partCount; n++)
+                  for (final part in listed)
                     _NumberButton(
-                      label: '${sprue.name}$n',
-                      selected: '${sprue.name}$n' == current,
-                      marked: widget.marked.contains('${sprue.name}$n'),
-                      unused: unused.contains('${sprue.name}$n'),
+                      label: part.reference,
+                      selected: part.reference == current,
+                      marked: widget.marked.contains(part.reference),
+                      unused: part.isUnused,
                       onTap: () => Navigator.pop(context, (
-                        reference: '${sprue.name}$n',
+                        reference: part.reference,
                         sprue: null,
                       )),
                     ),
                 ],
-              )
-            else ...[
-              if (listed.isNotEmpty) ...[
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final reference in listed)
-                      _NumberButton(
-                        label: reference,
-                        selected: reference == current,
-                        marked: widget.marked.contains(reference),
-                        unused: unused.contains(reference),
-                        onTap: () => Navigator.pop(context, (
-                          reference: reference,
-                          sprue: sprue!.name,
-                        )),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-              ],
-              TextField(
-                // A new field when the sprue changes, so it takes the focus.
-                key: ValueKey(_sprue),
-                controller: _typed,
-                autofocus: true,
-                textCapitalization: TextCapitalization.characters,
-                decoration: InputDecoration(
-                  labelText: sprue == null
-                      ? 'Référence de la pièce'
-                      : listed.isEmpty
-                      ? 'Numéro de la pièce sur « ${sprue.name} »'
-                      : 'Autre numéro sur « ${sprue.name} »',
-                  hintText: sprue != null ? 'ex. 26' : 'ex. B12, PE3',
-                ),
-                onSubmitted: (_) => _submitTyped(),
               ),
-              if (widget.sprues.isEmpty) ...[
-                const SizedBox(height: 12),
-                const Text(
-                  'Astuce : déclarez les grappes de la boîte (onglet '
-                  '« 4 Grappes ») pour choisir les pièces d’un seul toucher.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
+              const SizedBox(height: 16),
+            ],
+            TextField(
+              // A new field when the sprue changes, so it takes the focus.
+              key: ValueKey(_sprue),
+              controller: _typed,
+              // With a grid of parts, the keyboard opens only on demand.
+              autofocus: listed.isEmpty,
+              textCapitalization: TextCapitalization.characters,
+              decoration: InputDecoration(
+                labelText: sprue == null
+                    ? 'Référence de la pièce'
+                    : listed.isEmpty
+                    ? 'Numéro de la pièce sur ${sprueTitle(sprue.name)}'
+                    : 'Autre numéro sur ${sprueTitle(sprue.name)}',
+                hintText: sprue != null ? 'ex. 26' : 'ex. B12, PE3',
+              ),
+              onSubmitted: (_) => _submitTyped(),
+            ),
+            if (widget.sprues.isEmpty) ...[
+              const SizedBox(height: 12),
+              const Text(
+                'Astuce : déclarez les pièces de la boîte (onglet '
+                '« 4 Pièces ») pour les choisir d’un seul toucher.',
+                style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              ),
             ],
           ],
         ),
@@ -236,8 +217,7 @@ class _PartPickerState extends State<_PartPicker> {
           onPressed: () => Navigator.pop(context),
           child: const Text('Annuler'),
         ),
-        if (!numbers)
-          FilledButton(onPressed: _submitTyped, child: const Text('Valider')),
+        FilledButton(onPressed: _submitTyped, child: const Text('Valider')),
       ],
     );
   }

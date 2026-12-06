@@ -14,7 +14,7 @@ import '../../core/database/database_provider.dart';
 import '../../core/files/photo_store.dart';
 import 'framed_steps.dart';
 import 'marker_reader.dart';
-import 'part_code_reading.dart' show savePageReading;
+import 'page_reading_store.dart';
 import 'step_detection.dart';
 
 /// Thrown when the reading is cancelled.

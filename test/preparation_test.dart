@@ -6,7 +6,7 @@ void main() {
     int pages = 0,
     int swatches = 0,
     int rowsToCheck = 0,
-    int sprues = 0,
+    int parts = 0,
     int steps = 0,
     int proposedSteps = 0,
     int placements = 0,
@@ -14,7 +14,7 @@ void main() {
     pages: pages,
     swatches: swatches,
     rowsToCheck: rowsToCheck,
-    sprues: sprues,
+    parts: parts,
     steps: steps,
     proposedSteps: proposedSteps,
     placements: placements,
@@ -38,7 +38,7 @@ void main() {
     final p = progress(
       pages: 11,
       swatches: 14,
-      sprues: 4,
+      parts: 4,
       steps: 27,
       proposedSteps: 3,
     );
@@ -56,7 +56,7 @@ void main() {
     final p = progress(
       pages: 11,
       swatches: 14,
-      sprues: 4,
+      parts: 4,
       steps: 27,
       placements: 40,
     );

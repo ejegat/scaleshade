@@ -1329,539 +1329,6 @@ class StockItemsCompanion extends UpdateCompanion<StockItem> {
   }
 }
 
-class $ManualPagesTable extends ManualPages
-    with TableInfo<$ManualPagesTable, ManualPage> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $ManualPagesTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
-    'id',
-    aliasedName,
-    false,
-    hasAutoIncrement: true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'PRIMARY KEY AUTOINCREMENT',
-    ),
-  );
-  static const VerificationMeta _kitIdMeta = const VerificationMeta('kitId');
-  @override
-  late final GeneratedColumn<int> kitId = GeneratedColumn<int>(
-    'kit_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES kits (id) ON DELETE CASCADE',
-    ),
-  );
-  static const VerificationMeta _pageNumberMeta = const VerificationMeta(
-    'pageNumber',
-  );
-  @override
-  late final GeneratedColumn<int> pageNumber = GeneratedColumn<int>(
-    'page_number',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _imagePathMeta = const VerificationMeta(
-    'imagePath',
-  );
-  @override
-  late final GeneratedColumn<String> imagePath = GeneratedColumn<String>(
-    'image_path',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _imageWidthMeta = const VerificationMeta(
-    'imageWidth',
-  );
-  @override
-  late final GeneratedColumn<int> imageWidth = GeneratedColumn<int>(
-    'image_width',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(0),
-  );
-  static const VerificationMeta _imageHeightMeta = const VerificationMeta(
-    'imageHeight',
-  );
-  @override
-  late final GeneratedColumn<int> imageHeight = GeneratedColumn<int>(
-    'image_height',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(0),
-  );
-  static const VerificationMeta _annotationsMeta = const VerificationMeta(
-    'annotations',
-  );
-  @override
-  late final GeneratedColumn<String> annotations = GeneratedColumn<String>(
-    'annotations',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _verifiedAtMeta = const VerificationMeta(
-    'verifiedAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> verifiedAt = GeneratedColumn<DateTime>(
-    'verified_at',
-    aliasedName,
-    true,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    kitId,
-    pageNumber,
-    imagePath,
-    imageWidth,
-    imageHeight,
-    annotations,
-    verifiedAt,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'manual_pages';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<ManualPage> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('kit_id')) {
-      context.handle(
-        _kitIdMeta,
-        kitId.isAcceptableOrUnknown(data['kit_id']!, _kitIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_kitIdMeta);
-    }
-    if (data.containsKey('page_number')) {
-      context.handle(
-        _pageNumberMeta,
-        pageNumber.isAcceptableOrUnknown(data['page_number']!, _pageNumberMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_pageNumberMeta);
-    }
-    if (data.containsKey('image_path')) {
-      context.handle(
-        _imagePathMeta,
-        imagePath.isAcceptableOrUnknown(data['image_path']!, _imagePathMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_imagePathMeta);
-    }
-    if (data.containsKey('image_width')) {
-      context.handle(
-        _imageWidthMeta,
-        imageWidth.isAcceptableOrUnknown(data['image_width']!, _imageWidthMeta),
-      );
-    }
-    if (data.containsKey('image_height')) {
-      context.handle(
-        _imageHeightMeta,
-        imageHeight.isAcceptableOrUnknown(
-          data['image_height']!,
-          _imageHeightMeta,
-        ),
-      );
-    }
-    if (data.containsKey('annotations')) {
-      context.handle(
-        _annotationsMeta,
-        annotations.isAcceptableOrUnknown(
-          data['annotations']!,
-          _annotationsMeta,
-        ),
-      );
-    }
-    if (data.containsKey('verified_at')) {
-      context.handle(
-        _verifiedAtMeta,
-        verifiedAt.isAcceptableOrUnknown(data['verified_at']!, _verifiedAtMeta),
-      );
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  List<Set<GeneratedColumn>> get uniqueKeys => [
-    {kitId, pageNumber},
-  ];
-  @override
-  ManualPage map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return ManualPage(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}id'],
-      )!,
-      kitId: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}kit_id'],
-      )!,
-      pageNumber: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}page_number'],
-      )!,
-      imagePath: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}image_path'],
-      )!,
-      imageWidth: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}image_width'],
-      )!,
-      imageHeight: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}image_height'],
-      )!,
-      annotations: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}annotations'],
-      ),
-      verifiedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}verified_at'],
-      ),
-    );
-  }
-
-  @override
-  $ManualPagesTable createAlias(String alias) {
-    return $ManualPagesTable(attachedDatabase, alias);
-  }
-}
-
-class ManualPage extends DataClass implements Insertable<ManualPage> {
-  final int id;
-  final int kitId;
-
-  /// Display order, starting at 1.
-  final int pageNumber;
-
-  /// Image file, relative to the app's files folder (see PhotoStore).
-  final String imagePath;
-
-  /// Image size in pixels, to keep annotations aligned with the page.
-  final int imageWidth;
-  final int imageHeight;
-
-  /// Stylus annotation layer as JSON (see features/manual/annotations.dart),
-  /// null when empty. The page image itself is never modified by it.
-  final String? annotations;
-
-  /// When Eric marked every marker of the page (PageMarkers): only such
-  /// pages are exported to train the detector. Null: not checked.
-  final DateTime? verifiedAt;
-  const ManualPage({
-    required this.id,
-    required this.kitId,
-    required this.pageNumber,
-    required this.imagePath,
-    required this.imageWidth,
-    required this.imageHeight,
-    this.annotations,
-    this.verifiedAt,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<int>(id);
-    map['kit_id'] = Variable<int>(kitId);
-    map['page_number'] = Variable<int>(pageNumber);
-    map['image_path'] = Variable<String>(imagePath);
-    map['image_width'] = Variable<int>(imageWidth);
-    map['image_height'] = Variable<int>(imageHeight);
-    if (!nullToAbsent || annotations != null) {
-      map['annotations'] = Variable<String>(annotations);
-    }
-    if (!nullToAbsent || verifiedAt != null) {
-      map['verified_at'] = Variable<DateTime>(verifiedAt);
-    }
-    return map;
-  }
-
-  ManualPagesCompanion toCompanion(bool nullToAbsent) {
-    return ManualPagesCompanion(
-      id: Value(id),
-      kitId: Value(kitId),
-      pageNumber: Value(pageNumber),
-      imagePath: Value(imagePath),
-      imageWidth: Value(imageWidth),
-      imageHeight: Value(imageHeight),
-      annotations: annotations == null && nullToAbsent
-          ? const Value.absent()
-          : Value(annotations),
-      verifiedAt: verifiedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(verifiedAt),
-    );
-  }
-
-  factory ManualPage.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return ManualPage(
-      id: serializer.fromJson<int>(json['id']),
-      kitId: serializer.fromJson<int>(json['kitId']),
-      pageNumber: serializer.fromJson<int>(json['pageNumber']),
-      imagePath: serializer.fromJson<String>(json['imagePath']),
-      imageWidth: serializer.fromJson<int>(json['imageWidth']),
-      imageHeight: serializer.fromJson<int>(json['imageHeight']),
-      annotations: serializer.fromJson<String?>(json['annotations']),
-      verifiedAt: serializer.fromJson<DateTime?>(json['verifiedAt']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<int>(id),
-      'kitId': serializer.toJson<int>(kitId),
-      'pageNumber': serializer.toJson<int>(pageNumber),
-      'imagePath': serializer.toJson<String>(imagePath),
-      'imageWidth': serializer.toJson<int>(imageWidth),
-      'imageHeight': serializer.toJson<int>(imageHeight),
-      'annotations': serializer.toJson<String?>(annotations),
-      'verifiedAt': serializer.toJson<DateTime?>(verifiedAt),
-    };
-  }
-
-  ManualPage copyWith({
-    int? id,
-    int? kitId,
-    int? pageNumber,
-    String? imagePath,
-    int? imageWidth,
-    int? imageHeight,
-    Value<String?> annotations = const Value.absent(),
-    Value<DateTime?> verifiedAt = const Value.absent(),
-  }) => ManualPage(
-    id: id ?? this.id,
-    kitId: kitId ?? this.kitId,
-    pageNumber: pageNumber ?? this.pageNumber,
-    imagePath: imagePath ?? this.imagePath,
-    imageWidth: imageWidth ?? this.imageWidth,
-    imageHeight: imageHeight ?? this.imageHeight,
-    annotations: annotations.present ? annotations.value : this.annotations,
-    verifiedAt: verifiedAt.present ? verifiedAt.value : this.verifiedAt,
-  );
-  ManualPage copyWithCompanion(ManualPagesCompanion data) {
-    return ManualPage(
-      id: data.id.present ? data.id.value : this.id,
-      kitId: data.kitId.present ? data.kitId.value : this.kitId,
-      pageNumber: data.pageNumber.present
-          ? data.pageNumber.value
-          : this.pageNumber,
-      imagePath: data.imagePath.present ? data.imagePath.value : this.imagePath,
-      imageWidth: data.imageWidth.present
-          ? data.imageWidth.value
-          : this.imageWidth,
-      imageHeight: data.imageHeight.present
-          ? data.imageHeight.value
-          : this.imageHeight,
-      annotations: data.annotations.present
-          ? data.annotations.value
-          : this.annotations,
-      verifiedAt: data.verifiedAt.present
-          ? data.verifiedAt.value
-          : this.verifiedAt,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('ManualPage(')
-          ..write('id: $id, ')
-          ..write('kitId: $kitId, ')
-          ..write('pageNumber: $pageNumber, ')
-          ..write('imagePath: $imagePath, ')
-          ..write('imageWidth: $imageWidth, ')
-          ..write('imageHeight: $imageHeight, ')
-          ..write('annotations: $annotations, ')
-          ..write('verifiedAt: $verifiedAt')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    kitId,
-    pageNumber,
-    imagePath,
-    imageWidth,
-    imageHeight,
-    annotations,
-    verifiedAt,
-  );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is ManualPage &&
-          other.id == this.id &&
-          other.kitId == this.kitId &&
-          other.pageNumber == this.pageNumber &&
-          other.imagePath == this.imagePath &&
-          other.imageWidth == this.imageWidth &&
-          other.imageHeight == this.imageHeight &&
-          other.annotations == this.annotations &&
-          other.verifiedAt == this.verifiedAt);
-}
-
-class ManualPagesCompanion extends UpdateCompanion<ManualPage> {
-  final Value<int> id;
-  final Value<int> kitId;
-  final Value<int> pageNumber;
-  final Value<String> imagePath;
-  final Value<int> imageWidth;
-  final Value<int> imageHeight;
-  final Value<String?> annotations;
-  final Value<DateTime?> verifiedAt;
-  const ManualPagesCompanion({
-    this.id = const Value.absent(),
-    this.kitId = const Value.absent(),
-    this.pageNumber = const Value.absent(),
-    this.imagePath = const Value.absent(),
-    this.imageWidth = const Value.absent(),
-    this.imageHeight = const Value.absent(),
-    this.annotations = const Value.absent(),
-    this.verifiedAt = const Value.absent(),
-  });
-  ManualPagesCompanion.insert({
-    this.id = const Value.absent(),
-    required int kitId,
-    required int pageNumber,
-    required String imagePath,
-    this.imageWidth = const Value.absent(),
-    this.imageHeight = const Value.absent(),
-    this.annotations = const Value.absent(),
-    this.verifiedAt = const Value.absent(),
-  }) : kitId = Value(kitId),
-       pageNumber = Value(pageNumber),
-       imagePath = Value(imagePath);
-  static Insertable<ManualPage> custom({
-    Expression<int>? id,
-    Expression<int>? kitId,
-    Expression<int>? pageNumber,
-    Expression<String>? imagePath,
-    Expression<int>? imageWidth,
-    Expression<int>? imageHeight,
-    Expression<String>? annotations,
-    Expression<DateTime>? verifiedAt,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (kitId != null) 'kit_id': kitId,
-      if (pageNumber != null) 'page_number': pageNumber,
-      if (imagePath != null) 'image_path': imagePath,
-      if (imageWidth != null) 'image_width': imageWidth,
-      if (imageHeight != null) 'image_height': imageHeight,
-      if (annotations != null) 'annotations': annotations,
-      if (verifiedAt != null) 'verified_at': verifiedAt,
-    });
-  }
-
-  ManualPagesCompanion copyWith({
-    Value<int>? id,
-    Value<int>? kitId,
-    Value<int>? pageNumber,
-    Value<String>? imagePath,
-    Value<int>? imageWidth,
-    Value<int>? imageHeight,
-    Value<String?>? annotations,
-    Value<DateTime?>? verifiedAt,
-  }) {
-    return ManualPagesCompanion(
-      id: id ?? this.id,
-      kitId: kitId ?? this.kitId,
-      pageNumber: pageNumber ?? this.pageNumber,
-      imagePath: imagePath ?? this.imagePath,
-      imageWidth: imageWidth ?? this.imageWidth,
-      imageHeight: imageHeight ?? this.imageHeight,
-      annotations: annotations ?? this.annotations,
-      verifiedAt: verifiedAt ?? this.verifiedAt,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<int>(id.value);
-    }
-    if (kitId.present) {
-      map['kit_id'] = Variable<int>(kitId.value);
-    }
-    if (pageNumber.present) {
-      map['page_number'] = Variable<int>(pageNumber.value);
-    }
-    if (imagePath.present) {
-      map['image_path'] = Variable<String>(imagePath.value);
-    }
-    if (imageWidth.present) {
-      map['image_width'] = Variable<int>(imageWidth.value);
-    }
-    if (imageHeight.present) {
-      map['image_height'] = Variable<int>(imageHeight.value);
-    }
-    if (annotations.present) {
-      map['annotations'] = Variable<String>(annotations.value);
-    }
-    if (verifiedAt.present) {
-      map['verified_at'] = Variable<DateTime>(verifiedAt.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('ManualPagesCompanion(')
-          ..write('id: $id, ')
-          ..write('kitId: $kitId, ')
-          ..write('pageNumber: $pageNumber, ')
-          ..write('imagePath: $imagePath, ')
-          ..write('imageWidth: $imageWidth, ')
-          ..write('imageHeight: $imageHeight, ')
-          ..write('annotations: $annotations, ')
-          ..write('verifiedAt: $verifiedAt')
-          ..write(')'))
-        .toString();
-  }
-}
-
 class $KitsTable extends Kits with TableInfo<$KitsTable, Kit> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -1961,20 +1428,16 @@ class $KitsTable extends Kits with TableInfo<$KitsTable, Kit> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _spruePlanPageIdMeta = const VerificationMeta(
-    'spruePlanPageId',
-  );
   @override
-  late final GeneratedColumn<int> spruePlanPageId = GeneratedColumn<int>(
-    'sprue_plan_page_id',
+  late final GeneratedColumnWithTypeConverter<PartNumbering, String>
+  partNumbering = GeneratedColumn<String>(
+    'part_numbering',
     aliasedName,
-    true,
-    type: DriftSqlType.int,
+    false,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES manual_pages (id) ON DELETE SET NULL',
-    ),
-  );
+    defaultValue: Constant(PartNumbering.bySprue.name),
+  ).withConverter<PartNumbering>($KitsTable.$converterpartNumbering);
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1998,7 +1461,7 @@ class $KitsTable extends Kits with TableInfo<$KitsTable, Kit> {
     barcode,
     photoPath,
     scheme,
-    spruePlanPageId,
+    partNumbering,
     createdAt,
   ];
   @override
@@ -2069,15 +1532,6 @@ class $KitsTable extends Kits with TableInfo<$KitsTable, Kit> {
         scheme.isAcceptableOrUnknown(data['scheme']!, _schemeMeta),
       );
     }
-    if (data.containsKey('sprue_plan_page_id')) {
-      context.handle(
-        _spruePlanPageIdMeta,
-        spruePlanPageId.isAcceptableOrUnknown(
-          data['sprue_plan_page_id']!,
-          _spruePlanPageIdMeta,
-        ),
-      );
-    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -2131,9 +1585,11 @@ class $KitsTable extends Kits with TableInfo<$KitsTable, Kit> {
         DriftSqlType.string,
         data['${effectivePrefix}scheme'],
       ),
-      spruePlanPageId: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}sprue_plan_page_id'],
+      partNumbering: $KitsTable.$converterpartNumbering.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}part_numbering'],
+        )!,
       ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
@@ -2149,6 +1605,10 @@ class $KitsTable extends Kits with TableInfo<$KitsTable, Kit> {
 
   static JsonTypeConverter2<KitStatus, String, String> $converterstatus =
       const EnumNameConverter<KitStatus>(KitStatus.values);
+  static JsonTypeConverter2<PartNumbering, String, String>
+  $converterpartNumbering = const EnumNameConverter<PartNumbering>(
+    PartNumbering.values,
+  );
 }
 
 class Kit extends DataClass implements Insertable<Kit> {
@@ -2174,8 +1634,8 @@ class Kit extends DataClass implements Insertable<Kit> {
   /// only colours common to all schemes.
   final String? scheme;
 
-  /// Manual page showing the sprues, for quick access; null when not marked.
-  final int? spruePlanPageId;
+  /// How the parts are numbered: per sprue, or plain numbers (Revell).
+  final PartNumbering partNumbering;
   final DateTime createdAt;
   const Kit({
     required this.id,
@@ -2187,7 +1647,7 @@ class Kit extends DataClass implements Insertable<Kit> {
     this.barcode,
     this.photoPath,
     this.scheme,
-    this.spruePlanPageId,
+    required this.partNumbering,
     required this.createdAt,
   });
   @override
@@ -2212,8 +1672,10 @@ class Kit extends DataClass implements Insertable<Kit> {
     if (!nullToAbsent || scheme != null) {
       map['scheme'] = Variable<String>(scheme);
     }
-    if (!nullToAbsent || spruePlanPageId != null) {
-      map['sprue_plan_page_id'] = Variable<int>(spruePlanPageId);
+    {
+      map['part_numbering'] = Variable<String>(
+        $KitsTable.$converterpartNumbering.toSql(partNumbering),
+      );
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
@@ -2236,9 +1698,7 @@ class Kit extends DataClass implements Insertable<Kit> {
       scheme: scheme == null && nullToAbsent
           ? const Value.absent()
           : Value(scheme),
-      spruePlanPageId: spruePlanPageId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(spruePlanPageId),
+      partNumbering: Value(partNumbering),
       createdAt: Value(createdAt),
     );
   }
@@ -2260,7 +1720,9 @@ class Kit extends DataClass implements Insertable<Kit> {
       barcode: serializer.fromJson<String?>(json['barcode']),
       photoPath: serializer.fromJson<String?>(json['photoPath']),
       scheme: serializer.fromJson<String?>(json['scheme']),
-      spruePlanPageId: serializer.fromJson<int?>(json['spruePlanPageId']),
+      partNumbering: $KitsTable.$converterpartNumbering.fromJson(
+        serializer.fromJson<String>(json['partNumbering']),
+      ),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -2279,7 +1741,9 @@ class Kit extends DataClass implements Insertable<Kit> {
       'barcode': serializer.toJson<String?>(barcode),
       'photoPath': serializer.toJson<String?>(photoPath),
       'scheme': serializer.toJson<String?>(scheme),
-      'spruePlanPageId': serializer.toJson<int?>(spruePlanPageId),
+      'partNumbering': serializer.toJson<String>(
+        $KitsTable.$converterpartNumbering.toJson(partNumbering),
+      ),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -2294,7 +1758,7 @@ class Kit extends DataClass implements Insertable<Kit> {
     Value<String?> barcode = const Value.absent(),
     Value<String?> photoPath = const Value.absent(),
     Value<String?> scheme = const Value.absent(),
-    Value<int?> spruePlanPageId = const Value.absent(),
+    PartNumbering? partNumbering,
     DateTime? createdAt,
   }) => Kit(
     id: id ?? this.id,
@@ -2306,9 +1770,7 @@ class Kit extends DataClass implements Insertable<Kit> {
     barcode: barcode.present ? barcode.value : this.barcode,
     photoPath: photoPath.present ? photoPath.value : this.photoPath,
     scheme: scheme.present ? scheme.value : this.scheme,
-    spruePlanPageId: spruePlanPageId.present
-        ? spruePlanPageId.value
-        : this.spruePlanPageId,
+    partNumbering: partNumbering ?? this.partNumbering,
     createdAt: createdAt ?? this.createdAt,
   );
   Kit copyWithCompanion(KitsCompanion data) {
@@ -2324,9 +1786,9 @@ class Kit extends DataClass implements Insertable<Kit> {
       barcode: data.barcode.present ? data.barcode.value : this.barcode,
       photoPath: data.photoPath.present ? data.photoPath.value : this.photoPath,
       scheme: data.scheme.present ? data.scheme.value : this.scheme,
-      spruePlanPageId: data.spruePlanPageId.present
-          ? data.spruePlanPageId.value
-          : this.spruePlanPageId,
+      partNumbering: data.partNumbering.present
+          ? data.partNumbering.value
+          : this.partNumbering,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -2343,7 +1805,7 @@ class Kit extends DataClass implements Insertable<Kit> {
           ..write('barcode: $barcode, ')
           ..write('photoPath: $photoPath, ')
           ..write('scheme: $scheme, ')
-          ..write('spruePlanPageId: $spruePlanPageId, ')
+          ..write('partNumbering: $partNumbering, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -2360,7 +1822,7 @@ class Kit extends DataClass implements Insertable<Kit> {
     barcode,
     photoPath,
     scheme,
-    spruePlanPageId,
+    partNumbering,
     createdAt,
   );
   @override
@@ -2376,7 +1838,7 @@ class Kit extends DataClass implements Insertable<Kit> {
           other.barcode == this.barcode &&
           other.photoPath == this.photoPath &&
           other.scheme == this.scheme &&
-          other.spruePlanPageId == this.spruePlanPageId &&
+          other.partNumbering == this.partNumbering &&
           other.createdAt == this.createdAt);
 }
 
@@ -2390,7 +1852,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
   final Value<String?> barcode;
   final Value<String?> photoPath;
   final Value<String?> scheme;
-  final Value<int?> spruePlanPageId;
+  final Value<PartNumbering> partNumbering;
   final Value<DateTime> createdAt;
   const KitsCompanion({
     this.id = const Value.absent(),
@@ -2402,7 +1864,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
     this.barcode = const Value.absent(),
     this.photoPath = const Value.absent(),
     this.scheme = const Value.absent(),
-    this.spruePlanPageId = const Value.absent(),
+    this.partNumbering = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   KitsCompanion.insert({
@@ -2415,7 +1877,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
     this.barcode = const Value.absent(),
     this.photoPath = const Value.absent(),
     this.scheme = const Value.absent(),
-    this.spruePlanPageId = const Value.absent(),
+    this.partNumbering = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : name = Value(name),
        manufacturer = Value(manufacturer),
@@ -2431,7 +1893,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
     Expression<String>? barcode,
     Expression<String>? photoPath,
     Expression<String>? scheme,
-    Expression<int>? spruePlanPageId,
+    Expression<String>? partNumbering,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -2444,7 +1906,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
       if (barcode != null) 'barcode': barcode,
       if (photoPath != null) 'photo_path': photoPath,
       if (scheme != null) 'scheme': scheme,
-      if (spruePlanPageId != null) 'sprue_plan_page_id': spruePlanPageId,
+      if (partNumbering != null) 'part_numbering': partNumbering,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -2459,7 +1921,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
     Value<String?>? barcode,
     Value<String?>? photoPath,
     Value<String?>? scheme,
-    Value<int?>? spruePlanPageId,
+    Value<PartNumbering>? partNumbering,
     Value<DateTime>? createdAt,
   }) {
     return KitsCompanion(
@@ -2472,7 +1934,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
       barcode: barcode ?? this.barcode,
       photoPath: photoPath ?? this.photoPath,
       scheme: scheme ?? this.scheme,
-      spruePlanPageId: spruePlanPageId ?? this.spruePlanPageId,
+      partNumbering: partNumbering ?? this.partNumbering,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -2509,8 +1971,10 @@ class KitsCompanion extends UpdateCompanion<Kit> {
     if (scheme.present) {
       map['scheme'] = Variable<String>(scheme.value);
     }
-    if (spruePlanPageId.present) {
-      map['sprue_plan_page_id'] = Variable<int>(spruePlanPageId.value);
+    if (partNumbering.present) {
+      map['part_numbering'] = Variable<String>(
+        $KitsTable.$converterpartNumbering.toSql(partNumbering.value),
+      );
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -2530,7 +1994,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
           ..write('barcode: $barcode, ')
           ..write('photoPath: $photoPath, ')
           ..write('scheme: $scheme, ')
-          ..write('spruePlanPageId: $spruePlanPageId, ')
+          ..write('partNumbering: $partNumbering, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -3197,6 +2661,539 @@ class KitBrandsCompanion extends UpdateCompanion<KitBrand> {
     return (StringBuffer('KitBrandsCompanion(')
           ..write('id: $id, ')
           ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ManualPagesTable extends ManualPages
+    with TableInfo<$ManualPagesTable, ManualPage> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ManualPagesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _kitIdMeta = const VerificationMeta('kitId');
+  @override
+  late final GeneratedColumn<int> kitId = GeneratedColumn<int>(
+    'kit_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES kits (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _pageNumberMeta = const VerificationMeta(
+    'pageNumber',
+  );
+  @override
+  late final GeneratedColumn<int> pageNumber = GeneratedColumn<int>(
+    'page_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _imagePathMeta = const VerificationMeta(
+    'imagePath',
+  );
+  @override
+  late final GeneratedColumn<String> imagePath = GeneratedColumn<String>(
+    'image_path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _imageWidthMeta = const VerificationMeta(
+    'imageWidth',
+  );
+  @override
+  late final GeneratedColumn<int> imageWidth = GeneratedColumn<int>(
+    'image_width',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _imageHeightMeta = const VerificationMeta(
+    'imageHeight',
+  );
+  @override
+  late final GeneratedColumn<int> imageHeight = GeneratedColumn<int>(
+    'image_height',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _annotationsMeta = const VerificationMeta(
+    'annotations',
+  );
+  @override
+  late final GeneratedColumn<String> annotations = GeneratedColumn<String>(
+    'annotations',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _verifiedAtMeta = const VerificationMeta(
+    'verifiedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> verifiedAt = GeneratedColumn<DateTime>(
+    'verified_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kitId,
+    pageNumber,
+    imagePath,
+    imageWidth,
+    imageHeight,
+    annotations,
+    verifiedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'manual_pages';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ManualPage> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('kit_id')) {
+      context.handle(
+        _kitIdMeta,
+        kitId.isAcceptableOrUnknown(data['kit_id']!, _kitIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kitIdMeta);
+    }
+    if (data.containsKey('page_number')) {
+      context.handle(
+        _pageNumberMeta,
+        pageNumber.isAcceptableOrUnknown(data['page_number']!, _pageNumberMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pageNumberMeta);
+    }
+    if (data.containsKey('image_path')) {
+      context.handle(
+        _imagePathMeta,
+        imagePath.isAcceptableOrUnknown(data['image_path']!, _imagePathMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_imagePathMeta);
+    }
+    if (data.containsKey('image_width')) {
+      context.handle(
+        _imageWidthMeta,
+        imageWidth.isAcceptableOrUnknown(data['image_width']!, _imageWidthMeta),
+      );
+    }
+    if (data.containsKey('image_height')) {
+      context.handle(
+        _imageHeightMeta,
+        imageHeight.isAcceptableOrUnknown(
+          data['image_height']!,
+          _imageHeightMeta,
+        ),
+      );
+    }
+    if (data.containsKey('annotations')) {
+      context.handle(
+        _annotationsMeta,
+        annotations.isAcceptableOrUnknown(
+          data['annotations']!,
+          _annotationsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('verified_at')) {
+      context.handle(
+        _verifiedAtMeta,
+        verifiedAt.isAcceptableOrUnknown(data['verified_at']!, _verifiedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {kitId, pageNumber},
+  ];
+  @override
+  ManualPage map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ManualPage(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      kitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}kit_id'],
+      )!,
+      pageNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}page_number'],
+      )!,
+      imagePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}image_path'],
+      )!,
+      imageWidth: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}image_width'],
+      )!,
+      imageHeight: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}image_height'],
+      )!,
+      annotations: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}annotations'],
+      ),
+      verifiedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}verified_at'],
+      ),
+    );
+  }
+
+  @override
+  $ManualPagesTable createAlias(String alias) {
+    return $ManualPagesTable(attachedDatabase, alias);
+  }
+}
+
+class ManualPage extends DataClass implements Insertable<ManualPage> {
+  final int id;
+  final int kitId;
+
+  /// Display order, starting at 1.
+  final int pageNumber;
+
+  /// Image file, relative to the app's files folder (see PhotoStore).
+  final String imagePath;
+
+  /// Image size in pixels, to keep annotations aligned with the page.
+  final int imageWidth;
+  final int imageHeight;
+
+  /// Stylus annotation layer as JSON (see features/manual/annotations.dart),
+  /// null when empty. The page image itself is never modified by it.
+  final String? annotations;
+
+  /// When Eric marked every marker of the page (PageMarkers): only such
+  /// pages are exported to train the detector. Null: not checked.
+  final DateTime? verifiedAt;
+  const ManualPage({
+    required this.id,
+    required this.kitId,
+    required this.pageNumber,
+    required this.imagePath,
+    required this.imageWidth,
+    required this.imageHeight,
+    this.annotations,
+    this.verifiedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['kit_id'] = Variable<int>(kitId);
+    map['page_number'] = Variable<int>(pageNumber);
+    map['image_path'] = Variable<String>(imagePath);
+    map['image_width'] = Variable<int>(imageWidth);
+    map['image_height'] = Variable<int>(imageHeight);
+    if (!nullToAbsent || annotations != null) {
+      map['annotations'] = Variable<String>(annotations);
+    }
+    if (!nullToAbsent || verifiedAt != null) {
+      map['verified_at'] = Variable<DateTime>(verifiedAt);
+    }
+    return map;
+  }
+
+  ManualPagesCompanion toCompanion(bool nullToAbsent) {
+    return ManualPagesCompanion(
+      id: Value(id),
+      kitId: Value(kitId),
+      pageNumber: Value(pageNumber),
+      imagePath: Value(imagePath),
+      imageWidth: Value(imageWidth),
+      imageHeight: Value(imageHeight),
+      annotations: annotations == null && nullToAbsent
+          ? const Value.absent()
+          : Value(annotations),
+      verifiedAt: verifiedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(verifiedAt),
+    );
+  }
+
+  factory ManualPage.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ManualPage(
+      id: serializer.fromJson<int>(json['id']),
+      kitId: serializer.fromJson<int>(json['kitId']),
+      pageNumber: serializer.fromJson<int>(json['pageNumber']),
+      imagePath: serializer.fromJson<String>(json['imagePath']),
+      imageWidth: serializer.fromJson<int>(json['imageWidth']),
+      imageHeight: serializer.fromJson<int>(json['imageHeight']),
+      annotations: serializer.fromJson<String?>(json['annotations']),
+      verifiedAt: serializer.fromJson<DateTime?>(json['verifiedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'kitId': serializer.toJson<int>(kitId),
+      'pageNumber': serializer.toJson<int>(pageNumber),
+      'imagePath': serializer.toJson<String>(imagePath),
+      'imageWidth': serializer.toJson<int>(imageWidth),
+      'imageHeight': serializer.toJson<int>(imageHeight),
+      'annotations': serializer.toJson<String?>(annotations),
+      'verifiedAt': serializer.toJson<DateTime?>(verifiedAt),
+    };
+  }
+
+  ManualPage copyWith({
+    int? id,
+    int? kitId,
+    int? pageNumber,
+    String? imagePath,
+    int? imageWidth,
+    int? imageHeight,
+    Value<String?> annotations = const Value.absent(),
+    Value<DateTime?> verifiedAt = const Value.absent(),
+  }) => ManualPage(
+    id: id ?? this.id,
+    kitId: kitId ?? this.kitId,
+    pageNumber: pageNumber ?? this.pageNumber,
+    imagePath: imagePath ?? this.imagePath,
+    imageWidth: imageWidth ?? this.imageWidth,
+    imageHeight: imageHeight ?? this.imageHeight,
+    annotations: annotations.present ? annotations.value : this.annotations,
+    verifiedAt: verifiedAt.present ? verifiedAt.value : this.verifiedAt,
+  );
+  ManualPage copyWithCompanion(ManualPagesCompanion data) {
+    return ManualPage(
+      id: data.id.present ? data.id.value : this.id,
+      kitId: data.kitId.present ? data.kitId.value : this.kitId,
+      pageNumber: data.pageNumber.present
+          ? data.pageNumber.value
+          : this.pageNumber,
+      imagePath: data.imagePath.present ? data.imagePath.value : this.imagePath,
+      imageWidth: data.imageWidth.present
+          ? data.imageWidth.value
+          : this.imageWidth,
+      imageHeight: data.imageHeight.present
+          ? data.imageHeight.value
+          : this.imageHeight,
+      annotations: data.annotations.present
+          ? data.annotations.value
+          : this.annotations,
+      verifiedAt: data.verifiedAt.present
+          ? data.verifiedAt.value
+          : this.verifiedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ManualPage(')
+          ..write('id: $id, ')
+          ..write('kitId: $kitId, ')
+          ..write('pageNumber: $pageNumber, ')
+          ..write('imagePath: $imagePath, ')
+          ..write('imageWidth: $imageWidth, ')
+          ..write('imageHeight: $imageHeight, ')
+          ..write('annotations: $annotations, ')
+          ..write('verifiedAt: $verifiedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    kitId,
+    pageNumber,
+    imagePath,
+    imageWidth,
+    imageHeight,
+    annotations,
+    verifiedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ManualPage &&
+          other.id == this.id &&
+          other.kitId == this.kitId &&
+          other.pageNumber == this.pageNumber &&
+          other.imagePath == this.imagePath &&
+          other.imageWidth == this.imageWidth &&
+          other.imageHeight == this.imageHeight &&
+          other.annotations == this.annotations &&
+          other.verifiedAt == this.verifiedAt);
+}
+
+class ManualPagesCompanion extends UpdateCompanion<ManualPage> {
+  final Value<int> id;
+  final Value<int> kitId;
+  final Value<int> pageNumber;
+  final Value<String> imagePath;
+  final Value<int> imageWidth;
+  final Value<int> imageHeight;
+  final Value<String?> annotations;
+  final Value<DateTime?> verifiedAt;
+  const ManualPagesCompanion({
+    this.id = const Value.absent(),
+    this.kitId = const Value.absent(),
+    this.pageNumber = const Value.absent(),
+    this.imagePath = const Value.absent(),
+    this.imageWidth = const Value.absent(),
+    this.imageHeight = const Value.absent(),
+    this.annotations = const Value.absent(),
+    this.verifiedAt = const Value.absent(),
+  });
+  ManualPagesCompanion.insert({
+    this.id = const Value.absent(),
+    required int kitId,
+    required int pageNumber,
+    required String imagePath,
+    this.imageWidth = const Value.absent(),
+    this.imageHeight = const Value.absent(),
+    this.annotations = const Value.absent(),
+    this.verifiedAt = const Value.absent(),
+  }) : kitId = Value(kitId),
+       pageNumber = Value(pageNumber),
+       imagePath = Value(imagePath);
+  static Insertable<ManualPage> custom({
+    Expression<int>? id,
+    Expression<int>? kitId,
+    Expression<int>? pageNumber,
+    Expression<String>? imagePath,
+    Expression<int>? imageWidth,
+    Expression<int>? imageHeight,
+    Expression<String>? annotations,
+    Expression<DateTime>? verifiedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kitId != null) 'kit_id': kitId,
+      if (pageNumber != null) 'page_number': pageNumber,
+      if (imagePath != null) 'image_path': imagePath,
+      if (imageWidth != null) 'image_width': imageWidth,
+      if (imageHeight != null) 'image_height': imageHeight,
+      if (annotations != null) 'annotations': annotations,
+      if (verifiedAt != null) 'verified_at': verifiedAt,
+    });
+  }
+
+  ManualPagesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? kitId,
+    Value<int>? pageNumber,
+    Value<String>? imagePath,
+    Value<int>? imageWidth,
+    Value<int>? imageHeight,
+    Value<String?>? annotations,
+    Value<DateTime?>? verifiedAt,
+  }) {
+    return ManualPagesCompanion(
+      id: id ?? this.id,
+      kitId: kitId ?? this.kitId,
+      pageNumber: pageNumber ?? this.pageNumber,
+      imagePath: imagePath ?? this.imagePath,
+      imageWidth: imageWidth ?? this.imageWidth,
+      imageHeight: imageHeight ?? this.imageHeight,
+      annotations: annotations ?? this.annotations,
+      verifiedAt: verifiedAt ?? this.verifiedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (kitId.present) {
+      map['kit_id'] = Variable<int>(kitId.value);
+    }
+    if (pageNumber.present) {
+      map['page_number'] = Variable<int>(pageNumber.value);
+    }
+    if (imagePath.present) {
+      map['image_path'] = Variable<String>(imagePath.value);
+    }
+    if (imageWidth.present) {
+      map['image_width'] = Variable<int>(imageWidth.value);
+    }
+    if (imageHeight.present) {
+      map['image_height'] = Variable<int>(imageHeight.value);
+    }
+    if (annotations.present) {
+      map['annotations'] = Variable<String>(annotations.value);
+    }
+    if (verifiedAt.present) {
+      map['verified_at'] = Variable<DateTime>(verifiedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ManualPagesCompanion(')
+          ..write('id: $id, ')
+          ..write('kitId: $kitId, ')
+          ..write('pageNumber: $pageNumber, ')
+          ..write('imagePath: $imagePath, ')
+          ..write('imageWidth: $imageWidth, ')
+          ..write('imageHeight: $imageHeight, ')
+          ..write('annotations: $annotations, ')
+          ..write('verifiedAt: $verifiedAt')
           ..write(')'))
         .toString();
   }
@@ -4054,53 +4051,17 @@ class $SpruesTable extends Sprues with TableInfo<$SpruesTable, Sprue> {
     requiredDuringInsert: false,
     defaultValue: const Constant(1),
   );
-  static const VerificationMeta _pageIdMeta = const VerificationMeta('pageId');
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
   @override
-  late final GeneratedColumn<int> pageId = GeneratedColumn<int>(
-    'page_id',
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
     aliasedName,
-    true,
+    false,
     type: DriftSqlType.int,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES manual_pages (id) ON DELETE SET NULL',
-    ),
-  );
-  static const VerificationMeta _leftMeta = const VerificationMeta('left');
-  @override
-  late final GeneratedColumn<double> left = GeneratedColumn<double>(
-    'left',
-    aliasedName,
-    true,
-    type: DriftSqlType.double,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _topMeta = const VerificationMeta('top');
-  @override
-  late final GeneratedColumn<double> top = GeneratedColumn<double>(
-    'top',
-    aliasedName,
-    true,
-    type: DriftSqlType.double,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _widthMeta = const VerificationMeta('width');
-  @override
-  late final GeneratedColumn<double> width = GeneratedColumn<double>(
-    'width',
-    aliasedName,
-    true,
-    type: DriftSqlType.double,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _heightMeta = const VerificationMeta('height');
-  @override
-  late final GeneratedColumn<double> height = GeneratedColumn<double>(
-    'height',
-    aliasedName,
-    true,
-    type: DriftSqlType.double,
-    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
   );
   @override
   List<GeneratedColumn> get $columns => [
@@ -4109,11 +4070,7 @@ class $SpruesTable extends Sprues with TableInfo<$SpruesTable, Sprue> {
     name,
     partCount,
     copies,
-    pageId,
-    left,
-    top,
-    width,
-    height,
+    sortOrder,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4160,34 +4117,10 @@ class $SpruesTable extends Sprues with TableInfo<$SpruesTable, Sprue> {
         copies.isAcceptableOrUnknown(data['copies']!, _copiesMeta),
       );
     }
-    if (data.containsKey('page_id')) {
+    if (data.containsKey('sort_order')) {
       context.handle(
-        _pageIdMeta,
-        pageId.isAcceptableOrUnknown(data['page_id']!, _pageIdMeta),
-      );
-    }
-    if (data.containsKey('left')) {
-      context.handle(
-        _leftMeta,
-        left.isAcceptableOrUnknown(data['left']!, _leftMeta),
-      );
-    }
-    if (data.containsKey('top')) {
-      context.handle(
-        _topMeta,
-        top.isAcceptableOrUnknown(data['top']!, _topMeta),
-      );
-    }
-    if (data.containsKey('width')) {
-      context.handle(
-        _widthMeta,
-        width.isAcceptableOrUnknown(data['width']!, _widthMeta),
-      );
-    }
-    if (data.containsKey('height')) {
-      context.handle(
-        _heightMeta,
-        height.isAcceptableOrUnknown(data['height']!, _heightMeta),
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
       );
     }
     return context;
@@ -4223,26 +4156,10 @@ class $SpruesTable extends Sprues with TableInfo<$SpruesTable, Sprue> {
         DriftSqlType.int,
         data['${effectivePrefix}copies'],
       )!,
-      pageId: attachedDatabase.typeMapping.read(
+      sortOrder: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
-        data['${effectivePrefix}page_id'],
-      ),
-      left: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}left'],
-      ),
-      top: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}top'],
-      ),
-      width: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}width'],
-      ),
-      height: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}height'],
-      ),
+        data['${effectivePrefix}sort_order'],
+      )!,
     );
   }
 
@@ -4264,24 +4181,15 @@ class Sprue extends DataClass implements Insertable<Sprue> {
   /// Identical sprues in the box.
   final int copies;
 
-  /// Zone drawn on the parts plan: its page and rectangle (fractions of the
-  /// page); null when not drawn.
-  final int? pageId;
-  final double? left;
-  final double? top;
-  final double? width;
-  final double? height;
+  /// Order of declaration.
+  final int sortOrder;
   const Sprue({
     required this.id,
     required this.kitId,
     required this.name,
     required this.partCount,
     required this.copies,
-    this.pageId,
-    this.left,
-    this.top,
-    this.width,
-    this.height,
+    required this.sortOrder,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4291,21 +4199,7 @@ class Sprue extends DataClass implements Insertable<Sprue> {
     map['name'] = Variable<String>(name);
     map['part_count'] = Variable<int>(partCount);
     map['copies'] = Variable<int>(copies);
-    if (!nullToAbsent || pageId != null) {
-      map['page_id'] = Variable<int>(pageId);
-    }
-    if (!nullToAbsent || left != null) {
-      map['left'] = Variable<double>(left);
-    }
-    if (!nullToAbsent || top != null) {
-      map['top'] = Variable<double>(top);
-    }
-    if (!nullToAbsent || width != null) {
-      map['width'] = Variable<double>(width);
-    }
-    if (!nullToAbsent || height != null) {
-      map['height'] = Variable<double>(height);
-    }
+    map['sort_order'] = Variable<int>(sortOrder);
     return map;
   }
 
@@ -4316,17 +4210,7 @@ class Sprue extends DataClass implements Insertable<Sprue> {
       name: Value(name),
       partCount: Value(partCount),
       copies: Value(copies),
-      pageId: pageId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(pageId),
-      left: left == null && nullToAbsent ? const Value.absent() : Value(left),
-      top: top == null && nullToAbsent ? const Value.absent() : Value(top),
-      width: width == null && nullToAbsent
-          ? const Value.absent()
-          : Value(width),
-      height: height == null && nullToAbsent
-          ? const Value.absent()
-          : Value(height),
+      sortOrder: Value(sortOrder),
     );
   }
 
@@ -4341,11 +4225,7 @@ class Sprue extends DataClass implements Insertable<Sprue> {
       name: serializer.fromJson<String>(json['name']),
       partCount: serializer.fromJson<int>(json['partCount']),
       copies: serializer.fromJson<int>(json['copies']),
-      pageId: serializer.fromJson<int?>(json['pageId']),
-      left: serializer.fromJson<double?>(json['left']),
-      top: serializer.fromJson<double?>(json['top']),
-      width: serializer.fromJson<double?>(json['width']),
-      height: serializer.fromJson<double?>(json['height']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
     );
   }
   @override
@@ -4357,11 +4237,7 @@ class Sprue extends DataClass implements Insertable<Sprue> {
       'name': serializer.toJson<String>(name),
       'partCount': serializer.toJson<int>(partCount),
       'copies': serializer.toJson<int>(copies),
-      'pageId': serializer.toJson<int?>(pageId),
-      'left': serializer.toJson<double?>(left),
-      'top': serializer.toJson<double?>(top),
-      'width': serializer.toJson<double?>(width),
-      'height': serializer.toJson<double?>(height),
+      'sortOrder': serializer.toJson<int>(sortOrder),
     };
   }
 
@@ -4371,22 +4247,14 @@ class Sprue extends DataClass implements Insertable<Sprue> {
     String? name,
     int? partCount,
     int? copies,
-    Value<int?> pageId = const Value.absent(),
-    Value<double?> left = const Value.absent(),
-    Value<double?> top = const Value.absent(),
-    Value<double?> width = const Value.absent(),
-    Value<double?> height = const Value.absent(),
+    int? sortOrder,
   }) => Sprue(
     id: id ?? this.id,
     kitId: kitId ?? this.kitId,
     name: name ?? this.name,
     partCount: partCount ?? this.partCount,
     copies: copies ?? this.copies,
-    pageId: pageId.present ? pageId.value : this.pageId,
-    left: left.present ? left.value : this.left,
-    top: top.present ? top.value : this.top,
-    width: width.present ? width.value : this.width,
-    height: height.present ? height.value : this.height,
+    sortOrder: sortOrder ?? this.sortOrder,
   );
   Sprue copyWithCompanion(SpruesCompanion data) {
     return Sprue(
@@ -4395,11 +4263,7 @@ class Sprue extends DataClass implements Insertable<Sprue> {
       name: data.name.present ? data.name.value : this.name,
       partCount: data.partCount.present ? data.partCount.value : this.partCount,
       copies: data.copies.present ? data.copies.value : this.copies,
-      pageId: data.pageId.present ? data.pageId.value : this.pageId,
-      left: data.left.present ? data.left.value : this.left,
-      top: data.top.present ? data.top.value : this.top,
-      width: data.width.present ? data.width.value : this.width,
-      height: data.height.present ? data.height.value : this.height,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
     );
   }
 
@@ -4411,28 +4275,14 @@ class Sprue extends DataClass implements Insertable<Sprue> {
           ..write('name: $name, ')
           ..write('partCount: $partCount, ')
           ..write('copies: $copies, ')
-          ..write('pageId: $pageId, ')
-          ..write('left: $left, ')
-          ..write('top: $top, ')
-          ..write('width: $width, ')
-          ..write('height: $height')
+          ..write('sortOrder: $sortOrder')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    kitId,
-    name,
-    partCount,
-    copies,
-    pageId,
-    left,
-    top,
-    width,
-    height,
-  );
+  int get hashCode =>
+      Object.hash(id, kitId, name, partCount, copies, sortOrder);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4442,11 +4292,7 @@ class Sprue extends DataClass implements Insertable<Sprue> {
           other.name == this.name &&
           other.partCount == this.partCount &&
           other.copies == this.copies &&
-          other.pageId == this.pageId &&
-          other.left == this.left &&
-          other.top == this.top &&
-          other.width == this.width &&
-          other.height == this.height);
+          other.sortOrder == this.sortOrder);
 }
 
 class SpruesCompanion extends UpdateCompanion<Sprue> {
@@ -4455,22 +4301,14 @@ class SpruesCompanion extends UpdateCompanion<Sprue> {
   final Value<String> name;
   final Value<int> partCount;
   final Value<int> copies;
-  final Value<int?> pageId;
-  final Value<double?> left;
-  final Value<double?> top;
-  final Value<double?> width;
-  final Value<double?> height;
+  final Value<int> sortOrder;
   const SpruesCompanion({
     this.id = const Value.absent(),
     this.kitId = const Value.absent(),
     this.name = const Value.absent(),
     this.partCount = const Value.absent(),
     this.copies = const Value.absent(),
-    this.pageId = const Value.absent(),
-    this.left = const Value.absent(),
-    this.top = const Value.absent(),
-    this.width = const Value.absent(),
-    this.height = const Value.absent(),
+    this.sortOrder = const Value.absent(),
   });
   SpruesCompanion.insert({
     this.id = const Value.absent(),
@@ -4478,11 +4316,7 @@ class SpruesCompanion extends UpdateCompanion<Sprue> {
     required String name,
     required int partCount,
     this.copies = const Value.absent(),
-    this.pageId = const Value.absent(),
-    this.left = const Value.absent(),
-    this.top = const Value.absent(),
-    this.width = const Value.absent(),
-    this.height = const Value.absent(),
+    this.sortOrder = const Value.absent(),
   }) : kitId = Value(kitId),
        name = Value(name),
        partCount = Value(partCount);
@@ -4492,11 +4326,7 @@ class SpruesCompanion extends UpdateCompanion<Sprue> {
     Expression<String>? name,
     Expression<int>? partCount,
     Expression<int>? copies,
-    Expression<int>? pageId,
-    Expression<double>? left,
-    Expression<double>? top,
-    Expression<double>? width,
-    Expression<double>? height,
+    Expression<int>? sortOrder,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -4504,11 +4334,7 @@ class SpruesCompanion extends UpdateCompanion<Sprue> {
       if (name != null) 'name': name,
       if (partCount != null) 'part_count': partCount,
       if (copies != null) 'copies': copies,
-      if (pageId != null) 'page_id': pageId,
-      if (left != null) 'left': left,
-      if (top != null) 'top': top,
-      if (width != null) 'width': width,
-      if (height != null) 'height': height,
+      if (sortOrder != null) 'sort_order': sortOrder,
     });
   }
 
@@ -4518,11 +4344,7 @@ class SpruesCompanion extends UpdateCompanion<Sprue> {
     Value<String>? name,
     Value<int>? partCount,
     Value<int>? copies,
-    Value<int?>? pageId,
-    Value<double?>? left,
-    Value<double?>? top,
-    Value<double?>? width,
-    Value<double?>? height,
+    Value<int>? sortOrder,
   }) {
     return SpruesCompanion(
       id: id ?? this.id,
@@ -4530,11 +4352,7 @@ class SpruesCompanion extends UpdateCompanion<Sprue> {
       name: name ?? this.name,
       partCount: partCount ?? this.partCount,
       copies: copies ?? this.copies,
-      pageId: pageId ?? this.pageId,
-      left: left ?? this.left,
-      top: top ?? this.top,
-      width: width ?? this.width,
-      height: height ?? this.height,
+      sortOrder: sortOrder ?? this.sortOrder,
     );
   }
 
@@ -4556,20 +4374,8 @@ class SpruesCompanion extends UpdateCompanion<Sprue> {
     if (copies.present) {
       map['copies'] = Variable<int>(copies.value);
     }
-    if (pageId.present) {
-      map['page_id'] = Variable<int>(pageId.value);
-    }
-    if (left.present) {
-      map['left'] = Variable<double>(left.value);
-    }
-    if (top.present) {
-      map['top'] = Variable<double>(top.value);
-    }
-    if (width.present) {
-      map['width'] = Variable<double>(width.value);
-    }
-    if (height.present) {
-      map['height'] = Variable<double>(height.value);
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
     }
     return map;
   }
@@ -4582,11 +4388,7 @@ class SpruesCompanion extends UpdateCompanion<Sprue> {
           ..write('name: $name, ')
           ..write('partCount: $partCount, ')
           ..write('copies: $copies, ')
-          ..write('pageId: $pageId, ')
-          ..write('left: $left, ')
-          ..write('top: $top, ')
-          ..write('width: $width, ')
-          ..write('height: $height')
+          ..write('sortOrder: $sortOrder')
           ..write(')'))
         .toString();
   }
@@ -4622,6 +4424,29 @@ class $PartsTable extends Parts with TableInfo<$PartsTable, Part> {
       'REFERENCES kits (id) ON DELETE CASCADE',
     ),
   );
+  static const VerificationMeta _sprueIdMeta = const VerificationMeta(
+    'sprueId',
+  );
+  @override
+  late final GeneratedColumn<int> sprueId = GeneratedColumn<int>(
+    'sprue_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES sprues (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _numberMeta = const VerificationMeta('number');
+  @override
+  late final GeneratedColumn<int> number = GeneratedColumn<int>(
+    'number',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _referenceMeta = const VerificationMeta(
     'reference',
   );
@@ -4632,15 +4457,6 @@ class $PartsTable extends Parts with TableInfo<$PartsTable, Part> {
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
-  );
-  static const VerificationMeta _sprueMeta = const VerificationMeta('sprue');
-  @override
-  late final GeneratedColumn<String> sprue = GeneratedColumn<String>(
-    'sprue',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
   );
   static const VerificationMeta _isUnusedMeta = const VerificationMeta(
     'isUnused',
@@ -4657,29 +4473,14 @@ class $PartsTable extends Parts with TableInfo<$PartsTable, Part> {
     ),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _fromPlanMeta = const VerificationMeta(
-    'fromPlan',
-  );
-  @override
-  late final GeneratedColumn<bool> fromPlan = GeneratedColumn<bool>(
-    'from_plan',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("from_plan" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
-  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
     kitId,
+    sprueId,
+    number,
     reference,
-    sprue,
     isUnused,
-    fromPlan,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4704,6 +4505,20 @@ class $PartsTable extends Parts with TableInfo<$PartsTable, Part> {
     } else if (isInserting) {
       context.missing(_kitIdMeta);
     }
+    if (data.containsKey('sprue_id')) {
+      context.handle(
+        _sprueIdMeta,
+        sprueId.isAcceptableOrUnknown(data['sprue_id']!, _sprueIdMeta),
+      );
+    }
+    if (data.containsKey('number')) {
+      context.handle(
+        _numberMeta,
+        number.isAcceptableOrUnknown(data['number']!, _numberMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_numberMeta);
+    }
     if (data.containsKey('reference')) {
       context.handle(
         _referenceMeta,
@@ -4712,22 +4527,10 @@ class $PartsTable extends Parts with TableInfo<$PartsTable, Part> {
     } else if (isInserting) {
       context.missing(_referenceMeta);
     }
-    if (data.containsKey('sprue')) {
-      context.handle(
-        _sprueMeta,
-        sprue.isAcceptableOrUnknown(data['sprue']!, _sprueMeta),
-      );
-    }
     if (data.containsKey('is_unused')) {
       context.handle(
         _isUnusedMeta,
         isUnused.isAcceptableOrUnknown(data['is_unused']!, _isUnusedMeta),
-      );
-    }
-    if (data.containsKey('from_plan')) {
-      context.handle(
-        _fromPlanMeta,
-        fromPlan.isAcceptableOrUnknown(data['from_plan']!, _fromPlanMeta),
       );
     }
     return context;
@@ -4751,21 +4554,21 @@ class $PartsTable extends Parts with TableInfo<$PartsTable, Part> {
         DriftSqlType.int,
         data['${effectivePrefix}kit_id'],
       )!,
+      sprueId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sprue_id'],
+      ),
+      number: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}number'],
+      )!,
       reference: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}reference'],
       )!,
-      sprue: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}sprue'],
-      ),
       isUnused: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_unused'],
-      )!,
-      fromPlan: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}from_plan'],
       )!,
     );
   }
@@ -4780,38 +4583,39 @@ class Part extends DataClass implements Insertable<Part> {
   final int id;
   final int kitId;
 
-  /// Reference as printed in the manual, e.g. "B12".
+  /// Its sprue; null for a plain number with no sprue. Deleting a sprue
+  /// deletes its parts.
+  final int? sprueId;
+
+  /// Number on its sprue ("28" of "B28") or in the kit (Revell "26").
+  final int number;
+
+  /// Name shown, worked out from the sprue, the number and the kit's
+  /// numbering ("B28", "28", "Carrosserie 3"); kept up to date by
+  /// parts_upkeep.dart, unique in the kit.
   final String reference;
 
-  /// Name of its sprue (see Sprues.name), e.g. "B"; null while the sprue
-  /// is not known (a part numbered "26" with no letter).
-  final String? sprue;
-
-  /// Greyed out on the parts plan: not used in this version of the kit.
+  /// Not used in this version of the kit.
   final bool isUnused;
-
-  /// Listed by the reading of the parts plan, validated by Eric: kept even
-  /// without a colour (other parts go with their last colour).
-  final bool fromPlan;
   const Part({
     required this.id,
     required this.kitId,
+    this.sprueId,
+    required this.number,
     required this.reference,
-    this.sprue,
     required this.isUnused,
-    required this.fromPlan,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['kit_id'] = Variable<int>(kitId);
-    map['reference'] = Variable<String>(reference);
-    if (!nullToAbsent || sprue != null) {
-      map['sprue'] = Variable<String>(sprue);
+    if (!nullToAbsent || sprueId != null) {
+      map['sprue_id'] = Variable<int>(sprueId);
     }
+    map['number'] = Variable<int>(number);
+    map['reference'] = Variable<String>(reference);
     map['is_unused'] = Variable<bool>(isUnused);
-    map['from_plan'] = Variable<bool>(fromPlan);
     return map;
   }
 
@@ -4819,12 +4623,12 @@ class Part extends DataClass implements Insertable<Part> {
     return PartsCompanion(
       id: Value(id),
       kitId: Value(kitId),
-      reference: Value(reference),
-      sprue: sprue == null && nullToAbsent
+      sprueId: sprueId == null && nullToAbsent
           ? const Value.absent()
-          : Value(sprue),
+          : Value(sprueId),
+      number: Value(number),
+      reference: Value(reference),
       isUnused: Value(isUnused),
-      fromPlan: Value(fromPlan),
     );
   }
 
@@ -4836,10 +4640,10 @@ class Part extends DataClass implements Insertable<Part> {
     return Part(
       id: serializer.fromJson<int>(json['id']),
       kitId: serializer.fromJson<int>(json['kitId']),
+      sprueId: serializer.fromJson<int?>(json['sprueId']),
+      number: serializer.fromJson<int>(json['number']),
       reference: serializer.fromJson<String>(json['reference']),
-      sprue: serializer.fromJson<String?>(json['sprue']),
       isUnused: serializer.fromJson<bool>(json['isUnused']),
-      fromPlan: serializer.fromJson<bool>(json['fromPlan']),
     );
   }
   @override
@@ -4848,36 +4652,36 @@ class Part extends DataClass implements Insertable<Part> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'kitId': serializer.toJson<int>(kitId),
+      'sprueId': serializer.toJson<int?>(sprueId),
+      'number': serializer.toJson<int>(number),
       'reference': serializer.toJson<String>(reference),
-      'sprue': serializer.toJson<String?>(sprue),
       'isUnused': serializer.toJson<bool>(isUnused),
-      'fromPlan': serializer.toJson<bool>(fromPlan),
     };
   }
 
   Part copyWith({
     int? id,
     int? kitId,
+    Value<int?> sprueId = const Value.absent(),
+    int? number,
     String? reference,
-    Value<String?> sprue = const Value.absent(),
     bool? isUnused,
-    bool? fromPlan,
   }) => Part(
     id: id ?? this.id,
     kitId: kitId ?? this.kitId,
+    sprueId: sprueId.present ? sprueId.value : this.sprueId,
+    number: number ?? this.number,
     reference: reference ?? this.reference,
-    sprue: sprue.present ? sprue.value : this.sprue,
     isUnused: isUnused ?? this.isUnused,
-    fromPlan: fromPlan ?? this.fromPlan,
   );
   Part copyWithCompanion(PartsCompanion data) {
     return Part(
       id: data.id.present ? data.id.value : this.id,
       kitId: data.kitId.present ? data.kitId.value : this.kitId,
+      sprueId: data.sprueId.present ? data.sprueId.value : this.sprueId,
+      number: data.number.present ? data.number.value : this.number,
       reference: data.reference.present ? data.reference.value : this.reference,
-      sprue: data.sprue.present ? data.sprue.value : this.sprue,
       isUnused: data.isUnused.present ? data.isUnused.value : this.isUnused,
-      fromPlan: data.fromPlan.present ? data.fromPlan.value : this.fromPlan,
     );
   }
 
@@ -4886,86 +4690,87 @@ class Part extends DataClass implements Insertable<Part> {
     return (StringBuffer('Part(')
           ..write('id: $id, ')
           ..write('kitId: $kitId, ')
+          ..write('sprueId: $sprueId, ')
+          ..write('number: $number, ')
           ..write('reference: $reference, ')
-          ..write('sprue: $sprue, ')
-          ..write('isUnused: $isUnused, ')
-          ..write('fromPlan: $fromPlan')
+          ..write('isUnused: $isUnused')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode =>
-      Object.hash(id, kitId, reference, sprue, isUnused, fromPlan);
+      Object.hash(id, kitId, sprueId, number, reference, isUnused);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Part &&
           other.id == this.id &&
           other.kitId == this.kitId &&
+          other.sprueId == this.sprueId &&
+          other.number == this.number &&
           other.reference == this.reference &&
-          other.sprue == this.sprue &&
-          other.isUnused == this.isUnused &&
-          other.fromPlan == this.fromPlan);
+          other.isUnused == this.isUnused);
 }
 
 class PartsCompanion extends UpdateCompanion<Part> {
   final Value<int> id;
   final Value<int> kitId;
+  final Value<int?> sprueId;
+  final Value<int> number;
   final Value<String> reference;
-  final Value<String?> sprue;
   final Value<bool> isUnused;
-  final Value<bool> fromPlan;
   const PartsCompanion({
     this.id = const Value.absent(),
     this.kitId = const Value.absent(),
+    this.sprueId = const Value.absent(),
+    this.number = const Value.absent(),
     this.reference = const Value.absent(),
-    this.sprue = const Value.absent(),
     this.isUnused = const Value.absent(),
-    this.fromPlan = const Value.absent(),
   });
   PartsCompanion.insert({
     this.id = const Value.absent(),
     required int kitId,
+    this.sprueId = const Value.absent(),
+    required int number,
     required String reference,
-    this.sprue = const Value.absent(),
     this.isUnused = const Value.absent(),
-    this.fromPlan = const Value.absent(),
   }) : kitId = Value(kitId),
+       number = Value(number),
        reference = Value(reference);
   static Insertable<Part> custom({
     Expression<int>? id,
     Expression<int>? kitId,
+    Expression<int>? sprueId,
+    Expression<int>? number,
     Expression<String>? reference,
-    Expression<String>? sprue,
     Expression<bool>? isUnused,
-    Expression<bool>? fromPlan,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (kitId != null) 'kit_id': kitId,
+      if (sprueId != null) 'sprue_id': sprueId,
+      if (number != null) 'number': number,
       if (reference != null) 'reference': reference,
-      if (sprue != null) 'sprue': sprue,
       if (isUnused != null) 'is_unused': isUnused,
-      if (fromPlan != null) 'from_plan': fromPlan,
     });
   }
 
   PartsCompanion copyWith({
     Value<int>? id,
     Value<int>? kitId,
+    Value<int?>? sprueId,
+    Value<int>? number,
     Value<String>? reference,
-    Value<String?>? sprue,
     Value<bool>? isUnused,
-    Value<bool>? fromPlan,
   }) {
     return PartsCompanion(
       id: id ?? this.id,
       kitId: kitId ?? this.kitId,
+      sprueId: sprueId ?? this.sprueId,
+      number: number ?? this.number,
       reference: reference ?? this.reference,
-      sprue: sprue ?? this.sprue,
       isUnused: isUnused ?? this.isUnused,
-      fromPlan: fromPlan ?? this.fromPlan,
     );
   }
 
@@ -4978,17 +4783,17 @@ class PartsCompanion extends UpdateCompanion<Part> {
     if (kitId.present) {
       map['kit_id'] = Variable<int>(kitId.value);
     }
+    if (sprueId.present) {
+      map['sprue_id'] = Variable<int>(sprueId.value);
+    }
+    if (number.present) {
+      map['number'] = Variable<int>(number.value);
+    }
     if (reference.present) {
       map['reference'] = Variable<String>(reference.value);
     }
-    if (sprue.present) {
-      map['sprue'] = Variable<String>(sprue.value);
-    }
     if (isUnused.present) {
       map['is_unused'] = Variable<bool>(isUnused.value);
-    }
-    if (fromPlan.present) {
-      map['from_plan'] = Variable<bool>(fromPlan.value);
     }
     return map;
   }
@@ -4998,10 +4803,10 @@ class PartsCompanion extends UpdateCompanion<Part> {
     return (StringBuffer('PartsCompanion(')
           ..write('id: $id, ')
           ..write('kitId: $kitId, ')
+          ..write('sprueId: $sprueId, ')
+          ..write('number: $number, ')
           ..write('reference: $reference, ')
-          ..write('sprue: $sprue, ')
-          ..write('isUnused: $isUnused, ')
-          ..write('fromPlan: $fromPlan')
+          ..write('isUnused: $isUnused')
           ..write(')'))
         .toString();
   }
@@ -7613,10 +7418,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PaintsTable paints = $PaintsTable(this);
   late final $PaintMatchesTable paintMatches = $PaintMatchesTable(this);
   late final $StockItemsTable stockItems = $StockItemsTable(this);
-  late final $ManualPagesTable manualPages = $ManualPagesTable(this);
   late final $KitsTable kits = $KitsTable(this);
   late final $ShoppingItemsTable shoppingItems = $ShoppingItemsTable(this);
   late final $KitBrandsTable kitBrands = $KitBrandsTable(this);
+  late final $ManualPagesTable manualPages = $ManualPagesTable(this);
   late final $BuildStepsTable buildSteps = $BuildStepsTable(this);
   late final $StepZonesTable stepZones = $StepZonesTable(this);
   late final $SpruesTable sprues = $SpruesTable(this);
@@ -7639,10 +7444,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     paints,
     paintMatches,
     stockItems,
-    manualPages,
     kits,
     shoppingItems,
     kitBrands,
+    manualPages,
     buildSteps,
     stepZones,
     sprues,
@@ -7674,20 +7479,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         'kits',
         limitUpdateKind: UpdateKind.delete,
       ),
-      result: [TableUpdate('manual_pages', kind: UpdateKind.delete)],
-    ),
-    WritePropagation(
-      on: TableUpdateQuery.onTableName(
-        'manual_pages',
-        limitUpdateKind: UpdateKind.delete,
-      ),
-      result: [TableUpdate('kits', kind: UpdateKind.update)],
-    ),
-    WritePropagation(
-      on: TableUpdateQuery.onTableName(
-        'kits',
-        limitUpdateKind: UpdateKind.delete,
-      ),
       result: [TableUpdate('shopping_items', kind: UpdateKind.update)],
     ),
     WritePropagation(
@@ -7696,6 +7487,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('shopping_items', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'kits',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('manual_pages', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -7727,14 +7525,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
-        'manual_pages',
+        'kits',
         limitUpdateKind: UpdateKind.delete,
       ),
-      result: [TableUpdate('sprues', kind: UpdateKind.update)],
+      result: [TableUpdate('parts', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
-        'kits',
+        'sprues',
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('parts', kind: UpdateKind.delete)],
@@ -9541,1039 +9339,6 @@ typedef $$StockItemsTableProcessedTableManager =
       StockItem,
       PrefetchHooks Function({bool paintId})
     >;
-typedef $$ManualPagesTableCreateCompanionBuilder =
-    ManualPagesCompanion Function({
-      Value<int> id,
-      required int kitId,
-      required int pageNumber,
-      required String imagePath,
-      Value<int> imageWidth,
-      Value<int> imageHeight,
-      Value<String?> annotations,
-      Value<DateTime?> verifiedAt,
-    });
-typedef $$ManualPagesTableUpdateCompanionBuilder =
-    ManualPagesCompanion Function({
-      Value<int> id,
-      Value<int> kitId,
-      Value<int> pageNumber,
-      Value<String> imagePath,
-      Value<int> imageWidth,
-      Value<int> imageHeight,
-      Value<String?> annotations,
-      Value<DateTime?> verifiedAt,
-    });
-
-final class $$ManualPagesTableReferences
-    extends BaseReferences<_$AppDatabase, $ManualPagesTable, ManualPage> {
-  $$ManualPagesTableReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static $KitsTable _kitIdTable(_$AppDatabase db) =>
-      db.kits.createAlias('manual_pages__kit_id__kits__id');
-
-  $$KitsTableProcessedTableManager get kitId {
-    final $_column = $_itemColumn<int>('kit_id')!;
-
-    final manager = $$KitsTableTableManager(
-      $_db,
-      $_db.kits,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_kitIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-
-  static MultiTypedResultKey<$KitsTable, List<Kit>> _kitsRefsTable(
-    _$AppDatabase db,
-  ) => MultiTypedResultKey.fromTable(
-    db.kits,
-    aliasName: 'manual_pages__id__kits__sprue_plan_page_id',
-  );
-
-  $$KitsTableProcessedTableManager get kitsRefs {
-    final manager = $$KitsTableTableManager(
-      $_db,
-      $_db.kits,
-    ).filter((f) => f.spruePlanPageId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_kitsRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
-  static MultiTypedResultKey<$StepZonesTable, List<StepZone>>
-  _stepZonesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.stepZones,
-    aliasName: 'manual_pages__id__step_zones__page_id',
-  );
-
-  $$StepZonesTableProcessedTableManager get stepZonesRefs {
-    final manager = $$StepZonesTableTableManager(
-      $_db,
-      $_db.stepZones,
-    ).filter((f) => f.pageId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_stepZonesRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
-  static MultiTypedResultKey<$SpruesTable, List<Sprue>> _spruesRefsTable(
-    _$AppDatabase db,
-  ) => MultiTypedResultKey.fromTable(
-    db.sprues,
-    aliasName: 'manual_pages__id__sprues__page_id',
-  );
-
-  $$SpruesTableProcessedTableManager get spruesRefs {
-    final manager = $$SpruesTableTableManager(
-      $_db,
-      $_db.sprues,
-    ).filter((f) => f.pageId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_spruesRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
-  static MultiTypedResultKey<$PlacementsTable, List<Placement>>
-  _placementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.placements,
-    aliasName: 'manual_pages__id__placements__page_id',
-  );
-
-  $$PlacementsTableProcessedTableManager get placementsRefs {
-    final manager = $$PlacementsTableTableManager(
-      $_db,
-      $_db.placements,
-    ).filter((f) => f.pageId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_placementsRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
-  static MultiTypedResultKey<$PageReadingsTable, List<PageReading>>
-  _pageReadingsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.pageReadings,
-    aliasName: 'manual_pages__id__page_readings__page_id',
-  );
-
-  $$PageReadingsTableProcessedTableManager get pageReadingsRefs {
-    final manager = $$PageReadingsTableTableManager(
-      $_db,
-      $_db.pageReadings,
-    ).filter((f) => f.pageId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_pageReadingsRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
-  static MultiTypedResultKey<$ColourTableRowsTable, List<ColourTableRow>>
-  _colourTableRowsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.colourTableRows,
-    aliasName: 'manual_pages__id__colour_table_rows__page_id',
-  );
-
-  $$ColourTableRowsTableProcessedTableManager get colourTableRowsRefs {
-    final manager = $$ColourTableRowsTableTableManager(
-      $_db,
-      $_db.colourTableRows,
-    ).filter((f) => f.pageId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(
-      _colourTableRowsRefsTable($_db),
-    );
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
-  static MultiTypedResultKey<$PageMarkersTable, List<PageMarker>>
-  _pageMarkersRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.pageMarkers,
-    aliasName: 'manual_pages__id__page_markers__page_id',
-  );
-
-  $$PageMarkersTableProcessedTableManager get pageMarkersRefs {
-    final manager = $$PageMarkersTableTableManager(
-      $_db,
-      $_db.pageMarkers,
-    ).filter((f) => f.pageId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_pageMarkersRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-}
-
-class $$ManualPagesTableFilterComposer
-    extends Composer<_$AppDatabase, $ManualPagesTable> {
-  $$ManualPagesTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get pageNumber => $composableBuilder(
-    column: $table.pageNumber,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get imagePath => $composableBuilder(
-    column: $table.imagePath,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get imageWidth => $composableBuilder(
-    column: $table.imageWidth,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get imageHeight => $composableBuilder(
-    column: $table.imageHeight,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get annotations => $composableBuilder(
-    column: $table.annotations,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<DateTime> get verifiedAt => $composableBuilder(
-    column: $table.verifiedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  $$KitsTableFilterComposer get kitId {
-    final $$KitsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.kitId,
-      referencedTable: $db.kits,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$KitsTableFilterComposer(
-            $db: $db,
-            $table: $db.kits,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  Expression<bool> kitsRefs(
-    Expression<bool> Function($$KitsTableFilterComposer f) f,
-  ) {
-    final $$KitsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.kits,
-      getReferencedColumn: (t) => t.spruePlanPageId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$KitsTableFilterComposer(
-            $db: $db,
-            $table: $db.kits,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<bool> stepZonesRefs(
-    Expression<bool> Function($$StepZonesTableFilterComposer f) f,
-  ) {
-    final $$StepZonesTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.stepZones,
-      getReferencedColumn: (t) => t.pageId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$StepZonesTableFilterComposer(
-            $db: $db,
-            $table: $db.stepZones,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<bool> spruesRefs(
-    Expression<bool> Function($$SpruesTableFilterComposer f) f,
-  ) {
-    final $$SpruesTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.sprues,
-      getReferencedColumn: (t) => t.pageId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$SpruesTableFilterComposer(
-            $db: $db,
-            $table: $db.sprues,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<bool> placementsRefs(
-    Expression<bool> Function($$PlacementsTableFilterComposer f) f,
-  ) {
-    final $$PlacementsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.placements,
-      getReferencedColumn: (t) => t.pageId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$PlacementsTableFilterComposer(
-            $db: $db,
-            $table: $db.placements,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<bool> pageReadingsRefs(
-    Expression<bool> Function($$PageReadingsTableFilterComposer f) f,
-  ) {
-    final $$PageReadingsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.pageReadings,
-      getReferencedColumn: (t) => t.pageId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$PageReadingsTableFilterComposer(
-            $db: $db,
-            $table: $db.pageReadings,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<bool> colourTableRowsRefs(
-    Expression<bool> Function($$ColourTableRowsTableFilterComposer f) f,
-  ) {
-    final $$ColourTableRowsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.colourTableRows,
-      getReferencedColumn: (t) => t.pageId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$ColourTableRowsTableFilterComposer(
-            $db: $db,
-            $table: $db.colourTableRows,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<bool> pageMarkersRefs(
-    Expression<bool> Function($$PageMarkersTableFilterComposer f) f,
-  ) {
-    final $$PageMarkersTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.pageMarkers,
-      getReferencedColumn: (t) => t.pageId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$PageMarkersTableFilterComposer(
-            $db: $db,
-            $table: $db.pageMarkers,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-}
-
-class $$ManualPagesTableOrderingComposer
-    extends Composer<_$AppDatabase, $ManualPagesTable> {
-  $$ManualPagesTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get pageNumber => $composableBuilder(
-    column: $table.pageNumber,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get imagePath => $composableBuilder(
-    column: $table.imagePath,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get imageWidth => $composableBuilder(
-    column: $table.imageWidth,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get imageHeight => $composableBuilder(
-    column: $table.imageHeight,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get annotations => $composableBuilder(
-    column: $table.annotations,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get verifiedAt => $composableBuilder(
-    column: $table.verifiedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  $$KitsTableOrderingComposer get kitId {
-    final $$KitsTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.kitId,
-      referencedTable: $db.kits,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$KitsTableOrderingComposer(
-            $db: $db,
-            $table: $db.kits,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$ManualPagesTableAnnotationComposer
-    extends Composer<_$AppDatabase, $ManualPagesTable> {
-  $$ManualPagesTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<int> get pageNumber => $composableBuilder(
-    column: $table.pageNumber,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get imagePath =>
-      $composableBuilder(column: $table.imagePath, builder: (column) => column);
-
-  GeneratedColumn<int> get imageWidth => $composableBuilder(
-    column: $table.imageWidth,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<int> get imageHeight => $composableBuilder(
-    column: $table.imageHeight,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get annotations => $composableBuilder(
-    column: $table.annotations,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<DateTime> get verifiedAt => $composableBuilder(
-    column: $table.verifiedAt,
-    builder: (column) => column,
-  );
-
-  $$KitsTableAnnotationComposer get kitId {
-    final $$KitsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.kitId,
-      referencedTable: $db.kits,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$KitsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.kits,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  Expression<T> kitsRefs<T extends Object>(
-    Expression<T> Function($$KitsTableAnnotationComposer a) f,
-  ) {
-    final $$KitsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.kits,
-      getReferencedColumn: (t) => t.spruePlanPageId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$KitsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.kits,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<T> stepZonesRefs<T extends Object>(
-    Expression<T> Function($$StepZonesTableAnnotationComposer a) f,
-  ) {
-    final $$StepZonesTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.stepZones,
-      getReferencedColumn: (t) => t.pageId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$StepZonesTableAnnotationComposer(
-            $db: $db,
-            $table: $db.stepZones,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<T> spruesRefs<T extends Object>(
-    Expression<T> Function($$SpruesTableAnnotationComposer a) f,
-  ) {
-    final $$SpruesTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.sprues,
-      getReferencedColumn: (t) => t.pageId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$SpruesTableAnnotationComposer(
-            $db: $db,
-            $table: $db.sprues,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<T> placementsRefs<T extends Object>(
-    Expression<T> Function($$PlacementsTableAnnotationComposer a) f,
-  ) {
-    final $$PlacementsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.placements,
-      getReferencedColumn: (t) => t.pageId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$PlacementsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.placements,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<T> pageReadingsRefs<T extends Object>(
-    Expression<T> Function($$PageReadingsTableAnnotationComposer a) f,
-  ) {
-    final $$PageReadingsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.pageReadings,
-      getReferencedColumn: (t) => t.pageId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$PageReadingsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.pageReadings,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<T> colourTableRowsRefs<T extends Object>(
-    Expression<T> Function($$ColourTableRowsTableAnnotationComposer a) f,
-  ) {
-    final $$ColourTableRowsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.colourTableRows,
-      getReferencedColumn: (t) => t.pageId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$ColourTableRowsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.colourTableRows,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<T> pageMarkersRefs<T extends Object>(
-    Expression<T> Function($$PageMarkersTableAnnotationComposer a) f,
-  ) {
-    final $$PageMarkersTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.pageMarkers,
-      getReferencedColumn: (t) => t.pageId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$PageMarkersTableAnnotationComposer(
-            $db: $db,
-            $table: $db.pageMarkers,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-}
-
-class $$ManualPagesTableTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          $ManualPagesTable,
-          ManualPage,
-          $$ManualPagesTableFilterComposer,
-          $$ManualPagesTableOrderingComposer,
-          $$ManualPagesTableAnnotationComposer,
-          $$ManualPagesTableCreateCompanionBuilder,
-          $$ManualPagesTableUpdateCompanionBuilder,
-          (ManualPage, $$ManualPagesTableReferences),
-          ManualPage,
-          PrefetchHooks Function({
-            bool kitId,
-            bool kitsRefs,
-            bool stepZonesRefs,
-            bool spruesRefs,
-            bool placementsRefs,
-            bool pageReadingsRefs,
-            bool colourTableRowsRefs,
-            bool pageMarkersRefs,
-          })
-        > {
-  $$ManualPagesTableTableManager(_$AppDatabase db, $ManualPagesTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$ManualPagesTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$ManualPagesTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$ManualPagesTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                Value<int> kitId = const Value.absent(),
-                Value<int> pageNumber = const Value.absent(),
-                Value<String> imagePath = const Value.absent(),
-                Value<int> imageWidth = const Value.absent(),
-                Value<int> imageHeight = const Value.absent(),
-                Value<String?> annotations = const Value.absent(),
-                Value<DateTime?> verifiedAt = const Value.absent(),
-              }) => ManualPagesCompanion(
-                id: id,
-                kitId: kitId,
-                pageNumber: pageNumber,
-                imagePath: imagePath,
-                imageWidth: imageWidth,
-                imageHeight: imageHeight,
-                annotations: annotations,
-                verifiedAt: verifiedAt,
-              ),
-          createCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                required int kitId,
-                required int pageNumber,
-                required String imagePath,
-                Value<int> imageWidth = const Value.absent(),
-                Value<int> imageHeight = const Value.absent(),
-                Value<String?> annotations = const Value.absent(),
-                Value<DateTime?> verifiedAt = const Value.absent(),
-              }) => ManualPagesCompanion.insert(
-                id: id,
-                kitId: kitId,
-                pageNumber: pageNumber,
-                imagePath: imagePath,
-                imageWidth: imageWidth,
-                imageHeight: imageHeight,
-                annotations: annotations,
-                verifiedAt: verifiedAt,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$ManualPagesTable, ManualPage>(table),
-                  $$ManualPagesTableReferences(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback:
-              ({
-                kitId = false,
-                kitsRefs = false,
-                stepZonesRefs = false,
-                spruesRefs = false,
-                placementsRefs = false,
-                pageReadingsRefs = false,
-                colourTableRowsRefs = false,
-                pageMarkersRefs = false,
-              }) {
-                return PrefetchHooks(
-                  db: db,
-                  explicitlyWatchedTables: [
-                    if (kitsRefs) db.kits,
-                    if (stepZonesRefs) db.stepZones,
-                    if (spruesRefs) db.sprues,
-                    if (placementsRefs) db.placements,
-                    if (pageReadingsRefs) db.pageReadings,
-                    if (colourTableRowsRefs) db.colourTableRows,
-                    if (pageMarkersRefs) db.pageMarkers,
-                  ],
-                  addJoins:
-                      <
-                        T extends TableManagerState<
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic
-                        >
-                      >(state) {
-                        if (kitId) {
-                          state = state.withJoin(
-                            currentTable: table,
-                            currentColumn: table.kitId,
-                            referencedTable: $$ManualPagesTableReferences
-                                ._kitIdTable(db),
-                            referencedColumn: $$ManualPagesTableReferences
-                                ._kitIdTable(db)
-                                .id,
-                          ) as T;
-                        }
-
-                        return state;
-                      },
-                  getPrefetchedDataCallback: (items) async {
-                    return [
-                      if (kitsRefs)
-                        await $_getPrefetchedDataByColumns<
-                          ManualPage,
-                          $ManualPagesTable,
-                          Kit,
-                          $KitsTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$ManualPagesTableReferences
-                              ._kitsRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$ManualPagesTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).kitsRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'sprue_plan_page_id',
-                          typedResults: items,
-                        ),
-                      if (stepZonesRefs)
-                        await $_getPrefetchedDataByColumns<
-                          ManualPage,
-                          $ManualPagesTable,
-                          StepZone,
-                          $StepZonesTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$ManualPagesTableReferences
-                              ._stepZonesRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$ManualPagesTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).stepZonesRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'page_id',
-                          typedResults: items,
-                        ),
-                      if (spruesRefs)
-                        await $_getPrefetchedDataByColumns<
-                          ManualPage,
-                          $ManualPagesTable,
-                          Sprue,
-                          $SpruesTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$ManualPagesTableReferences
-                              ._spruesRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$ManualPagesTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).spruesRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'page_id',
-                          typedResults: items,
-                        ),
-                      if (placementsRefs)
-                        await $_getPrefetchedDataByColumns<
-                          ManualPage,
-                          $ManualPagesTable,
-                          Placement,
-                          $PlacementsTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$ManualPagesTableReferences
-                              ._placementsRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$ManualPagesTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).placementsRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'page_id',
-                          typedResults: items,
-                        ),
-                      if (pageReadingsRefs)
-                        await $_getPrefetchedDataByColumns<
-                          ManualPage,
-                          $ManualPagesTable,
-                          PageReading,
-                          $PageReadingsTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$ManualPagesTableReferences
-                              ._pageReadingsRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$ManualPagesTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).pageReadingsRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'page_id',
-                          typedResults: items,
-                        ),
-                      if (colourTableRowsRefs)
-                        await $_getPrefetchedDataByColumns<
-                          ManualPage,
-                          $ManualPagesTable,
-                          ColourTableRow,
-                          $ColourTableRowsTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$ManualPagesTableReferences
-                              ._colourTableRowsRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$ManualPagesTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).colourTableRowsRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'page_id',
-                          typedResults: items,
-                        ),
-                      if (pageMarkersRefs)
-                        await $_getPrefetchedDataByColumns<
-                          ManualPage,
-                          $ManualPagesTable,
-                          PageMarker,
-                          $PageMarkersTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$ManualPagesTableReferences
-                              ._pageMarkersRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$ManualPagesTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).pageMarkersRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'page_id',
-                          typedResults: items,
-                        ),
-                    ];
-                  },
-                );
-              },
-        ),
-      );
-}
-
-typedef $$ManualPagesTableProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      $ManualPagesTable,
-      ManualPage,
-      $$ManualPagesTableFilterComposer,
-      $$ManualPagesTableOrderingComposer,
-      $$ManualPagesTableAnnotationComposer,
-      $$ManualPagesTableCreateCompanionBuilder,
-      $$ManualPagesTableUpdateCompanionBuilder,
-      (ManualPage, $$ManualPagesTableReferences),
-      ManualPage,
-      PrefetchHooks Function({
-        bool kitId,
-        bool kitsRefs,
-        bool stepZonesRefs,
-        bool spruesRefs,
-        bool placementsRefs,
-        bool pageReadingsRefs,
-        bool colourTableRowsRefs,
-        bool pageMarkersRefs,
-      })
-    >;
 typedef $$KitsTableCreateCompanionBuilder = KitsCompanion Function({
   Value<int> id,
   required String name,
@@ -10584,7 +9349,7 @@ typedef $$KitsTableCreateCompanionBuilder = KitsCompanion Function({
   Value<String?> barcode,
   Value<String?> photoPath,
   Value<String?> scheme,
-  Value<int?> spruePlanPageId,
+  Value<PartNumbering> partNumbering,
   Value<DateTime> createdAt,
 });
 typedef $$KitsTableUpdateCompanionBuilder = KitsCompanion Function({
@@ -10597,7 +9362,7 @@ typedef $$KitsTableUpdateCompanionBuilder = KitsCompanion Function({
   Value<String?> barcode,
   Value<String?> photoPath,
   Value<String?> scheme,
-  Value<int?> spruePlanPageId,
+  Value<PartNumbering> partNumbering,
   Value<DateTime> createdAt,
 });
 
@@ -10605,20 +9370,21 @@ final class $$KitsTableReferences
     extends BaseReferences<_$AppDatabase, $KitsTable, Kit> {
   $$KitsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $ManualPagesTable _spruePlanPageIdTable(_$AppDatabase db) =>
-      db.manualPages.createAlias('kits__sprue_plan_page_id__manual_pages__id');
+  static MultiTypedResultKey<$ShoppingItemsTable, List<ShoppingItem>>
+  _shoppingItemsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.shoppingItems,
+    aliasName: 'kits__id__shopping_items__kit_id',
+  );
 
-  $$ManualPagesTableProcessedTableManager? get spruePlanPageId {
-    final $_column = $_itemColumn<int>('sprue_plan_page_id');
-    if ($_column == null) return null;
-    final manager = $$ManualPagesTableTableManager(
+  $$ShoppingItemsTableProcessedTableManager get shoppingItemsRefs {
+    final manager = $$ShoppingItemsTableTableManager(
       $_db,
-      $_db.manualPages,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_spruePlanPageIdTable($_db));
-    if (item == null) return manager;
+      $_db.shoppingItems,
+    ).filter((f) => f.kitId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_shoppingItemsRefsTable($_db));
     return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
+      manager.$state.copyWith(prefetchedData: cache),
     );
   }
 
@@ -10635,24 +9401,6 @@ final class $$KitsTableReferences
     ).filter((f) => f.kitId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_manualPagesRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
-  static MultiTypedResultKey<$ShoppingItemsTable, List<ShoppingItem>>
-  _shoppingItemsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.shoppingItems,
-    aliasName: 'kits__id__shopping_items__kit_id',
-  );
-
-  $$ShoppingItemsTableProcessedTableManager get shoppingItemsRefs {
-    final manager = $$ShoppingItemsTableTableManager(
-      $_db,
-      $_db.shoppingItems,
-    ).filter((f) => f.kitId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_shoppingItemsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -10809,32 +9557,40 @@ class $$KitsTableFilterComposer extends Composer<_$AppDatabase, $KitsTable> {
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnWithTypeConverterFilters<PartNumbering, PartNumbering, String>
+  get partNumbering => $composableBuilder(
+    column: $table.partNumbering,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
   );
 
-  $$ManualPagesTableFilterComposer get spruePlanPageId {
-    final $$ManualPagesTableFilterComposer composer = $composerBuilder(
+  Expression<bool> shoppingItemsRefs(
+    Expression<bool> Function($$ShoppingItemsTableFilterComposer f) f,
+  ) {
+    final $$ShoppingItemsTableFilterComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.spruePlanPageId,
-      referencedTable: $db.manualPages,
-      getReferencedColumn: (t) => t.id,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.shoppingItems,
+      getReferencedColumn: (t) => t.kitId,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$ManualPagesTableFilterComposer(
+          }) => $$ShoppingItemsTableFilterComposer(
             $db: $db,
-            $table: $db.manualPages,
+            $table: $db.shoppingItems,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
                 $removeJoinBuilderFromRootComposer,
           ),
     );
-    return composer;
+    return f(composer);
   }
 
   Expression<bool> manualPagesRefs(
@@ -10853,31 +9609,6 @@ class $$KitsTableFilterComposer extends Composer<_$AppDatabase, $KitsTable> {
           }) => $$ManualPagesTableFilterComposer(
             $db: $db,
             $table: $db.manualPages,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<bool> shoppingItemsRefs(
-    Expression<bool> Function($$ShoppingItemsTableFilterComposer f) f,
-  ) {
-    final $$ShoppingItemsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.shoppingItems,
-      getReferencedColumn: (t) => t.kitId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$ShoppingItemsTableFilterComposer(
-            $db: $db,
-            $table: $db.shoppingItems,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -11066,33 +9797,15 @@ class $$KitsTableOrderingComposer extends Composer<_$AppDatabase, $KitsTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get partNumbering => $composableBuilder(
+    column: $table.partNumbering,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
-
-  $$ManualPagesTableOrderingComposer get spruePlanPageId {
-    final $$ManualPagesTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.spruePlanPageId,
-      referencedTable: $db.manualPages,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$ManualPagesTableOrderingComposer(
-            $db: $db,
-            $table: $db.manualPages,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
 }
 
 class $$KitsTableAnnotationComposer
@@ -11133,30 +9846,38 @@ class $$KitsTableAnnotationComposer
   GeneratedColumn<String> get scheme =>
       $composableBuilder(column: $table.scheme, builder: (column) => column);
 
+  GeneratedColumnWithTypeConverter<PartNumbering, String> get partNumbering =>
+      $composableBuilder(
+        column: $table.partNumbering,
+        builder: (column) => column,
+      );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
-  $$ManualPagesTableAnnotationComposer get spruePlanPageId {
-    final $$ManualPagesTableAnnotationComposer composer = $composerBuilder(
+  Expression<T> shoppingItemsRefs<T extends Object>(
+    Expression<T> Function($$ShoppingItemsTableAnnotationComposer a) f,
+  ) {
+    final $$ShoppingItemsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.spruePlanPageId,
-      referencedTable: $db.manualPages,
-      getReferencedColumn: (t) => t.id,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.shoppingItems,
+      getReferencedColumn: (t) => t.kitId,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$ManualPagesTableAnnotationComposer(
+          }) => $$ShoppingItemsTableAnnotationComposer(
             $db: $db,
-            $table: $db.manualPages,
+            $table: $db.shoppingItems,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
                 $removeJoinBuilderFromRootComposer,
           ),
     );
-    return composer;
+    return f(composer);
   }
 
   Expression<T> manualPagesRefs<T extends Object>(
@@ -11175,31 +9896,6 @@ class $$KitsTableAnnotationComposer
           }) => $$ManualPagesTableAnnotationComposer(
             $db: $db,
             $table: $db.manualPages,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
-  Expression<T> shoppingItemsRefs<T extends Object>(
-    Expression<T> Function($$ShoppingItemsTableAnnotationComposer a) f,
-  ) {
-    final $$ShoppingItemsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.shoppingItems,
-      getReferencedColumn: (t) => t.kitId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$ShoppingItemsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.shoppingItems,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -11349,9 +10045,8 @@ class $$KitsTableTableManager
           (Kit, $$KitsTableReferences),
           Kit,
           PrefetchHooks Function({
-            bool spruePlanPageId,
-            bool manualPagesRefs,
             bool shoppingItemsRefs,
+            bool manualPagesRefs,
             bool buildStepsRefs,
             bool spruesRefs,
             bool partsRefs,
@@ -11381,7 +10076,7 @@ class $$KitsTableTableManager
                 Value<String?> barcode = const Value.absent(),
                 Value<String?> photoPath = const Value.absent(),
                 Value<String?> scheme = const Value.absent(),
-                Value<int?> spruePlanPageId = const Value.absent(),
+                Value<PartNumbering> partNumbering = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => KitsCompanion(
                 id: id,
@@ -11393,7 +10088,7 @@ class $$KitsTableTableManager
                 barcode: barcode,
                 photoPath: photoPath,
                 scheme: scheme,
-                spruePlanPageId: spruePlanPageId,
+                partNumbering: partNumbering,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -11407,7 +10102,7 @@ class $$KitsTableTableManager
                 Value<String?> barcode = const Value.absent(),
                 Value<String?> photoPath = const Value.absent(),
                 Value<String?> scheme = const Value.absent(),
-                Value<int?> spruePlanPageId = const Value.absent(),
+                Value<PartNumbering> partNumbering = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => KitsCompanion.insert(
                 id: id,
@@ -11419,7 +10114,7 @@ class $$KitsTableTableManager
                 barcode: barcode,
                 photoPath: photoPath,
                 scheme: scheme,
-                spruePlanPageId: spruePlanPageId,
+                partNumbering: partNumbering,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0
@@ -11432,9 +10127,8 @@ class $$KitsTableTableManager
               .toList(),
           prefetchHooksCallback:
               ({
-                spruePlanPageId = false,
-                manualPagesRefs = false,
                 shoppingItemsRefs = false,
+                manualPagesRefs = false,
                 buildStepsRefs = false,
                 spruesRefs = false,
                 partsRefs = false,
@@ -11444,65 +10138,17 @@ class $$KitsTableTableManager
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
-                    if (manualPagesRefs) db.manualPages,
                     if (shoppingItemsRefs) db.shoppingItems,
+                    if (manualPagesRefs) db.manualPages,
                     if (buildStepsRefs) db.buildSteps,
                     if (spruesRefs) db.sprues,
                     if (partsRefs) db.parts,
                     if (paletteSwatchesRefs) db.paletteSwatches,
                     if (colourTableRowsRefs) db.colourTableRows,
                   ],
-                  addJoins:
-                      <
-                        T extends TableManagerState<
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic
-                        >
-                      >(state) {
-                        if (spruePlanPageId) {
-                          state = state.withJoin(
-                            currentTable: table,
-                            currentColumn: table.spruePlanPageId,
-                            referencedTable: $$KitsTableReferences
-                                ._spruePlanPageIdTable(db),
-                            referencedColumn: $$KitsTableReferences
-                                ._spruePlanPageIdTable(db)
-                                .id,
-                          ) as T;
-                        }
-
-                        return state;
-                      },
+                  addJoins: null,
                   getPrefetchedDataCallback: (items) async {
                     return [
-                      if (manualPagesRefs)
-                        await $_getPrefetchedDataByColumns<
-                          Kit,
-                          $KitsTable,
-                          ManualPage,
-                          $ManualPagesTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$KitsTableReferences
-                              ._manualPagesRefsTable(db),
-                          managerFromTypedResult: (p0) => $$KitsTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).manualPagesRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'kit_id',
-                          typedResults: items,
-                        ),
                       if (shoppingItemsRefs)
                         await $_getPrefetchedDataByColumns<
                           Kit,
@@ -11518,6 +10164,25 @@ class $$KitsTableTableManager
                             table,
                             p0,
                           ).shoppingItemsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'kit_id',
+                          typedResults: items,
+                        ),
+                      if (manualPagesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Kit,
+                          $KitsTable,
+                          ManualPage,
+                          $ManualPagesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$KitsTableReferences
+                              ._manualPagesRefsTable(db),
+                          managerFromTypedResult: (p0) => $$KitsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).manualPagesRefs,
                           currentColumn: 'id',
                           referencedColumn: 'kit_id',
                           typedResults: items,
@@ -11632,9 +10297,8 @@ typedef $$KitsTableProcessedTableManager =
       (Kit, $$KitsTableReferences),
       Kit,
       PrefetchHooks Function({
-        bool spruePlanPageId,
-        bool manualPagesRefs,
         bool shoppingItemsRefs,
+        bool manualPagesRefs,
         bool buildStepsRefs,
         bool spruesRefs,
         bool partsRefs,
@@ -12296,6 +10960,853 @@ typedef $$KitBrandsTableProcessedTableManager =
       (KitBrand, BaseReferences<_$AppDatabase, $KitBrandsTable, KitBrand>),
       KitBrand,
       PrefetchHooks Function()
+    >;
+typedef $$ManualPagesTableCreateCompanionBuilder =
+    ManualPagesCompanion Function({
+      Value<int> id,
+      required int kitId,
+      required int pageNumber,
+      required String imagePath,
+      Value<int> imageWidth,
+      Value<int> imageHeight,
+      Value<String?> annotations,
+      Value<DateTime?> verifiedAt,
+    });
+typedef $$ManualPagesTableUpdateCompanionBuilder =
+    ManualPagesCompanion Function({
+      Value<int> id,
+      Value<int> kitId,
+      Value<int> pageNumber,
+      Value<String> imagePath,
+      Value<int> imageWidth,
+      Value<int> imageHeight,
+      Value<String?> annotations,
+      Value<DateTime?> verifiedAt,
+    });
+
+final class $$ManualPagesTableReferences
+    extends BaseReferences<_$AppDatabase, $ManualPagesTable, ManualPage> {
+  $$ManualPagesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $KitsTable _kitIdTable(_$AppDatabase db) =>
+      db.kits.createAlias('manual_pages__kit_id__kits__id');
+
+  $$KitsTableProcessedTableManager get kitId {
+    final $_column = $_itemColumn<int>('kit_id')!;
+
+    final manager = $$KitsTableTableManager(
+      $_db,
+      $_db.kits,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_kitIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$StepZonesTable, List<StepZone>>
+  _stepZonesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.stepZones,
+    aliasName: 'manual_pages__id__step_zones__page_id',
+  );
+
+  $$StepZonesTableProcessedTableManager get stepZonesRefs {
+    final manager = $$StepZonesTableTableManager(
+      $_db,
+      $_db.stepZones,
+    ).filter((f) => f.pageId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_stepZonesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$PlacementsTable, List<Placement>>
+  _placementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.placements,
+    aliasName: 'manual_pages__id__placements__page_id',
+  );
+
+  $$PlacementsTableProcessedTableManager get placementsRefs {
+    final manager = $$PlacementsTableTableManager(
+      $_db,
+      $_db.placements,
+    ).filter((f) => f.pageId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_placementsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$PageReadingsTable, List<PageReading>>
+  _pageReadingsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.pageReadings,
+    aliasName: 'manual_pages__id__page_readings__page_id',
+  );
+
+  $$PageReadingsTableProcessedTableManager get pageReadingsRefs {
+    final manager = $$PageReadingsTableTableManager(
+      $_db,
+      $_db.pageReadings,
+    ).filter((f) => f.pageId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_pageReadingsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ColourTableRowsTable, List<ColourTableRow>>
+  _colourTableRowsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.colourTableRows,
+    aliasName: 'manual_pages__id__colour_table_rows__page_id',
+  );
+
+  $$ColourTableRowsTableProcessedTableManager get colourTableRowsRefs {
+    final manager = $$ColourTableRowsTableTableManager(
+      $_db,
+      $_db.colourTableRows,
+    ).filter((f) => f.pageId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _colourTableRowsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$PageMarkersTable, List<PageMarker>>
+  _pageMarkersRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.pageMarkers,
+    aliasName: 'manual_pages__id__page_markers__page_id',
+  );
+
+  $$PageMarkersTableProcessedTableManager get pageMarkersRefs {
+    final manager = $$PageMarkersTableTableManager(
+      $_db,
+      $_db.pageMarkers,
+    ).filter((f) => f.pageId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_pageMarkersRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$ManualPagesTableFilterComposer
+    extends Composer<_$AppDatabase, $ManualPagesTable> {
+  $$ManualPagesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pageNumber => $composableBuilder(
+    column: $table.pageNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get imagePath => $composableBuilder(
+    column: $table.imagePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get imageWidth => $composableBuilder(
+    column: $table.imageWidth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get imageHeight => $composableBuilder(
+    column: $table.imageHeight,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get annotations => $composableBuilder(
+    column: $table.annotations,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get verifiedAt => $composableBuilder(
+    column: $table.verifiedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$KitsTableFilterComposer get kitId {
+    final $$KitsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.kitId,
+      referencedTable: $db.kits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KitsTableFilterComposer(
+            $db: $db,
+            $table: $db.kits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> stepZonesRefs(
+    Expression<bool> Function($$StepZonesTableFilterComposer f) f,
+  ) {
+    final $$StepZonesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.stepZones,
+      getReferencedColumn: (t) => t.pageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StepZonesTableFilterComposer(
+            $db: $db,
+            $table: $db.stepZones,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> placementsRefs(
+    Expression<bool> Function($$PlacementsTableFilterComposer f) f,
+  ) {
+    final $$PlacementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.placements,
+      getReferencedColumn: (t) => t.pageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlacementsTableFilterComposer(
+            $db: $db,
+            $table: $db.placements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> pageReadingsRefs(
+    Expression<bool> Function($$PageReadingsTableFilterComposer f) f,
+  ) {
+    final $$PageReadingsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pageReadings,
+      getReferencedColumn: (t) => t.pageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PageReadingsTableFilterComposer(
+            $db: $db,
+            $table: $db.pageReadings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> colourTableRowsRefs(
+    Expression<bool> Function($$ColourTableRowsTableFilterComposer f) f,
+  ) {
+    final $$ColourTableRowsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.colourTableRows,
+      getReferencedColumn: (t) => t.pageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ColourTableRowsTableFilterComposer(
+            $db: $db,
+            $table: $db.colourTableRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> pageMarkersRefs(
+    Expression<bool> Function($$PageMarkersTableFilterComposer f) f,
+  ) {
+    final $$PageMarkersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pageMarkers,
+      getReferencedColumn: (t) => t.pageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PageMarkersTableFilterComposer(
+            $db: $db,
+            $table: $db.pageMarkers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ManualPagesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ManualPagesTable> {
+  $$ManualPagesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get pageNumber => $composableBuilder(
+    column: $table.pageNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get imagePath => $composableBuilder(
+    column: $table.imagePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get imageWidth => $composableBuilder(
+    column: $table.imageWidth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get imageHeight => $composableBuilder(
+    column: $table.imageHeight,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get annotations => $composableBuilder(
+    column: $table.annotations,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get verifiedAt => $composableBuilder(
+    column: $table.verifiedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$KitsTableOrderingComposer get kitId {
+    final $$KitsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.kitId,
+      referencedTable: $db.kits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KitsTableOrderingComposer(
+            $db: $db,
+            $table: $db.kits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ManualPagesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ManualPagesTable> {
+  $$ManualPagesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get pageNumber => $composableBuilder(
+    column: $table.pageNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get imagePath =>
+      $composableBuilder(column: $table.imagePath, builder: (column) => column);
+
+  GeneratedColumn<int> get imageWidth => $composableBuilder(
+    column: $table.imageWidth,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get imageHeight => $composableBuilder(
+    column: $table.imageHeight,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get annotations => $composableBuilder(
+    column: $table.annotations,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get verifiedAt => $composableBuilder(
+    column: $table.verifiedAt,
+    builder: (column) => column,
+  );
+
+  $$KitsTableAnnotationComposer get kitId {
+    final $$KitsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.kitId,
+      referencedTable: $db.kits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KitsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.kits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> stepZonesRefs<T extends Object>(
+    Expression<T> Function($$StepZonesTableAnnotationComposer a) f,
+  ) {
+    final $$StepZonesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.stepZones,
+      getReferencedColumn: (t) => t.pageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StepZonesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.stepZones,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> placementsRefs<T extends Object>(
+    Expression<T> Function($$PlacementsTableAnnotationComposer a) f,
+  ) {
+    final $$PlacementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.placements,
+      getReferencedColumn: (t) => t.pageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlacementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.placements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> pageReadingsRefs<T extends Object>(
+    Expression<T> Function($$PageReadingsTableAnnotationComposer a) f,
+  ) {
+    final $$PageReadingsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pageReadings,
+      getReferencedColumn: (t) => t.pageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PageReadingsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pageReadings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> colourTableRowsRefs<T extends Object>(
+    Expression<T> Function($$ColourTableRowsTableAnnotationComposer a) f,
+  ) {
+    final $$ColourTableRowsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.colourTableRows,
+      getReferencedColumn: (t) => t.pageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ColourTableRowsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.colourTableRows,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> pageMarkersRefs<T extends Object>(
+    Expression<T> Function($$PageMarkersTableAnnotationComposer a) f,
+  ) {
+    final $$PageMarkersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pageMarkers,
+      getReferencedColumn: (t) => t.pageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PageMarkersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pageMarkers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ManualPagesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ManualPagesTable,
+          ManualPage,
+          $$ManualPagesTableFilterComposer,
+          $$ManualPagesTableOrderingComposer,
+          $$ManualPagesTableAnnotationComposer,
+          $$ManualPagesTableCreateCompanionBuilder,
+          $$ManualPagesTableUpdateCompanionBuilder,
+          (ManualPage, $$ManualPagesTableReferences),
+          ManualPage,
+          PrefetchHooks Function({
+            bool kitId,
+            bool stepZonesRefs,
+            bool placementsRefs,
+            bool pageReadingsRefs,
+            bool colourTableRowsRefs,
+            bool pageMarkersRefs,
+          })
+        > {
+  $$ManualPagesTableTableManager(_$AppDatabase db, $ManualPagesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ManualPagesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ManualPagesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ManualPagesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> kitId = const Value.absent(),
+                Value<int> pageNumber = const Value.absent(),
+                Value<String> imagePath = const Value.absent(),
+                Value<int> imageWidth = const Value.absent(),
+                Value<int> imageHeight = const Value.absent(),
+                Value<String?> annotations = const Value.absent(),
+                Value<DateTime?> verifiedAt = const Value.absent(),
+              }) => ManualPagesCompanion(
+                id: id,
+                kitId: kitId,
+                pageNumber: pageNumber,
+                imagePath: imagePath,
+                imageWidth: imageWidth,
+                imageHeight: imageHeight,
+                annotations: annotations,
+                verifiedAt: verifiedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int kitId,
+                required int pageNumber,
+                required String imagePath,
+                Value<int> imageWidth = const Value.absent(),
+                Value<int> imageHeight = const Value.absent(),
+                Value<String?> annotations = const Value.absent(),
+                Value<DateTime?> verifiedAt = const Value.absent(),
+              }) => ManualPagesCompanion.insert(
+                id: id,
+                kitId: kitId,
+                pageNumber: pageNumber,
+                imagePath: imagePath,
+                imageWidth: imageWidth,
+                imageHeight: imageHeight,
+                annotations: annotations,
+                verifiedAt: verifiedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ManualPagesTable, ManualPage>(table),
+                  $$ManualPagesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                kitId = false,
+                stepZonesRefs = false,
+                placementsRefs = false,
+                pageReadingsRefs = false,
+                colourTableRowsRefs = false,
+                pageMarkersRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (stepZonesRefs) db.stepZones,
+                    if (placementsRefs) db.placements,
+                    if (pageReadingsRefs) db.pageReadings,
+                    if (colourTableRowsRefs) db.colourTableRows,
+                    if (pageMarkersRefs) db.pageMarkers,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (kitId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.kitId,
+                            referencedTable: $$ManualPagesTableReferences
+                                ._kitIdTable(db),
+                            referencedColumn: $$ManualPagesTableReferences
+                                ._kitIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (stepZonesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ManualPage,
+                          $ManualPagesTable,
+                          StepZone,
+                          $StepZonesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ManualPagesTableReferences
+                              ._stepZonesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ManualPagesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).stepZonesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'page_id',
+                          typedResults: items,
+                        ),
+                      if (placementsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ManualPage,
+                          $ManualPagesTable,
+                          Placement,
+                          $PlacementsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ManualPagesTableReferences
+                              ._placementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ManualPagesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).placementsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'page_id',
+                          typedResults: items,
+                        ),
+                      if (pageReadingsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ManualPage,
+                          $ManualPagesTable,
+                          PageReading,
+                          $PageReadingsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ManualPagesTableReferences
+                              ._pageReadingsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ManualPagesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).pageReadingsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'page_id',
+                          typedResults: items,
+                        ),
+                      if (colourTableRowsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ManualPage,
+                          $ManualPagesTable,
+                          ColourTableRow,
+                          $ColourTableRowsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ManualPagesTableReferences
+                              ._colourTableRowsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ManualPagesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).colourTableRowsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'page_id',
+                          typedResults: items,
+                        ),
+                      if (pageMarkersRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ManualPage,
+                          $ManualPagesTable,
+                          PageMarker,
+                          $PageMarkersTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ManualPagesTableReferences
+                              ._pageMarkersRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ManualPagesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).pageMarkersRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'page_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$ManualPagesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ManualPagesTable,
+      ManualPage,
+      $$ManualPagesTableFilterComposer,
+      $$ManualPagesTableOrderingComposer,
+      $$ManualPagesTableAnnotationComposer,
+      $$ManualPagesTableCreateCompanionBuilder,
+      $$ManualPagesTableUpdateCompanionBuilder,
+      (ManualPage, $$ManualPagesTableReferences),
+      ManualPage,
+      PrefetchHooks Function({
+        bool kitId,
+        bool stepZonesRefs,
+        bool placementsRefs,
+        bool pageReadingsRefs,
+        bool colourTableRowsRefs,
+        bool pageMarkersRefs,
+      })
     >;
 typedef $$BuildStepsTableCreateCompanionBuilder = BuildStepsCompanion Function({
   Value<int> id,
@@ -13230,11 +12741,7 @@ typedef $$SpruesTableCreateCompanionBuilder = SpruesCompanion Function({
   required String name,
   required int partCount,
   Value<int> copies,
-  Value<int?> pageId,
-  Value<double?> left,
-  Value<double?> top,
-  Value<double?> width,
-  Value<double?> height,
+  Value<int> sortOrder,
 });
 typedef $$SpruesTableUpdateCompanionBuilder = SpruesCompanion Function({
   Value<int> id,
@@ -13242,11 +12749,7 @@ typedef $$SpruesTableUpdateCompanionBuilder = SpruesCompanion Function({
   Value<String> name,
   Value<int> partCount,
   Value<int> copies,
-  Value<int?> pageId,
-  Value<double?> left,
-  Value<double?> top,
-  Value<double?> width,
-  Value<double?> height,
+  Value<int> sortOrder,
 });
 
 final class $$SpruesTableReferences
@@ -13270,20 +12773,22 @@ final class $$SpruesTableReferences
     );
   }
 
-  static $ManualPagesTable _pageIdTable(_$AppDatabase db) =>
-      db.manualPages.createAlias('sprues__page_id__manual_pages__id');
+  static MultiTypedResultKey<$PartsTable, List<Part>> _partsRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.parts,
+    aliasName: 'sprues__id__parts__sprue_id',
+  );
 
-  $$ManualPagesTableProcessedTableManager? get pageId {
-    final $_column = $_itemColumn<int>('page_id');
-    if ($_column == null) return null;
-    final manager = $$ManualPagesTableTableManager(
+  $$PartsTableProcessedTableManager get partsRefs {
+    final manager = $$PartsTableTableManager(
       $_db,
-      $_db.manualPages,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_pageIdTable($_db));
-    if (item == null) return manager;
+      $_db.parts,
+    ).filter((f) => f.sprueId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_partsRefsTable($_db));
     return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
+      manager.$state.copyWith(prefetchedData: cache),
     );
   }
 }
@@ -13317,23 +12822,8 @@ class $$SpruesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<double> get left => $composableBuilder(
-    column: $table.left,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<double> get top => $composableBuilder(
-    column: $table.top,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<double> get width => $composableBuilder(
-    column: $table.width,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<double> get height => $composableBuilder(
-    column: $table.height,
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -13360,27 +12850,29 @@ class $$SpruesTableFilterComposer
     return composer;
   }
 
-  $$ManualPagesTableFilterComposer get pageId {
-    final $$ManualPagesTableFilterComposer composer = $composerBuilder(
+  Expression<bool> partsRefs(
+    Expression<bool> Function($$PartsTableFilterComposer f) f,
+  ) {
+    final $$PartsTableFilterComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.pageId,
-      referencedTable: $db.manualPages,
-      getReferencedColumn: (t) => t.id,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.parts,
+      getReferencedColumn: (t) => t.sprueId,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$ManualPagesTableFilterComposer(
+          }) => $$PartsTableFilterComposer(
             $db: $db,
-            $table: $db.manualPages,
+            $table: $db.parts,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
                 $removeJoinBuilderFromRootComposer,
           ),
     );
-    return composer;
+    return f(composer);
   }
 }
 
@@ -13413,23 +12905,8 @@ class $$SpruesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<double> get left => $composableBuilder(
-    column: $table.left,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<double> get top => $composableBuilder(
-    column: $table.top,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<double> get width => $composableBuilder(
-    column: $table.width,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<double> get height => $composableBuilder(
-    column: $table.height,
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -13447,29 +12924,6 @@ class $$SpruesTableOrderingComposer
           }) => $$KitsTableOrderingComposer(
             $db: $db,
             $table: $db.kits,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  $$ManualPagesTableOrderingComposer get pageId {
-    final $$ManualPagesTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.pageId,
-      referencedTable: $db.manualPages,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$ManualPagesTableOrderingComposer(
-            $db: $db,
-            $table: $db.manualPages,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -13501,17 +12955,8 @@ class $$SpruesTableAnnotationComposer
   GeneratedColumn<int> get copies =>
       $composableBuilder(column: $table.copies, builder: (column) => column);
 
-  GeneratedColumn<double> get left =>
-      $composableBuilder(column: $table.left, builder: (column) => column);
-
-  GeneratedColumn<double> get top =>
-      $composableBuilder(column: $table.top, builder: (column) => column);
-
-  GeneratedColumn<double> get width =>
-      $composableBuilder(column: $table.width, builder: (column) => column);
-
-  GeneratedColumn<double> get height =>
-      $composableBuilder(column: $table.height, builder: (column) => column);
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
 
   $$KitsTableAnnotationComposer get kitId {
     final $$KitsTableAnnotationComposer composer = $composerBuilder(
@@ -13536,27 +12981,29 @@ class $$SpruesTableAnnotationComposer
     return composer;
   }
 
-  $$ManualPagesTableAnnotationComposer get pageId {
-    final $$ManualPagesTableAnnotationComposer composer = $composerBuilder(
+  Expression<T> partsRefs<T extends Object>(
+    Expression<T> Function($$PartsTableAnnotationComposer a) f,
+  ) {
+    final $$PartsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.pageId,
-      referencedTable: $db.manualPages,
-      getReferencedColumn: (t) => t.id,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.parts,
+      getReferencedColumn: (t) => t.sprueId,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$ManualPagesTableAnnotationComposer(
+          }) => $$PartsTableAnnotationComposer(
             $db: $db,
-            $table: $db.manualPages,
+            $table: $db.parts,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
                 $removeJoinBuilderFromRootComposer,
           ),
     );
-    return composer;
+    return f(composer);
   }
 }
 
@@ -13573,7 +13020,7 @@ class $$SpruesTableTableManager
           $$SpruesTableUpdateCompanionBuilder,
           (Sprue, $$SpruesTableReferences),
           Sprue,
-          PrefetchHooks Function({bool kitId, bool pageId})
+          PrefetchHooks Function({bool kitId, bool partsRefs})
         > {
   $$SpruesTableTableManager(_$AppDatabase db, $SpruesTable table)
     : super(
@@ -13593,22 +13040,14 @@ class $$SpruesTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<int> partCount = const Value.absent(),
                 Value<int> copies = const Value.absent(),
-                Value<int?> pageId = const Value.absent(),
-                Value<double?> left = const Value.absent(),
-                Value<double?> top = const Value.absent(),
-                Value<double?> width = const Value.absent(),
-                Value<double?> height = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
               }) => SpruesCompanion(
                 id: id,
                 kitId: kitId,
                 name: name,
                 partCount: partCount,
                 copies: copies,
-                pageId: pageId,
-                left: left,
-                top: top,
-                width: width,
-                height: height,
+                sortOrder: sortOrder,
               ),
           createCompanionCallback:
               ({
@@ -13617,22 +13056,14 @@ class $$SpruesTableTableManager
                 required String name,
                 required int partCount,
                 Value<int> copies = const Value.absent(),
-                Value<int?> pageId = const Value.absent(),
-                Value<double?> left = const Value.absent(),
-                Value<double?> top = const Value.absent(),
-                Value<double?> width = const Value.absent(),
-                Value<double?> height = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
               }) => SpruesCompanion.insert(
                 id: id,
                 kitId: kitId,
                 name: name,
                 partCount: partCount,
                 copies: copies,
-                pageId: pageId,
-                left: left,
-                top: top,
-                width: width,
-                height: height,
+                sortOrder: sortOrder,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -13642,10 +13073,10 @@ class $$SpruesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({kitId = false, pageId = false}) {
+          prefetchHooksCallback: ({kitId = false, partsRefs = false}) {
             return PrefetchHooks(
               db: db,
-              explicitlyWatchedTables: [],
+              explicitlyWatchedTables: [if (partsRefs) db.parts],
               addJoins:
                   <
                     T extends TableManagerState<
@@ -13674,23 +13105,29 @@ class $$SpruesTableTableManager
                             .id,
                       ) as T;
                     }
-                    if (pageId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.pageId,
-                        referencedTable: $$SpruesTableReferences._pageIdTable(
-                          db,
-                        ),
-                        referencedColumn: $$SpruesTableReferences
-                            ._pageIdTable(db)
-                            .id,
-                      ) as T;
-                    }
 
                     return state;
                   },
               getPrefetchedDataCallback: (items) async {
-                return [];
+                return [
+                  if (partsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      Sprue,
+                      $SpruesTable,
+                      Part,
+                      $PartsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$SpruesTableReferences._partsRefsTable(
+                        db,
+                      ),
+                      managerFromTypedResult: (p0) =>
+                          $$SpruesTableReferences(db, table, p0).partsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'sprue_id',
+                      typedResults: items,
+                    ),
+                ];
               },
             );
           },
@@ -13710,23 +13147,23 @@ typedef $$SpruesTableProcessedTableManager =
       $$SpruesTableUpdateCompanionBuilder,
       (Sprue, $$SpruesTableReferences),
       Sprue,
-      PrefetchHooks Function({bool kitId, bool pageId})
+      PrefetchHooks Function({bool kitId, bool partsRefs})
     >;
 typedef $$PartsTableCreateCompanionBuilder = PartsCompanion Function({
   Value<int> id,
   required int kitId,
+  Value<int?> sprueId,
+  required int number,
   required String reference,
-  Value<String?> sprue,
   Value<bool> isUnused,
-  Value<bool> fromPlan,
 });
 typedef $$PartsTableUpdateCompanionBuilder = PartsCompanion Function({
   Value<int> id,
   Value<int> kitId,
+  Value<int?> sprueId,
+  Value<int> number,
   Value<String> reference,
-  Value<String?> sprue,
   Value<bool> isUnused,
-  Value<bool> fromPlan,
 });
 
 final class $$PartsTableReferences
@@ -13744,6 +13181,23 @@ final class $$PartsTableReferences
       $_db.kits,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_kitIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $SpruesTable _sprueIdTable(_$AppDatabase db) =>
+      db.sprues.createAlias('parts__sprue_id__sprues__id');
+
+  $$SpruesTableProcessedTableManager? get sprueId {
+    final $_column = $_itemColumn<int>('sprue_id');
+    if ($_column == null) return null;
+    final manager = $$SpruesTableTableManager(
+      $_db,
+      $_db.sprues,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_sprueIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -13782,23 +13236,18 @@ class $$PartsTableFilterComposer extends Composer<_$AppDatabase, $PartsTable> {
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get number => $composableBuilder(
+    column: $table.number,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get reference => $composableBuilder(
     column: $table.reference,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get sprue => $composableBuilder(
-    column: $table.sprue,
-    builder: (column) => ColumnFilters(column),
-  );
-
   ColumnFilters<bool> get isUnused => $composableBuilder(
     column: $table.isUnused,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get fromPlan => $composableBuilder(
-    column: $table.fromPlan,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -13816,6 +13265,29 @@ class $$PartsTableFilterComposer extends Composer<_$AppDatabase, $PartsTable> {
           }) => $$KitsTableFilterComposer(
             $db: $db,
             $table: $db.kits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$SpruesTableFilterComposer get sprueId {
+    final $$SpruesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sprueId,
+      referencedTable: $db.sprues,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SpruesTableFilterComposer(
+            $db: $db,
+            $table: $db.sprues,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -13865,23 +13337,18 @@ class $$PartsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get number => $composableBuilder(
+    column: $table.number,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get reference => $composableBuilder(
     column: $table.reference,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get sprue => $composableBuilder(
-    column: $table.sprue,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<bool> get isUnused => $composableBuilder(
     column: $table.isUnused,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get fromPlan => $composableBuilder(
-    column: $table.fromPlan,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -13907,6 +13374,29 @@ class $$PartsTableOrderingComposer
     );
     return composer;
   }
+
+  $$SpruesTableOrderingComposer get sprueId {
+    final $$SpruesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sprueId,
+      referencedTable: $db.sprues,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SpruesTableOrderingComposer(
+            $db: $db,
+            $table: $db.sprues,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$PartsTableAnnotationComposer
@@ -13921,17 +13411,14 @@ class $$PartsTableAnnotationComposer
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
+  GeneratedColumn<int> get number =>
+      $composableBuilder(column: $table.number, builder: (column) => column);
+
   GeneratedColumn<String> get reference =>
       $composableBuilder(column: $table.reference, builder: (column) => column);
 
-  GeneratedColumn<String> get sprue =>
-      $composableBuilder(column: $table.sprue, builder: (column) => column);
-
   GeneratedColumn<bool> get isUnused =>
       $composableBuilder(column: $table.isUnused, builder: (column) => column);
-
-  GeneratedColumn<bool> get fromPlan =>
-      $composableBuilder(column: $table.fromPlan, builder: (column) => column);
 
   $$KitsTableAnnotationComposer get kitId {
     final $$KitsTableAnnotationComposer composer = $composerBuilder(
@@ -13947,6 +13434,29 @@ class $$PartsTableAnnotationComposer
           }) => $$KitsTableAnnotationComposer(
             $db: $db,
             $table: $db.kits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$SpruesTableAnnotationComposer get sprueId {
+    final $$SpruesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sprueId,
+      referencedTable: $db.sprues,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SpruesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.sprues,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -13995,7 +13505,11 @@ class $$PartsTableTableManager
           $$PartsTableUpdateCompanionBuilder,
           (Part, $$PartsTableReferences),
           Part,
-          PrefetchHooks Function({bool kitId, bool placementsRefs})
+          PrefetchHooks Function({
+            bool kitId,
+            bool sprueId,
+            bool placementsRefs,
+          })
         > {
   $$PartsTableTableManager(_$AppDatabase db, $PartsTable table)
     : super(
@@ -14012,33 +13526,33 @@ class $$PartsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<int> kitId = const Value.absent(),
+                Value<int?> sprueId = const Value.absent(),
+                Value<int> number = const Value.absent(),
                 Value<String> reference = const Value.absent(),
-                Value<String?> sprue = const Value.absent(),
                 Value<bool> isUnused = const Value.absent(),
-                Value<bool> fromPlan = const Value.absent(),
               }) => PartsCompanion(
                 id: id,
                 kitId: kitId,
+                sprueId: sprueId,
+                number: number,
                 reference: reference,
-                sprue: sprue,
                 isUnused: isUnused,
-                fromPlan: fromPlan,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
                 required int kitId,
+                Value<int?> sprueId = const Value.absent(),
+                required int number,
                 required String reference,
-                Value<String?> sprue = const Value.absent(),
                 Value<bool> isUnused = const Value.absent(),
-                Value<bool> fromPlan = const Value.absent(),
               }) => PartsCompanion.insert(
                 id: id,
                 kitId: kitId,
+                sprueId: sprueId,
+                number: number,
                 reference: reference,
-                sprue: sprue,
                 isUnused: isUnused,
-                fromPlan: fromPlan,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -14048,61 +13562,79 @@ class $$PartsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({kitId = false, placementsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (placementsRefs) db.placements],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (kitId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.kitId,
-                        referencedTable: $$PartsTableReferences._kitIdTable(db),
-                        referencedColumn: $$PartsTableReferences
-                            ._kitIdTable(db)
-                            .id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({kitId = false, sprueId = false, placementsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [if (placementsRefs) db.placements],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (kitId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.kitId,
+                            referencedTable: $$PartsTableReferences._kitIdTable(
+                              db,
+                            ),
+                            referencedColumn: $$PartsTableReferences
+                                ._kitIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (sprueId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.sprueId,
+                            referencedTable: $$PartsTableReferences
+                                ._sprueIdTable(db),
+                            referencedColumn: $$PartsTableReferences
+                                ._sprueIdTable(db)
+                                .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (placementsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Part,
+                          $PartsTable,
+                          Placement,
+                          $PlacementsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PartsTableReferences
+                              ._placementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PartsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).placementsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'part_id',
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (placementsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      Part,
-                      $PartsTable,
-                      Placement,
-                      $PlacementsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$PartsTableReferences
-                          ._placementsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$PartsTableReferences(db, table, p0).placementsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'part_id',
-                      typedResults: items,
-                    ),
-                ];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -14119,7 +13651,7 @@ typedef $$PartsTableProcessedTableManager =
       $$PartsTableUpdateCompanionBuilder,
       (Part, $$PartsTableReferences),
       Part,
-      PrefetchHooks Function({bool kitId, bool placementsRefs})
+      PrefetchHooks Function({bool kitId, bool sprueId, bool placementsRefs})
     >;
 typedef $$PaletteSwatchesTableCreateCompanionBuilder =
     PaletteSwatchesCompanion Function({
@@ -16815,13 +16347,13 @@ class $AppDatabaseManager {
       $$PaintMatchesTableTableManager(_db, _db.paintMatches);
   $$StockItemsTableTableManager get stockItems =>
       $$StockItemsTableTableManager(_db, _db.stockItems);
-  $$ManualPagesTableTableManager get manualPages =>
-      $$ManualPagesTableTableManager(_db, _db.manualPages);
   $$KitsTableTableManager get kits => $$KitsTableTableManager(_db, _db.kits);
   $$ShoppingItemsTableTableManager get shoppingItems =>
       $$ShoppingItemsTableTableManager(_db, _db.shoppingItems);
   $$KitBrandsTableTableManager get kitBrands =>
       $$KitBrandsTableTableManager(_db, _db.kitBrands);
+  $$ManualPagesTableTableManager get manualPages =>
+      $$ManualPagesTableTableManager(_db, _db.manualPages);
   $$BuildStepsTableTableManager get buildSteps =>
       $$BuildStepsTableTableManager(_db, _db.buildSteps);
   $$StepZonesTableTableManager get stepZones =>

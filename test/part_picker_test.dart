@@ -1,13 +1,26 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:scaleshade/core/database/app_database.dart' show Sprue;
+import 'package:scaleshade/core/database/app_database.dart' show Part, Sprue;
 import 'package:scaleshade/core/theme/app_theme.dart';
 import 'package:scaleshade/features/placements/part_picker_dialog.dart';
 
 void main() {
   const sprues = [
-    Sprue(id: 1, kitId: 1, name: 'A', partCount: 60, copies: 1),
-    Sprue(id: 2, kitId: 1, name: 'B', partCount: 14, copies: 1),
+    Sprue(id: 1, kitId: 1, name: 'A', partCount: 60, copies: 1, sortOrder: 0),
+    Sprue(id: 2, kitId: 1, name: 'B', partCount: 14, copies: 1, sortOrder: 1),
+  ];
+
+  /// The parts declared with sprue A: A1 to A60.
+  final parts = [
+    for (var n = 1; n <= 60; n++)
+      Part(
+        id: n,
+        kitId: 1,
+        sprueId: 1,
+        number: n,
+        reference: 'A$n',
+        isUnused: false,
+      ),
   ];
 
   /// Opens the part picker on a tablet-sized screen, with or without the
@@ -32,6 +45,7 @@ void main() {
                   context,
                   title: 'Pièce en couleur 1 (XF-62)',
                   sprues: withSprues,
+                  parts: parts,
                 ),
                 child: const Text('open'),
               ),
@@ -89,6 +103,7 @@ void main() {
                       name: 'Carrosserie',
                       partCount: 30,
                       copies: 1,
+                      sortOrder: 0,
                     ),
                   ],
                 ),
@@ -101,7 +116,7 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    expect(find.text('Numéro de la pièce sur « Carrosserie »'), findsOneWidget);
+    expect(find.text('Numéro de la pièce sur Carrosserie'), findsOneWidget);
     await tester.enterText(find.byType(TextField), '26');
     await tester.tap(find.text('Valider'));
     await tester.pumpAndSettle();

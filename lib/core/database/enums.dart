@@ -26,6 +26,11 @@ enum ShoppingOrigin {
 /// Stored by name: new values need no migration.
 enum KitStatus { notStarted, preparing, inProgress, finished }
 
+/// How a kit's parts are numbered (brick 7c): per sprue ("B28", parts A1 to
+/// A30 created with the sprue) or by a plain number unique in the kit
+/// (Revell: "26"). Stored by name.
+enum PartNumbering { bySprue, plain }
+
 /// What a box drawn over a manual page marks (PageMarker), for training the
 /// marker detector (spec 7.1). Stored by name: new values need no migration.
 enum MarkerKind {

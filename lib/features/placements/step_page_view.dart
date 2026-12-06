@@ -182,21 +182,10 @@ class _PlacedDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final painted = placed.placement.isPainted;
-    final proposed = placed.isProposed;
-    final unsure = proposed && placed.placement.isUncertain;
     // Anchor at the bottom corner of the box, on the placement's point.
     final anchor = Offset(leftward ? boxWidth : 0, boxHeight);
     final centre = anchor + Offset(leftward ? -reach : reach, -reach);
-    // A proposal is blue, "à vérifier"; an unsure one is orange.
-    final (labelFill, labelText, labelBorder) = unsure
-        ? (AppColors.toCheck, AppColors.toCheckText, AppColors.accent)
-        : proposed
-        ? (
-            AppColors.closeMatch,
-            AppColors.closeMatchText,
-            AppColors.closeMatchText,
-          )
-        : painted
+    final (labelFill, labelText, labelBorder) = painted
         ? (AppColors.inStock, AppColors.inStockText, AppColors.inStockText)
         : (AppColors.surface, AppColors.text, AppColors.border);
     final label = Container(
@@ -204,14 +193,10 @@ class _PlacedDot extends StatelessWidget {
       decoration: BoxDecoration(
         color: labelFill,
         borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: labelBorder, width: unsure ? 2 : 1),
+        border: Border.all(color: labelBorder),
       ),
       child: Text(
-        proposed
-            ? '${placed.partLabel} ?'
-            : painted
-            ? '${placed.partLabel} ✓'
-            : placed.partLabel,
+        painted ? '${placed.partLabel} ✓' : placed.partLabel,
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
@@ -223,12 +208,8 @@ class _PlacedDot extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: highlighted || unsure
-              ? AppColors.accent
-              : proposed
-              ? AppColors.closeMatchText
-              : AppColors.surface,
-          width: highlighted || unsure ? 3 : 2,
+          color: highlighted ? AppColors.accent : AppColors.surface,
+          width: highlighted ? 3 : 2,
         ),
       ),
       child: Stack(
@@ -257,8 +238,6 @@ class _PlacedDot extends StatelessWidget {
       button: true,
       label:
           'Couleur ${look.number} sur ${placed.partLabel}'
-          '${proposed ? ', proposée, à vérifier' : ''}'
-          '${unsure ? ', incertaine' : ''}'
           '${painted ? ', peinte' : ''}',
       child: Stack(
         clipBehavior: Clip.none,

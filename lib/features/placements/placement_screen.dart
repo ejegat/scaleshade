@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../kits/preparation.dart';
 import '../../core/database/app_database.dart'
     show ManualPage, PaletteSwatch, StepZone;
-import '../../core/database/database_provider.dart';
 import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
@@ -19,19 +18,10 @@ import '../manual/kit_header.dart';
 import '../manual/manual_repository.dart';
 import '../palette/palette_repository.dart';
 import '../palette/palette_review.dart';
-import '../reading/colour_table.dart';
-import '../reading/colour_table_repository.dart';
-import '../reading/colour_table_screen.dart';
-import '../reading/marker_reader.dart';
-import '../reading/part_code_reading.dart';
-import '../reading/step_reading_dialogs.dart';
 import '../steps/step_repository.dart';
 import 'part_picker_dialog.dart';
 import 'placement_repository.dart';
 import 'placement_summary.dart';
-import 'plan_parts.dart' show partsProvider;
-import 'proposals.dart';
-import 'sprues_dialog.dart';
 import 'step_page_view.dart';
 
 /// Screen 4: places the palette colours on the parts, step by step.
@@ -131,7 +121,6 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     final swatch = swatches
         .where((s) => s.id == placed.placement.swatchId)
         .firstOrNull;
-    final proposed = placed.isProposed;
     final noPart = placed.part == null;
     final action = await showDialog<String>(
       context: context,
@@ -141,22 +130,8 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
           '${swatch == null ? 'couleur' : _swatchTitle(swatch)}',
         ),
         children: [
-          if (proposed)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-              child: Text(
-                placed.placement.isUncertain
-                    ? 'Proposée par la lecture, incertaine : '
-                          '${_doubt(placed)}'
-                    : 'Proposée par la lecture, à vérifier.',
-                style: const TextStyle(color: AppColors.textSecondary),
-              ),
-            ),
           for (final (value, icon, label) in [
-            if (proposed && !noPart) ('validate', Icons.check, 'Valider'),
             if (noPart) ('part', Icons.tag, 'Choisir la pièce'),
-            if (proposed && noPart)
-              ('validate', Icons.check, 'Valider sans pièce'),
             if (!noPart) ('part', Icons.tag, 'Changer la pièce'),
             ('swatch', Icons.palette_outlined, 'Changer la couleur'),
             ('move', Icons.open_with, 'Déplacer la pastille'),
@@ -180,8 +155,6 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     );
     if (!mounted) return;
     switch (action) {
-      case 'validate':
-        await _repo.validatePlacements([placed.placement.id]);
       case 'part':
         final parts = ref.read(partsProvider(widget.kitId)).value ?? const [];
         final picked = await showPartPicker(
@@ -191,7 +164,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
               'Pièce en ${swatch == null ? 'couleur' : _swatchTitle(swatch)}',
           sprues: ref.read(spruesProvider(widget.kitId)).value ?? const [],
           initialReference: placed.part?.reference,
-          initialSprue: placed.part?.sprue,
+          initialSprueId: placed.part?.sprueId,
         );
         if (picked != null) {
           await _repo.updatePlacement(
@@ -228,30 +201,14 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                   pageId: placed.placement.pageId,
                   swatchId: placed.placement.swatchId,
                   partReference: placed.part?.reference,
-                  sprue: placed.part?.sprue,
                   x: placed.placement.x,
                   y: placed.placement.y,
-                  proposed: placed.isProposed,
-                  uncertain: placed.placement.isUncertain,
+                  painted: placed.placement.isPainted,
                 ),
               ),
             ),
           );
     }
-  }
-
-  /// Why the reading is unsure of a proposal.
-  String _doubt(PlacedSwatch placed) {
-    final part = placed.part;
-    if (part == null) {
-      return 'aucune pièce n’est nommée près de la case. Choisissez la '
-          'pièce, ou validez sans pièce.';
-    }
-    if (part.isUnused) {
-      return '${part.reference} est grisée sur le plan des pièces.';
-    }
-    return '${part.reference} est absente du plan des pièces, ou une autre '
-        'pièce est aussi proche de la case.';
   }
 
   Future<int?> _chooseSwatch(List<PaletteSwatch> swatches, int current) {
@@ -311,185 +268,6 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     };
   }
 
-  Future<void> _showSpruePlan(ManualPage page, PhotoStore store) {
-    return showDialog<void>(
-      context: context,
-      builder: (context) => Dialog(
-        insetPadding: const EdgeInsets.all(24),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          children: [
-            InteractiveViewer(
-              maxScale: 6,
-              child: Center(
-                child: Image.file(
-                  store.fileOf(page.imagePath),
-                  errorBuilder: (_, _, _) =>
-                      const Icon(Icons.broken_image_outlined),
-                ),
-              ),
-            ),
-            Positioned(
-              top: 8,
-              right: 8,
-              child: IconButton.filledTonal(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close),
-                tooltip: 'Fermer',
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Reads the colour codes next to the parts on every page with a step,
-  /// against the validated colour table, and proposes them as placements
-  /// to check. Eric's placements are never touched.
-  Future<void> _readPartCodes() async {
-    final kit = ref
-        .read(kitsProvider)
-        .value
-        ?.where((k) => k.id == widget.kitId)
-        .firstOrNull;
-    if (kit == null) return;
-    final messenger = ScaffoldMessenger.of(context);
-    // Read from the database: the `.future` of a provider nobody watches
-    // here never completes.
-    final rows = await ref
-        .read(colourTableRepositoryProvider)
-        .watchRows(widget.kitId)
-        .first;
-    if (!mounted) return;
-    final profile = ColourCodeProfile.forKit(kit.manufacturer, [
-      for (final r in rows) (code: r.code, label: r.label),
-    ]);
-    if (profile.style != CodeStyle.boxedNumbers) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'La lecture des codes près des pièces ne connaît pour '
-            'l’instant que les notices Platz / NuNu.',
-          ),
-        ),
-      );
-      return;
-    }
-    final service = await ref.read(partCodeReadingServiceProvider.future);
-    try {
-      await service.rulesOf(widget.kitId, profile);
-    } on NoColourTable {
-      if (!mounted) return;
-      await _askForColourTable();
-      return;
-    }
-    final pages = await service.pagesToRead(widget.kitId);
-    if (!mounted) return;
-    final result = await runReading(
-      context,
-      title: 'Lecture des couleurs des pièces',
-      pageCount: pages.length,
-      fallback: 'Les couleurs se posent toujours à la main.',
-      read: (reader, onProgress, isCancelled) => service.read(
-        widget.kitId,
-        reader: reader,
-        profile: profile,
-        onProgress: (done, _) => onProgress(done),
-        isCancelled: isCancelled,
-      ),
-    );
-    if (result == null || !mounted) return;
-    final db = ref.read(databaseProvider);
-    final marks = await watchCodeMarks(db, widget.kitId).first;
-    final steps = await ref
-        .read(stepRepositoryProvider)
-        .watchSteps(widget.kitId)
-        .first;
-    final allSwatches = await ref
-        .read(paletteRepositoryProvider)
-        .watchSwatches(widget.kitId)
-        .first;
-    final parts = await (db.select(
-      db.parts,
-    )..where((p) => p.kitId.equals(widget.kitId))).get();
-    final proposals = proposalsFrom(
-      marks: marks,
-      steps: steps,
-      // The scheme shown first, then the others.
-      swatches: [...swatchesOfScheme(allSwatches, kit.scheme), ...allSwatches],
-      parts: parts,
-    );
-    final kept = await _repo.replaceProposals(widget.kitId, proposals);
-    final unsure = proposals.where((p) => p.uncertain).length;
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(
-          kept == 0
-              ? 'Aucune couleur à proposer'
-              : '${plural(kept, 'couleur')} proposée${kept > 1 ? 's' : ''} '
-                    'sur ${plural(result.pages, 'page')}',
-        ),
-        content: SizedBox(
-          width: 520,
-          child: Text(
-            result.marks.isEmpty
-                ? 'La lecture ne garde que les codes du tableau des '
-                      'couleurs validé. Posez les couleurs à la main.'
-                : kept == 0
-                ? 'Les codes lus sont déjà posés. Rien n’a changé.'
-                : 'Elles sont posées « à vérifier », en bleu sur chaque '
-                      'étape ; ${unsure == 0 ? 'aucune n’est incertaine' : '${plural(unsure, 'incertaine')}, en orange'}. '
-                      'Touchez-en une pour la valider ou la corriger, ou '
-                      '« Tout valider » pour les sûres d’une étape. Vos '
-                      'pastilles n’ont pas été modifiées.',
-          ),
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Fermer'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// The reading next to the parts needs the validated colour table.
-  Future<void> _askForColourTable() async {
-    final open = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Validez d’abord le tableau des couleurs'),
-        content: const SizedBox(
-          width: 480,
-          child: Text(
-            'La lecture ne cherche près des pièces que les codes du tableau '
-            'des couleurs, une fois validé : c’est sa liste de référence.',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Ouvrir le tableau des couleurs'),
-          ),
-        ],
-      ),
-    );
-    if (open != true || !mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ColourTableScreen(kitId: widget.kitId),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final kit = ref
@@ -505,11 +283,11 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     final allSwatches =
         ref.watch(swatchesProvider(widget.kitId)).value ?? const [];
     final placements =
-        ref.watch(placementsWithProposalsProvider(widget.kitId)).value ??
-        const [];
+        ref.watch(placementsProvider(widget.kitId)).value ?? const [];
     final store = ref.watch(photoStoreProvider).value;
     // Kept up to date for the part picker.
     ref.watch(partsProvider(widget.kitId));
+    ref.watch(spruesProvider(widget.kitId));
     // Rebuild when the paints behind the swatch colours change.
     ref.watch(catalogProvider);
     ref.watch(matchesProvider);
@@ -535,9 +313,6 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
       for (final p in placements)
         if (p.placement.stepId == step?.step.id) p,
     ];
-    final spruePlan = pages
-        .where((p) => p.id == kit.spruePlanPageId)
-        .firstOrNull;
 
     return Scaffold(
       body: SafeArea(
@@ -565,8 +340,6 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                                   zones,
                                   zone,
                                   pageNumbers,
-                                  spruePlan,
-                                  store,
                                 ),
                                 const SizedBox(height: 12),
                                 Expanded(
@@ -619,9 +392,8 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                     child: _palettePanel(
                       swatches,
                       looks,
-                      stepPlacements.where((p) => !p.isProposed).length,
-                      placements.where((p) => !p.isProposed).length,
-                      placements.where((p) => p.isProposed).length,
+                      stepPlacements.length,
+                      placements.length,
                     ),
                   ),
                 ],
@@ -649,8 +421,6 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     List<StepZone> zones,
     StepZone zone,
     Map<int, int> pageNumbers,
-    ManualPage? spruePlan,
-    PhotoStore? store,
   ) {
     return Row(
       children: [
@@ -708,21 +478,10 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
           style: OutlinedButton.styleFrom(
             minimumSize: const Size(kMinTouchTarget, kMinTouchTarget),
           ),
-          onPressed: () => showSpruesDialog(context, kitId: widget.kitId),
+          onPressed: () => openKitTab(context, widget.kitId, PrepStep.sprues),
           icon: const Icon(Icons.view_module_outlined),
-          label: const Text('Grappes'),
+          label: const Text('Pièces'),
         ),
-        if (spruePlan != null && store != null) ...[
-          const SizedBox(width: 8),
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(kMinTouchTarget, kMinTouchTarget),
-            ),
-            onPressed: () => _showSpruePlan(spruePlan, store),
-            icon: const Icon(Icons.map_outlined),
-            label: const Text('Plan des grappes'),
-          ),
-        ],
       ],
     );
   }
@@ -742,41 +501,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
         Icons.open_with,
       );
     }
-    final proposed = [
-      for (final p in stepPlacements)
-        if (p.isProposed) p,
-    ];
-    if (proposed.isNotEmpty) {
-      final sure = [
-        for (final p in proposed)
-          if (!p.placement.isUncertain && p.part != null) p.placement.id,
-      ];
-      final unsure = proposed.length - sure.length;
-      return _bannerBox(
-        '${plural(proposed.length, 'couleur')} proposée'
-        '${proposed.length > 1 ? 's' : ''} par la lecture, à vérifier'
-        '${unsure == 0 ? '' : ' (${plural(unsure, 'incertaine')}, en orange)'}. '
-        'Touchez-en une pour la valider ou la corriger.',
-        AppColors.closeMatch,
-        AppColors.closeMatchText,
-        Icons.document_scanner_outlined,
-        action: sure.isEmpty
-            ? null
-            : FilledButton.icon(
-                onPressed: () => _repo.validatePlacements(sure),
-                icon: const Icon(Icons.done_all),
-                label: Text(
-                  sure.length == proposed.length
-                      ? 'Tout valider'
-                      : 'Valider les ${sure.length} sûres',
-                ),
-              ),
-      );
-    }
-    final mine = [
-      for (final p in stepPlacements)
-        if (!p.isProposed) p,
-    ];
+    final mine = stepPlacements;
     final text = toPaintBefore(mine, swatches);
     if (text == null) {
       return _bannerBox(
@@ -828,7 +553,6 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     Map<int, SwatchLook> looks,
     int onStep,
     int total,
-    int proposed,
   ) {
     final names = _paintNames(swatches);
     return Material(
@@ -886,33 +610,6 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                   '$total sur la notice',
                   style: const TextStyle(fontSize: 14),
                 ),
-                if (proposed > 0) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    '${plural(proposed, 'proposition')} de la lecture à '
-                    'vérifier',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: AppColors.closeMatchText,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (MlKitTextReader.isAvailable) ...[
-                  OutlinedButton.icon(
-                    onPressed: _readPartCodes,
-                    icon: const Icon(Icons.document_scanner_outlined),
-                    label: const Text('Lire les couleurs des pièces'),
-                  ),
-                  const SizedBox(height: 8),
-                ],
               ],
             ),
           ),

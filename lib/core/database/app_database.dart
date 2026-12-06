@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
 import 'enums.dart';
+import 'parts_upkeep.dart';
 import 'starter_catalog.dart';
 import 'tables.dart';
 
@@ -58,8 +59,13 @@ class AppDatabase extends _$AppDatabase {
   /// 14. Parts listed by the parts plan.
   /// 15. Placements proposed by the reading, possibly without a part.
   /// 16. Markers of the pages boxed for training; pages checked.
+  /// 17. Kit and replaced paint of a shopping line.
+  /// 18. One pot state per stock item, consumables.
+  /// 19. Pots counted again: closed and opened.
+  /// 20. Brick 7c: parts declared per sprue or plain numbers; sprue zones,
+  ///     the parts plan and the reading's proposed placements go.
   @override
-  int get schemaVersion => 19;
+  int get schemaVersion => 20;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -88,8 +94,17 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(kits, kits.scheme);
       }
       if (from < 8) {
-        await m.createTable(sprues);
-        await m.addColumn(kits, kits.spruePlanPageId);
+        // Tables of version 8, in SQL: they changed since (see 13 and 20).
+        await customStatement(
+          'CREATE TABLE sprues (id INTEGER NOT NULL PRIMARY KEY '
+          'AUTOINCREMENT, kit_id INTEGER NOT NULL REFERENCES kits (id) '
+          'ON DELETE CASCADE, letter TEXT NOT NULL, part_count INTEGER NOT '
+          'NULL, UNIQUE (kit_id, letter))',
+        );
+        await customStatement(
+          'ALTER TABLE kits ADD COLUMN sprue_plan_page_id INTEGER NULL '
+          'REFERENCES manual_pages (id) ON DELETE SET NULL',
+        );
       }
       if (from < 9) await seedStarterCatalog(this, brands: {'Mr. Hobby'});
       if (from < 10) {
@@ -112,33 +127,39 @@ class AppDatabase extends _$AppDatabase {
         );
       }
       if (from < 13) {
-        // Tables rebuilt (foreign keys are not enforced yet here).
-        await m.alterTable(
-          TableMigration(
-            sprues,
-            columnTransformer: {sprues.name: const CustomExpression('letter')},
-            newColumns: [
-              sprues.copies,
-              sprues.pageId,
-              sprues.left,
-              sprues.top,
-              sprues.width,
-              sprues.height,
-            ],
-          ),
-        );
-        await m.alterTable(
-          TableMigration(
-            parts,
-            columnTransformer: {
-              parts.sprue: const CustomExpression("NULLIF(sprue, '')"),
-            },
-            newColumns: [parts.isUnused, parts.fromPlan],
-          ),
-        );
+        // Tables of version 13, in SQL (foreign keys are not enforced yet
+        // here); version 20 reshapes them again.
+        for (final statement in [
+          'CREATE TABLE sprues_v13 (id INTEGER NOT NULL PRIMARY KEY '
+              'AUTOINCREMENT, kit_id INTEGER NOT NULL REFERENCES kits (id) '
+              'ON DELETE CASCADE, name TEXT NOT NULL, part_count INTEGER NOT '
+              'NULL, copies INTEGER NOT NULL DEFAULT 1, page_id INTEGER NULL '
+              'REFERENCES manual_pages (id) ON DELETE SET NULL, "left" REAL '
+              'NULL, "top" REAL NULL, width REAL NULL, height REAL NULL, '
+              'UNIQUE (kit_id, name))',
+          'INSERT INTO sprues_v13 (id, kit_id, name, part_count) '
+              'SELECT id, kit_id, letter, part_count FROM sprues',
+          'DROP TABLE sprues',
+          'ALTER TABLE sprues_v13 RENAME TO sprues',
+          'CREATE TABLE parts_v13 (id INTEGER NOT NULL PRIMARY KEY '
+              'AUTOINCREMENT, kit_id INTEGER NOT NULL REFERENCES kits (id) '
+              'ON DELETE CASCADE, reference TEXT NOT NULL, sprue TEXT NULL, '
+              'is_unused INTEGER NOT NULL DEFAULT 0, from_plan INTEGER NOT '
+              'NULL DEFAULT 0, UNIQUE (kit_id, reference))',
+          "INSERT INTO parts_v13 (id, kit_id, reference, sprue) SELECT id, "
+              "kit_id, reference, NULLIF(sprue, '') FROM parts",
+          'DROP TABLE parts',
+          'ALTER TABLE parts_v13 RENAME TO parts',
+        ]) {
+          await customStatement(statement);
+        }
       }
       // Created with the table above when coming from before 13.
-      if (from == 13) await m.addColumn(parts, parts.fromPlan);
+      if (from == 13) {
+        await customStatement(
+          'ALTER TABLE parts ADD COLUMN from_plan INTEGER NOT NULL DEFAULT 0',
+        );
+      }
       if (from < 15) {
         await m.alterTable(
           TableMigration(
@@ -192,10 +213,69 @@ class AppDatabase extends _$AppDatabase {
           ),
         );
       }
+      if (from < 20) await _declaredParts(m);
     },
     beforeOpen: (details) async {
       // SQLite ignores foreign keys unless asked to enforce them.
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );
+
+  /// Version 20 (brick 7c): parts declared per sprue or by plain numbers.
+  /// Revell kits get plain numbers; sprue zones and the parts plan page go;
+  /// each part gets its sprue and number; proposed placements are deleted;
+  /// per-sprue kits get their sprues' parts 1 to N.
+  Future<void> _declaredParts(Migrator m) async {
+    await customStatement('DELETE FROM placements WHERE is_proposed = 1');
+    await m.alterTable(
+      TableMigration(
+        kits,
+        columnTransformer: {
+          kits.partNumbering: const CustomExpression<String>(
+            "CASE WHEN manufacturer LIKE 'revell%' THEN 'plain' "
+            "ELSE 'bySprue' END",
+          ),
+        },
+        newColumns: [kits.partNumbering],
+      ),
+    );
+    await m.alterTable(
+      TableMigration(
+        sprues,
+        columnTransformer: {
+          sprues.sortOrder: const CustomExpression<int>(
+            '(SELECT COUNT(*) FROM sprues s2 WHERE s2.kit_id = '
+            'sprues.kit_id AND s2.name < sprues.name)',
+          ),
+        },
+        newColumns: [sprues.sortOrder],
+      ),
+    );
+    await m.alterTable(
+      TableMigration(
+        parts,
+        columnTransformer: {
+          parts.sprueId: const CustomExpression<int>(
+            '(SELECT s.id FROM sprues s WHERE s.kit_id = parts.kit_id AND '
+            "s.name = COALESCE(parts.sprue, RTRIM(parts.reference, "
+            "'0123456789')))",
+          ),
+          parts.number: const CustomExpression<int>(
+            "CAST(LTRIM(reference, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') AS INTEGER)",
+          ),
+        },
+        newColumns: [parts.sprueId, parts.number],
+      ),
+    );
+    for (final kit in await select(kits).get()) {
+      if (kit.partNumbering == PartNumbering.bySprue) {
+        for (final sprue in await (select(
+          sprues,
+        )..where((s) => s.kitId.equals(kit.id))).get()) {
+          await fillSprueParts(this, sprue);
+        }
+      }
+      await relabelParts(this, kit.id);
+    }
+  }
 }

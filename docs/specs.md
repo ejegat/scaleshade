@@ -92,8 +92,8 @@ peintures manquantes. Une maquette ne peut pas être lancée sans être passée 
 4. « Préparer la maquette » depuis la fiche : la maquette passe **en préparation**.
 5. Import de la notice : photos page par page ou PDF, recadrage et redressement automatiques, pages réordonnables.
 6. **Couleurs** : Eric choisit la page du tableau des couleurs et le format de notice ; l'appli lit le tableau, Eric valide ou corrige. Chaque ligne validée devient une pastille : la palette existe dès cette étape.
-7. **Grappes** (toutes marques, avant la détection) : Eric déclare les grappes de la boîte et marque la page du plan des pièces s'il y en a un. Une grappe a un nom (la lettre imprimée, ou un nom libre quand la notice n'en donne pas), un nombre de pièces, un nombre d'exemplaires dans la boîte, et peut être tracée comme zone sur le plan des pièces. Quand le plan liste les numéros des pièces (Revell), leur lecture donne les pièces existantes et les pièces inutilisées. La numérotation des pièces varie selon les marques (lettre puis numéro `B28`, numéro puis lettre `28B`, numéro unique dans la maquette, numéros qui repartent à 1 sur chaque grappe) : c'est un réglage du profil de notice (`docs/specs_lecture_auto.md`).
-8. **Étapes et couleurs des pièces** : l'appli repère les numéros d'étape imprimés et propose des zones rectangulaires, sans IA ni connexion ; Eric corrige au stylet (déplacer ou redimensionner une zone, en tracer une, fusionner ou couper des étapes ; une étape peut s'étendre sur deux pages). Puis elle pré-place les pastilles d'après les codes imprimés à côté des pièces, en s'appuyant sur le tableau validé et les grappes déclarées ; Eric vérifie.
+7. **Pièces** (brique 7c, revu le 06/12/2026) : Eric déclare les pièces de la boîte, une fois par maquette, selon sa numérotation. **Par grappe** : il ajoute les grappes une par une (la lettre imprimée `A`, `B`… ou un nom libre, le nombre de pièces, le nombre d'exemplaires) et les pièces `A1` à `A30` sont créées d'office. **Numéro simple** (Revell) : il saisit le nombre total de pièces et les pièces `1` à `94` sont créées ; des grappes restent possibles, facultatives. Une pièce peut être ajoutée, marquée inutilisée ou retirée à la main. Le plan des pièces (zones de grappes, lecture des numéros) est abandonné.
+8. **Étapes et couleurs des pièces** : l'appli repère les numéros d'étape imprimés et propose des zones rectangulaires, sans IA ni connexion ; Eric corrige au stylet (déplacer ou redimensionner une zone, en tracer une, fusionner ou couper des étapes ; une étape peut s'étendre sur deux pages). Puis Eric pose, étape par étape, les marques de couleur et les pièces avec leurs couleurs (saisie guidée, brique 7d : `docs/specs_lecture_auto.md` §5). La pose automatique d'après les codes près des pièces est abandonnée (06/12/2026).
 9. **Schéma** : choix du schéma de décoration de la notice (A, B, C…), seules ses couleurs restent. Eric le garde tel quel, ou crée des variantes, les compare et en choisit une pour la réalisation (`docs/specs_variantes.md`). Pour chaque couleur du schéma choisi, l'appli propose la même référence si elle est en stock, sinon un équivalent avec son niveau de confiance, sinon « manquante » ; Eric peut changer le pot proposé.
 10. **Bilan** : résumé du type « 12 couleurs : 8 en stock, 2 équivalents, 2 manquantes », sur le schéma choisi.
 
@@ -255,11 +255,11 @@ Objets ajoutés pendant le développement :
 | --- | --- | --- |
 | Marque de maquette | Liste des fabricants de boîtes, modifiable (« Gérer les marques ») | brique 2 |
 | Zone d'étape | Rectangle d'une étape sur une page (une zone par page couverte), proposée par la lecture ou tracée par Eric | brique 4, 7a |
-| Grappe | Grappe déclarée de la boîte (lettre, nombre de pièces) ; page du plan des grappes notée sur la maquette. Élargie le 06/12/2026 : nom libre si la notice n'a pas de lettre, nombre d'exemplaires, zone facultative sur le plan des pièces | brique 6 |
-| Lecture de page | Résultat de la lecture automatique d'une page (numéros d'étape, codes près des pièces) | brique 7a |
+| Grappe | Grappe déclarée de la boîte : lettre ou nom libre, nombre de pièces, exemplaires. Revue le 06/12/2026 (7c) : plus de zone sur le plan des pièces ; la maquette choisit sa numérotation (par grappe ou numéro simple) | brique 6, 7c |
+| Lecture de page | Résultat de la lecture automatique d'une page (numéros d'étape) | brique 7a |
 | Ligne du tableau des couleurs | Couleur lue sur le tableau de la notice, « à vérifier » tant qu'Eric ne l'a pas validée ; validée, elle devient une pastille | brique 7b |
 
-À venir : profils de notice et réglages Revell (brique 7, voir `docs/specs_lecture_auto.md` §6), variantes de schéma (brique 9, voir `docs/specs_variantes.md`).
+À venir : marques de couleur et poses à plusieurs couleurs (brique 7d, voir `docs/specs_lecture_auto.md` §6), variantes de schéma (brique 9, voir `docs/specs_variantes.md`).
 
 ## Priorisation
 

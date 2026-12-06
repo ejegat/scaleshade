@@ -145,11 +145,9 @@ class Kits extends Table {
   /// only colours common to all schemes.
   TextColumn get scheme => text().nullable()();
 
-  /// Manual page showing the sprues, for quick access; null when not marked.
-  IntColumn get spruePlanPageId => integer().nullable().references(
-    ManualPages,
-    #id,
-    onDelete: KeyAction.setNull,
+  /// How the parts are numbered: per sprue, or plain numbers (Revell).
+  TextColumn get partNumbering => textEnum<PartNumbering>().withDefault(
+    Constant(PartNumbering.bySprue.name),
   )();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
@@ -289,9 +287,9 @@ class ColourTableRows extends Table {
   )();
 }
 
-/// A sprue of the kit's box, declared by Eric (preparation step "Grappes",
-/// every maker): its name, how many parts it holds and how many copies the
-/// box has, and where it is on the parts plan.
+/// A sprue of the kit's box, declared by Eric (brick 7c): its name, how
+/// many parts it holds and how many copies the box has. Per-sprue
+/// numbering creates its parts 1 to [partCount].
 class Sprues extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get kitId =>
@@ -305,17 +303,8 @@ class Sprues extends Table {
   /// Identical sprues in the box.
   IntColumn get copies => integer().withDefault(const Constant(1))();
 
-  /// Zone drawn on the parts plan: its page and rectangle (fractions of the
-  /// page); null when not drawn.
-  IntColumn get pageId => integer().nullable().references(
-    ManualPages,
-    #id,
-    onDelete: KeyAction.setNull,
-  )();
-  RealColumn get left => real().nullable()();
-  RealColumn get top => real().nullable()();
-  RealColumn get width => real().nullable()();
-  RealColumn get height => real().nullable()();
+  /// Order of declaration.
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
 
   @override
   List<Set<Column>> get uniqueKeys => [
@@ -323,25 +312,30 @@ class Sprues extends Table {
   ];
 }
 
-/// A part on a sprue.
+/// A part of the kit, declared with its sprue (brick 7c) or added by hand.
 class Parts extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get kitId =>
       integer().references(Kits, #id, onDelete: KeyAction.cascade)();
 
-  /// Reference as printed in the manual, e.g. "B12".
+  /// Its sprue; null for a plain number with no sprue. Deleting a sprue
+  /// deletes its parts.
+  IntColumn get sprueId => integer().nullable().references(
+    Sprues,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+
+  /// Number on its sprue ("28" of "B28") or in the kit (Revell "26").
+  IntColumn get number => integer()();
+
+  /// Name shown, worked out from the sprue, the number and the kit's
+  /// numbering ("B28", "28", "Carrosserie 3"); kept up to date by
+  /// parts_upkeep.dart, unique in the kit.
   TextColumn get reference => text()();
 
-  /// Name of its sprue (see Sprues.name), e.g. "B"; null while the sprue
-  /// is not known (a part numbered "26" with no letter).
-  TextColumn get sprue => text().nullable()();
-
-  /// Greyed out on the parts plan: not used in this version of the kit.
+  /// Not used in this version of the kit.
   BoolColumn get isUnused => boolean().withDefault(const Constant(false))();
-
-  /// Listed by the reading of the parts plan, validated by Eric: kept even
-  /// without a colour (other parts go with their last colour).
-  BoolColumn get fromPlan => boolean().withDefault(const Constant(false))();
 
   @override
   List<Set<Column>> get uniqueKeys => [

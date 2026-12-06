@@ -9,8 +9,8 @@ import '../kits/kit_repository.dart';
 import '../kits/launch_dialog.dart';
 import '../kits/preparation.dart';
 import '../palette/palette_screen.dart';
+import '../parts/parts_screen.dart';
 import '../placements/placement_screen.dart';
-import '../placements/sprues_screen.dart';
 import '../reading/colour_table_screen.dart';
 import '../steps/steps_screen.dart';
 import '../workbench/resume_screen.dart';
@@ -34,7 +34,7 @@ void openKitTab(BuildContext context, int kitId, PrepStep tab, {Kit? kit}) {
         ),
       );
     case PrepStep.sprues:
-      replace(SpruesScreen(kitId: kitId));
+      replace(PartsScreen(kitId: kitId));
     case PrepStep.notice:
       replace(ManualScreen(kitId: kitId));
     case PrepStep.colours:

@@ -10,6 +10,7 @@ import 'package:scaleshade/app.dart';
 import 'package:scaleshade/core/database/app_database.dart';
 import 'package:scaleshade/core/database/database_provider.dart';
 import 'package:scaleshade/core/files/photo_store.dart';
+import 'package:scaleshade/features/parts/parts_repository.dart';
 import 'package:scaleshade/features/manual/annotations.dart';
 import 'package:scaleshade/features/manual/manual_screen.dart';
 import 'package:scaleshade/features/manual/page_canvas.dart';
@@ -267,9 +268,7 @@ void main() {
             manualCode: 'XF-62',
           ),
         );
-    await db
-        .into(db.sprues)
-        .insert(SpruesCompanion.insert(kitId: kitId, name: 'B', partCount: 14));
+    await PartsRepository(db).addSprue(kitId, 'B', 14);
 
     await pumpApp(tester);
     await tester.tap(find.text('Zero'));
@@ -352,8 +351,8 @@ void main() {
           .insert(
             PartsCompanion.insert(
               kitId: kitId,
+              number: int.parse(part.substring(1)),
               reference: part,
-              sprue: Value(part[0]),
             ),
           );
       await db
@@ -412,7 +411,6 @@ void main() {
     // Screen 8 from the step: D4 blocks step 2; tick it from the list.
     await tester.tap(find.text('Pièces peintes'));
     await tester.pumpAndSettle();
-    expect(find.text('Grappe C (non déclarée)'), findsOneWidget);
     expect(find.text('D4 · étape 2'), findsOneWidget);
     await tester.tap(find.text('Par couleur'));
     await tester.pumpAndSettle();
@@ -548,70 +546,53 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a sprue is drawn on the parts plan and named', (tester) async {
-    final kitId = await db
+  testWidgets('sprues are declared on the Pièces tab, parts created', (
+    tester,
+  ) async {
+    await db
         .into(db.kits)
         .insert(
           KitsCompanion.insert(
-            name: 'Shelby',
-            manufacturer: 'Revell',
-            reference: '07242',
+            name: 'Audi R8',
+            manufacturer: 'Nunu Model',
+            reference: 'PN24001',
             scale: '1/24',
           ),
         );
-    for (final n in [1, 2]) {
-      await db
-          .into(db.manualPages)
-          .insert(
-            ManualPagesCompanion.insert(
-              kitId: kitId,
-              pageNumber: n,
-              imagePath: 'manual_pages/missing.jpg',
-              imageWidth: const Value(1000),
-              imageHeight: const Value(1400),
-            ),
-          );
-    }
     await pumpApp(tester);
-    await tester.tap(find.text('Shelby'));
+    await tester.tap(find.text('Audi R8'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('4 Grappes'));
-    await tester.tap(find.text('4 Grappes'));
+    await tester.ensureVisible(find.text('4 Pièces'));
+    await tester.tap(find.text('4 Pièces'));
     await tester.pumpAndSettle();
+    expect(find.text('Pièces de la boîte'), findsOneWidget);
 
-    // No plan yet: the page is chosen first.
-    expect(find.text('Plan des pièces'), findsOneWidget);
-    await tester.tap(find.text('Page 2'));
-    await tester.pumpAndSettle();
-    expect(find.text('Plan des pièces · page 2'), findsOneWidget);
-
-    // A rectangle drawn on the plan declares a sprue, named by Eric.
-    final page = tester.getCenter(find.byType(ZoneEditor));
-    await tester.dragFrom(
-      page - const Offset(80, 80),
-      const Offset(160, 120),
-      kind: PointerDeviceKind.stylus,
+    // Two sprues of 30: the letter is proposed, the count typed once.
+    await tester.enterText(find.widgetWithText(TextField, 'Pièces'), '30');
+    await tester.pump();
+    await tester.tap(find.text('Ajouter'));
+    // Let the database write finish before the next sprue.
+    await tester.runAsync(
+      () => Future.delayed(const Duration(milliseconds: 500)),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Nouvelle grappe'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).first, 'Carrosserie');
-    await tester.enterText(find.byType(TextField).at(1), '12');
-    await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Ajouter'));
+    expect(
+      tester.widget<TextField>(find.byType(TextField).first).controller?.text,
+      'B',
+    );
+    await tester.tap(find.text('Ajouter'));
+    await tester.runAsync(
+      () => Future.delayed(const Duration(milliseconds: 500)),
+    );
     await tester.pumpAndSettle();
-
-    final sprue = await db.select(db.sprues).getSingle();
-    expect(sprue.name, 'Carrosserie');
-    expect(sprue.pageId, isNotNull);
-    expect(sprue.width, greaterThan(0));
-    expect(find.text('12 pièces · zone tracée'), findsOneWidget);
-    // On the plan and in the list.
-    expect(find.text('Carrosserie'), findsNWidgets(2));
-
-    // Its zone can be cleared.
-    await tester.tap(find.text('Effacer la zone de Carrosserie'));
-    await tester.pumpAndSettle();
-    expect(find.text('12 pièces · pas de zone'), findsOneWidget);
+    expect(
+      [for (final s in await db.select(db.sprues).get()) s.name],
+      ['A', 'B'],
+    );
+    expect(await db.select(db.parts).get(), hasLength(60));
+    expect(find.text('Grappe A'), findsOneWidget);
+    // The sprue just added shows its parts.
+    expect(find.text('B30'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

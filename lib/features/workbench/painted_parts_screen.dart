@@ -57,6 +57,7 @@ class _PaintedPartsScreenState extends ConsumerState<PaintedPartsScreen> {
       progress: progress,
       placements: placements,
       sprues: sprues,
+      declared: ref.watch(partsProvider(widget.kitId)).value ?? const [],
       swatches: inUse,
       swatchId: _swatchId,
     );
