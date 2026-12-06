@@ -441,7 +441,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                 : kept == 0
                 ? 'Les codes lus sont déjà posés. Rien n’a changé.'
                 : 'Elles sont posées « à vérifier », en bleu sur chaque '
-                      'étape ; ${unsure == 0 ? 'aucune n’est incertaine' : '${plural(unsure, 'incertaine')}, entourée${unsure > 1 ? 's' : ''} d’orange'}. '
+                      'étape ; ${unsure == 0 ? 'aucune n’est incertaine' : '${plural(unsure, 'incertaine')}, en orange'}. '
                       'Touchez-en une pour la valider ou la corriger, ou '
                       '« Tout valider » pour les sûres d’une étape. Vos '
                       'pastilles n’ont pas été modifiées.',
@@ -755,7 +755,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
       return _bannerBox(
         '${plural(proposed.length, 'couleur')} proposée'
         '${proposed.length > 1 ? 's' : ''} par la lecture, à vérifier'
-        '${unsure == 0 ? '' : ' (${plural(unsure, 'incertaine')}, entourée${unsure > 1 ? 's' : ''} d’orange)'}. '
+        '${unsure == 0 ? '' : ' (${plural(unsure, 'incertaine')}, en orange)'}. '
         'Touchez-en une pour la valider ou la corriger.',
         AppColors.closeMatch,
         AppColors.closeMatchText,
