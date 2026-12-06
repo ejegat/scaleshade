@@ -88,10 +88,24 @@ class ColourTableRepository {
     });
   }
 
-  /// Corrects the code of a row not checked yet.
-  Future<void> setCode(ColourTableRow row, String code) {
-    return (_db.update(_db.colourTableRows)..where((r) => r.id.equals(row.id)))
-        .write(ColourTableRowsCompanion(code: Value(code)));
+  /// Corrects the code of a row not checked yet. When the manual prints
+  /// the code itself (not a Revell letter), its printed mark follows:
+  /// "C3" is printed "3".
+  Future<void> setCode(
+    ColourTableRow row,
+    String code, [
+    ColourCodeProfile? profile,
+  ]) {
+    return (_db.update(
+      _db.colourTableRows,
+    )..where((r) => r.id.equals(row.id))).write(
+      ColourTableRowsCompanion(
+        code: Value(code),
+        label: profile == null || profile.hasLabels
+            ? const Value.absent()
+            : Value(_printedOf(code, profile)),
+      ),
+    );
   }
 
   /// Corrects the printed mark of a row not checked yet (a Revell letter).
@@ -148,6 +162,21 @@ class ColourTableRepository {
   /// were added to the palette.
   Future<int> validate(int kitId, ColourCodeProfile profile, {int? rowId}) {
     return _db.transaction(() async {
+      // A code typed over a mark not read left the mark empty: when the
+      // manual prints the code itself, the mark comes from the code.
+      if (!profile.hasLabels) {
+        for (final r in await _rows(kitId)) {
+          if (r.swatchId == null && r.code.isNotEmpty && r.label == '') {
+            await (_db.update(
+              _db.colourTableRows,
+            )..where((x) => x.id.equals(r.id))).write(
+              ColourTableRowsCompanion(
+                label: Value(_printedOf(r.code, profile)),
+              ),
+            );
+          }
+        }
+      }
       final rows = [
         for (final r in await _rows(kitId))
           if (r.swatchId == null &&

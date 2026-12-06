@@ -369,5 +369,22 @@ void main() {
       await repo.addRow(kitId, 'C28', ColourCodeProfile.platz);
       expect((await rows()).last.label, '28');
     });
+
+    test('Platz: a code typed over a box not read can be validated', () async {
+      const platz = ColourCodeProfile.platz;
+      await repo.saveReading(kitId, pageId, [
+        (code: '', label: '', others: null, box: at(0.1, 0.1)),
+        (code: '', label: '', others: null, box: at(0.1, 0.2)),
+      ]);
+      final [first, second] = await rows();
+      await repo.setCode(first, 'C3', platz);
+      expect((await rows()).first.label, '3');
+      // A row left in that state by the earlier version: mended.
+      await repo.setCode(second, 'C10');
+      expect(await repo.validate(kitId, platz), 2);
+      final all = await rows();
+      expect([for (final r in all) r.label], ['3', '10']);
+      expect(all.every((r) => r.swatchId != null), isTrue);
+    });
   });
 }

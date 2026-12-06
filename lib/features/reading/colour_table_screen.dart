@@ -207,7 +207,11 @@ class _ColourTableScreenState extends ConsumerState<ColourTableScreen> {
       initialValue: row.code,
     );
     if (text == null) return;
-    await _repo.setCode(row, ColourTableRepository.normalise(text, _profile));
+    await _repo.setCode(
+      row,
+      ColourTableRepository.normalise(text, _profile),
+      _profile,
+    );
   }
 
   Future<void> _editLabel(ColourTableRow row) async {
@@ -464,6 +468,7 @@ class _ColourTableScreenState extends ConsumerState<ColourTableScreen> {
                       final row = rows[i];
                       return _RowTile(
                         row: row,
+                        hasLabels: _profile.hasLabels,
                         brand: _profile.paintBrand,
                         paint: _paintOf(row.code, catalog),
                         swatch: swatchById[row.swatchId],
@@ -539,8 +544,11 @@ class _ColourTableScreenState extends ConsumerState<ColourTableScreen> {
 
   /// Whether a row can be validated: its code read, and its letter when
   /// it has one (Revell).
-  static bool _isComplete(ColourTableRow r) =>
-      r.code.isNotEmpty && (r.label == null || r.label!.isNotEmpty);
+  /// A row with its code, and its letter when the manual prints letters
+  /// (otherwise the printed mark comes from the code).
+  bool _isComplete(ColourTableRow r) =>
+      r.code.isNotEmpty &&
+      (!_profile.hasLabels || r.label == null || r.label!.isNotEmpty);
 
   /// The catalogue paint of a code, in the profile's brand first; a bare
   /// number only in that brand (see the repository's rule).
@@ -561,6 +569,7 @@ class _ColourTableScreenState extends ConsumerState<ColourTableScreen> {
 class _RowTile extends StatelessWidget {
   const _RowTile({
     required this.row,
+    required this.hasLabels,
     required this.brand,
     required this.paint,
     required this.swatch,
@@ -573,6 +582,9 @@ class _RowTile extends StatelessWidget {
   });
 
   final ColourTableRow row;
+
+  /// The manual prints letters (Revell), not the codes themselves.
+  final bool hasLabels;
 
   /// Brand of the codes, named for a code out of the catalogue.
   final String brand;
@@ -606,7 +618,13 @@ class _RowTile extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 10, 8, 10),
           child: Row(
             children: [
-              _CodeBadge(code: row.code, label: row.label),
+              _CodeBadge(
+                code: row.code,
+                // A mark not read, when the code is printed: shown from it.
+                label: hasLabels || (row.label ?? '').isNotEmpty
+                    ? row.label
+                    : null,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
