@@ -83,7 +83,7 @@ StepPlan planSteps(List<PageMarks> pages) {
     for (final page in pages..sort((a, b) => a.pageIndex - b.pageIndex))
       ...(List.of(page.marks)..sort((a, b) => a.box.top.compareTo(b.box.top))),
   ];
-  final kept = _longestIncreasing(ordered);
+  final kept = longestIncreasing(ordered);
   final ignored = [
     for (final m in ordered)
       if (!kept.contains(m)) m,
@@ -186,7 +186,7 @@ bool _containsCentre(FracRect outer, FracRect inner) {
 }
 
 /// Longest run of strictly increasing numbers, keeping reading order.
-List<StepMark> _longestIncreasing(List<StepMark> marks) {
+List<StepMark> longestIncreasing(List<StepMark> marks) {
   if (marks.isEmpty) return const [];
   final length = List<int>.filled(marks.length, 1);
   final previous = List<int>.filled(marks.length, -1);

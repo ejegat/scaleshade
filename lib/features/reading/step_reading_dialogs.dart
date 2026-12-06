@@ -12,8 +12,9 @@ import 'step_reading.dart';
 Future<StepReadingResult?> runStepReading(
   BuildContext context,
   WidgetRef ref,
-  List<ManualPage> pages,
-) async {
+  List<ManualPage> pages, {
+  StepMarkerProfile profile = StepMarkerProfile.platz,
+}) async {
   final service = await ref.read(stepReadingServiceProvider.future);
   if (!context.mounted) return null;
   return runReading(
@@ -24,6 +25,7 @@ Future<StepReadingResult?> runStepReading(
     read: (reader, onProgress, isCancelled) => service.read(
       pages,
       reader: reader,
+      profile: profile,
       onProgress: onProgress,
       isCancelled: isCancelled,
     ),
@@ -151,10 +153,14 @@ Future<ReadingChoice?> showReadingSummary(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (found == 0)
-              const Text(
-                'La lecture n’a reconnu aucun numéro d’étape (cases noires '
-                'avec un numéro blanc, comme chez Platz / NuNu). Tracez les '
-                'étapes à la main.',
+              Text(
+                result.framed
+                    ? 'La lecture n’a reconnu aucune étape (cadres avec un '
+                          'numéro détouré dans le coin, comme chez Revell). '
+                          'Tracez les étapes à la main.'
+                    : 'La lecture n’a reconnu aucun numéro d’étape (cases '
+                          'noires avec un numéro blanc, comme chez Platz / '
+                          'NuNu). Tracez les étapes à la main.',
               ),
             if (found > 0)
               Text(

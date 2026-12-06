@@ -258,6 +258,12 @@ cases « peinte » en vert).
   (`A`, `28`), `code` = code catalogue (`C28`, `99`) ; migration 11 → 12. Un code Revell (nombre seul) n'est jamais
   lié à la peinture d'une autre marque. `ColourCodeProfile.forKit` : profil de la marque, sinon déduit des lignes ;
   marque inconnue sans lignes = format demandé à Eric.
+- Étapes Revell (reprise 7, 06/12/2026) : `features/reading/framed_steps.dart`. La page est une grille : cadres =
+  grandes zones de papier (`findBlobs(paper: true)`) ; une étape = un numéro détouré dans un coin (trait au-dessus
+  et à gauche), rempli (`fillOutlines`, les trous des 0/8/9 restent blancs) puis lu sur une planche, et relu seul
+  si ML Kit le manque. Zone = le cadre depuis le trait au-dessus du numéro (cadre en L). Numéro non lu ou hors de
+  l'ordre : déduit de ses voisins (`planFramedSteps`) ; un doublon en fin (vue des décalcomanies) est mis de côté.
+  Profil `StepMarkerProfile.revell` (`framed`), choisi d'après la marque de la maquette.
 - Redressement d'une photo de biais : « Recadrer » › « Photo de biais » (`crop_screen.dart`) ; coins de la feuille
   repérés et homographie dans `features/manual/page_images.dart` (`findSheetCorners`, `rectifyPage`).
 - Ne jamais lancer `flutter install` sur la tablette : il désinstalle l'appli et efface ses données. Utiliser
@@ -304,4 +310,6 @@ par Eric, sans casser le cas Platz (tests existants verts, ajouter des tests sur
    fournis.
 
 Ordre proposé : 1 et 2 (tableau Revell lisible et validable), puis 3 à 6 dans la 7c, 7 et 8 dans la 7d.
+Fait : 1 et 2 (06/12/2026, « 99 puis 731 » pour deux couches accepté par Eric) ; 7 avancée le 06/12/2026, car la
+lecture des codes (7c) ne lit que les pages ayant une zone d'étape (27 étapes trouvées sur la notice 07242).
 Notice de test : Revell 07242 (11 pages ; tableau page 4, plan des pièces page 5, étapes pages 6 à 10).

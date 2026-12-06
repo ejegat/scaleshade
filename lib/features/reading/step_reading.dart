@@ -4,6 +4,7 @@ library;
 
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
@@ -11,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
 import '../../core/files/photo_store.dart';
+import 'framed_steps.dart';
 import 'marker_reader.dart';
 import 'part_code_reading.dart' show savePageReading;
 import 'step_detection.dart';
@@ -22,9 +24,16 @@ class ReadingCancelled implements Exception {
 
 /// The plan read from a manual, with the page id of each page index.
 class StepReadingResult {
-  const StepReadingResult({required this.plan, required this.pageIds});
+  const StepReadingResult({
+    required this.plan,
+    required this.pageIds,
+    this.framed = false,
+  });
 
   final StepPlan plan;
+
+  /// Read as steps in frames (Revell).
+  final bool framed;
 
   /// Page id by page index (position in the manual).
   final List<int> pageIds;
@@ -58,10 +67,18 @@ class StepReadingService {
     final temp = await getTemporaryDirectory();
     final sheetFile = File('${temp.path}/step_numbers_sheet.png');
     final found = <PageMarks>[];
+    final framed = <FramedPage>[];
     try {
       for (final (index, page) in pages.indexed) {
         if (isCancelled?.call() ?? false) throw const ReadingCancelled();
         final bytes = await _store.fileOf(page.imagePath).readAsBytes();
+        if (profile.framed) {
+          framed.add(
+            await _readFramed(page, index, bytes, profile, reader, sheetFile),
+          );
+          onProgress?.call(index + 1);
+          continue;
+        }
         final scan = await Isolate.run(() => scanPage(bytes, profile));
         var marks = const <StepMark>[];
         if (scan.sheet case final sheet?) {
@@ -77,9 +94,48 @@ class StepReadingService {
       if (await sheetFile.exists()) await sheetFile.delete();
     }
     return StepReadingResult(
-      plan: planSteps(found),
+      plan: profile.framed ? planFramedSteps(framed) : planSteps(found),
       pageIds: [for (final p in pages) p.id],
+      framed: profile.framed,
     );
+  }
+
+  /// Reads the framed steps of a page (Revell) and keeps what was read.
+  Future<FramedPage> _readFramed(
+    ManualPage page,
+    int index,
+    Uint8List bytes,
+    StepMarkerProfile profile,
+    TextReader reader,
+    File sheetFile,
+  ) async {
+    final scan = await Isolate.run(() => scanFramedPage(bytes));
+    var words = const <ReadWord>[];
+    if (scan.sheet case final sheet?) {
+      await sheetFile.writeAsBytes(sheet, flush: true);
+      words = await reader.read(sheetFile.path);
+    }
+    var frames = framedMarks(scan, words);
+    // A number missed on the sheet is read again alone.
+    for (final (i, f) in frames.indexed) {
+      if (f.number != null) continue;
+      await sheetFile.writeAsBytes(scan.singles[i], flush: true);
+      final n = singleNumber(await reader.read(sheetFile.path));
+      if (n != null) {
+        frames = [...frames]..[i] = (frame: f.frame, box: f.box, number: n);
+      }
+    }
+    await _saveReading(
+      page.id,
+      profile,
+      [
+        for (final f in frames)
+          if (f.number case final n?)
+            StepMark(pageIndex: index, number: n, box: f.box),
+      ],
+      [for (final f in frames) f.frame],
+    );
+    return (pageIndex: index, frames: frames);
   }
 
   /// Keeps what was read on the page (replacing an older reading of the

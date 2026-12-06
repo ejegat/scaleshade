@@ -17,16 +17,21 @@ import 'package:image/image.dart' as img;
 import 'page_analysis.dart';
 import 'step_detection.dart';
 
-/// Conventions of a manual's step numbers. Only the Platz / NuNu profile
-/// exists in brick 7a; brick 7d makes profiles editable.
+/// Conventions of a manual's step numbers: white numbers in black boxes
+/// (Platz / NuNu), or outlined numbers in the corner of each step's frame
+/// (Revell). Brick 7d makes profiles editable.
 class StepMarkerProfile {
   const StepMarkerProfile({
     required this.name,
     required this.minHeight,
     required this.maxHeight,
+    this.framed = false,
   });
 
   final String name;
+
+  /// Steps drawn in frames, numbered with outlined digits (Revell).
+  final bool framed;
 
   /// Height of a step box, as fractions of the page height.
   final double minHeight;
@@ -37,6 +42,18 @@ class StepMarkerProfile {
     minHeight: 0.015,
     maxHeight: 0.026,
   );
+
+  static const revell = StepMarkerProfile(
+    name: 'Revell',
+    minHeight: 0.016,
+    maxHeight: 0.05,
+    framed: true,
+  );
+
+  /// The profile of a kit maker: Revell's framed steps, otherwise the
+  /// black boxes of Platz / NuNu.
+  static StepMarkerProfile forManufacturer(String manufacturer) =>
+      manufacturer.trim().toLowerCase().contains('revell') ? revell : platz;
 }
 
 /// What the image analysis found on a page, ready to be read.

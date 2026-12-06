@@ -49,7 +49,17 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
     List<ManualPage> pages,
     List<StepWithZones> steps,
   ) async {
-    final result = await runStepReading(context, ref, pages);
+    final kit = ref
+        .read(kitsProvider)
+        .value
+        ?.where((k) => k.id == widget.kitId)
+        .firstOrNull;
+    final result = await runStepReading(
+      context,
+      ref,
+      pages,
+      profile: StepMarkerProfile.forManufacturer(kit?.manufacturer ?? ''),
+    );
     if (result == null || !mounted) return;
     final own = await _repo.hasOwnSteps(widget.kitId);
     if (!mounted) return;
@@ -570,15 +580,16 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
           ),
           const SizedBox(height: 12),
           Text(
-            'Notice NuNu / Platz ?',
+            'Lecture des étapes',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
           const Text(
-            'La tablette lit les numéros d’étape et propose une zone par '
-            'étape, à vérifier. Sinon, tracez les étapes à la main sur la '
-            'page.',
+            'Notices Platz / NuNu (numéros en case noire) et Revell '
+            '(étapes encadrées) : la tablette lit les numéros d’étape et '
+            'propose une zone par étape, à vérifier. Sinon, tracez les '
+            'étapes à la main sur la page.',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.textSecondary),
           ),

@@ -99,8 +99,9 @@ class Blob {
 }
 
 /// Ink blobs of the page (4-connectivity), ignoring specks smaller than
-/// [minArea] pixels.
-List<Blob> findBlobs(PageBitmap page, {int minArea = 20}) {
+/// [minArea] pixels. With [paper], the patches of paper instead: the white
+/// areas the ink closes off.
+List<Blob> findBlobs(PageBitmap page, {int minArea = 20, bool paper = false}) {
   final w = page.width;
   final h = page.height;
   final labels = Int32List(w * h);
@@ -118,7 +119,7 @@ List<Blob> findBlobs(PageBitmap page, {int minArea = 20}) {
   for (var y = 0; y < h; y++) {
     for (var x = 0; x < w; x++) {
       final i = y * w + x;
-      if (page.grey[i] >= page.threshold) continue;
+      if ((page.grey[i] >= page.threshold) != paper) continue;
       final up = y > 0 ? labels[i - w] : 0;
       final left = x > 0 ? labels[i - 1] : 0;
       if (up == 0 && left == 0) {
