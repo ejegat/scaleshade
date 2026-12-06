@@ -1,8 +1,8 @@
 # ScaleShade — Spec brique 7 : lecture automatique de la notice
 
-Déc. 5, 2026 · @Eric · statut : **en cours** (7a et 7b validées, 7c-1 en cours ; cas Revell ajouté le 05/12/2026)
+Déc. 5, 2026 · @Eric · statut : **en cours** (7a et 7b validées, 7c-1 en cours ; cas Revell ajouté le 05/12/2026 ; ordre du parcours et grappes revus le 06/12/2026)
 
-Complète `docs/specs.md` (parcours 1, points 5 et 6) et `CLAUDE.md` (plan V1, brique 7). Les décisions
+Complète `docs/specs.md` (parcours 1, points 6 à 8) et `CLAUDE.md` (plan V1, brique 7). Les décisions
 déjà prises ne sont pas rediscutées ici : lecture automatique dès la V1, sur l'appareil, sans IA générative ni
 connexion, toujours corrigeable à la main ; détection des numéros d'étape faite en brique 7 avec le même
 moteur que le reste. Les reprises de code qu'impose le cas Revell sont listées dans `CLAUDE.md`
@@ -19,6 +19,10 @@ moteur que le reste. Les reprises de code qu'impose le cas Revell sont listées 
    en pointillé orange « à vérifier ».
 
 Eric vérifie et corrige toujours : une proposition n'est jamais tenue pour juste tant qu'il ne l'a pas validée.
+
+**Ordre dans le parcours (revu avec Eric le 06/12/2026)** : le tableau des couleurs d'abord, puis les **grappes**
+(étape commune à toutes les marques, voir §4 point 7), puis les numéros d'étape et les poses. La détection des
+étapes ne dépend pas du tableau ; les poses dépendent du tableau validé et s'appuient sur les grappes déclarées.
 
 Les **décalcomanies sont ignorées en V1** (décidé le 05/12/2026) : leurs repères sont reconnus seulement pour
 être écartés.
@@ -93,6 +97,11 @@ ML Kit ne se ré-entraîne pas : c'est par les profils que la lecture s'enrichit
 | `colorTable` | comment lire le tableau des couleurs | colonne de cases noires (Mr. Color) | blocs par lettre ; code = dernier nombre de la 1re ligne ; mélange « n % code + n % code » |
 | `partsMap` | page du plan des pièces (facultatif) | — | page 5 ; fond gris = pièce inutilisée |
 
+**`partNumbering` à élargir (décidé le 06/12/2026)** : les marques numérotent leurs pièces de façons
+différentes. Au-delà de `lettered` et `sequential`, prévoir au moins le numéro suivi de la lettre (`28B`) et la
+numérotation qui repart à 1 sur chaque grappe sans lettre imprimée près des pièces (grappe déduite de la zone
+tracée ou de l'étape). Valeurs exactes à fixer en 7d, après essai sur une vraie notice.
+
 Les styles possibles : texte libre, chiffre détouré, case pleine inversée (blanc sur noir), case à contour,
 drapeau (case à contour + chevron), cercle, triangle. Les tailles sont exprimées **en fraction de la hauteur de
 page**, puisque les pages sont des JPEG d'au plus 2400 px de côté et non des scans à résolution fixe.
@@ -138,7 +147,10 @@ Rien ne passe par le réseau.
    du profil. Chaque ligne donne un **repère** (tel qu'imprimé près des pièces : `28`, `A`) et un **code
    catalogue** (`C28`, `99`). Un mélange donne une seule couleur demandée, marquée comme mélange (voir §6).
    Détail et validation en §8.1.
-7. **Plan des pièces** (si le profil en a un) : on lit tous les numéros de la page, ce qui donne la liste des
+7. **Grappes et plan des pièces** : faits à l'étape « Grappes » du parcours, avant les étapes et les poses, pour
+   **toutes les marques** (décidé le 06/12/2026). Eric déclare chaque grappe : nom (lettre imprimée ou nom libre),
+   nombre de pièces, nombre d'exemplaires, zone facultative sur le plan des pièces. Si le profil a un plan des
+   pièces, on lit tous les numéros de la page, ce qui donne la liste des
    pièces existantes ; les pièces sur fond gris sont marquées inutilisées. **Décidé le 05/12/2026 :** les
    grappes sont **tracées à la main par Eric** sur cette page, avec l'outil de zones de la brique 4 (un groupe
    de pointillés = une grappe) ; chaque numéro situé dans une zone est rattaché à cette grappe. Pas de
@@ -181,8 +193,8 @@ On s'appuie sur les tables existantes. Le moins de nouveautés possible.
   ou modifiée passe à `false`. `Placements.confidence`, `PaletteSwatches.confidence` : réel nullable (tri
   « à vérifier d'abord »).
 - `Parts.isUnused` : booléen, `false` par défaut (pièce grisée sur le plan des pièces).
-- `Sprues` : zone tracée sur la page du plan des pièces (page + rectangle, nullables) et nom donné par Eric,
-  pour les grappes sans lettre.
+- `Sprues` : zone tracée sur la page du plan des pièces (page + rectangle, nullables), nom donné par Eric pour
+  les grappes sans lettre, nombre d'exemplaires dans la boîte (06/12/2026).
 - 7d : `ManualProfiles` (`id`, `name`, `rulesJson`, `isBuiltIn`) et `Kits.manualProfileId` (nullable).
 
 **Règles :**
@@ -197,7 +209,8 @@ On s'appuie sur les tables existantes. Le moins de nouveautés possible.
   - `partNumbering = sequential` : la pièce est identifiée par son seul numéro. Sa grappe vient des zones
     tracées par Eric sur le plan des pièces. Une pose n'est « à vérifier » pour cette raison que si le numéro
     est absent du plan, ou si la pièce y est marquée inutilisée. Tant que les grappes ne sont pas tracées, les
-    pièces restent sans grappe (`Parts.sprue` vide), sans bloquer la lecture.
+    pièces restent sans grappe (`Parts.sprue` vide), sans bloquer la lecture (cas de repli : dans le parcours,
+    l'étape Grappes précède la lecture des poses).
 - **Mélanges (décidé le 05/12/2026)** : ex. Revell J = 50 % 302 + 50 % 378. Une seule pastille,
   `manualCode` = « 302 + 378 (50/50) », sans `manualPaintId`, marquée « à vérifier ». **Pas de lien avec le
   stock en V1** ; la liste d'achats reprend les composants à la main.
@@ -245,8 +258,10 @@ valide avant de passer à la suivante. La brique 7 est terminée **avant** la br
 - **7c — Codes près des pièces** (en cours) : 7c-1 lecture des pièces et des repères couleur, aperçu sur
   l'écran Pastilles sans rien créer ; 7c-2 poses proposées « à vérifier », toucher pour valider, glisser,
   corbeille, « Tout valider pour cette étape », poses libres sans pièce. **À intégrer pour Revell** : mode
-  `sequential`, formes cercle / triangle / carré, drapeaux et point visé, plan des pièces (lecture, pièces
-  inutilisées, outil « Tracer une grappe »).
+  `sequential`, formes cercle / triangle / carré, drapeaux et point visé. Le plan des pièces passe à l'étape Grappes ci-dessous.
+- **Grappes — étape commune** (décidée le 06/12/2026, à faire avant la 7c-2) : reprend la reprise Revell n° 5 de
+  `CLAUDE.md` et l'étend à toutes les marques : déclaration (nom, nombre de pièces, exemplaires), zones tracées
+  sur le plan des pièces (outil « Tracer une grappe »), lecture des numéros du plan et des pièces inutilisées.
 - **7d — Profils et calibrage** : table `ManualProfiles`, profils fournis Platz, Tamiya et Revell, dialogue de
   calibrage, profil mémorisé par marque.
 - **Après la brique 7 — reconstruction du catalogue** : ajout de Revell Email Color (et d'autres marques au fil
@@ -329,8 +344,11 @@ remplace que les lignes non validées.
       l'usage, au plus tard en 7c-2.
 - [x] Mélanges : une pastille, composants en `manualCode`, pas de lien au stock en V1 (05/12/2026).
 - [x] Grappes Revell : tracées à la main sur le plan des pièces (05/12/2026).
+- [x] Grappes : étape à part du parcours, avant la détection des étapes et des poses, pour toutes les marques
+      (06/12/2026).
 - [x] Décalcomanies : ignorées en V1 (05/12/2026).
 - [x] Revell au catalogue : absent ; ajout reporté à une reconstruction du catalogue après la brique 7
       (05/12/2026).
 - [x] Ordre : brique 7 terminée avant la brique 8 (05/12/2026).
 - [ ] Pose libre sans pièce : `Placements.partId` nullable ou non (début de 7c-2).
+- [ ] Valeurs de `partNumbering` au-delà de `lettered` et `sequential` (7d, après essai sur une notice).

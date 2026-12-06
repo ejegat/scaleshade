@@ -105,6 +105,18 @@ Règles clés :
   - À confirmer avec Eric au début de la 9a : variante partant d'un schéma A/B/C (`baseScheme`), variante =
     couleur demandée (le pot reste proposé par `palette_review.dart`), pastilles scindées numérotées 5a, 5b.
 - Consommables (mastic, apprêt, vernis, en simple présence) : **après la V1** (décidé le 06/12/2026).
+- Parcours de préparation, revu avec Eric le 06/12/2026 (détail dans `docs/specs.md`, parcours 1) :
+  - **4 statuts** : pas commencée → **en préparation** → en cours → terminée. Une maquette créée ne se lance pas
+    tout de suite : elle passe par la préparation.
+  - Ordre de la préparation : import de la notice → **tableau des couleurs** → **grappes** → étapes et poses →
+    schéma (original ou variantes) → bilan → **« Lancer la maquette »**.
+  - **Grappes** : étape à part, avant la détection, **pour toutes les marques** (plus seulement Revell) ; la
+    numérotation des pièces varie selon les marques (`partNumbering` à élargir en 7d).
+  - **« Lancer la maquette »** : montre les couleurs manquantes du schéma actif avec la première étape où elles
+    servent, propose de les envoyer en liste d'achats, **sans bloquer** (achats possibles en cours de route) ;
+    passe la maquette en cours. À l'écran Reprise, une couleur manquante pour l'étape en cours ou la suivante
+    est signalée.
+  - Technique de peinture (le « comment ») : **après la V1**.
 - Alerte « pièce non peinte » **en arrivant sur une étape**, pas en la validant ; choix « elle est peinte » ou « à peindre ».
 - Entrée en stock : un écran par ajout, boutons « Suivant » et « Terminé ». Ouverture d'un pot toujours manuelle.
 - « Racheter ? » quand le stock tombe à 0 et qu'une maquette en cours en a besoin, ou quand on ouvre le dernier
@@ -192,6 +204,7 @@ Reporté hors brique 1 : scan du code-barres du pot (nouveau package caméra à 
 à 0 quand une maquette en cours en a besoin (brique 6, quand les pastilles existeront).
 Reporté hors brique 2 : scan du code-barres de la boîte (mobile_scanner, refusé pour l'instant par Eric).
 « Enregistrer et ouvrir la boîte » passe la maquette en cours ; l'import de la notice viendra en brique 3.
+(À changer, décidé le 06/12/2026 : elle passe « en préparation » ; voir « Reprises à faire pour le parcours ».)
 Revue de design du 04/12/2026 appliquée et validée : pastilles posées décalées avec un trait
 vers la pièce, liste d'achats simple (lignes, retrait avec annulation ; partage à la brique 8), code à côté
 des pastilles, orange réservé aux actions et à la sélection (cases, interrupteurs, boutons texte neutres ;
@@ -299,6 +312,8 @@ par Eric, sans casser le cas Platz (tests existants verts, ajouter des tests sur
    page du plan (`Kits.spruePlanPageId` existe déjà) avec un nom donné par Eric (ex. colonnes `pageId`,
    `left/top/width/height` nullables dans `Sprues`) ; `Parts.sprue` vide tant que les grappes ne sont pas
    tracées ; `Parts.isUnused` (pièce grisée sur le plan). Adapter `sprues_dialog.dart` et le choix de pièce.
+   **Étendu le 06/12/2026** : devient l'étape « Grappes » commune à toutes les marques (voir « Reprises à faire
+   pour le parcours », point 3).
 6. **Poses proposées** (7c-2, `Placements`) : `partId` est non nul ; une pose libre sans pièce exige de le rendre
    nullable (à valider avec Eric au début de 7c-2), plus `isProposed` et `confidence`.
 7. **Numéros d'étape** (`step_detection.dart`, `page_analysis.dart`) : faits pour des cases noires pleines.
@@ -313,3 +328,27 @@ Ordre proposé : 1 et 2 (tableau Revell lisible et validable), puis 3 à 6 dans 
 Fait : 1 et 2 (06/12/2026, « 99 puis 731 » pour deux couches accepté par Eric) ; 7 avancée le 06/12/2026, car la
 lecture des codes (7c) ne lit que les pages ayant une zone d'étape (27 étapes trouvées sur la notice 07242).
 Notice de test : Revell 07242 (11 pages ; tableau page 4, plan des pièces page 5, étapes pages 6 à 10).
+
+## Reprises à faire pour le parcours (relevé du 06/12/2026)
+
+Parcours de préparation revu avec Eric (voir `docs/specs.md`, parcours 1). Par petites étapes validées par Eric :
+
+1. **Statut « en préparation »** : nouvelle valeur du statut de `Kits` (migration ; les maquettes existantes
+   gardent leur statut), filtre « En préparation » sur l'écran Maquettes. « Enregistrer et ouvrir la boîte » et
+   « Préparer la maquette » passent la maquette en préparation, plus en cours.
+2. **Ordre de la préparation** : enchaînement couleurs → grappes → étapes → poses → schéma et bilan dans la fiche
+   maquette (ordre des onglets ou guide de préparation, à voir avec Eric sur la tablette).
+3. **Étape Grappes commune à toutes les marques** (absorbe la reprise Revell n° 5) : `Sprues` avec nom libre
+   (lettre ou nom donné par Eric), nombre de pièces, nombre d'exemplaires, zone facultative sur la page du plan
+   (`pageId`, rectangle nullables) ; `Parts.sprue` vide tant que la grappe n'est pas connue ; `Parts.isUnused`.
+   Lecture des numéros du plan des pièces quand le profil en a un.
+4. **« Lancer la maquette »** : dialogue des couleurs manquantes du schéma actif (par `resolveScheme`), avec la
+   première étape où chacune sert (d'après les poses), envoi en liste d'achats, non bloquant ; la maquette passe
+   en cours.
+5. **Reprise** : signaler une couleur manquante pour l'étape en cours ou la suivante, avec accès à la liste
+   d'achats.
+6. **`partNumbering` élargi** (numéro puis lettre `28B`, numérotation qui repart à 1 par grappe sans lettre
+   imprimée) : en 7d, avec les profils de notice.
+
+Ordre proposé : 1 tout de suite (petit) ; 2 et 3 avant la 7c-2 (les poses s'appuient sur les grappes) ; 4 et 5
+avec la brique 8 (ils s'appuient sur `resolveScheme` et la liste d'achats) ; 6 en 7d.

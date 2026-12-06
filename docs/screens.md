@@ -39,7 +39,7 @@ Construits selon la charte ci-dessus, validés avec Eric sur la tablette en mêm
 
 | Écran | Brique | Contenu clé |
 | --- | --- | --- |
-| Maquettes | 2 | liste des maquettes avec filtres par statut (En cours, Stock de boîtes, Terminées), « + Maquette » ; toucher une maquette ouvre sa notice |
+| Maquettes | 2 | liste des maquettes avec filtres par statut (En cours, Stock de boîtes, Terminées ; « En préparation » à ajouter, décidé le 06/12/2026), « + Maquette » ; toucher une maquette ouvre sa notice |
 | Marques de maquettes | 2 | liste modifiable des fabricants de boîtes (« Gérer les marques ») |
 | Catalogue | 1, 5 | références par marque et gamme, correspondances perso (colonne « Corresp. ») |
 | Gérer le catalogue | 1 | ajout, modification, suppression de marques, gammes et références |
@@ -47,11 +47,14 @@ Construits selon la charte ci-dessus, validés avec Eric sur la tablette en mêm
 | Tableau des couleurs | 7b | ouvert depuis la section « Couleurs de la notice » de l'écran 2 : tableau sur sa page à gauche, lignes lues à droite (« à vérifier » en pointillé orange), valider, corriger, ajouter |
 
 À venir : écran Schémas (brique 9, variantes ; voir `docs/specs_variantes.md`) et dialogue de calibrage d'une
-notice (brique 7d ; voir `docs/specs_lecture_auto.md` §5).
+notice (brique 7d ; voir `docs/specs_lecture_auto.md` §5). Décidés le 06/12/2026 (voir `docs/specs.md`,
+parcours 1) : étape **Grappes** de la préparation (déclaration élargie, zones sur le plan des pièces) et dialogue
+**Lancer la maquette** (couleurs manquantes avec la première étape où elles servent, envoi en liste d'achats).
 
 ## Enchaînements
 
-- Préparation : 1 → 2 → 2b → 3 → 4.
+- Préparation (revue le 06/12/2026) : 1 → 2 (import) → Tableau des couleurs → Grappes → 2b → 4 → Schémas et 3
+  (schéma, palette, bilan) → Lancer la maquette. Ancien ordre : 1 → 2 → 2b → 3 → 4.
 - À l'établi : 5 → 6 (si couleurs non peintes) → 7 ; 5 et 7 → 8.
 - Stock : 9 → 10 (en boucle avec Suivant) → 9.
 - Lecture du tableau : 2 → Tableau des couleurs → 2 (les lignes validées deviennent des pastilles, écran 3).

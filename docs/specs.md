@@ -1,6 +1,6 @@
 # ScaleShade — Spécifications des besoins
 
-Nov 29, 2026 · @Eric · mise à jour le 6 déc. 2026 (alignement avec le développement, briques 0 à 7c-1)
+Nov 29, 2026 · @Eric · mise à jour le 6 déc. 2026 (alignement avec le développement, briques 0 à 7c-1 ; parcours de préparation revu avec Eric)
 
 Specs détaillées à part : `docs/specs_lecture_auto.md` (brique 7, lecture automatique) et
 `docs/specs_variantes.md` (brique 9, variantes de schéma). Plan de développement en briques : `CLAUDE.md`.
@@ -30,7 +30,8 @@ Le cœur de l'appli relie la notice d'une maquette au stock de peinture, pour sa
 
 ### Maquettes
 
-- Une fiche par maquette, avec un statut : pas commencée, en cours, terminée. Les maquettes pas encore commencées forment le stock de boîtes.
+- Une fiche par maquette, avec un statut : pas commencée, en préparation, en cours, terminée. Les maquettes pas encore commencées forment le stock de boîtes.
+- Une maquette ne se lance pas dès sa création : elle passe d'abord par la préparation (décidé le 06/12/2026).
 - Aucune limite au nombre de maquettes en cours, mais l'ergonomie est optimisée pour 2 à 3 en parallèle.
 
 ### Notice annotée
@@ -43,6 +44,7 @@ Le cœur de l'appli relie la notice d'une maquette au stock de peinture, pour sa
 - Une palette de la maquette, définie sur le schéma global : chaque couleur choisie devient une pastille numérotée, liée à une référence de peinture.
 - Pose des pastilles sur les pièces, étape par étape.
 - Alerte « à peindre avant l'étape N » : quelles pièces, dans quelle couleur, pour ne pas peindre en avance de phase. Vue par couleur : toutes les pièces d'une même teinte, toutes étapes confondues, pour les peindre en une seule session quand c'est plus simple.
+- Technique de peinture (le « comment » : sous-couche, dilution, aérographe ou pinceau, masquage, ordre des couches) : **après la V1** (décidé le 06/12/2026).
 - Variantes : la palette s'adapte au schéma choisi et aux choix personnels d'Eric. Jusqu'à 4 variantes par maquette à côté du schéma de la notice : remplacer une couleur pour toutes ses pièces, ou scinder (changer seulement certaines pièces), comparer, puis choisir celle de la réalisation. Détail dans `docs/specs_variantes.md` (brique 9, décidée le 05/12/2026).
 
 ### Peintures et correspondances
@@ -71,28 +73,35 @@ Le cœur de l'appli relie la notice d'une maquette au stock de peinture, pour sa
 - À l'ouverture d'une maquette, reprise directe là où Eric s'est arrêté, avec ce qui reste à peindre avant l'étape suivante.
 - Export de l'avancement par la suite (forme exacte à préciser).
 
-## Parcours 1 — Nouvelle maquette et préparation
+## Parcours 1 — Nouvelle maquette, préparation et lancement
 
-La fiche naît à l'achat, avant l'ouverture de la boîte ; la préparation commence à l'ouverture et se termine par le bilan des couleurs.
+Revu avec Eric le 06/12/2026. La fiche naît à l'achat, avant l'ouverture de la boîte. La préparation commence
+quand Eric décide de préparer la maquette ; elle se termine par « Lancer la maquette », qui fait le point sur les
+peintures manquantes. Une maquette ne peut pas être lancée sans être passée par la préparation.
 
-### À l'achat
+### À l'achat (statut « pas commencée »)
 
 1. Bouton « + Maquette », puis photo de la boîte. Le scan du code-barres de la boîte est reporté (package caméra refusé pour l'instant) ; le champ code-barres existe et se saisit à la main.
 2. Saisie de la marque, de la référence, du nom et de l'échelle. Statut : pas commencée (la maquette rejoint le stock de boîtes).
 3. Proposition : alerte si la référence est déjà dans le stock de boîtes.
 
-### À l'ouverture de la boîte
+### Préparation (statut « en préparation »)
 
-4. Import de la notice : photos page par page ou PDF, recadrage et redressement automatiques, pages réordonnables.
-5. Découpage des étapes : l'appli repère les numéros d'étape imprimés et propose des zones rectangulaires, sans IA ni connexion. Eric corrige à la main au stylet : déplacer ou redimensionner une zone, en tracer une, fusionner ou couper des étapes. Une étape peut s'étendre sur deux pages.
-6. Lecture automatique : le tableau des couleurs donne la liste des couleurs demandées, à valider ou corriger. Les codes imprimés à côté des pièces, à chaque étape, servent à pré-placer les pastilles, qu'Eric vérifie.
-7. Choix du schéma de décoration (A, B, C…) : seules ses couleurs restent dans la liste.
-8. Palette : pour chaque couleur, l'appli propose la même référence si elle est en stock, sinon un équivalent avec son niveau de confiance, sinon « manquante ». Eric peut remplacer chaque proposition par son propre choix (variantes). Chaque ligne validée devient une pastille numérotée.
-9. Bilan : résumé du type « 12 couleurs : 8 en stock, 2 équivalents, 2 manquantes », et un bouton qui envoie les manquantes dans la liste d'achats.
+4. « Préparer la maquette » depuis la fiche : la maquette passe **en préparation**.
+5. Import de la notice : photos page par page ou PDF, recadrage et redressement automatiques, pages réordonnables.
+6. **Couleurs** : Eric choisit la page du tableau des couleurs et le format de notice ; l'appli lit le tableau, Eric valide ou corrige. Chaque ligne validée devient une pastille : la palette existe dès cette étape.
+7. **Grappes** (toutes marques, avant la détection) : Eric déclare les grappes de la boîte et marque la page du plan des pièces s'il y en a un. Une grappe a un nom (la lettre imprimée, ou un nom libre quand la notice n'en donne pas), un nombre de pièces, un nombre d'exemplaires dans la boîte, et peut être tracée comme zone sur le plan des pièces. Quand le plan liste les numéros des pièces (Revell), leur lecture donne les pièces existantes et les pièces inutilisées. La numérotation des pièces varie selon les marques (lettre puis numéro `B28`, numéro puis lettre `28B`, numéro unique dans la maquette, numéros qui repartent à 1 sur chaque grappe) : c'est un réglage du profil de notice (`docs/specs_lecture_auto.md`).
+8. **Étapes et couleurs des pièces** : l'appli repère les numéros d'étape imprimés et propose des zones rectangulaires, sans IA ni connexion ; Eric corrige au stylet (déplacer ou redimensionner une zone, en tracer une, fusionner ou couper des étapes ; une étape peut s'étendre sur deux pages). Puis elle pré-place les pastilles d'après les codes imprimés à côté des pièces, en s'appuyant sur le tableau validé et les grappes déclarées ; Eric vérifie.
+9. **Schéma** : choix du schéma de décoration de la notice (A, B, C…), seules ses couleurs restent. Eric le garde tel quel, ou crée des variantes, les compare et en choisit une pour la réalisation (`docs/specs_variantes.md`). Pour chaque couleur du schéma choisi, l'appli propose la même référence si elle est en stock, sinon un équivalent avec son niveau de confiance, sinon « manquante » ; Eric peut changer le pot proposé.
+10. **Bilan** : résumé du type « 12 couleurs : 8 en stock, 2 équivalents, 2 manquantes », sur le schéma choisi.
+
+### Lancement
+
+11. Bouton **« Lancer la maquette »** : l'appli montre les couleurs manquantes du schéma choisi, avec pour chacune **la première étape où elle sert**, et propose de les envoyer dans la liste d'achats. **Non bloquant** : une maquette se monte sur la durée, les peintures peuvent s'acheter en cours de route. La maquette passe **en cours**.
 
 ### En cours de montage
 
-- Les variantes sont surtout décidées au début, mais la palette reste modifiable à tout moment.
+- Les variantes sont surtout décidées pendant la préparation, mais la palette reste modifiable à tout moment.
 - Changer la peinture d'une pastille met à jour toutes les pièces qui la portent et refait le bilan.
 - Une fois la variante choisie pour la réalisation, la notice, les étapes, le bilan et les achats n'affichent qu'elle.
 
@@ -104,6 +113,7 @@ L'avancement suit deux fils en parallèle, l'assemblage et la peinture, et l'éc
 
 - **Assemblage** : étape en cours sur le total (ex. étape 7 sur 24), barre de progression, accès direct à la page de la notice de cette étape avec ses pastilles.
 - **Peinture** : pièces peintes sur le total, détail par pastille (ex. couleur B : 9 sur 14), pièces peintes en avance de phase repérées à part.
+- **Manquants** : une couleur du schéma actif encore absente du stock et nécessaire à l'étape en cours ou à la suivante est signalée, avec un accès à la liste d'achats (décidé le 06/12/2026).
 - **À faire maintenant** : d'abord les pièces de l'étape en cours pas encore peintes (bloquant), puis une suggestion pour les autres pièces des étapes à venir qui utilisent une couleur déjà sortie.
 - Accès en un clic au tableau des pièces peintes et à la vue des grappes.
 
@@ -205,7 +215,7 @@ Objets ajoutés pendant le développement :
 | --- | --- | --- |
 | Marque de maquette | Liste des fabricants de boîtes, modifiable (« Gérer les marques ») | brique 2 |
 | Zone d'étape | Rectangle d'une étape sur une page (une zone par page couverte), proposée par la lecture ou tracée par Eric | brique 4, 7a |
-| Grappe | Grappe déclarée de la boîte (lettre, nombre de pièces) ; page du plan des grappes notée sur la maquette | brique 6 |
+| Grappe | Grappe déclarée de la boîte (lettre, nombre de pièces) ; page du plan des grappes notée sur la maquette. Élargie le 06/12/2026 : nom libre si la notice n'a pas de lettre, nombre d'exemplaires, zone facultative sur le plan des pièces | brique 6 |
 | Lecture de page | Résultat de la lecture automatique d'une page (numéros d'étape, codes près des pièces) | brique 7a |
 | Ligne du tableau des couleurs | Couleur lue sur le tableau de la notice, « à vérifier » tant qu'Eric ne l'a pas validée ; validée, elle devient une pastille | brique 7b |
 
@@ -227,6 +237,7 @@ Décidée avec Eric : la V1 couvre le trajet notice → palette → stock → li
 | Pastilles par étape et alerte avant l'étape N | Indispensable | Plus lourd à développer, s'appuie sur la notice importée |
 | Correspondances personnelles | Utile | Complète la base d'équivalences |
 | Export PDF ou Markdown de la liste | Utile | Pour les achats en magasin |
+| Technique de peinture (le « comment ») | Après la V1 | Décidé le 06/12/2026 |
 | Stock de consommables | Après la V1 | Même logique que le stock de peintures ; reporté le 06/12/2026 |
 | Variantes de schéma (remplacer, scinder, comparer) | Indispensable | Brique 9, décidée le 05/12/2026 |
 | Suivi d'avancement | Indispensable | Simplifie la reprise d'une maquette |
