@@ -135,7 +135,7 @@ avec un trait vers la pièce ; code à côté des pastilles.
 | 6 | Établi : poses, reprise, arrivée, étape en cours, pièces peintes (écrans 4 à 8) | validée |
 | 7a | ML Kit, numéros d'étape → zones proposées, photos de biais ; étapes Revell en cadres | validée |
 | 7b | Tableau des couleurs Platz / Tamiya, puis Revell (drapeaux, repère ≠ code, mélanges) | validée |
-| Parcours | Statut en préparation, onglets dans l'ordre + « Prochaine étape », écran Grappes, lecture du plan des pièces | fait, lecture du plan à valider par Eric |
+| Parcours | Statut en préparation, onglets dans l'ordre + « Prochaine étape », écran Grappes, lecture du plan des pièces | validé (lecture du plan imparfaite, acceptée) |
 | 7c | Codes près des pièces : 7c-1 aperçu (Platz) fait ; 7c-2 poses proposées | **en cours** |
 | 7d, 7e | Profils de notice et calibrage ; export des pages vérifiées (YOLO) | à faire |
 | 8 | Achats (écrans 11, 12) avec `resolveScheme` | à faire |
@@ -143,9 +143,9 @@ avec un trait vers la pièce ; code à côté des pastilles.
 
 ## Reste à faire (dans l'ordre convenu)
 
-1. **Validation de la lecture du plan** par Eric (Shelby, page 5). Limites connues : on ne peut pas ajouter à la
-   main un numéro manqué sur le plan (seulement le taper à la pose) ; la grille d'une grappe à lettre ne grise
-   pas encore les pièces inutilisées ; un même numéro dans deux grappes ne compte qu'une fois.
+1. Lecture du plan (validée, imparfaite) : limites connues à reprendre plus tard si besoin, pas d'ajout à la main
+   d'un numéro manqué sur le plan (seulement le taper à la pose), grille d'une grappe à lettre sans pièces
+   inutilisées grisées, un même numéro dans deux grappes compté une fois.
 2. **7c-2, Platz d'abord** : poses proposées « à vérifier » (toucher pour valider, glisser, corbeille, « Tout
    valider pour cette étape »), poses libres sans pièce. Exige `Placements.partId` nullable, `isProposed`,
    `confidence` (à valider avec Eric au début).
