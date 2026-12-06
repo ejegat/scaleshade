@@ -296,7 +296,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
         .read(kitRepositoryProvider)
         .setStatus(widget.kitId, KitStatus.inProgress);
     if (!mounted) return;
-    _snack('Préparation terminée : la maquette est en cours.');
+    _snack('Maquette lancée : elle est en cours.');
     await Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(
         builder: (_) => ResumeScreen(kitId: widget.kitId),
@@ -560,6 +560,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                       looks,
                       stepPlacements.length,
                       placements.length,
+                      launchable: kit.status == KitStatus.preparing,
                     ),
                   ),
                 ],
@@ -730,8 +731,9 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     List<PaletteSwatch> swatches,
     Map<int, SwatchLook> looks,
     int onStep,
-    int total,
-  ) {
+    int total, {
+    required bool launchable,
+  }) {
     final names = _paintNames(swatches);
     return Material(
       color: AppColors.surface,
@@ -804,10 +806,12 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                   ),
                   const SizedBox(height: 8),
                 ],
-                FilledButton(
-                  onPressed: _finishPreparation,
-                  child: const Text('Terminer la préparation'),
-                ),
+                // Only a kit in preparation is launched (parcours 1).
+                if (launchable)
+                  FilledButton(
+                    onPressed: _finishPreparation,
+                    child: const Text('Lancer la maquette'),
+                  ),
               ],
             ),
           ),

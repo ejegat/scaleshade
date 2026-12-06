@@ -204,7 +204,7 @@ Reporté hors brique 1 : scan du code-barres du pot (nouveau package caméra à 
 à 0 quand une maquette en cours en a besoin (brique 6, quand les pastilles existeront).
 Reporté hors brique 2 : scan du code-barres de la boîte (mobile_scanner, refusé pour l'instant par Eric).
 « Enregistrer et ouvrir la boîte » passe la maquette en cours ; l'import de la notice viendra en brique 3.
-(À changer, décidé le 06/12/2026 : elle passe « en préparation » ; voir « Reprises à faire pour le parcours ».)
+(Changé le 06/12/2026 : elle passe « en préparation », voir « Reprises à faire pour le parcours », point 1.)
 Revue de design du 04/12/2026 appliquée et validée : pastilles posées décalées avec un trait
 vers la pièce, liste d'achats simple (lignes, retrait avec annulation ; partage à la brique 8), code à côté
 des pastilles, orange réservé aux actions et à la sélection (cases, interrupteurs, boutons texte neutres ;
@@ -352,3 +352,6 @@ Parcours de préparation revu avec Eric (voir `docs/specs.md`, parcours 1). Par 
 
 Ordre proposé : 1 tout de suite (petit) ; 2 et 3 avant la 7c-2 (les poses s'appuient sur les grappes) ; 4 et 5
 avec la brique 8 (ils s'appuient sur `resolveScheme` et la liste d'achats) ; 6 en 7d.
+Fait : 1 (06/12/2026). `KitStatus.preparing` (statut stocké par son nom, sans migration) ; bandeau « Préparer la
+maquette » sous l'en-tête des onglets d'une maquette du stock de boîtes ; « Lancer la maquette » (écran Pastilles,
+ex-« Terminer la préparation ») seulement pour une maquette en préparation, en attendant le dialogue du point 4.

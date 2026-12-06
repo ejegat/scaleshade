@@ -54,6 +54,7 @@ class _KitsScreenState extends ConsumerState<KitsScreen> {
     final all = kits.value ?? const <Kit>[];
     int count(KitStatus s) => all.where((k) => k.status == s).length;
     final inProgress = count(KitStatus.inProgress);
+    final preparing = count(KitStatus.preparing);
     final stash = count(KitStatus.notStarted);
     final finished = count(KitStatus.finished);
 
@@ -65,19 +66,17 @@ class _KitsScreenState extends ConsumerState<KitsScreen> {
         )
         .toList();
 
-    Widget filter(String label, KitStatus? status, int n) => Padding(
-      padding: const EdgeInsets.only(left: 10),
-      child: PillButton(
-        label: status == null ? label : '$label ($n)',
-        selected: _status == status,
-        onTap: () => setState(() => _status = status),
-      ),
+    Widget filter(String label, KitStatus? status, int n) => PillButton(
+      label: status == null ? label : '$label ($n)',
+      selected: _status == status,
+      onTap: () => setState(() => _status = status),
     );
 
     return SectionPage(
       title: 'Maquettes',
       subtitle: kits.hasValue
-          ? '$inProgress en cours · $stash dans le stock de boîtes · '
+          ? '$inProgress en cours · $preparing en préparation · '
+                '$stash dans le stock de boîtes · '
                 '$finished terminée${finished > 1 ? 's' : ''}'
           : null,
       action: Row(
@@ -104,19 +103,22 @@ class _KitsScreenState extends ConsumerState<KitsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          TextField(
+            onChanged: (text) => setState(() => _query = text),
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.search),
+              hintText: 'Nom, marque ou référence',
+            ),
+          ),
+          const SizedBox(height: 12),
+          // Five filters do not fit beside the search field on the tablet.
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
             children: [
-              Expanded(
-                child: TextField(
-                  onChanged: (text) => setState(() => _query = text),
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search),
-                    hintText: 'Nom, marque ou référence',
-                  ),
-                ),
-              ),
               filter('Toutes', null, all.length),
               filter('En cours', KitStatus.inProgress, inProgress),
+              filter('En préparation', KitStatus.preparing, preparing),
               filter('Stock de boîtes', KitStatus.notStarted, stash),
               filter('Terminées', KitStatus.finished, finished),
             ],

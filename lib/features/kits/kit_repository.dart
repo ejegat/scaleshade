@@ -10,6 +10,7 @@ import '../../core/utils/text_search.dart';
 extension KitStatusLabel on KitStatus {
   String get label => switch (this) {
     KitStatus.notStarted => 'Pas commencée',
+    KitStatus.preparing => 'En préparation',
     KitStatus.inProgress => 'En cours',
     KitStatus.finished => 'Terminée',
   };
@@ -17,8 +18,9 @@ extension KitStatusLabel on KitStatus {
   /// Display order in the list: kits in progress first.
   int get sortOrder => switch (this) {
     KitStatus.inProgress => 0,
-    KitStatus.notStarted => 1,
-    KitStatus.finished => 2,
+    KitStatus.preparing => 1,
+    KitStatus.notStarted => 2,
+    KitStatus.finished => 3,
   };
 }
 
@@ -199,14 +201,16 @@ String duplicateMessage(List<Kit> duplicates, {required String manufacturer}) {
 
   int count(KitStatus s) => sameBrand.where((k) => k.status == s).length;
   final stash = count(KitStatus.notStarted);
+  final preparing = count(KitStatus.preparing);
   final inProgress = count(KitStatus.inProgress);
   final finished = count(KitStatus.finished);
-  if (inProgress == 0 && finished == 0) {
+  if (preparing == 0 && inProgress == 0 && finished == 0) {
     return 'Cette référence est déjà dans votre stock de boîtes '
         '(${plural(stash, 'exemplaire')}).';
   }
   final parts = [
     if (stash > 0) '$stash dans le stock de boîtes',
+    if (preparing > 0) '$preparing en préparation',
     if (inProgress > 0) '$inProgress en cours',
     if (finished > 0) '$finished terminée${finished > 1 ? 's' : ''}',
   ];

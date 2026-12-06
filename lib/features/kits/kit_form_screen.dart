@@ -147,7 +147,7 @@ class _KitFormScreenState extends ConsumerState<KitFormScreen> {
     }
     final messenger = ScaffoldMessenger.of(context);
     final repo = ref.read(kitRepositoryProvider);
-    final status = openBox ? KitStatus.inProgress : _status;
+    final status = openBox ? KitStatus.preparing : _status;
     final kit = widget.kit;
     var kitId = kit?.id;
     if (kit == null) {

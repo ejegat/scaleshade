@@ -21,5 +21,7 @@ enum ShoppingOrigin {
   manual,
 }
 
-/// Progress of a kit (Kit). Not started kits form the box stash.
-enum KitStatus { notStarted, inProgress, finished }
+/// Progress of a kit (Kit). Not started kits form the box stash; a kit is
+/// prepared (manual, colours, sprues, steps) before it is launched.
+/// Stored by name: new values need no migration.
+enum KitStatus { notStarted, preparing, inProgress, finished }

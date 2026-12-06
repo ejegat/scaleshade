@@ -59,7 +59,10 @@ void main() {
       expect(find.widgetWithText(NavigationRail, label), findsOneWidget);
     }
     expect(
-      find.text('0 en cours · 0 dans le stock de boîtes · 0 terminée'),
+      find.text(
+        '0 en cours · 0 en préparation · 0 dans le stock de boîtes · '
+        '0 terminée',
+      ),
       findsOneWidget,
     );
   });
@@ -94,7 +97,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('0 en cours · 1 dans le stock de boîtes · 0 terminée'),
+      find.text(
+        '0 en cours · 0 en préparation · 1 dans le stock de boîtes · '
+        '0 terminée',
+      ),
       findsOneWidget,
     );
     expect(find.text('Spitfire Mk.I'), findsOneWidget);
@@ -110,13 +116,35 @@ void main() {
     await tester.tap(find.text('Enregistrer et ouvrir la boîte'));
     await tester.pumpAndSettle();
 
-    // Opening the box goes to the manual, empty for now.
+    // Opening the box puts the kit in preparation and goes to its manual,
+    // empty for now.
     expect(find.text('2 Notice'), findsOneWidget);
     expect(find.text('0 page'), findsOneWidget);
+    expect(find.text('Préparer la maquette'), findsNothing);
     await tester.tap(find.byTooltip('Retour'));
     await tester.pumpAndSettle();
     expect(
-      find.text('1 en cours · 1 dans le stock de boîtes · 0 terminée'),
+      find.text(
+        '0 en cours · 1 en préparation · 1 dans le stock de boîtes · '
+        '0 terminée',
+      ),
+      findsOneWidget,
+    );
+
+    // A kit of the box stash (listed after the one in preparation) is
+    // prepared from its manual.
+    await tester.tap(find.text('Spitfire Mk.I').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Préparer la maquette'));
+    await tester.pumpAndSettle();
+    expect(find.text('Préparer la maquette'), findsNothing);
+    await tester.tap(find.byTooltip('Retour'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        '0 en cours · 2 en préparation · 0 dans le stock de boîtes · '
+        '0 terminée',
+      ),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
@@ -553,7 +581,10 @@ void main() {
     await tester.tap(find.byTooltip('Retour'));
     await tester.pumpAndSettle();
     expect(
-      find.text('1 en cours · 0 dans le stock de boîtes · 0 terminée'),
+      find.text(
+        '1 en cours · 0 en préparation · 0 dans le stock de boîtes · '
+        '0 terminée',
+      ),
       findsOneWidget,
     );
 

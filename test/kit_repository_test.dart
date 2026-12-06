@@ -28,14 +28,15 @@ void main() {
   );
 
   test(
-    'kits are listed in progress first, then stash, then finished',
+    'kits are listed in progress first, then in preparation, stash, finished',
     () async {
       await add('Stash', reference: '1');
       await add('Done', reference: '2', status: KitStatus.finished);
       await add('Bench', reference: '3', status: KitStatus.inProgress);
+      await add('Prep', reference: '4', status: KitStatus.preparing);
 
       final kits = await repo.watchKits().first;
-      expect(kits.map((k) => k.name), ['Bench', 'Stash', 'Done']);
+      expect(kits.map((k) => k.name), ['Bench', 'Prep', 'Stash', 'Done']);
     },
   );
 
@@ -90,6 +91,14 @@ void main() {
     expect(
       duplicateMessage(kits, manufacturer: ''),
       'Vous avez déjà cette maquette : 1 dans le stock de boîtes, 1 en cours.',
+    );
+
+    await add('C', status: KitStatus.preparing);
+    kits = await repo.watchKits().first;
+    expect(
+      duplicateMessage(kits, manufacturer: ''),
+      'Vous avez déjà cette maquette : 1 dans le stock de boîtes, '
+      '1 en préparation, 1 en cours.',
     );
   });
 

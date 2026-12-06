@@ -16,6 +16,7 @@ class KitStatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final (background, foreground) = switch (status) {
       KitStatus.inProgress => (AppColors.toCheck, AppColors.toCheckText),
+      KitStatus.preparing => (AppColors.closeMatch, AppColors.closeMatchText),
       KitStatus.notStarted => (
         const Color(0xFFE6E3DC),
         const Color(0xFF3A3F44),
