@@ -35,10 +35,7 @@ class ShoppingLine {
     final why = switch (item.origin) {
       ShoppingOrigin.review =>
         kit == null ? 'Bilan d’une maquette' : 'Bilan · ${kit!.name}',
-      ShoppingOrigin.restock =>
-        (entry.stock?.potCount ?? 0) == 0
-            ? 'Racheter · stock à 0'
-            : 'Couleur habituelle · plus de pot d’avance',
+      ShoppingOrigin.restock => 'À racheter',
       ShoppingOrigin.manual => 'Ajout manuel',
     };
     return replaces == null ? why : '$why · remplace ${replaces!.label}';

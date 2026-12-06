@@ -9,6 +9,18 @@ enum MatchConfidence { exact, close, approximate }
 /// Where a paint match comes from (PaintMatch).
 enum MatchSource { manufacturer, community, personal }
 
+/// State of a stock item's pot (StockItem). Stored by name.
+enum PotState {
+  /// New, not opened yet.
+  closed,
+
+  /// Opened, in use.
+  opened,
+
+  /// Used up: to buy again when a kit needs it.
+  empty,
+}
+
 /// Why a line is on the shopping list (ShoppingItem).
 enum ShoppingOrigin {
   /// Missing colour found by a kit's colour review.

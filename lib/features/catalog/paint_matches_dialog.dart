@@ -11,6 +11,7 @@ import 'add_paint_dialog.dart';
 import 'catalog_repository.dart';
 import 'match_repository.dart';
 import 'paint_tile.dart';
+import '../stock/pot_state.dart';
 
 /// Opens a catalogue paint: its matches with other paints, which Eric can
 /// add, change or forget, and access to the reference itself.
@@ -107,15 +108,14 @@ class _PaintMatchesDialogState extends ConsumerState<_PaintMatchesDialog> {
     final results = [
       for (final e in catalog!)
         if (e.paint.id != paint.paint.id &&
-            (!_ownedOnly || (e.stock?.potCount ?? 0) > 0) &&
+            (!_ownedOnly || hasPot(e.stock)) &&
             e.matches(query))
           e,
     ];
     // An equivalent is nearly always sought in another brand: those come
     // first, owned paints first within each (stable sort keeps the order).
     int rank(CatalogEntry e) =>
-        (e.brand.id == paint.brand.id ? 2 : 0) +
-        ((e.stock?.potCount ?? 0) > 0 ? 0 : 1);
+        (e.brand.id == paint.brand.id ? 2 : 0) + (hasPot(e.stock) ? 0 : 1);
     mergeSort(results, compare: (a, b) => rank(a).compareTo(rank(b)));
 
     return Dialog(

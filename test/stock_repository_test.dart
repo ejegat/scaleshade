@@ -3,7 +3,6 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scaleshade/core/database/app_database.dart';
 import 'package:scaleshade/features/catalog/catalog_repository.dart';
-import 'package:scaleshade/features/stock/pot_status.dart';
 import 'package:scaleshade/features/stock/stock_repository.dart';
 
 void main() {
@@ -40,94 +39,75 @@ void main() {
     expect(xf62.stock, isNull);
   });
 
-  test('adding pots twice adds up on the same stock line', () async {
-    final black = await paint('70.950');
-    await stock.addPots(
-      paintId: black.paint.id,
-      count: 1,
-      openCount: 1,
-      isUsual: false,
-    );
-    await stock.addPots(
-      paintId: black.paint.id,
-      count: 2,
-      openCount: 0,
-      isUsual: true,
-    );
-
-    final item = await itemOf(black.paint.id);
-    expect(item.potCount, 3);
-    expect(item.openCount, 1);
-    expect(item.isUsual, isTrue);
-    expect(await stock.watchStock().first, hasLength(1));
-  });
-
-  test('opening the last new pot of a usual colour asks to restock', () async {
-    final white = (await paint('70.951')).paint.id;
-    await stock.addPots(paintId: white, count: 2, openCount: 0, isUsual: true);
-
-    expect(await stock.openPot(white), isFalse);
-    expect(await stock.openPot(white), isTrue);
-    // No new pot left: nothing more to open.
-    expect(await stock.openPot(white), isFalse);
-    expect((await itemOf(white)).openCount, 2);
-  });
-
-  test('opening the last new pot of an ordinary colour does not ask', () async {
-    final grey = (await paint('XF-63')).paint.id;
-    await stock.addPots(paintId: grey, count: 1, openCount: 0, isUsual: false);
-    expect(await stock.openPot(grey), isFalse);
-  });
-
-  test('finishing a pot removes an open one and keeps the line', () async {
-    final red = (await paint('XF-7')).paint.id;
-    await stock.addPots(paintId: red, count: 2, openCount: 1, isUsual: true);
-
-    await stock.finishPot(red);
-    var item = await itemOf(red);
-    expect((item.potCount, item.openCount), (1, 0));
-
-    await stock.finishPot(red);
-    item = await itemOf(red);
-    expect((item.potCount, item.openCount), (0, 0));
-    expect(item.isUsual, isTrue);
-    expect(potStatus(item).text, 'épuisé');
-  });
-
-  test('a colour that is not usual leaves the stock at 0 pot', () async {
-    final grey = (await paint('XF-63')).paint.id;
-    final blue = (await paint('XF-8')).paint.id;
-    final usual = (await paint('XF-2')).paint.id;
-    await stock.addPots(paintId: grey, count: 1, openCount: 1, isUsual: false);
-    await stock.addPots(paintId: blue, count: 2, openCount: 0, isUsual: false);
-    await stock.addPots(paintId: usual, count: 1, openCount: 0, isUsual: true);
-
-    expect(await stock.finishPot(grey), isTrue);
-    expect(
-      await stock.edit(
-        paintId: blue,
-        potCount: 0,
-        openCount: 0,
-        isUsual: false,
-      ),
-      isTrue,
-    );
-    expect(await stock.finishPot(usual), isFalse);
-
-    final lines = await stock.watchStock().first;
-    expect(lines.map((e) => e.paint.code), ['XF-2']);
+  test('one entry per paint: its state changes, an empty pot stays', () async {
+    final black = (await paint('70.950')).paint.id;
+    await stock.setPaintState(black, PotState.closed);
+    await stock.setPaintState(black, PotState.opened);
+    expect((await itemOf(black)).state, PotState.opened);
     expect(await db.select(db.stockItems).get(), hasLength(1));
+
+    await stock.setPaintState(black, PotState.empty);
+    final line = (await stock.watchStock().first).single;
+    expect((line.label, line.item.state), ('Vallejo 70.950', PotState.empty));
+    expect(hasPot(line.item), isFalse);
+    expect(stockText(line.item), 'vide');
+    expect(stockText(null), 'pas en stock');
+
+    await stock.setState(line.item.id, PotState.closed);
+    expect(hasPot(await itemOf(black)), isTrue);
   });
 
-  test('restock adds the paint to the shopping list only once', () async {
-    final black = (await paint('XF-1')).paint.id;
-    await stock.addToShoppingList(black);
-    await stock.addToShoppingList(black);
+  test(
+    'consumables: named once, after the paints, removed and put back',
+    () async {
+      await stock.setPaintState(
+        (await paint('XF-1')).paint.id,
+        PotState.closed,
+      );
+      final id = await stock.addConsumable(' Apprêt gris ', PotState.closed);
+      await stock.addConsumable('Vernis mat', PotState.opened);
+      expect(
+        () => stock.addConsumable('APPRET  gris', PotState.closed),
+        throwsA(isA<DuplicateConsumableException>()),
+      );
+      var lines = await stock.watchStock().first;
+      expect(
+        [for (final l in lines) (l.label, l.isConsumable)],
+        [('Tamiya XF-1', false), ('Apprêt gris', true), ('Vernis mat', true)],
+      );
+      expect(lines[1].matches('appret'), isTrue);
 
-    final lines = await db.select(db.shoppingItems).get();
-    expect(lines, hasLength(1));
-    expect(lines.single.origin, ShoppingOrigin.restock);
-  });
+      await stock.renameConsumable(id, 'Apprêt gris clair');
+      final item = (await stock.watchStock().first)[1].item;
+      await stock.remove(item.id);
+      expect(await stock.watchStock().first, hasLength(2));
+      await stock.restore(item);
+      lines = await stock.watchStock().first;
+      expect(lines[1].label, 'Apprêt gris clair');
+    },
+  );
+
+  test(
+    'a paint in stock leaves the shopping list, an empty one stays',
+    () async {
+      final black = (await paint('XF-1')).paint.id;
+      final red = (await paint('XF-7')).paint.id;
+      for (final id in [black, red]) {
+        await db
+            .into(db.shoppingItems)
+            .insert(
+              ShoppingItemsCompanion.insert(
+                paintId: id,
+                origin: ShoppingOrigin.manual,
+              ),
+            );
+      }
+      await stock.setPaintState(red, PotState.empty);
+      await stock.setPaintState(black, PotState.closed);
+      final left = await db.select(db.shoppingItems).get();
+      expect(left.single.paintId, red);
+    },
+  );
 
   test('a missing reference can be added once to the catalogue', () async {
     final brandId = await catalog.addBrand('ammo by mig');
@@ -202,13 +182,15 @@ void main() {
     'deleting a reference also removes it from stock and shopping',
     () async {
       final black = (await paint('XF-1')).paint.id;
-      await stock.addPots(
-        paintId: black,
-        count: 2,
-        openCount: 0,
-        isUsual: true,
-      );
-      await stock.addToShoppingList(black);
+      await stock.setPaintState(black, PotState.closed);
+      await db
+          .into(db.shoppingItems)
+          .insert(
+            ShoppingItemsCompanion.insert(
+              paintId: black,
+              origin: ShoppingOrigin.restock,
+            ),
+          );
 
       await catalog.deletePaint(black);
 
@@ -261,19 +243,9 @@ void main() {
 
   test('deleting a brand removes its paints and their stock', () async {
     final xf1 = await paint('XF-1');
-    await stock.addPots(
-      paintId: xf1.paint.id,
-      count: 1,
-      openCount: 0,
-      isUsual: false,
-    );
+    await stock.setPaintState(xf1.paint.id, PotState.closed);
     final vallejoBlack = (await paint('70.950')).paint.id;
-    await stock.addPots(
-      paintId: vallejoBlack,
-      count: 1,
-      openCount: 0,
-      isUsual: false,
-    );
+    await stock.setPaintState(vallejoBlack, PotState.closed);
 
     await catalog.deleteBrand(xf1.brand.id);
 
@@ -282,7 +254,7 @@ void main() {
     final entries = await catalog.watchCatalog().first;
     expect(entries.where((e) => e.brand.id == xf1.brand.id), isEmpty);
     final stockLines = await stock.watchStock().first;
-    expect(stockLines.map((e) => e.paint.code), ['70.950']);
+    expect(stockLines.map((e) => e.paint!.paint.code), ['70.950']);
   });
 
   test('a range can be renamed and deleted', () async {
@@ -307,22 +279,5 @@ void main() {
       (e) => e.brand.id == vallejo,
     );
     expect(vallejoPaints.map((e) => e.paint.id), [otherId]);
-  });
-
-  test('pot status text follows screen 9', () {
-    StockItem item(int pots, int open, {bool usual = false}) => StockItem(
-      id: 1,
-      paintId: 1,
-      potCount: pots,
-      openCount: open,
-      isUsual: usual,
-    );
-    expect(potStatus(item(2, 0)).text, 'neufs');
-    expect(potStatus(item(1, 0)).text, 'neuf');
-    expect(potStatus(item(2, 1)).text, 'dont 1 ouvert');
-    expect(potStatus(item(1, 1)).text, 'ouvert');
-    final noReserve = potStatus(item(1, 1, usual: true));
-    expect(noReserve.text, "ouvert · aucun d'avance");
-    expect(noReserve.warning, isTrue);
   });
 }

@@ -170,7 +170,7 @@ void main() {
     final xf1 = await (db.select(
       db.paints,
     )..where((p) => p.code.equals('XF-1'))).getSingle();
-    await StockRepository(db).addToShoppingList(xf1.id);
+    await shopping.addAll([xf1.id], ShoppingOrigin.restock);
     final item = (await shopping.watchItems().first).single;
     expect(item.paintId, xf1.id);
     await shopping.remove(item.id);
@@ -249,13 +249,13 @@ void main() {
     expect(p.partsPaintedAhead, 0);
   });
 
-  test('a paint is needed while a kit in progress has it unpainted', () async {
+  test('a paint is needed while an active kit has it unpainted', () async {
     final stock = StockRepository(db);
     final xf62 = await (db.select(
       db.paints,
     )..where((p) => p.code.equals('XF-62'))).getSingle();
     // Not in the palette: not needed.
-    expect(await stock.isNeededByKitInProgress(xf62.id), isFalse);
+    expect(await stock.isNeededByActiveKit(xf62.id), isFalse);
 
     final swatch = await palette.addSwatch(
       kitId: kitId,
@@ -263,18 +263,18 @@ void main() {
       manualPaintId: xf62.id,
     );
     // In the palette but not placed yet: needed.
-    expect(await stock.isNeededByKitInProgress(xf62.id), isTrue);
+    expect(await stock.isNeededByActiveKit(xf62.id), isTrue);
 
     final id = await place(1, swatch, 'A1');
-    expect(await stock.isNeededByKitInProgress(xf62.id), isTrue);
+    expect(await stock.isNeededByActiveKit(xf62.id), isTrue);
     await placements.setPainted([id], true);
-    expect(await stock.isNeededByKitInProgress(xf62.id), isFalse);
+    expect(await stock.isNeededByActiveKit(xf62.id), isFalse);
 
-    // A kit not in progress does not count.
+    // A kit not started does not count.
     await placements.setPainted([id], false);
     await (db.update(db.kits)..where((k) => k.id.equals(kitId))).write(
       const KitsCompanion(status: Value(KitStatus.notStarted)),
     );
-    expect(await stock.isNeededByKitInProgress(xf62.id), isFalse);
+    expect(await stock.isNeededByActiveKit(xf62.id), isFalse);
   });
 }

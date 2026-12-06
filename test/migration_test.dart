@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scaleshade/core/database/app_database.dart';
@@ -8,9 +9,30 @@ import 'package:scaleshade/features/palette/palette_repository.dart';
 import 'package:scaleshade/features/placements/placement_repository.dart';
 import 'package:scaleshade/features/steps/step_repository.dart';
 
+/// Back to the stock of version 17: pots counted per paint (rebuilt, as a
+/// column in a foreign key cannot be dropped; consumables go).
+Future<void> _undo18(AppDatabase db) async {
+  for (final statement in [
+    'PRAGMA foreign_keys = OFF',
+    'CREATE TABLE stock_items_v17 (id INTEGER NOT NULL PRIMARY KEY '
+        'AUTOINCREMENT, paint_id INTEGER NOT NULL UNIQUE REFERENCES paints '
+        '(id), pot_count INTEGER NOT NULL DEFAULT 0, open_count INTEGER NOT '
+        'NULL DEFAULT 0, is_usual INTEGER NOT NULL DEFAULT 0)',
+    "INSERT INTO stock_items_v17 (id, paint_id, pot_count, open_count, "
+        "is_usual) SELECT id, paint_id, CASE state WHEN 'empty' THEN 0 "
+        "ELSE 1 END, CASE state WHEN 'opened' THEN 1 ELSE 0 END, 0 "
+        'FROM stock_items WHERE paint_id IS NOT NULL',
+    'DROP TABLE stock_items',
+    'ALTER TABLE stock_items_v17 RENAME TO stock_items',
+  ]) {
+    await db.customStatement(statement);
+  }
+}
+
 /// Takes away what version 17 added: the kit and the replaced paint of a
 /// shopping line (a column in a foreign key cannot be dropped: rebuilt).
 Future<void> _undo17(AppDatabase db) async {
+  await _undo18(db);
   for (final statement in [
     'PRAGMA foreign_keys = OFF',
     'CREATE TABLE shopping_items_v16 (id INTEGER NOT NULL PRIMARY KEY '
@@ -285,4 +307,45 @@ void main() {
       await db.close();
     },
   );
+
+  test('17 → 18: pots are no longer counted, one state per paint', () async {
+    final file = File('${dir.path}/db.sqlite');
+    var db = AppDatabase(NativeDatabase(file));
+    final paints = await (db.select(db.paints)..limit(4)).get();
+    await _undo18(db);
+    // Version 17: 2 new pots; 2 pots, 1 open; 0 pot of a usual colour.
+    for (final (i, pots, open, usual) in [
+      (0, 2, 0, 0),
+      (1, 2, 1, 0),
+      (2, 0, 0, 1),
+    ]) {
+      await db.customStatement(
+        'INSERT INTO stock_items (paint_id, pot_count, open_count, is_usual) '
+        'VALUES (${paints[i].id}, $pots, $open, $usual)',
+      );
+    }
+    await db.customStatement('PRAGMA user_version = 17');
+    await db.close();
+
+    db = AppDatabase(NativeDatabase(file));
+    final items = await db.select(db.stockItems).get();
+    expect(
+      [for (final i in items) (i.paintId, i.label, i.state)],
+      [
+        (paints[0].id, null, PotState.closed),
+        (paints[1].id, null, PotState.opened),
+        (paints[2].id, null, PotState.empty),
+      ],
+    );
+    // A consumable can now be stored.
+    await db
+        .into(db.stockItems)
+        .insert(
+          StockItemsCompanion.insert(
+            label: const Value('Vernis mat'),
+            state: PotState.closed,
+          ),
+        );
+    await db.close();
+  });
 }

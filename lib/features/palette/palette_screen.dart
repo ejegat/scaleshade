@@ -5,7 +5,6 @@ import '../kits/preparation.dart';
 import '../../core/database/app_database.dart' show Kit, MatchConfidence;
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/utils/plural.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/list_table.dart';
 import '../../core/widgets/pill_button.dart';
@@ -19,6 +18,7 @@ import 'paint_picker_dialog.dart';
 import 'palette_repository.dart';
 import 'palette_review.dart';
 import 'scheme.dart';
+import '../stock/pot_state.dart';
 import 'swatch_dialog.dart';
 
 /// Screen 3: the kit's palette compared with the stock, and the review
@@ -328,19 +328,14 @@ class _PaletteSection extends ConsumerWidget {
   }
 }
 
-/// "Tamiya XF-1 Flat Black · 2 pots", "À acheter : …" or "Aucune peinture".
+/// "Tamiya XF-1 Flat Black · pot ouvert", "À acheter : …" or "Aucune
+/// peinture".
 String _paintText(SwatchReview r) {
   final paint = r.paint;
   if (paint == null) return 'Aucune peinture : choisissez-en une';
   final name = '${paint.label} ${paint.paint.name}';
   if (r.status == SwatchStatus.missing) return 'À acheter : $name';
-  final stock = paint.stock!;
-  final open = stock.openCount == 0
-      ? ''
-      : stock.openCount >= stock.potCount
-      ? ' (ouvert)'
-      : ' (dont ${stock.openCount} ouvert)';
-  return '$name · ${plural(stock.potCount, 'pot')}$open';
+  return '$name · ${stockText(paint.stock)}';
 }
 
 Widget _statusChip(SwatchReview r) {

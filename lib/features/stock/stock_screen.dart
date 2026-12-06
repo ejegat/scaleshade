@@ -1,21 +1,22 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/database/app_database.dart';
+import '../../core/database/app_database.dart' show Brand, StockItem;
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/plural.dart';
 import '../../core/widgets/color_tile.dart';
 import '../../core/widgets/list_table.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/section_page.dart';
-import '../catalog/catalog_repository.dart';
+import '../../core/widgets/text_input_dialog.dart';
 import 'add_pot_screen.dart';
-import 'pot_status.dart';
-import 'stock_item_dialog.dart';
 import 'stock_repository.dart';
 
-/// Paint stock (screen 9): search, brand and usual filters, one line per
-/// reference.
+/// Which kind of items the stock shows.
+enum _Kind { all, paints, consumables }
+
+/// Stock (screen 9): paints and consumables, one entry each with the state
+/// of its pot, changed in one touch. Search, kind, brand and state filters.
 class StockScreen extends ConsumerStatefulWidget {
   const StockScreen({super.key});
 
@@ -25,10 +26,15 @@ class StockScreen extends ConsumerStatefulWidget {
 
 class _StockScreenState extends ConsumerState<StockScreen> {
   String _query = '';
+  _Kind _kind = _Kind.all;
 
   /// Brand filter; null shows all brands.
   int? _brandId;
-  bool _usualOnly = false;
+
+  /// State filter; null shows all states.
+  PotState? _state;
+
+  StockRepository get _repo => ref.read(stockRepositoryProvider);
 
   void _openAddPot() {
     Navigator.of(context).push(
@@ -39,32 +45,71 @@ class _StockScreenState extends ConsumerState<StockScreen> {
     );
   }
 
+  Future<void> _remove(StockLine line) async {
+    await _repo.remove(line.item.id);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('${line.label} retiré du stock.'),
+          action: SnackBarAction(
+            label: 'Annuler',
+            onPressed: () => _repo.restore(line.item),
+          ),
+        ),
+      );
+  }
+
+  Future<void> _rename(StockLine line) async {
+    final name = await showTextInputDialog(
+      context,
+      title: 'Renommer le consommable',
+      label: 'Nom',
+      initialValue: line.label,
+      confirmLabel: 'Renommer',
+    );
+    if (name == null || name.trim().isEmpty) return;
+    await _repo.renameConsumable(line.item.id, name);
+  }
+
   @override
   Widget build(BuildContext context) {
     final stock = ref.watch(stockProvider);
-    final entries = stock.value ?? const [];
+    final lines = stock.value ?? const <StockLine>[];
 
-    final inStock = entries.where((e) => e.stock!.potCount > 0);
-    final potTotal = inStock.fold(0, (sum, e) => sum + e.stock!.potCount);
+    final paints = lines.where((l) => !l.isConsumable).length;
+    final empty = lines.where((l) => l.item.state == PotState.empty).length;
 
     // Brand filters: only brands present in the stock, in catalogue order.
-    final brands = <int, Brand>{for (final e in entries) e.brand.id: e.brand};
+    final brands = <int, Brand>{
+      for (final l in lines)
+        if (l.paint case final p?) p.brand.id: p.brand,
+    };
     if (_brandId != null && !brands.containsKey(_brandId)) _brandId = null;
 
-    final visible = entries
+    final visible = lines
         .where(
-          (e) =>
-              (_brandId == null || e.brand.id == _brandId) &&
-              (!_usualOnly || e.stock!.isUsual) &&
-              e.matches(_query),
+          (l) =>
+              switch (_kind) {
+                _Kind.all => true,
+                _Kind.paints => !l.isConsumable,
+                _Kind.consumables => l.isConsumable,
+              } &&
+              (_brandId == null || l.paint?.brand.id == _brandId) &&
+              (_state == null || l.item.state == _state) &&
+              l.matches(_query),
         )
         .toList();
 
     return SectionPage(
-      title: 'Stock de peintures',
+      title: 'Stock',
       subtitle: stock.hasValue
-          ? '${plural(inStock.length, 'référence')} · '
-                '${plural(potTotal, 'pot')}'
+          ? [
+              plural(paints, 'peinture'),
+              plural(lines.length - paints, 'consommable'),
+              if (empty > 0) '$empty vide${empty > 1 ? 's' : ''}',
+            ].join(' · ')
           : null,
       action: FilledButton.icon(
         onPressed: _openAddPot,
@@ -81,30 +126,62 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                   onChanged: (text) => setState(() => _query = text),
                   decoration: const InputDecoration(
                     prefixIcon: Icon(Icons.search),
-                    hintText: 'Code ou nom (XF-62, olive…)',
+                    hintText: 'Code ou nom (XF-62, olive, apprêt…)',
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
-              PillButton(
-                label: 'Toutes',
-                selected: _brandId == null,
-                onTap: () => setState(() => _brandId = null),
-              ),
-              for (final brand in brands.values) ...[
+              for (final (kind, label) in [
+                (_Kind.all, 'Tout'),
+                (_Kind.paints, 'Peintures'),
+                (_Kind.consumables, 'Consommables'),
+              ]) ...[
                 const SizedBox(width: 10),
                 PillButton(
-                  label: brand.name,
-                  selected: _brandId == brand.id,
-                  onTap: () => setState(() => _brandId = brand.id),
+                  label: label,
+                  selected: _kind == kind,
+                  onTap: () => setState(() => _kind = kind),
                 ),
               ],
-              const SizedBox(width: 10),
-              PillButton(
-                label: 'Habituelles',
-                selected: _usualOnly,
-                onTap: () => setState(() => _usualOnly = !_usualOnly),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  children: [
+                    if (_kind != _Kind.consumables) ...[
+                      PillButton(
+                        label: 'Toutes marques',
+                        selected: _brandId == null,
+                        onTap: () => setState(() => _brandId = null),
+                      ),
+                      for (final brand in brands.values)
+                        PillButton(
+                          label: brand.name,
+                          selected: _brandId == brand.id,
+                          onTap: () => setState(() => _brandId = brand.id),
+                        ),
+                    ],
+                  ],
+                ),
               ),
+              const SizedBox(width: 16),
+              for (final (state, label) in [
+                (null, 'Tous'),
+                (PotState.closed, 'Fermés'),
+                (PotState.opened, 'Ouverts'),
+                (PotState.empty, 'Vides'),
+              ]) ...[
+                const SizedBox(width: 10),
+                PillButton(
+                  label: label,
+                  selected: _state == state,
+                  onTap: () => setState(() => _state = state),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 18),
@@ -113,13 +190,19 @@ class _StockScreenState extends ConsumerState<StockScreen> {
               AsyncValue(hasValue: false) => const Center(
                 child: CircularProgressIndicator(),
               ),
-              _ when entries.isEmpty => const ComingSoon(
+              _ when lines.isEmpty => const ComingSoon(
                 icon: Icons.format_color_fill_outlined,
                 message:
-                    'Aucun pot pour l’instant.\n'
-                    'Touchez « Ajouter » pour entrer vos pots un par un.',
+                    'Rien en stock pour l’instant.\n'
+                    'Touchez « Ajouter » pour entrer vos pots et '
+                    'consommables un par un.',
               ),
-              _ => _StockTable(visible),
+              _ => _StockTable(
+                lines: visible,
+                onState: (line, state) => _repo.setState(line.item.id, state),
+                onRemove: _remove,
+                onRename: _rename,
+              ),
             },
           ),
         ],
@@ -129,89 +212,123 @@ class _StockScreenState extends ConsumerState<StockScreen> {
 }
 
 class _StockTable extends StatelessWidget {
-  const _StockTable(this.entries);
+  const _StockTable({
+    required this.lines,
+    required this.onState,
+    required this.onRemove,
+    required this.onRename,
+  });
 
-  final List<CatalogEntry> entries;
+  final List<StockLine> lines;
+  final void Function(StockLine, PotState) onState;
+  final ValueChanged<StockLine> onRemove;
+  final ValueChanged<StockLine> onRename;
 
   @override
   Widget build(BuildContext context) {
+    const secondary = TextStyle(fontSize: 13, color: AppColors.textSecondary);
     return ListTable(
       columns: const [
         TableColumn('Teinte', width: 56),
-        TableColumn('Marque', width: 120),
-        TableColumn('Code', width: 120),
+        TableColumn('Marque', width: 130),
+        TableColumn('Code', width: 110),
         TableColumn('Nom'),
-        TableColumn('Pots', width: 220),
-        TableColumn('Habituelle', width: 110),
+        TableColumn('Pot', width: 300),
+        TableColumn('', width: 56),
       ],
-      rowCount: entries.length,
-      onRowTap: (i) => showStockItemDialog(context, entries[i]),
+      rowCount: lines.length,
+      onRowTap: (i) {
+        if (lines[i].isConsumable) onRename(lines[i]);
+      },
       footer: TableHint(
-        entries.isEmpty
-            ? 'Aucune peinture ne correspond à la recherche.'
-            : 'Touchez une ligne pour ouvrir un pot, le terminer ou modifier.',
+        lines.isEmpty
+            ? 'Rien ne correspond à la recherche.'
+            : 'Touchez l’état du pot pour le changer. Un pot vide reste '
+                  'dans le stock ; il passe dans la liste d’achats si une '
+                  'maquette en a besoin.',
       ),
       cellsOf: (i) {
-        final entry = entries[i];
-        final item = entry.stock!;
-        final status = potStatus(item);
+        final line = lines[i];
+        final paint = line.paint;
         return [
           Align(
             alignment: Alignment.centerLeft,
-            child: ColorTile(color: Color(entry.paint.color)),
+            child: paint == null
+                ? const Icon(
+                    Icons.inventory_2_outlined,
+                    color: AppColors.textSecondary,
+                  )
+                : ColorTile(color: Color(paint.paint.color)),
           ),
-          Text(entry.brand.name, overflow: TextOverflow.ellipsis),
           Text(
-            entry.paint.code,
+            paint?.brand.name ?? 'Consommable',
+            overflow: TextOverflow.ellipsis,
+            style: paint == null ? secondary : null,
+          ),
+          Text(
+            paint?.paint.code ?? '',
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
           Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(entry.paint.name, overflow: TextOverflow.ellipsis),
               Text(
-                entry.paint.range,
+                paint?.paint.name ?? line.label,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
-                ),
               ),
+              if (paint != null)
+                Text(
+                  paint.paint.range,
+                  overflow: TextOverflow.ellipsis,
+                  style: secondary,
+                ),
             ],
           ),
-          Text.rich(
-            TextSpan(
-              text: item.potCount == 0
-                  ? '0 pot · '
-                  : '${plural(item.potCount, 'pot')} · ',
-              children: [
-                TextSpan(
-                  text: status.text,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: status.warning
-                        ? AppColors.missingText
-                        : AppColors.textSecondary,
-                  ),
-                ),
-              ],
+          Align(
+            alignment: Alignment.centerLeft,
+            child: PotStateSelector(
+              item: line.item,
+              onChanged: (state) => onState(line, state),
             ),
           ),
-          item.isUsual
-              ? const Row(
-                  children: [
-                    Icon(Icons.push_pin, size: 18, color: AppColors.text),
-                    SizedBox(width: 6),
-                    Text('Oui', style: TextStyle(fontWeight: FontWeight.w600)),
-                  ],
-                )
-              : const Text(
-                  'Non',
-                  style: TextStyle(color: AppColors.textSecondary),
-                ),
+          IconButton(
+            onPressed: () => onRemove(line),
+            icon: const Icon(Icons.delete_outline),
+            tooltip: 'Retirer du stock',
+          ),
         ];
       },
+    );
+  }
+}
+
+/// The state of a pot in one touch: fermé, ouvert, vide (empty in red).
+class PotStateSelector extends StatelessWidget {
+  const PotStateSelector({
+    super.key,
+    required this.item,
+    required this.onChanged,
+  });
+
+  final StockItem item;
+  final ValueChanged<PotState> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final empty = item.state == PotState.empty;
+    return SegmentedButton<PotState>(
+      showSelectedIcon: false,
+      style: SegmentedButton.styleFrom(
+        selectedBackgroundColor: empty ? AppColors.missing : AppColors.accent,
+        selectedForegroundColor: empty ? AppColors.missingText : Colors.white,
+      ),
+      segments: [
+        for (final s in PotState.values)
+          ButtonSegment(value: s, label: Text(s.label)),
+      ],
+      selected: {item.state},
+      onSelectionChanged: (s) => onChanged(s.single),
     );
   }
 }

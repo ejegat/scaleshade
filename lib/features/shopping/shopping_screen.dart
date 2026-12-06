@@ -18,6 +18,7 @@ import '../catalog/match_repository.dart';
 import '../catalog/paint_tile.dart' show ConfidenceChip;
 import '../kits/kit_repository.dart';
 import 'shopping_list.dart';
+import '../stock/pot_state.dart';
 import 'shopping_pdf.dart';
 import 'shopping_repository.dart';
 
@@ -545,11 +546,9 @@ class _AddDialogState extends State<_AddDialog> {
                       leading: ColorTile(color: Color(e.paint.color)),
                       title: Text(e.label),
                       subtitle: Text(e.paint.name),
-                      trailing: (e.stock?.potCount ?? 0) > 0
-                          ? Text(
-                              'en stock : ${plural(e.stock!.potCount, 'pot')}',
-                            )
-                          : null,
+                      trailing: e.stock == null
+                          ? null
+                          : Text('en stock : ${stockText(e.stock)}'),
                       onTap: () => Navigator.pop(context, e),
                     ),
                 ],

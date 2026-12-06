@@ -443,7 +443,7 @@ class _StepScreenState extends ConsumerState<StepScreen> {
           style: const TextStyle(fontWeight: FontWeight.w500),
         ),
         Text(
-          paint == null || !owned ? 'pas en stock' : ownedText(paint),
+          paint == null ? 'pas en stock' : ownedText(paint),
           style: TextStyle(
             fontSize: 13,
             color: owned ? AppColors.inStockText : AppColors.missingText,

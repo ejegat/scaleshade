@@ -66,18 +66,20 @@ class PaintMatches extends Table {
 // Stock and shopping
 // ---------------------------------------------------------------------------
 
-/// What Eric owns of one paint reference: pots are counted, not tracked one
-/// by one.
+/// What Eric owns of one paint reference, or of a consumable (primer,
+/// varnish, putty…) named by [label]: one entry per item, no pot count,
+/// only the state of the pot (decided 2026-12-06). An empty pot stays.
 class StockItems extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get paintId => integer().unique().references(Paints, #id)();
-  IntColumn get potCount => integer().withDefault(const Constant(0))();
 
-  /// How many of [potCount] are open.
-  IntColumn get openCount => integer().withDefault(const Constant(0))();
+  /// The catalogue paint; null for a consumable.
+  IntColumn get paintId =>
+      integer().nullable().unique().references(Paints, #id)();
 
-  /// Usual colour: keep at least one unopened pot in reserve.
-  BoolColumn get isUsual => boolean().withDefault(const Constant(false))();
+  /// Name of a consumable ("Apprêt gris Tamiya"); null for a paint.
+  TextColumn get label => text().nullable()();
+
+  TextColumn get state => textEnum<PotState>()();
 }
 
 /// A pot to buy.

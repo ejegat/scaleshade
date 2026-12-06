@@ -6,7 +6,6 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/plural.dart';
 import '../../core/widgets/color_tile.dart';
-import '../../core/widgets/count_stepper.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/screen_header.dart';
 import '../../core/widgets/text_input_dialog.dart';
@@ -31,15 +30,13 @@ class _AddPotScreenState extends ConsumerState<AddPotScreen> {
   int? _brandId;
   String? _range;
   int? _paintId;
-  int _count = 1;
-  bool _oneOpen = false;
-  bool _usual = false;
+  PotState _state = PotState.closed;
 
   /// Additions saved since the screen opened.
   int _saved = 0;
 
   /// The last additions, newest first, shown while nothing is selected.
-  final List<({CatalogEntry entry, int count})> _recent = [];
+  final List<_Recent> _recent = [];
 
   @override
   void dispose() {
@@ -62,10 +59,7 @@ class _AddPotScreenState extends ConsumerState<AddPotScreen> {
   void _selectPaint(CatalogEntry entry) {
     // Hide the keyboard so the quantity and buttons are visible.
     _searchFocus.unfocus();
-    setState(() {
-      _paintId = entry.paint.id;
-      _usual = entry.stock?.isUsual ?? false;
-    });
+    setState(() => _paintId = entry.paint.id);
   }
 
   Future<void> _addBrand() async {
@@ -91,10 +85,7 @@ class _AddPotScreenState extends ConsumerState<AddPotScreen> {
     if (id == null) return;
     // The new paint shows up with the next catalogue update; selecting it
     // also switches to its brand and range (see build).
-    setState(() {
-      _paintId = id;
-      _usual = false;
-    });
+    setState(() => _paintId = id);
   }
 
   /// Saves the current addition. Returns false when nothing is selected.
@@ -102,35 +93,64 @@ class _AddPotScreenState extends ConsumerState<AddPotScreen> {
     if (selected == null) return false;
     await ref
         .read(stockRepositoryProvider)
-        .addPots(
-          paintId: selected.paint.id,
-          count: _count,
-          openCount: _oneOpen ? 1 : 0,
-          isUsual: _usual,
-        );
+        .setPaintState(selected.paint.id, _state);
     _saved++;
-    _recent.insert(0, (entry: selected, count: _count));
+    _recent.insert(0, (
+      label: selected.label,
+      name: selected.paint.name,
+      color: selected.paint.color,
+      state: _state,
+    ));
     return true;
+  }
+
+  /// A consumable (primer, varnish, putty…), named freely: in the stock as
+  /// a closed pot.
+  Future<void> _addConsumable() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final name = await showTextInputDialog(
+      context,
+      title: 'Ajouter un consommable',
+      label: 'Nom (apprêt gris Tamiya, vernis mat…)',
+      confirmLabel: 'Ajouter',
+    );
+    if (name == null || name.trim().isEmpty) return;
+    try {
+      await ref
+          .read(stockRepositoryProvider)
+          .addConsumable(name, PotState.closed);
+    } on DuplicateConsumableException catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('« ${e.existing.label} » est déjà en stock.')),
+      );
+      return;
+    }
+    setState(() {
+      _saved++;
+      _recent.insert(0, (
+        label: name.trim(),
+        name: 'consommable',
+        color: null,
+        state: PotState.closed,
+      ));
+    });
+    messenger.showSnackBar(
+      SnackBar(content: Text('${name.trim()} ajouté au stock.')),
+    );
   }
 
   Future<void> _next(CatalogEntry selected) async {
     final messenger = ScaffoldMessenger.of(context);
     await _save(selected);
     messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          '${selected.label} enregistré (${plural(_count, 'pot')})',
-        ),
-      ),
+      SnackBar(content: Text('${selected.label} enregistré (${_state.label})')),
     );
     setState(() {
       // Keep brand and range for the next addition.
       _brandId = selected.brand.id;
       _range = selected.paint.range;
       _paintId = null;
-      _count = 1;
-      _oneOpen = false;
-      _usual = false;
+      _state = PotState.closed;
       _search.clear();
     });
     _searchFocus.requestFocus();
@@ -213,12 +233,9 @@ class _AddPotScreenState extends ConsumerState<AddPotScreen> {
                       child: _QuantityPanel(
                         selected: selected,
                         recent: _recent,
-                        count: _count,
-                        oneOpen: _oneOpen,
-                        usual: _usual,
-                        onCount: (v) => setState(() => _count = v),
-                        onOneOpen: (v) => setState(() => _oneOpen = v),
-                        onUsual: (v) => setState(() => _usual = v),
+                        state: _state,
+                        onState: (v) => setState(() => _state = v),
+                        onConsumable: _addConsumable,
                         onDone: () => _done(selected),
                         onNext: selected == null ? null : () => _next(selected),
                       ),
@@ -235,6 +252,9 @@ class _AddPotScreenState extends ConsumerState<AddPotScreen> {
 }
 
 const _labelStyle = TextStyle(fontSize: 14, fontWeight: FontWeight.w500);
+
+/// An addition saved since the screen opened.
+typedef _Recent = ({String label, String name, int? color, PotState state});
 
 /// Left panel: brand, range, reference search and results.
 class _ReferencePanel extends StatelessWidget {
@@ -399,7 +419,7 @@ class _ResultTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final owned = entry.stock?.potCount ?? 0;
+    final stock = entry.stock;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
@@ -442,9 +462,9 @@ class _ResultTile extends StatelessWidget {
                       color: Color(0xFF8A3A12),
                     ),
                   )
-                else if (owned > 0)
+                else if (stock != null)
                   Text(
-                    'déjà $owned en stock',
+                    'déjà en stock : ${stock.state.label}',
                     style: const TextStyle(
                       fontSize: 13,
                       color: AppColors.textSecondary,
@@ -459,30 +479,24 @@ class _ResultTile extends StatelessWidget {
   }
 }
 
-/// Right panel: selected paint, number of pots, state, usual colour, and the
-/// "Terminé" / "Suivant" buttons.
+/// Right panel: selected paint, state of its pot, "Ajouter un
+/// consommable", and the "Terminé" / "Suivant" buttons.
 class _QuantityPanel extends StatelessWidget {
   const _QuantityPanel({
     required this.selected,
     required this.recent,
-    required this.count,
-    required this.oneOpen,
-    required this.usual,
-    required this.onCount,
-    required this.onOneOpen,
-    required this.onUsual,
+    required this.state,
+    required this.onState,
+    required this.onConsumable,
     required this.onDone,
     required this.onNext,
   });
 
   final CatalogEntry? selected;
-  final List<({CatalogEntry entry, int count})> recent;
-  final int count;
-  final bool oneOpen;
-  final bool usual;
-  final ValueChanged<int> onCount;
-  final ValueChanged<bool> onOneOpen;
-  final ValueChanged<bool> onUsual;
+  final List<_Recent> recent;
+  final PotState state;
+  final ValueChanged<PotState> onState;
+  final VoidCallback onConsumable;
   final VoidCallback onDone;
   final VoidCallback? onNext;
 
@@ -499,6 +513,12 @@ class _QuantityPanel extends StatelessWidget {
               const Text(
                 'Choisissez une référence à gauche.',
                 style: TextStyle(color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: onConsumable,
+                icon: const Icon(Icons.inventory_2_outlined),
+                label: const Text('Ajouter un consommable'),
               ),
               if (recent.isNotEmpty) ...[
                 const SizedBox(height: 24),
@@ -517,20 +537,25 @@ class _QuantityPanel extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(vertical: 6),
                           child: Row(
                             children: [
-                              ColorTile(color: Color(r.entry.paint.color)),
+                              r.color == null
+                                  ? const Icon(
+                                      Icons.inventory_2_outlined,
+                                      color: AppColors.textSecondary,
+                                    )
+                                  : ColorTile(color: Color(r.color!)),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text.rich(
                                   TextSpan(
                                     children: [
                                       TextSpan(
-                                        text: r.entry.label,
+                                        text: r.label,
                                         style: const TextStyle(
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
                                       TextSpan(
-                                        text: '  ${r.entry.paint.name}',
+                                        text: '  ${r.name}',
                                         style: const TextStyle(
                                           color: AppColors.textSecondary,
                                         ),
@@ -542,7 +567,7 @@ class _QuantityPanel extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: 8),
-                              Text(plural(r.count, 'pot')),
+                              Text(r.state.label),
                             ],
                           ),
                         ),
@@ -576,47 +601,31 @@ class _QuantityPanel extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 20),
-              const Text('Nombre de pots', style: _labelStyle),
+              const Text('État du pot', style: _labelStyle),
               const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: CountStepper(
-                  value: count,
-                  min: 1,
-                  decreaseLabel: 'Retirer un pot',
-                  increaseLabel: 'Ajouter un pot',
-                  onChanged: onCount,
-                ),
-              ),
-              const SizedBox(height: 20),
-              const Text('État', style: _labelStyle),
-              const SizedBox(height: 8),
-              SegmentedButton<bool>(
+              SegmentedButton<PotState>(
                 showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(
-                    value: false,
-                    label: Text(count > 1 ? 'Neufs' : 'Neuf'),
-                  ),
-                  ButtonSegment(
-                    value: true,
-                    label: Text(count > 1 ? 'Dont 1 ouvert' : 'Ouvert'),
-                  ),
+                segments: const [
+                  ButtonSegment(value: PotState.closed, label: Text('Fermé')),
+                  ButtonSegment(value: PotState.opened, label: Text('Ouvert')),
                 ],
-                selected: {oneOpen},
-                onSelectionChanged: (s) => onOneOpen(s.first),
+                selected: {state},
+                onSelectionChanged: (s) => onState(s.first),
                 style: SegmentedButton.styleFrom(
                   minimumSize: const Size(0, kMinTouchTarget),
                 ),
               ),
-              const SizedBox(height: 12),
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                value: usual,
-                onChanged: (v) => onUsual(v ?? false),
-                title: const Text('Couleur habituelle'),
-                subtitle: const Text("Garder au moins un pot neuf d'avance"),
-              ),
+              if (entry.stock != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'Déjà en stock (${entry.stock!.state.label}) : son état '
+                  'sera remplacé.',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
             ],
             if (entry != null || recent.isEmpty) const Spacer(),
             Row(

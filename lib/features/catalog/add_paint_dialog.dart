@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/utils/plural.dart';
 import '../../core/widgets/color_tile.dart';
 import 'catalog_repository.dart';
 
@@ -200,10 +199,9 @@ class _PaintDialogState extends ConsumerState<_PaintDialog> {
 
   Future<void> _delete(CatalogEntry entry) async {
     final messenger = ScaffoldMessenger.of(context);
-    final pots = entry.stock?.potCount;
-    final stockNote = pots == null
+    final stockNote = entry.stock == null
         ? ''
-        : ' Elle sera aussi retirée de votre stock (${plural(pots, 'pot')}).';
+        : ' Elle sera aussi retirée de votre stock.';
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(

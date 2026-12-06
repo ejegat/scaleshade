@@ -72,12 +72,7 @@ void main() {
           scheme: scheme,
         );
       }
-      await stock.addPots(
-        paintId: await paintId('XF-62'),
-        count: 1,
-        openCount: 0,
-        isUsual: false,
-      );
+      await stock.setPaintState(await paintId('XF-62'), PotState.closed);
       ResolvedScheme resolve(
         Kit k,
         List<PaletteSwatch> swatches,
@@ -119,7 +114,7 @@ void main() {
     final white = await paintId('70.951');
     expect(await palette.addToShoppingList([xf64], kitId: kitId), 1);
     expect(await palette.addToShoppingList([xf64], kitId: kitId), 0);
-    await stock.addToShoppingList(white);
+    await ShoppingRepository(db).addAll([white], ShoppingOrigin.restock);
     await shopping.addByHand(white);
     await shopping.addByHand(await paintId('33'));
 
@@ -128,7 +123,7 @@ void main() {
       {for (final l in list) l.entry.paint.code: (l.origin, l.item.potCount)},
       {
         'XF-64': ('Bilan · Audi R8', 1),
-        '70.951': ('Racheter · stock à 0', 2),
+        '70.951': ('À racheter', 2),
         '33': ('Ajout manuel', 1),
       },
     );
@@ -137,8 +132,8 @@ void main() {
       ['Humbrol', 'Tamiya', 'Vallejo'],
     );
 
-    // A usual colour with pots left: no reserve pot any more.
-    await stock.addPots(paintId: white, count: 1, openCount: 1, isUsual: true);
+    // Its pot enters the stock: the line goes.
+    await stock.setPaintState(white, PotState.opened);
     list = await lines();
     expect(list.map((l) => l.entry.paint.code), isNot(contains('70.951')));
 
@@ -177,7 +172,7 @@ void main() {
     expect(items.single.potCount, 2);
 
     // Bought: the line goes.
-    await stock.addPots(paintId: h33, count: 2, openCount: 0, isUsual: false);
+    await stock.setPaintState(h33, PotState.closed);
     expect(await shopping.watchItems().first, isEmpty);
   });
 

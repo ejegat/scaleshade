@@ -41,7 +41,7 @@ specs 7 et 9, `specs/SOURCES_catalogue_peintures.md`).
 | Marque | `Brand` | nom | → peintures |
 | Peinture (catalogue) | `Paint` | gamme, code, nom, teinte | une marque |
 | Correspondance | `PaintMatch` | confiance (exacte / proche / approchante), source (fabricant / communauté / perso) | deux peintures |
-| Stock | `StockItem` | nb de pots, nb ouverts, couleur habituelle | une peinture |
+| Stock | `StockItem` | état du pot (`PotState` : fermé / ouvert / vide), libellé si consommable | une peinture ou rien |
 | Ligne d'achat | `ShoppingItem` | nb de pots, origine (bilan / racheter / manuel) | une peinture |
 | Maquette | `Kit` | nom, marque, référence, échelle, statut, page du plan | pages, étapes, grappes, pièces, pastilles |
 | Page de notice | `ManualPage` | numéro, image, calque d'annotations | une maquette |
@@ -53,7 +53,8 @@ specs 7 et 9, `specs/SOURCES_catalogue_peintures.md`).
 
 Règles clés :
 - Catalogue séparé du stock (l'appli connaît des peintures non possédées, pour proposer des équivalents).
-- Le stock compte les pots par référence. Une couleur non habituelle à 0 pot sort du stock ; une habituelle reste, « épuisé ».
+- Le stock garde **une entrée par article** (peinture ou consommable) avec l'état de son pot, sans compter les pots
+  (décidé le 06/12/2026). Un pot vide reste. Besoins et liste d'achats se calculent (brique 8).
 - « Peinte » est porté par chaque pose ; une pièce est peinte quand toutes ses poses le sont.
 - Alertes, vue par couleur, pièces peintes et bilan sont **calculés** à partir des poses et du stock.
 
@@ -66,13 +67,17 @@ Règles clés :
 - Correspondances : tables des fabricants + tableaux de la communauté, **sans** références pivot (FS/RAL/RLM).
   En V1 pour l'instant : correspondances perso + « teintes voisines en stock » (aperçu indicatif). Source et
   format d'import des tables : chantier à part, non décidé. Les équivalences citées dans les specs sont illustratives.
-- Entrée en stock : un écran par ajout, « Suivant » et « Terminé ». Ouverture d'un pot toujours manuelle.
-- « Racheter ? » quand le stock tombe à 0 et qu'une maquette en cours en a besoin, ou quand on ouvre le dernier
-  pot neuf d'une couleur habituelle. Rien sinon.
+- Entrée en stock : un écran par ajout (état fermé ou ouvert, ou un consommable nommé), « Suivant » et « Terminé ».
+  Ouverture d'un pot toujours manuelle. « Pot terminé » = état vide.
+- **Brique 8 refondue le 06/12/2026** (plan validé, sous-étapes 8.1 à 8.4) : plus de nombre de pots, de couleurs
+  habituelles ni de « Racheter ? » ; **consommables dans la V1** (libellé libre). La liste d'achats n'est pas
+  stockée : besoins (`resolveScheme` des maquettes en préparation ou en cours + besoins ajoutés à la main) moins
+  le stock. Un article est à acheter s'il est requis et absent ou vide. Marques d'achat pour « Commandé » et les
+  articles libres ; « Reçu » met en stock (fermé). « Je ne trouve pas » → « Choisir » commande l'équivalent à la
+  place ; à « Reçu », il devient la peinture choisie des pastilles. Mélanges jamais comptés manquants.
 - Liste d'achats partagée par le menu Android (PDF/Markdown), équivalents écrits sous chaque ligne ; « Je ne
-  trouve pas » sur la tablette. Décidé le 06/12/2026 (brique 8) : équivalents = correspondances perso, puis
-  teintes voisines du catalogue dans les autres marques (« teinte voisine », indicatif) ; une ligne part seule
-  quand sa peinture entre en stock ; « Choisir » remplace la peinture de la ligne et retient celle demandée.
+  trouve pas » sur la tablette. Équivalents = correspondances perso, puis teintes voisines du catalogue dans
+  les autres marques (« teinte voisine », indicatif).
 - **Mélanges** (Revell J = 50 % 302 + 50 % 378) : une pastille, code « 302 + 378 (50/50) », sans peinture liée,
   sans lien avec le stock en V1. Deux couches : « 99 puis 731 ».
 
@@ -121,7 +126,7 @@ Règles clés :
 - À confirmer au début de la 9a : `baseScheme` (variante partant d'un schéma A/B/C), variante = couleur demandée,
   pastilles scindées numérotées 5a, 5b.
 
-**Après la V1** : consommables (mastic, apprêt, vernis), technique de peinture, peindre une pièce que la notice ne
+**Après la V1** : technique de peinture, peindre une pièce que la notice ne
 peint pas, scan des codes-barres (pot et boîte ; `mobile_scanner` refusé pour l'instant).
 
 **Design** : orange réservé aux actions et à la sélection ; cases « peinte » en vert ; pastilles posées décalées
@@ -154,7 +159,7 @@ avec un trait vers la pièce ; code à côté des pastilles.
 | 7c | Codes près des pièces (Platz) : lecture, poses proposées à vérifier ; lecture faible, à reprendre avec le détecteur | close |
 | 7e | Pages vérifiées (écran Repères) et export YOLO | validée |
 | 7d | Profils de notice (allégée, après le détecteur) | à faire |
-| 8 | Achats (écrans 11, 12) avec `resolveScheme` | **à valider** |
+| 8 | Achats refondus : 8.1 stock à 3 états et consommables, 8.2 besoins, 8.3 liste calculée, 8.4 export | **8.1 à valider** |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire |
 
 ## Reste à faire (dans l'ordre convenu)
@@ -163,9 +168,10 @@ Décidé avec Eric le 06/12/2026 : la lecture à règles près des pièces donne
 la régler et on revoit le repérage avec le détecteur entraînable (§7.1), après avoir accumulé des pages vérifiées.
 
 1. ~~7e~~ : validée le 06/12/2026 (écran Repères, export `.zip` YOLO).
-2. **Brique 8** (en cours) : `resolveScheme` (original), liste d'achats, partage PDF/Markdown (module Markdown réutilisable),
-   « Je ne trouve pas » ; avec le dialogue « Lancer la maquette » (couleurs manquantes) et le signal de couleur
-   manquante sur la Reprise.
+2. **Brique 8 refondue** (en cours, plan dans `docs/specs.md` parcours 3 et 4) : 8.1 stock à 3 états et
+   consommables (fait, à valider) ; 8.2 onglet Besoins (`KitExtraNeeds`) ; 8.3 liste calculée (`PurchaseMarks`,
+   suppression de `ShoppingItems`, Commandé / Reçu, filtre par maquette, « Lancer la maquette » et Reprise
+   adaptés) ; 8.4 export générique (Markdown, PDF) réutilisable en 9c.
 3. **Détecteur de repères** (§7.1) quand assez de pages vérifiées (10 à 20 notices) : entraînement sur le PC,
    intégration derrière l'interface du repérage, comparaison avec les règles (gardées en repli). Remplace les
    anciens chantiers « 7c pour Revell » (repères `sequential`, drapeaux) et la partie « formes » de la 7d.
@@ -184,7 +190,7 @@ pages 6 à 10).
 
 **Base**
 - Après une modification de `lib/core/database/tables.dart` : `dart run build_runner build`, monter
-  `schemaVersion` (17 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
+  `schemaVersion` (18 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
   coupées pendant `onUpgrade`. Tester une migration sur une copie de la vraie base avant la tablette
   (`test/migration_test.dart`).
 - `KitStatus` est stocké par son nom (ajouter une valeur ne demande pas de migration).
@@ -207,8 +213,12 @@ pages 6 à 10).
 - `palette/scheme.dart` : `resolveScheme` (original seulement avant la brique 9 : schéma de la maquette + pastilles
   communes, triées) et `resolvedSchemeProvider` (null tant qu'il charge). Palette, « Lancer la maquette »
   (`kits/launch_dialog.dart`), Reprise (couleurs manquantes de l'étape en cours et de la suivante) passent par lui.
-- `shopping/` : `ShoppingItems.kitId` (origine « Bilan · maquette »), `replacesPaintId` ; `ShoppingRepository`
-  (`addAll`, `addByHand`, `replacePaint`) ; `StockRepository.addPots` retire la ligne. `shopping_list.dart`
+- `stock/` : `StockRepository` (`setPaintState`, `addConsumable`, `setState`, `remove`/`restore`,
+  `isNeededByActiveKit`), `StockLine` (peinture ou consommable) ; `pot_state.dart` (`hasPot`, `stockText`,
+  libellés) ; `PotStateSelector` (sélecteur fermé / ouvert / vide de l'écran Stock). Migration 17 → 18 : 0 pot →
+  vide, un pot ouvert → ouvert, sinon fermé.
+- `shopping/` (à refaire en 8.3) : `ShoppingItems.kitId`, `replacesPaintId` ; `ShoppingRepository` ; une peinture
+  remise en stock (fermé ou ouvert) retire sa ligne. `shopping_list.dart`
   (lignes, `byBrand`, `alternativesFor`, Markdown), `shopping_pdf.dart` (page de téléphone, police Inter).
   Module réutilisable `core/export/` : `markdown.dart` (`markdownTable`), `share_file.dart` (`shareFile`).
 - `catalog/` : `CatalogRepository`, `match_repository.dart` (`MatchIndex`, deux sens), `paint_tile.dart`.

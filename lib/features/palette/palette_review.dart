@@ -9,6 +9,7 @@ import '../../core/database/app_database.dart';
 import '../../core/utils/color_distance.dart';
 import '../catalog/catalog_repository.dart';
 import '../catalog/match_repository.dart';
+import '../stock/pot_state.dart';
 
 /// Result of the comparison for one colour.
 enum SwatchStatus {
@@ -56,8 +57,8 @@ class SwatchReview {
   int? get color => (paint ?? manualPaint)?.paint.color;
 }
 
-/// True when Eric has at least one pot of this paint.
-bool isOwned(CatalogEntry? entry) => (entry?.stock?.potCount ?? 0) > 0;
+/// True when Eric has a pot of this paint to paint with (not empty).
+bool isOwned(CatalogEntry? entry) => hasPot(entry?.stock);
 
 /// Compares one swatch with the stock.
 ///
@@ -105,12 +106,13 @@ SwatchReview reviewSwatch(
         (entry: entry, confidence: e.confidence),
   ];
   if (owned.isEmpty) return result(manual, SwatchStatus.missing);
-  // Best confidence first, then the paint with the most pots.
+  // Best confidence first, then an opened pot before a new one.
   owned.sort((a, b) {
     final byConfidence = a.confidence.rank.compareTo(b.confidence.rank);
     if (byConfidence != 0) return byConfidence;
-    final byPots = b.entry.stock!.potCount.compareTo(a.entry.stock!.potCount);
-    return byPots != 0 ? byPots : compareEntries(a.entry, b.entry);
+    int opened(CatalogEntry e) => e.stock!.state == PotState.opened ? 0 : 1;
+    final byState = opened(a.entry).compareTo(opened(b.entry));
+    return byState != 0 ? byState : compareEntries(a.entry, b.entry);
   });
   final best = owned.first;
   return result(best.entry, SwatchStatus.equivalent, best.confidence);

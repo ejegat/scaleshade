@@ -7,26 +7,17 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/database/app_database.dart' show MatchConfidence;
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/utils/plural.dart';
 import '../../core/widgets/color_tile.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/swatch_dot.dart';
 import 'catalog_repository.dart';
 import 'match_repository.dart';
+import '../stock/pot_state.dart';
 
 String capitalized(String s) => s[0].toUpperCase() + s.substring(1);
 
-/// "2 pots", "1 pot (ouvert)" or "pas en stock".
-String ownedText(CatalogEntry entry) {
-  final stock = entry.stock;
-  if (stock == null || stock.potCount == 0) return 'pas en stock';
-  final open = stock.openCount > 0
-      ? (stock.openCount >= stock.potCount
-            ? ' (ouvert)'
-            : ' (dont ${stock.openCount} ouvert)')
-      : '';
-  return '${plural(stock.potCount, 'pot')}$open';
-}
+/// "pot fermé", "pot ouvert", "vide" or "pas en stock".
+String ownedText(CatalogEntry entry) => stockText(entry.stock);
 
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.text, {super.key});
@@ -106,7 +97,7 @@ class PaintTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final owned = (entry.stock?.potCount ?? 0) > 0;
+    final owned = hasPot(entry.stock);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(

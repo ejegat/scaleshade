@@ -27,23 +27,30 @@ void main() {
         );
   }
 
-  test('stock item stores pots, open pots and usual flag', () async {
+  test('stock item stores a paint or a consumable with its state', () async {
     final paintId = await addPaint();
     await db
         .into(db.stockItems)
         .insert(
           StockItemsCompanion.insert(
-            paintId: paintId,
-            potCount: const Value(2),
-            openCount: const Value(1),
-            isUsual: const Value(true),
+            paintId: Value(paintId),
+            state: PotState.opened,
+          ),
+        );
+    await db
+        .into(db.stockItems)
+        .insert(
+          StockItemsCompanion.insert(
+            label: const Value('Apprêt gris'),
+            state: PotState.empty,
           ),
         );
 
-    final item = await db.select(db.stockItems).getSingle();
-    expect(item.potCount, 2);
-    expect(item.openCount, 1);
-    expect(item.isUsual, isTrue);
+    final items = await db.select(db.stockItems).get();
+    expect(
+      [for (final i in items) (i.paintId, i.label, i.state)],
+      [(paintId, null, PotState.opened), (null, 'Apprêt gris', PotState.empty)],
+    );
   });
 
   test('starter catalogue includes Mr. Color', () async {
@@ -70,7 +77,12 @@ void main() {
     expect(
       () => db
           .into(db.stockItems)
-          .insert(StockItemsCompanion.insert(paintId: 999)),
+          .insert(
+            StockItemsCompanion.insert(
+              paintId: const Value(999),
+              state: PotState.closed,
+            ),
+          ),
       throwsA(isA<SqliteException>()),
     );
   });

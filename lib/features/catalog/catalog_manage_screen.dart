@@ -28,19 +28,19 @@ class _Counts {
   void add(CatalogEntry entry) {
     ranges.add(entry.paint.range);
     paints++;
-    pots += entry.stock?.potCount ?? 0;
+    if (entry.stock != null) pots++;
   }
 
   String describe({bool withRanges = false}) => [
     if (withRanges) plural(ranges.length, 'gamme'),
     plural(paints, 'référence'),
-    if (pots > 0) '${plural(pots, 'pot')} en stock',
+    if (pots > 0) '$pots en stock',
   ].join(' · ');
 
   /// What a deletion takes with it, for the confirmation message.
   String deletionNote() {
     final stock = pots > 0
-        ? ', ainsi que ${plural(pots, 'pot')} de votre stock et les lignes '
+        ? ', ainsi que ${plural(pots, 'entrée')} de votre stock et les lignes '
               'correspondantes de la liste d’achats'
         : '';
     return '${plural(paints, 'référence')} '

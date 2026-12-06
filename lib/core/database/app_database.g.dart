@@ -985,60 +985,33 @@ class $StockItemsTable extends StockItems
   late final GeneratedColumn<int> paintId = GeneratedColumn<int>(
     'paint_id',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.int,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
       'UNIQUE REFERENCES paints (id)',
     ),
   );
-  static const VerificationMeta _potCountMeta = const VerificationMeta(
-    'potCount',
-  );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
   @override
-  late final GeneratedColumn<int> potCount = GeneratedColumn<int>(
-    'pot_count',
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
     aliasedName,
-    false,
-    type: DriftSqlType.int,
+    true,
+    type: DriftSqlType.string,
     requiredDuringInsert: false,
-    defaultValue: const Constant(0),
-  );
-  static const VerificationMeta _openCountMeta = const VerificationMeta(
-    'openCount',
   );
   @override
-  late final GeneratedColumn<int> openCount = GeneratedColumn<int>(
-    'open_count',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(0),
-  );
-  static const VerificationMeta _isUsualMeta = const VerificationMeta(
-    'isUsual',
-  );
+  late final GeneratedColumnWithTypeConverter<PotState, String> state =
+      GeneratedColumn<String>(
+        'state',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<PotState>($StockItemsTable.$converterstate);
   @override
-  late final GeneratedColumn<bool> isUsual = GeneratedColumn<bool>(
-    'is_usual',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("is_usual" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    paintId,
-    potCount,
-    openCount,
-    isUsual,
-  ];
+  List<GeneratedColumn> get $columns => [id, paintId, label, state];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1059,25 +1032,11 @@ class $StockItemsTable extends StockItems
         _paintIdMeta,
         paintId.isAcceptableOrUnknown(data['paint_id']!, _paintIdMeta),
       );
-    } else if (isInserting) {
-      context.missing(_paintIdMeta);
     }
-    if (data.containsKey('pot_count')) {
+    if (data.containsKey('label')) {
       context.handle(
-        _potCountMeta,
-        potCount.isAcceptableOrUnknown(data['pot_count']!, _potCountMeta),
-      );
-    }
-    if (data.containsKey('open_count')) {
-      context.handle(
-        _openCountMeta,
-        openCount.isAcceptableOrUnknown(data['open_count']!, _openCountMeta),
-      );
-    }
-    if (data.containsKey('is_usual')) {
-      context.handle(
-        _isUsualMeta,
-        isUsual.isAcceptableOrUnknown(data['is_usual']!, _isUsualMeta),
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
       );
     }
     return context;
@@ -1096,19 +1055,17 @@ class $StockItemsTable extends StockItems
       paintId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}paint_id'],
-      )!,
-      potCount: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}pot_count'],
-      )!,
-      openCount: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}open_count'],
-      )!,
-      isUsual: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}is_usual'],
-      )!,
+      ),
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      ),
+      state: $StockItemsTable.$converterstate.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}state'],
+        )!,
+      ),
     );
   }
 
@@ -1116,43 +1073,54 @@ class $StockItemsTable extends StockItems
   $StockItemsTable createAlias(String alias) {
     return $StockItemsTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<PotState, String, String> $converterstate =
+      const EnumNameConverter<PotState>(PotState.values);
 }
 
 class StockItem extends DataClass implements Insertable<StockItem> {
   final int id;
-  final int paintId;
-  final int potCount;
 
-  /// How many of [potCount] are open.
-  final int openCount;
+  /// The catalogue paint; null for a consumable.
+  final int? paintId;
 
-  /// Usual colour: keep at least one unopened pot in reserve.
-  final bool isUsual;
+  /// Name of a consumable ("Apprêt gris Tamiya"); null for a paint.
+  final String? label;
+  final PotState state;
   const StockItem({
     required this.id,
-    required this.paintId,
-    required this.potCount,
-    required this.openCount,
-    required this.isUsual,
+    this.paintId,
+    this.label,
+    required this.state,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
-    map['paint_id'] = Variable<int>(paintId);
-    map['pot_count'] = Variable<int>(potCount);
-    map['open_count'] = Variable<int>(openCount);
-    map['is_usual'] = Variable<bool>(isUsual);
+    if (!nullToAbsent || paintId != null) {
+      map['paint_id'] = Variable<int>(paintId);
+    }
+    if (!nullToAbsent || label != null) {
+      map['label'] = Variable<String>(label);
+    }
+    {
+      map['state'] = Variable<String>(
+        $StockItemsTable.$converterstate.toSql(state),
+      );
+    }
     return map;
   }
 
   StockItemsCompanion toCompanion(bool nullToAbsent) {
     return StockItemsCompanion(
       id: Value(id),
-      paintId: Value(paintId),
-      potCount: Value(potCount),
-      openCount: Value(openCount),
-      isUsual: Value(isUsual),
+      paintId: paintId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paintId),
+      label: label == null && nullToAbsent
+          ? const Value.absent()
+          : Value(label),
+      state: Value(state),
     );
   }
 
@@ -1163,10 +1131,11 @@ class StockItem extends DataClass implements Insertable<StockItem> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return StockItem(
       id: serializer.fromJson<int>(json['id']),
-      paintId: serializer.fromJson<int>(json['paintId']),
-      potCount: serializer.fromJson<int>(json['potCount']),
-      openCount: serializer.fromJson<int>(json['openCount']),
-      isUsual: serializer.fromJson<bool>(json['isUsual']),
+      paintId: serializer.fromJson<int?>(json['paintId']),
+      label: serializer.fromJson<String?>(json['label']),
+      state: $StockItemsTable.$converterstate.fromJson(
+        serializer.fromJson<String>(json['state']),
+      ),
     );
   }
   @override
@@ -1174,33 +1143,31 @@ class StockItem extends DataClass implements Insertable<StockItem> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
-      'paintId': serializer.toJson<int>(paintId),
-      'potCount': serializer.toJson<int>(potCount),
-      'openCount': serializer.toJson<int>(openCount),
-      'isUsual': serializer.toJson<bool>(isUsual),
+      'paintId': serializer.toJson<int?>(paintId),
+      'label': serializer.toJson<String?>(label),
+      'state': serializer.toJson<String>(
+        $StockItemsTable.$converterstate.toJson(state),
+      ),
     };
   }
 
   StockItem copyWith({
     int? id,
-    int? paintId,
-    int? potCount,
-    int? openCount,
-    bool? isUsual,
+    Value<int?> paintId = const Value.absent(),
+    Value<String?> label = const Value.absent(),
+    PotState? state,
   }) => StockItem(
     id: id ?? this.id,
-    paintId: paintId ?? this.paintId,
-    potCount: potCount ?? this.potCount,
-    openCount: openCount ?? this.openCount,
-    isUsual: isUsual ?? this.isUsual,
+    paintId: paintId.present ? paintId.value : this.paintId,
+    label: label.present ? label.value : this.label,
+    state: state ?? this.state,
   );
   StockItem copyWithCompanion(StockItemsCompanion data) {
     return StockItem(
       id: data.id.present ? data.id.value : this.id,
       paintId: data.paintId.present ? data.paintId.value : this.paintId,
-      potCount: data.potCount.present ? data.potCount.value : this.potCount,
-      openCount: data.openCount.present ? data.openCount.value : this.openCount,
-      isUsual: data.isUsual.present ? data.isUsual.value : this.isUsual,
+      label: data.label.present ? data.label.value : this.label,
+      state: data.state.present ? data.state.value : this.state,
     );
   }
 
@@ -1209,75 +1176,66 @@ class StockItem extends DataClass implements Insertable<StockItem> {
     return (StringBuffer('StockItem(')
           ..write('id: $id, ')
           ..write('paintId: $paintId, ')
-          ..write('potCount: $potCount, ')
-          ..write('openCount: $openCount, ')
-          ..write('isUsual: $isUsual')
+          ..write('label: $label, ')
+          ..write('state: $state')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, paintId, potCount, openCount, isUsual);
+  int get hashCode => Object.hash(id, paintId, label, state);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is StockItem &&
           other.id == this.id &&
           other.paintId == this.paintId &&
-          other.potCount == this.potCount &&
-          other.openCount == this.openCount &&
-          other.isUsual == this.isUsual);
+          other.label == this.label &&
+          other.state == this.state);
 }
 
 class StockItemsCompanion extends UpdateCompanion<StockItem> {
   final Value<int> id;
-  final Value<int> paintId;
-  final Value<int> potCount;
-  final Value<int> openCount;
-  final Value<bool> isUsual;
+  final Value<int?> paintId;
+  final Value<String?> label;
+  final Value<PotState> state;
   const StockItemsCompanion({
     this.id = const Value.absent(),
     this.paintId = const Value.absent(),
-    this.potCount = const Value.absent(),
-    this.openCount = const Value.absent(),
-    this.isUsual = const Value.absent(),
+    this.label = const Value.absent(),
+    this.state = const Value.absent(),
   });
   StockItemsCompanion.insert({
     this.id = const Value.absent(),
-    required int paintId,
-    this.potCount = const Value.absent(),
-    this.openCount = const Value.absent(),
-    this.isUsual = const Value.absent(),
-  }) : paintId = Value(paintId);
+    this.paintId = const Value.absent(),
+    this.label = const Value.absent(),
+    required PotState state,
+  }) : state = Value(state);
   static Insertable<StockItem> custom({
     Expression<int>? id,
     Expression<int>? paintId,
-    Expression<int>? potCount,
-    Expression<int>? openCount,
-    Expression<bool>? isUsual,
+    Expression<String>? label,
+    Expression<String>? state,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (paintId != null) 'paint_id': paintId,
-      if (potCount != null) 'pot_count': potCount,
-      if (openCount != null) 'open_count': openCount,
-      if (isUsual != null) 'is_usual': isUsual,
+      if (label != null) 'label': label,
+      if (state != null) 'state': state,
     });
   }
 
   StockItemsCompanion copyWith({
     Value<int>? id,
-    Value<int>? paintId,
-    Value<int>? potCount,
-    Value<int>? openCount,
-    Value<bool>? isUsual,
+    Value<int?>? paintId,
+    Value<String?>? label,
+    Value<PotState>? state,
   }) {
     return StockItemsCompanion(
       id: id ?? this.id,
       paintId: paintId ?? this.paintId,
-      potCount: potCount ?? this.potCount,
-      openCount: openCount ?? this.openCount,
-      isUsual: isUsual ?? this.isUsual,
+      label: label ?? this.label,
+      state: state ?? this.state,
     );
   }
 
@@ -1290,14 +1248,13 @@ class StockItemsCompanion extends UpdateCompanion<StockItem> {
     if (paintId.present) {
       map['paint_id'] = Variable<int>(paintId.value);
     }
-    if (potCount.present) {
-      map['pot_count'] = Variable<int>(potCount.value);
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
     }
-    if (openCount.present) {
-      map['open_count'] = Variable<int>(openCount.value);
-    }
-    if (isUsual.present) {
-      map['is_usual'] = Variable<bool>(isUsual.value);
+    if (state.present) {
+      map['state'] = Variable<String>(
+        $StockItemsTable.$converterstate.toSql(state.value),
+      );
     }
     return map;
   }
@@ -1307,9 +1264,8 @@ class StockItemsCompanion extends UpdateCompanion<StockItem> {
     return (StringBuffer('StockItemsCompanion(')
           ..write('id: $id, ')
           ..write('paintId: $paintId, ')
-          ..write('potCount: $potCount, ')
-          ..write('openCount: $openCount, ')
-          ..write('isUsual: $isUsual')
+          ..write('label: $label, ')
+          ..write('state: $state')
           ..write(')'))
         .toString();
   }
@@ -9218,17 +9174,15 @@ typedef $$PaintMatchesTableProcessedTableManager =
     >;
 typedef $$StockItemsTableCreateCompanionBuilder = StockItemsCompanion Function({
   Value<int> id,
-  required int paintId,
-  Value<int> potCount,
-  Value<int> openCount,
-  Value<bool> isUsual,
+  Value<int?> paintId,
+  Value<String?> label,
+  required PotState state,
 });
 typedef $$StockItemsTableUpdateCompanionBuilder = StockItemsCompanion Function({
   Value<int> id,
-  Value<int> paintId,
-  Value<int> potCount,
-  Value<int> openCount,
-  Value<bool> isUsual,
+  Value<int?> paintId,
+  Value<String?> label,
+  Value<PotState> state,
 });
 
 final class $$StockItemsTableReferences
@@ -9238,9 +9192,9 @@ final class $$StockItemsTableReferences
   static $PaintsTable _paintIdTable(_$AppDatabase db) =>
       db.paints.createAlias('stock_items__paint_id__paints__id');
 
-  $$PaintsTableProcessedTableManager get paintId {
-    final $_column = $_itemColumn<int>('paint_id')!;
-
+  $$PaintsTableProcessedTableManager? get paintId {
+    final $_column = $_itemColumn<int>('paint_id');
+    if ($_column == null) return null;
     final manager = $$PaintsTableTableManager(
       $_db,
       $_db.paints,
@@ -9267,20 +9221,16 @@ class $$StockItemsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get potCount => $composableBuilder(
-    column: $table.potCount,
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get openCount => $composableBuilder(
-    column: $table.openCount,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get isUsual => $composableBuilder(
-    column: $table.isUsual,
-    builder: (column) => ColumnFilters(column),
-  );
+  ColumnWithTypeConverterFilters<PotState, PotState, String> get state =>
+      $composableBuilder(
+        column: $table.state,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   $$PaintsTableFilterComposer get paintId {
     final $$PaintsTableFilterComposer composer = $composerBuilder(
@@ -9320,18 +9270,13 @@ class $$StockItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get potCount => $composableBuilder(
-    column: $table.potCount,
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get openCount => $composableBuilder(
-    column: $table.openCount,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get isUsual => $composableBuilder(
-    column: $table.isUsual,
+  ColumnOrderings<String> get state => $composableBuilder(
+    column: $table.state,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -9371,14 +9316,11 @@ class $$StockItemsTableAnnotationComposer
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<int> get potCount =>
-      $composableBuilder(column: $table.potCount, builder: (column) => column);
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
 
-  GeneratedColumn<int> get openCount =>
-      $composableBuilder(column: $table.openCount, builder: (column) => column);
-
-  GeneratedColumn<bool> get isUsual =>
-      $composableBuilder(column: $table.isUsual, builder: (column) => column);
+  GeneratedColumnWithTypeConverter<PotState, String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
 
   $$PaintsTableAnnotationComposer get paintId {
     final $$PaintsTableAnnotationComposer composer = $composerBuilder(
@@ -9433,30 +9375,26 @@ class $$StockItemsTableTableManager
           updateCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
-                Value<int> paintId = const Value.absent(),
-                Value<int> potCount = const Value.absent(),
-                Value<int> openCount = const Value.absent(),
-                Value<bool> isUsual = const Value.absent(),
+                Value<int?> paintId = const Value.absent(),
+                Value<String?> label = const Value.absent(),
+                Value<PotState> state = const Value.absent(),
               }) => StockItemsCompanion(
                 id: id,
                 paintId: paintId,
-                potCount: potCount,
-                openCount: openCount,
-                isUsual: isUsual,
+                label: label,
+                state: state,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
-                required int paintId,
-                Value<int> potCount = const Value.absent(),
-                Value<int> openCount = const Value.absent(),
-                Value<bool> isUsual = const Value.absent(),
+                Value<int?> paintId = const Value.absent(),
+                Value<String?> label = const Value.absent(),
+                required PotState state,
               }) => StockItemsCompanion.insert(
                 id: id,
                 paintId: paintId,
-                potCount: potCount,
-                openCount: openCount,
-                isUsual: isUsual,
+                label: label,
+                state: state,
               ),
           withReferenceMapper: (p0) => p0
               .map(

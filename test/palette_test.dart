@@ -38,13 +38,8 @@ void main() {
     return entries.firstWhere((e) => e.paint.code == code).paint.id;
   }
 
-  Future<void> own(String code, {int pots = 1}) async {
-    await stock.addPots(
-      paintId: await paintId(code),
-      count: pots,
-      openCount: 0,
-      isUsual: false,
-    );
+  Future<void> own(String code, {PotState state = PotState.closed}) async {
+    await stock.setPaintState(await paintId(code), state);
   }
 
   /// Reviews of the kit's swatches with the current stock and matches.
@@ -77,7 +72,7 @@ void main() {
     'without the reference, the best owned equivalent is proposed',
     () async {
       await own('70.887');
-      await own('70.889', pots: 2);
+      await own('70.889', state: PotState.opened);
       final xf62 = await paintId('XF-62');
       await matches.savePersonal(
         xf62,
@@ -114,7 +109,7 @@ void main() {
     expect((await review()).single.status, SwatchStatus.missing);
     await own('XF-63');
     expect((await review()).single.status, SwatchStatus.inStock);
-    await stock.finishPot(await paintId('XF-63'));
+    await stock.setPaintState(await paintId('XF-63'), PotState.empty);
     expect((await review()).single.status, SwatchStatus.missing);
   });
 

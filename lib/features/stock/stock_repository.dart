@@ -1,167 +1,160 @@
-import 'dart:math';
-
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
-import '../shopping/shopping_repository.dart';
+import '../../core/utils/text_search.dart';
 import '../catalog/catalog_repository.dart';
 
-/// Reads and writes Eric's paint stock. Pots are counted per reference.
+export 'pot_state.dart';
+
+/// A stock item: a catalogue paint ([paint]) or a consumable named by
+/// `item.label`.
+class StockLine {
+  const StockLine(this.item, this.paint);
+
+  final StockItem item;
+  final CatalogEntry? paint;
+
+  bool get isConsumable => paint == null;
+
+  /// "Tamiya XF-1" or the consumable's name.
+  String get label => paint?.label ?? item.label ?? '';
+
+  bool matches(String query) =>
+      paint?.matches(query) ?? matchesSearch(query, [item.label ?? '']);
+}
+
+/// Thrown when adding a consumable whose name is already in the stock.
+class DuplicateConsumableException implements Exception {
+  const DuplicateConsumableException(this.existing);
+
+  final StockItem existing;
+}
+
+/// Reads and writes Eric's stock: one entry per paint or consumable, with
+/// the state of its pot (closed, opened, empty). No pot count.
 class StockRepository {
   const StockRepository(this._db);
 
   final AppDatabase _db;
 
-  /// Stock lines with their paint and brand, in catalogue order. A line at
-  /// 0 pot only shows for a usual colour (see [_dropIfEmpty]).
-  Stream<List<CatalogEntry>> watchStock() {
-    final query =
-        _db.select(_db.stockItems).join([
-          innerJoin(
-            _db.paints,
-            _db.paints.id.equalsExp(_db.stockItems.paintId),
-          ),
-          innerJoin(_db.brands, _db.brands.id.equalsExp(_db.paints.brandId)),
-        ])..where(
-          _db.stockItems.potCount.isBiggerThanValue(0) |
-              _db.stockItems.isUsual.equals(true),
-        );
+  /// Every stock item: paints in catalogue order, then consumables by name.
+  /// Empty pots stay.
+  Stream<List<StockLine>> watchStock() {
+    final query = _db.select(_db.stockItems).join([
+      leftOuterJoin(
+        _db.paints,
+        _db.paints.id.equalsExp(_db.stockItems.paintId),
+      ),
+      leftOuterJoin(_db.brands, _db.brands.id.equalsExp(_db.paints.brandId)),
+    ]);
     return query.watch().map((rows) {
-      final entries = [
-        for (final row in rows)
-          CatalogEntry(
-            paint: row.readTable(_db.paints),
-            brand: row.readTable(_db.brands),
-            stock: row.readTable(_db.stockItems),
+      final lines = <StockLine>[];
+      for (final row in rows) {
+        final item = row.readTable(_db.stockItems);
+        final paint = row.readTableOrNull(_db.paints);
+        lines.add(
+          StockLine(
+            item,
+            paint == null
+                ? null
+                : CatalogEntry(
+                    paint: paint,
+                    brand: row.readTable(_db.brands),
+                    stock: item,
+                  ),
           ),
-      ];
-      entries.sort(compareEntries);
-      return entries;
+        );
+      }
+      lines.sort((a, b) {
+        if (a.paint != null && b.paint != null) {
+          return compareEntries(a.paint!, b.paint!);
+        }
+        if (a.paint != null) return -1;
+        if (b.paint != null) return 1;
+        return naturalCompare(searchKey(a.label), searchKey(b.label));
+      });
+      return lines;
     });
   }
 
-  Future<StockItem?> _itemOf(int paintId) {
-    return (_db.select(
-      _db.stockItems,
-    )..where((s) => s.paintId.equals(paintId))).getSingleOrNull();
-  }
+  Future<StockItem?> _itemOf(int paintId) => (_db.select(
+    _db.stockItems,
+  )..where((s) => s.paintId.equals(paintId))).getSingleOrNull();
 
-  /// Records new pots of a paint (screen 10), adding to what is already in
-  /// stock. [isUsual] replaces the previous setting.
-  Future<void> addPots({
-    required int paintId,
-    required int count,
-    required int openCount,
-    required bool isUsual,
-  }) {
+  /// Puts a paint in the stock with this [state], or changes the state of
+  /// its entry.
+  Future<void> setPaintState(int paintId, PotState state) {
     return _db.transaction(() async {
       final item = await _itemOf(paintId);
       if (item == null) {
         await _db
             .into(_db.stockItems)
             .insert(
-              StockItemsCompanion.insert(
-                paintId: paintId,
-                potCount: Value(count),
-                openCount: Value(openCount),
-                isUsual: Value(isUsual),
-              ),
+              StockItemsCompanion.insert(paintId: Value(paintId), state: state),
             );
       } else {
-        await _update(
-          item.id,
-          potCount: item.potCount + count,
-          openCount: item.openCount + openCount,
-          isUsual: isUsual,
-        );
+        await setState(item.id, state);
       }
-      // Bought: its line leaves the shopping list.
-      await (_db.delete(
-        _db.shoppingItems,
-      )..where((s) => s.paintId.equals(paintId))).go();
+      if (state != PotState.empty) await _bought(paintId);
     });
   }
 
-  /// Declares that a new pot has been opened.
-  ///
-  /// Returns true when Eric should be asked "Racheter ?": it was the last new
-  /// pot of a usual colour.
-  Future<bool> openPot(int paintId) {
+  /// Puts a consumable in the stock. Throws [DuplicateConsumableException]
+  /// when one has the same name (case and accents ignored).
+  Future<int> addConsumable(String label, PotState state) {
+    final name = label.trim();
     return _db.transaction(() async {
-      final item = await _itemOf(paintId);
-      if (item == null || item.openCount >= item.potCount) return false;
-      final openCount = item.openCount + 1;
-      await _update(item.id, openCount: openCount);
-      return item.isUsual && openCount == item.potCount;
+      final key = searchKey(name);
+      for (final item in await (_db.select(
+        _db.stockItems,
+      )..where((s) => s.label.isNotNull())).get()) {
+        if (searchKey(item.label!) == key) {
+          throw DuplicateConsumableException(item);
+        }
+      }
+      return _db
+          .into(_db.stockItems)
+          .insert(StockItemsCompanion.insert(label: Value(name), state: state));
     });
   }
 
-  /// Declares that a pot is used up: one pot less, an open one if any.
-  ///
-  /// Returns true when the line left the stock (last pot of a colour that is
-  /// not usual). A usual colour stays at 0 pot, shown as "épuisé".
-  Future<bool> finishPot(int paintId) {
+  /// Changes the state of a stock item's pot.
+  Future<void> setState(int itemId, PotState state) {
     return _db.transaction(() async {
-      final item = await _itemOf(paintId);
-      if (item == null || item.potCount == 0) return false;
-      await _update(
-        item.id,
-        potCount: item.potCount - 1,
-        openCount: max(0, item.openCount - 1),
-      );
-      return _dropIfEmpty(paintId);
+      await (_db.update(_db.stockItems)..where((s) => s.id.equals(itemId)))
+          .write(StockItemsCompanion(state: Value(state)));
+      final item = await (_db.select(
+        _db.stockItems,
+      )..where((s) => s.id.equals(itemId))).getSingleOrNull();
+      if (state != PotState.empty && item?.paintId != null) {
+        await _bought(item!.paintId!);
+      }
     });
   }
 
-  /// Removes the stock line of a colour that is not usual once it has no
-  /// pot left. Returns true when removed. Must run inside a transaction.
-  Future<bool> _dropIfEmpty(int paintId) async {
-    final removed =
-        await (_db.delete(_db.stockItems)..where(
-              (s) =>
-                  s.paintId.equals(paintId) &
-                  s.potCount.equals(0) &
-                  s.isUsual.equals(false),
-            ))
-            .go();
-    return removed > 0;
+  Future<void> renameConsumable(int itemId, String label) {
+    return (_db.update(_db.stockItems)..where((s) => s.id.equals(itemId)))
+        .write(StockItemsCompanion(label: Value(label.trim())));
   }
 
-  /// Corrects a stock line by hand. [openCount] is capped to [potCount].
-  ///
-  /// Returns true when the line left the stock (0 pot, not usual).
-  Future<bool> edit({
-    required int paintId,
-    required int potCount,
-    required int openCount,
-    required bool isUsual,
-  }) {
-    return _db.transaction(() async {
-      final item = await _itemOf(paintId);
-      if (item == null) return false;
-      await _update(
-        item.id,
-        potCount: potCount,
-        openCount: min(openCount, potCount),
-        isUsual: isUsual,
-      );
-      return _dropIfEmpty(paintId);
-    });
-  }
+  /// Removes an item from the stock (a paint stays in the catalogue).
+  Future<void> remove(int itemId) =>
+      (_db.delete(_db.stockItems)..where((s) => s.id.equals(itemId))).go();
 
-  /// Removes a paint from the stock (it stays in the catalogue).
-  Future<void> remove(int paintId) {
-    return (_db.delete(
-      _db.stockItems,
-    )..where((s) => s.paintId.equals(paintId))).go();
-  }
+  /// Puts back an item just removed (undo).
+  Future<void> restore(StockItem item) => _db.into(_db.stockItems).insert(item);
 
-  /// True when a kit in progress still needs this paint: one of its palette
-  /// colours uses it (chosen, or called for by the manual) and is not
-  /// painted everywhere yet.
-  Future<bool> isNeededByKitInProgress(int paintId) async {
+  /// A paint now in stock leaves the shopping list.
+  Future<void> _bought(int paintId) => (_db.delete(
+    _db.shoppingItems,
+  )..where((s) => s.paintId.equals(paintId))).go();
+
+  /// True when a kit being prepared or in progress still needs this paint:
+  /// one of its palette colours uses it (chosen, or called for by the
+  /// manual) and is not painted everywhere yet.
+  Future<bool> isNeededByActiveKit(int paintId) async {
     final swatches =
         await (_db.select(_db.paletteSwatches).join([
               innerJoin(
@@ -169,7 +162,10 @@ class StockRepository {
                 _db.kits.id.equalsExp(_db.paletteSwatches.kitId),
               ),
             ])..where(
-              _db.kits.status.equalsValue(KitStatus.inProgress) &
+              _db.kits.status.isInValues([
+                    KitStatus.preparing,
+                    KitStatus.inProgress,
+                  ]) &
                   (_db.paletteSwatches.paintId.equals(paintId) |
                       _db.paletteSwatches.manualPaintId.equals(paintId)),
             ))
@@ -186,27 +182,12 @@ class StockRepository {
     }
     return false;
   }
-
-  /// Adds a paint to the shopping list after a "Racheter ?" prompt, unless
-  /// it is already on it.
-  Future<void> addToShoppingList(int paintId) =>
-      ShoppingRepository(_db).addAll([paintId], ShoppingOrigin.restock);
-
-  Future<void> _update(int id, {int? potCount, int? openCount, bool? isUsual}) {
-    return (_db.update(_db.stockItems)..where((s) => s.id.equals(id))).write(
-      StockItemsCompanion(
-        potCount: Value.absentIfNull(potCount),
-        openCount: Value.absentIfNull(openCount),
-        isUsual: Value.absentIfNull(isUsual),
-      ),
-    );
-  }
 }
 
 final stockRepositoryProvider = Provider<StockRepository>(
   (ref) => StockRepository(ref.watch(databaseProvider)),
 );
 
-final stockProvider = StreamProvider<List<CatalogEntry>>(
+final stockProvider = StreamProvider<List<StockLine>>(
   (ref) => ref.watch(stockRepositoryProvider).watchStock(),
 );

@@ -175,7 +175,10 @@ void main() {
     await db
         .into(db.stockItems)
         .insert(
-          StockItemsCompanion.insert(paintId: xf1.id, potCount: const Value(2)),
+          StockItemsCompanion.insert(
+            paintId: Value(xf1.id),
+            state: PotState.closed,
+          ),
         );
     await pumpApp(tester);
     await tester.tap(find.text('Zero'));
@@ -197,7 +200,7 @@ void main() {
     }
 
     await addColour('xf1');
-    expect(find.text('Tamiya XF-1 Flat Black · 2 pots'), findsOneWidget);
+    expect(find.text('Tamiya XF-1 Flat Black · pot fermé'), findsOneWidget);
     expect(find.text('En stock'), findsWidgets);
 
     await addColour('XF-64');
@@ -690,8 +693,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Stock de peintures'), findsOneWidget);
-    expect(find.text('0 référence · 0 pot'), findsOneWidget);
+    expect(find.text('Stock'), findsWidgets);
+    expect(find.text('0 peinture · 0 consommable'), findsOneWidget);
   });
 
   testWidgets('a personal match is saved from the catalogue', (tester) async {
@@ -851,7 +854,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1er ajout'), findsOneWidget);
 
-    // First addition: Vallejo 70.950, two pots, usual colour.
+    // First addition: Vallejo 70.950, an opened pot.
     await tester.tap(find.text('Vallejo'));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -861,8 +864,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('70.950'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithIcon(OutlinedButton, Icons.add));
-    await tester.tap(find.text('Couleur habituelle'));
+    await tester.tap(find.text('Ouvert'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Suivant'));
     await tester.pumpAndSettle();
@@ -882,8 +884,12 @@ void main() {
     await tester.tap(find.text('Terminé'));
     await tester.pumpAndSettle();
 
-    expect(find.text('2 références · 3 pots'), findsOneWidget);
+    expect(find.text('2 peintures · 0 consommable'), findsOneWidget);
     expect(find.text('70.950'), findsOneWidget);
-    expect(find.text('Oui'), findsOneWidget);
+    final items = await db.select(db.stockItems).get();
+    expect(
+      [for (final i in items) i.state],
+      [PotState.opened, PotState.closed],
+    );
   });
 }
