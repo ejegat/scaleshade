@@ -1,6 +1,6 @@
 # ScaleShade — Spec brique 7 : lecture automatique de la notice
 
-Déc. 5, 2026 · @Eric · statut : **en cours** (7a et 7b validées, 7c-1 en cours ; cas Revell ajouté le 05/12/2026 ; ordre du parcours et grappes revus le 06/12/2026)
+Déc. 5, 2026 · @Eric · statut : **en cours** (7a et 7b validées, 7c-1 en cours ; cas Revell ajouté le 05/12/2026 ; ordre du parcours et grappes revus le 06/12/2026 ; détecteur entraînable prévu après la brique 7, §7.1, 06/12/2026)
 
 Complète `docs/specs.md` (parcours 1, points 6 à 8) et `CLAUDE.md` (plan V1, brique 7). Les décisions
 déjà prises ne sont pas rediscutées ici : lecture automatique dès la V1, sur l'appareil, sans IA générative ni
@@ -244,6 +244,68 @@ Points à garder en tête :
 
 Eric a validé ML Kit comme exception au « sans IA » (modèle embarqué, non génératif, sur l'appareil).
 
+### 7.1 Détecteur de repères entraînable (prévu le 06/12/2026, après la brique 7)
+
+**Constat.** Le repérage des formes (§4, étape 2) repose sur des règles écrites en Dart, réglées marque par
+marque à travers les profils. Chaque nouvelle marque ou nouveau style de repère demande du code ou un
+calibrage. Le prototype Platz manque déjà une pièce sur deux quand la case touche le repère.
+
+**Idée.** Confier le **repérage** à un petit détecteur d'objets entraîné sur des pages de notice (famille YOLO,
+modèle « nano » : YOLO11n ou YOLO26n), et garder ML Kit pour **lire** le texte dans les boîtes trouvées. Le
+détecteur est ré-entraîné sur le PC et livré avec les versions de l'appli : il s'améliore au fil des notices
+traitées, ce que ML Kit ne permet pas.
+
+| | Règles actuelles (Dart) | Détecteur YOLO |
+| --- | --- | --- |
+| Nature | code écrit à la main | petit modèle embarqué, **non génératif** (même statut que ML Kit) |
+| Nouvelle marque | profil à écrire ou calibrage | rien si le style ressemble à un style connu, sinon quelques notices annotées |
+| Mise à jour | modifier le code | ré-entraîner, livrer le nouveau fichier `.tflite` avec la version |
+| Poids | nul | quelques Mo (modèle quantifié int8) |
+| Windows | possible | non (comme ML Kit) : lecture automatique désactivée, inchangé |
+| Démarrage | immédiat | demande des pages annotées (ordre de grandeur : 10 à 20 notices) |
+
+**Ce que le détecteur remplace** : l'étape 2 de la chaîne (repérage des formes) et la partie « style + taille »
+des profils (`stepMarker`, `partMarkers`, `colorMarker`, `ignoredMarkers`). **Ce qu'il ne remplace pas** : la
+lecture du texte (ML Kit), les motifs (`^[A-Z]\d{1,3}$`…), la liste fermée du tableau validé (§8.1),
+l'association pièce ↔ couleur (`association`, géométrie), les zones d'étape, la validation par Eric.
+
+**Classes à détecter** (première liste, à confirmer sur les données) :
+
+| Classe | Exemple Platz | Exemple Revell |
+| --- | --- | --- |
+| `step_number` | carré noir + numéro blanc | chiffre détouré |
+| `step_frame` | — | cadre d'étape |
+| `part_label` | `B28` | numéro en cercle, triangle ou carré (type de pièce en attribut ou en classes séparées, à trancher) |
+| `colour_marker` | ■28 | drapeau `A<` |
+| `flag_tip` | — | pointe du chevron (point visé) |
+| `decal_marker` | numéro cerclé | case « DECAL n » |
+| `subassembly` | — | grand numéro gras sans cadre |
+
+Les décalcomanies et sous-ensembles sont détectés pour être **écartés**, comme aujourd'hui.
+
+**Intégration.** Le détecteur est branché derrière la même interface que le repérage actuel : la suite de la
+chaîne (étapes 3 à 9) ne change pas. Les pages font jusqu'à 2400 px : elles sont découpées en tuiles qui se
+chevauchent (taille à régler), sinon les petites cases sont perdues. Plugin Flutter : `ultralytics_yolo`
+(officiel) ou `flutter_vision`, à choisir à l'essai. Les règles actuelles restent dans le code comme **repli**
+(appareil sans accélération, modèle absent) et comme point de comparaison.
+
+**Données d'entraînement : les corrections d'Eric.** Chaque proposition validée ou corrigée est une boîte
+étiquetée sur une page. Un export les sort au format YOLO (une image par page ou par tuile, un fichier texte de
+boîtes `classe cx cy l h` en fractions de la page, ce que l'appli stocke déjà). Règles de l'export :
+- une page n'est exportée que si Eric l'a **entièrement vérifiée** (bouton ou statut de page à prévoir) : un
+  repère oublié sur une page exportée apprendrait au modèle à l'ignorer ;
+- seules les boîtes validées par Eric sont exportées, jamais les propositions non vérifiées ;
+- l'export est un fichier `.zip` partagé par le menu de partage Android, pour l'entraînement sur le PC
+  (Ultralytics, Python) ;
+- les notices restent chez Eric : usage personnel, pas de diffusion des pages.
+
+**Modèles génératifs (Gemma 4, Gemini Nano) : écartés pour le repérage.** Ils localisent mal de petits repères
+sur une grande page, pèsent plusieurs Go (Gemma 4 E2B : environ 2,6 Go), s'entraînent difficilement, et Gemini
+Nano n'existe que sur une liste d'appareils, sans ré-entraînement possible. Ils reviendraient aussi sur la
+décision « sans IA générative ». **Reste ouvert** : un modèle génératif uniquement pour lire le tableau des
+couleurs (blocs Revell multilingues, mélanges), à rediscuter avec Eric si la lecture à règles du tableau
+s'avère trop fragile.
+
 ## 8. Découpage et avancement
 
 Chaque sous-brique se lance sur la tablette, se termine par un `flutter analyze` propre et un commit, et Eric
@@ -264,6 +326,12 @@ valide avant de passer à la suivante. La brique 7 est terminée **avant** la br
   sur le plan des pièces (outil « Tracer une grappe »), lecture des numéros du plan et des pièces inutilisées.
 - **7d — Profils et calibrage** : table `ManualProfiles`, profils fournis Platz, Tamiya et Revell, dialogue de
   calibrage, profil mémorisé par marque.
+- **7e — Export des données d'entraînement** (ajouté le 06/12/2026, après la 7c-2, petite brique) : statut
+  « page entièrement vérifiée », export `.zip` au format YOLO des pages vérifiées (§7.1). Rien ne change dans la
+  lecture : on commence simplement à accumuler des exemples à chaque notice traitée.
+- **Après la brique 7 — détecteur entraînable** (§7.1) : premier entraînement sur le PC dès qu'il y a assez de
+  pages vérifiées, intégration derrière l'interface du repérage, comparaison avec les règles sur les notices de
+  référence. Le détecteur n'est activé par défaut que s'il fait au moins aussi bien (§9).
 - **Après la brique 7 — reconstruction du catalogue** : ajout de Revell Email Color (et d'autres marques au fil
   des notices) ; sources dans le projet claude.ai (`specs/SOURCES_catalogue_peintures.md`).
 
@@ -334,6 +402,13 @@ remplace que les lignes non validées.
 - Le cas Platz reste juste après les reprises pour Revell (tests existants verts).
 - Calibrer une notice inconnue prend moins de 2 min (hors tracé des grappes).
 
+**Détecteur entraînable (§7.1), pour remplacer les règles par défaut :**
+- Sur les notices Platz et Revell 07242, résultats au moins égaux aux règles sur chaque critère ci-dessus, et
+  meilleurs sur les repères collés (« C8■33 ») et les chiffres détourés.
+- Sur une notice d'une marque **non vue à l'entraînement** : au moins 80 % des repères trouvés sans calibrage.
+- Toujours moins de 5 s par page sur la tablette, tuiles comprises ; appli plus lourde de 15 Mo au plus.
+- L'export d'une notice vérifiée se ré-importe sans erreur dans l'outil d'entraînement.
+
 ## 10. Questions ouvertes
 
 - [x] Moteur de texte : ML Kit (04/12/2026).
@@ -352,3 +427,10 @@ remplace que les lignes non validées.
 - [x] Ordre : brique 7 terminée avant la brique 8 (05/12/2026).
 - [ ] Pose libre sans pièce : `Placements.partId` nullable ou non (début de 7c-2).
 - [ ] Valeurs de `partNumbering` au-delà de `lettered` et `sequential` (7d, après essai sur une notice).
+- [x] Repérage par un détecteur entraînable (YOLO, non génératif) après la brique 7, règles gardées en repli ;
+      export des données d'entraînement en 7e (06/12/2026).
+- [ ] Liste définitive des classes du détecteur ; type de pièce Revell en classes séparées ou en attribut.
+- [ ] Plugin Flutter (`ultralytics_yolo` ou `flutter_vision`) et taille des tuiles, à l'essai sur la tablette.
+- [ ] Nombre de pages vérifiées nécessaire au premier entraînement (estimé à 10 à 20 notices).
+- [ ] Modèle génératif pour le seul tableau des couleurs : non retenu, à rediscuter si la lecture à règles
+      échoue trop souvent.
