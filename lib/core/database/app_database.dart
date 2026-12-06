@@ -59,7 +59,7 @@ class AppDatabase extends _$AppDatabase {
   /// 15. Placements proposed by the reading, possibly without a part.
   /// 16. Markers of the pages boxed for training; pages checked.
   @override
-  int get schemaVersion => 18;
+  int get schemaVersion => 19;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -156,17 +156,39 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(shoppingItems, shoppingItems.replacesPaintId);
       }
       if (from < 18) {
-        // Pots are no longer counted: one state per item (2026-12-06).
+        // Pots counted as closed and opened (2026-12-06); usual colours go.
         await m.alterTable(
           TableMigration(
             stockItems,
             columnTransformer: {
-              stockItems.state: const CustomExpression<String>(
-                "CASE WHEN pot_count = 0 THEN 'empty' "
-                "WHEN open_count > 0 THEN 'opened' ELSE 'closed' END",
+              stockItems.closedCount: const CustomExpression<int>(
+                'MAX(pot_count - open_count, 0)',
+              ),
+              stockItems.openedCount: const CustomExpression<int>(
+                'MIN(open_count, pot_count)',
               ),
             },
-            newColumns: [stockItems.label, stockItems.state],
+            newColumns: [
+              stockItems.label,
+              stockItems.closedCount,
+              stockItems.openedCount,
+            ],
+          ),
+        );
+      } else if (from < 19) {
+        // Version 18 kept one state per item: back to counted pots.
+        await m.alterTable(
+          TableMigration(
+            stockItems,
+            columnTransformer: {
+              stockItems.closedCount: const CustomExpression<int>(
+                "CASE state WHEN 'closed' THEN 1 ELSE 0 END",
+              ),
+              stockItems.openedCount: const CustomExpression<int>(
+                "CASE state WHEN 'opened' THEN 1 ELSE 0 END",
+              ),
+            },
+            newColumns: [stockItems.closedCount, stockItems.openedCount],
           ),
         );
       }

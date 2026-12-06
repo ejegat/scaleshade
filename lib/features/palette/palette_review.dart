@@ -9,7 +9,7 @@ import '../../core/database/app_database.dart';
 import '../../core/utils/color_distance.dart';
 import '../catalog/catalog_repository.dart';
 import '../catalog/match_repository.dart';
-import '../stock/pot_state.dart';
+import '../stock/pot_count.dart';
 
 /// Result of the comparison for one colour.
 enum SwatchStatus {
@@ -110,7 +110,7 @@ SwatchReview reviewSwatch(
   owned.sort((a, b) {
     final byConfidence = a.confidence.rank.compareTo(b.confidence.rank);
     if (byConfidence != 0) return byConfidence;
-    int opened(CatalogEntry e) => e.stock!.state == PotState.opened ? 0 : 1;
+    int opened(CatalogEntry e) => e.stock!.openedCount > 0 ? 0 : 1;
     final byState = opened(a.entry).compareTo(opened(b.entry));
     return byState != 0 ? byState : compareEntries(a.entry, b.entry);
   });

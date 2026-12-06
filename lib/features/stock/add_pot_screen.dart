@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/utils/plural.dart';
 import '../../core/widgets/color_tile.dart';
+import '../../core/widgets/count_stepper.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/screen_header.dart';
 import '../../core/widgets/text_input_dialog.dart';
@@ -30,7 +30,10 @@ class _AddPotScreenState extends ConsumerState<AddPotScreen> {
   int? _brandId;
   String? _range;
   int? _paintId;
-  PotState _state = PotState.closed;
+
+  /// Pots to add, closed and opened.
+  int _closed = 1;
+  int _opened = 0;
 
   /// Additions saved since the screen opened.
   int _saved = 0;
@@ -91,21 +94,22 @@ class _AddPotScreenState extends ConsumerState<AddPotScreen> {
   /// Saves the current addition. Returns false when nothing is selected.
   Future<bool> _save(CatalogEntry? selected) async {
     if (selected == null) return false;
+    if (_closed + _opened == 0) return false;
     await ref
         .read(stockRepositoryProvider)
-        .setPaintState(selected.paint.id, _state);
+        .addPaintPots(selected.paint.id, closed: _closed, opened: _opened);
     _saved++;
     _recent.insert(0, (
       label: selected.label,
       name: selected.paint.name,
       color: selected.paint.color,
-      state: _state,
+      pots: _potsText(_closed, _opened),
     ));
     return true;
   }
 
-  /// A consumable (primer, varnish, putty…), named freely: in the stock as
-  /// a closed pot.
+  /// A consumable (primer, varnish, putty…), named freely: in the stock
+  /// with one closed pot.
   Future<void> _addConsumable() async {
     final messenger = ScaffoldMessenger.of(context);
     final name = await showTextInputDialog(
@@ -116,9 +120,7 @@ class _AddPotScreenState extends ConsumerState<AddPotScreen> {
     );
     if (name == null || name.trim().isEmpty) return;
     try {
-      await ref
-          .read(stockRepositoryProvider)
-          .addConsumable(name, PotState.closed);
+      await ref.read(stockRepositoryProvider).addConsumable(name, closed: 1);
     } on DuplicateConsumableException catch (e) {
       messenger.showSnackBar(
         SnackBar(content: Text('« ${e.existing.label} » est déjà en stock.')),
@@ -131,7 +133,7 @@ class _AddPotScreenState extends ConsumerState<AddPotScreen> {
         label: name.trim(),
         name: 'consommable',
         color: null,
-        state: PotState.closed,
+        pots: _potsText(1, 0),
       ));
     });
     messenger.showSnackBar(
@@ -141,16 +143,18 @@ class _AddPotScreenState extends ConsumerState<AddPotScreen> {
 
   Future<void> _next(CatalogEntry selected) async {
     final messenger = ScaffoldMessenger.of(context);
-    await _save(selected);
+    final pots = _potsText(_closed, _opened);
+    if (!await _save(selected)) return;
     messenger.showSnackBar(
-      SnackBar(content: Text('${selected.label} enregistré (${_state.label})')),
+      SnackBar(content: Text('${selected.label} : $pots ajouté(s)')),
     );
     setState(() {
       // Keep brand and range for the next addition.
       _brandId = selected.brand.id;
       _range = selected.paint.range;
       _paintId = null;
-      _state = PotState.closed;
+      _closed = 1;
+      _opened = 0;
       _search.clear();
     });
     _searchFocus.requestFocus();
@@ -233,11 +237,15 @@ class _AddPotScreenState extends ConsumerState<AddPotScreen> {
                       child: _QuantityPanel(
                         selected: selected,
                         recent: _recent,
-                        state: _state,
-                        onState: (v) => setState(() => _state = v),
+                        closed: _closed,
+                        opened: _opened,
+                        onClosed: (v) => setState(() => _closed = v),
+                        onOpened: (v) => setState(() => _opened = v),
                         onConsumable: _addConsumable,
                         onDone: () => _done(selected),
-                        onNext: selected == null ? null : () => _next(selected),
+                        onNext: selected == null || _closed + _opened == 0
+                            ? null
+                            : () => _next(selected),
                       ),
                     ),
                   ],
@@ -254,7 +262,13 @@ class _AddPotScreenState extends ConsumerState<AddPotScreen> {
 const _labelStyle = TextStyle(fontSize: 14, fontWeight: FontWeight.w500);
 
 /// An addition saved since the screen opened.
-typedef _Recent = ({String label, String name, int? color, PotState state});
+typedef _Recent = ({String label, String name, int? color, String pots});
+
+/// "+1 fermé", "+2 fermés, +1 ouvert".
+String _potsText(int closed, int opened) => [
+  if (closed > 0) '+$closed fermé${closed > 1 ? 's' : ''}',
+  if (opened > 0) '+$opened ouvert${opened > 1 ? 's' : ''}',
+].join(', ');
 
 /// Left panel: brand, range, reference search and results.
 class _ReferencePanel extends StatelessWidget {
@@ -464,7 +478,7 @@ class _ResultTile extends StatelessWidget {
                   )
                 else if (stock != null)
                   Text(
-                    'déjà en stock : ${stock.state.label}',
+                    'déjà en stock : ${stockText(stock)}',
                     style: const TextStyle(
                       fontSize: 13,
                       color: AppColors.textSecondary,
@@ -479,14 +493,16 @@ class _ResultTile extends StatelessWidget {
   }
 }
 
-/// Right panel: selected paint, state of its pot, "Ajouter un
+/// Right panel: selected paint, pots to add (closed, opened), "Ajouter un
 /// consommable", and the "Terminé" / "Suivant" buttons.
 class _QuantityPanel extends StatelessWidget {
   const _QuantityPanel({
     required this.selected,
     required this.recent,
-    required this.state,
-    required this.onState,
+    required this.closed,
+    required this.opened,
+    required this.onClosed,
+    required this.onOpened,
     required this.onConsumable,
     required this.onDone,
     required this.onNext,
@@ -494,8 +510,10 @@ class _QuantityPanel extends StatelessWidget {
 
   final CatalogEntry? selected;
   final List<_Recent> recent;
-  final PotState state;
-  final ValueChanged<PotState> onState;
+  final int closed;
+  final int opened;
+  final ValueChanged<int> onClosed;
+  final ValueChanged<int> onOpened;
   final VoidCallback onConsumable;
   final VoidCallback onDone;
   final VoidCallback? onNext;
@@ -567,7 +585,13 @@ class _QuantityPanel extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: 8),
-                              Text(r.state.label),
+                              Text(
+                                r.pots,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -601,31 +625,30 @@ class _QuantityPanel extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 20),
-              const Text('État du pot', style: _labelStyle),
-              const SizedBox(height: 8),
-              SegmentedButton<PotState>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: PotState.closed, label: Text('Fermé')),
-                  ButtonSegment(value: PotState.opened, label: Text('Ouvert')),
-                ],
-                selected: {state},
-                onSelectionChanged: (s) => onState(s.first),
-                style: SegmentedButton.styleFrom(
-                  minimumSize: const Size(0, kMinTouchTarget),
+              for (final (label, value, onChanged, kind) in [
+                ('Pots fermés à ajouter', closed, onClosed, 'fermé'),
+                ('Pots ouverts à ajouter', opened, onOpened, 'ouvert'),
+              ]) ...[
+                Row(
+                  children: [
+                    Expanded(child: Text(label, style: _labelStyle)),
+                    CountStepper(
+                      value: value,
+                      onChanged: onChanged,
+                      decreaseLabel: 'Un pot $kind de moins',
+                      increaseLabel: 'Un pot $kind de plus',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+              ],
+              Text(
+                'En stock : ${stockText(entry.stock)}.',
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textSecondary,
                 ),
               ),
-              if (entry.stock != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  'Déjà en stock (${entry.stock!.state.label}) : son état '
-                  'sera remplacé.',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
             ],
             if (entry != null || recent.isEmpty) const Spacer(),
             Row(

@@ -72,7 +72,7 @@ void main() {
           scheme: scheme,
         );
       }
-      await stock.setPaintState(await paintId('XF-62'), PotState.closed);
+      await stock.addPaintPots(await paintId('XF-62'), closed: 1);
       ResolvedScheme resolve(
         Kit k,
         List<PaletteSwatch> swatches,
@@ -133,7 +133,7 @@ void main() {
     );
 
     // Its pot enters the stock: the line goes.
-    await stock.setPaintState(white, PotState.opened);
+    await stock.addPaintPots(white, opened: 1);
     list = await lines();
     expect(list.map((l) => l.entry.paint.code), isNot(contains('70.951')));
 
@@ -172,7 +172,7 @@ void main() {
     expect(items.single.potCount, 2);
 
     // Bought: the line goes.
-    await stock.setPaintState(h33, PotState.closed);
+    await stock.addPaintPots(h33, closed: 1);
     expect(await shopping.watchItems().first, isEmpty);
   });
 

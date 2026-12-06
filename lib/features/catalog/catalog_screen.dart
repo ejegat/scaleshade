@@ -13,7 +13,7 @@ import 'catalog_manage_screen.dart';
 import 'catalog_repository.dart';
 import 'match_repository.dart';
 import 'paint_matches_dialog.dart';
-import '../stock/pot_state.dart';
+import '../stock/pot_count.dart';
 
 /// Paint catalogue of all brands, owned or not.
 class CatalogScreen extends ConsumerStatefulWidget {
@@ -161,7 +161,7 @@ class _CatalogTable extends StatelessWidget {
         const TableColumn('Code', width: 110),
         const TableColumn('Nom'),
         const TableColumn('Corresp.', width: 100),
-        const TableColumn('En stock', width: 110),
+        const TableColumn('En stock', width: 170),
       ],
       rowCount: entries.length,
       onRowTap: (i) =>
@@ -219,7 +219,7 @@ class _CatalogTable extends StatelessWidget {
             const Text('—', style: TextStyle(color: AppColors.textSecondary)),
           stock != null
               ? Text(
-                  stock.state.label,
+                  stockText(stock),
                   style: TextStyle(
                     color: hasPot(stock)
                         ? AppColors.inStockText

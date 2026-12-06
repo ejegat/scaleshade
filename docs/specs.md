@@ -65,7 +65,7 @@ Le cœur de l'appli relie la notice d'une maquette au stock de peinture, pour sa
 ### Consommables
 
 - Mastic, apprêt, vernis et autres consommables : dans le stock, nommés librement (sans fiche au catalogue), avec
-  le même état de pot que les peintures (fermé, ouvert, vide). Repris dans la V1 le 06/12/2026 (brique 8).
+  des pots comptés comme les peintures (fermés, ouverts). Repris dans la V1 le 06/12/2026 (brique 8).
 - Un consommable que la notice ne donne pas s'ajoute à la main aux besoins d'une maquette.
 
 ### Suivi d'avancement
@@ -128,37 +128,40 @@ L'avancement suit deux fils en parallèle, l'assemblage et la peinture, et l'éc
 
 ## Parcours 3 — Gestion du stock
 
-Revu le 06/12/2026 (brique 8) : le stock ne compte plus les pots. Il garde **une entrée par peinture ou
-consommable**, avec l'état de son pot : **fermé**, **ouvert** ou **vide**. Un pot vide reste dans le stock.
-Plus de nombre de pots, plus de couleurs habituelles, plus de « Racheter ? » : la liste d'achats se calcule.
+Revu le 06/12/2026 (brique 8) : **une entrée par peinture ou consommable**, avec le **nombre total de pots**
+et, en sous-total, les pots **fermés** et **ouverts**. À 0 pot, la ligne reste dans le stock, marquée « vide ».
+Plus de couleurs habituelles ni de « Racheter ? » : la liste d'achats se calcule.
 
 ### Entrer en stock (achat et initialisation)
 
 1. Depuis l'écran Stock, bouton « Ajouter ».
 2. Un écran par ajout : marque et gamme, puis recherche de la référence par code ou par nom (avec aperçu de la
-   teinte), puis l'état du pot (fermé ou ouvert). Un bouton « Ajouter un consommable » le nomme librement.
+   teinte), puis le nombre de pots fermés (1 par défaut) et ouverts à ajouter. Un bouton « Ajouter un
+   consommable » le nomme librement (1 pot fermé).
 3. Deux boutons : « Suivant » enregistre et ouvre l'ajout suivant, « Terminé » enregistre et revient au stock.
    La marque et la gamme restent pré-sélectionnées d'un ajout à l'autre.
-4. Une peinture déjà en stock change simplement d'état.
+4. Une peinture déjà en stock garde sa ligne : les pots ajoutés s'additionnent.
 5. Proposition reportée : scan du code-barres du pot pour remplir la référence (demande un package caméra, à
    proposer plus tard).
 
 ### Écran Stock
 
-- Liste filtrable : recherche, peintures ou consommables, marque, état (fermé, ouvert, vide).
-- L'état d'un pot se change **en un geste** sur sa ligne. Une ligne se retire (avec « Annuler »).
+- Liste filtrable : recherche, peintures ou consommables, marque, pots (avec fermés, avec ouverts, vides).
+- Chaque ligne : pots fermés et pots ouverts, chacun avec − et +, et le total (« vide » à 0). Une ligne se
+  retire (avec « Annuler »).
 
 ### À l'établi
 
-- Depuis une pastille de la palette (écran de reprise ou étape), deux actions : « Pot ouvert » (état ouvert) et
-  « Pot terminé » (état vide).
+- Depuis une pastille de la palette (écran de reprise ou étape), deux actions : « Pot ouvert » (un pot fermé
+  devient ouvert ; sans pot fermé, un pot ouvert est ajouté) et « Pot terminé » (un pot ouvert de moins, ou un
+  fermé s'il n'y en a pas d'ouvert).
 - L'ouverture d'un pot est toujours déclarée à la main, jamais automatiquement.
-- Un pot vide dont une maquette en préparation ou en cours a besoin passe de lui-même dans la liste d'achats ;
-  l'appli le dit en une ligne.
+- Un article à 0 pot dont une maquette en préparation ou en cours a besoin passe de lui-même dans la liste
+  d'achats ; l'appli le dit en une ligne.
 
 ### Effets automatiques
 
-- Une couleur dont le pot est vide repasse en « manquante » dans le bilan des maquettes concernées.
+- Une couleur à 0 pot repasse en « manquante » dans le bilan des maquettes concernées.
 - Le catalogue de référence par marque (codes, noms, teintes) est la même base que celle des correspondances.
 
 ## Parcours 4 — Achats
@@ -168,7 +171,7 @@ Modèle revu avec Eric le 06/12/2026 (brique 8) : la liste d'achats **n'est pas 
 
 ### Stock, besoins et liste d'achats
 
-1. **Stock** (ce qu'Eric a) : une entrée par peinture ou consommable, état fermé / ouvert / vide (parcours 3).
+1. **Stock** (ce qu'Eric a) : une entrée par peinture ou consommable, pots fermés et ouverts (parcours 3).
 2. **Besoins** (ce que chaque maquette demande), visibles dans l'onglet « Besoins » de la maquette :
    - **déduits**, jamais stockés : pour chaque pastille du schéma actif (`resolveScheme`), la peinture choisie
      ou proposée (pot en stock, équivalent en stock, à défaut la peinture demandée par la notice). Deux
@@ -179,13 +182,13 @@ Modèle revu avec Eric le 06/12/2026 (brique 8) : la liste d'achats **n'est pas 
      du catalogue ou un libellé libre, avec une note.
 3. **Liste d'achats** (calcul) :
    - seules les maquettes **en préparation** et **en cours** comptent ;
-   - un article est **à acheter** s'il est requis et absent du stock, ou présent avec l'état vide. Un pot vide
+   - un article est **à acheter** s'il est requis et absent du stock, ou présent à 0 pot. Une ligne à 0 pot
      dont aucune maquette n'a besoin reste dans le stock sans aller dans la liste ;
    - une ligne par article, avec les maquettes concernées et le nombre de pièces pour chacune. La même peinture
      sur plusieurs maquettes fait une seule ligne (un pot suffit) ;
    - ce qui ne se déduit pas est noté à part : **commandé** (l'article quitte « À acheter » pour la section
      « Commandé », même s'il n'est plus nécessaire) et **articles libres** sans maquette ;
-   - **« Reçu »** met l'article en stock (fermé) et efface la marque. Un article qui entre en stock autrement
+   - **« Reçu »** ajoute les pots reçus (fermés, nombre choisi) et efface la marque. Un article qui entre en stock autrement
      quitte aussi la liste.
 
 ### Déroulé
@@ -227,7 +230,7 @@ Onze objets en trois familles (V0 ; stock et achats revus le 06/12/2026, voir ap
 | Marque | Fabricant de peinture | Nom | Fabrique des peintures |
 | Peinture | Référence du catalogue (nuancier) | Gamme, code, nom, teinte | Une marque |
 | Correspondance | Équivalence entre deux peintures | Niveau de confiance, source (fabricant, communauté, perso) | Deux peintures |
-| Stock | Ce qu'Eric possède d'une peinture ou d'un consommable | État du pot : fermé, ouvert, vide | Une peinture, ou un libellé (consommable) |
+| Stock | Ce qu'Eric possède d'une peinture ou d'un consommable | Pots fermés, pots ouverts (total = somme) | Une peinture, ou un libellé (consommable) |
 | Besoin ajouté | Ce que la notice ne donne pas pour une maquette | Peinture ou libellé, note | Une maquette |
 | Marque d'achat | Ce que la liste ne peut pas déduire | Commandé (à la place d'une peinture) ou article libre, note | Une peinture ou un libellé |
 | Maquette | Boîte achetée | Nom, marque, référence, échelle, statut, code-barres | Pages, étapes, pièces, pastilles |
@@ -240,7 +243,7 @@ Onze objets en trois familles (V0 ; stock et achats revus le 06/12/2026, voir ap
 Règles clés :
 
 - Le catalogue est séparé du stock : l'appli connaît des peintures qu'Eric ne possède pas, ce qui permet de proposer des équivalents.
-- Le stock garde une entrée par article, avec l'état de son pot ; il ne compte pas les pots (06/12/2026).
+- Le stock garde une entrée par article, avec ses pots fermés et ouverts ; à 0 pot elle reste (06/12/2026).
 - Les besoins d'une maquette et la liste d'achats se **calculent** (`resolveScheme`, stock, marques d'achat) ;
   seuls les besoins ajoutés à la main et les marques d'achat sont enregistrés.
 - L'état « peinte » est porté par chaque pose (couleur par couleur) ; une pièce est peinte quand toutes ses poses le sont.
@@ -265,7 +268,7 @@ Décidée avec Eric : la V1 couvre le trajet notice → palette → stock → li
 | Fonction | Priorité | Pourquoi |
 | --- | --- | --- |
 | Fiche maquette et statut | Indispensable | Socle de tout le reste |
-| Stock de peintures et consommables (état du pot) | Indispensable | Socle du bilan couleurs |
+| Stock de peintures et consommables (pots fermés et ouverts) | Indispensable | Socle du bilan couleurs |
 | Correspondances entre marques | Indispensable | Problème le plus fréquent aujourd'hui |
 | Palette de la maquette et bilan avec le stock | Indispensable | Répond au « qu'est-ce qui me manque » |
 | Liste d'achats sur la tablette | Indispensable | Achats surtout en ligne |
@@ -285,7 +288,7 @@ Décidée avec Eric : la V1 couvre le trajet notice → palette → stock → li
 - [ ] Source et format d'import de ces tables de correspondances : chantier de données à part, pas encore décidé. En attendant (brique 5) : correspondances perso et « teintes voisines en stock » par distance de couleur, en aperçu indicatif.
 - [x] Saisie du bilan couleurs : lecture automatique voulue (multilingue, japonais compris), dès la V1 ou plus tard ? Décidé : dès la V1.
 - [ ] Suivi d'avancement : sous quelle forme (photos, étapes cochées, temps passé) et export vers quoi ? Décidé : étapes cochées et pièces peintes ; photos, temps passé et export restent à préciser.
-- [x] Consommables : simple présence, comme les pots, ou quantité ? Décidé : même état de pot que les peintures, **dans
+- [x] Consommables : simple présence, comme les pots, ou quantité ? Décidé : pots comptés comme les peintures, **dans
   la V1** (brique 8, revu le 06/12/2026).
 - [x] Liste d'achats : envoi vers le téléphone par partage Android, mail ou fichier ? Décidé : partage Android.
 - [x] Parcours écran par écran : fait, maquettes validées le 29/11/2026 (`docs/screens.md`).

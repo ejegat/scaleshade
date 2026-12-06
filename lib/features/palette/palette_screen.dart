@@ -18,7 +18,7 @@ import 'paint_picker_dialog.dart';
 import 'palette_repository.dart';
 import 'palette_review.dart';
 import 'scheme.dart';
-import '../stock/pot_state.dart';
+import '../stock/pot_count.dart';
 import 'swatch_dialog.dart';
 
 /// Screen 3: the kit's palette compared with the stock, and the review

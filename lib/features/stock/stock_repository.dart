@@ -6,7 +6,7 @@ import '../../core/database/database_provider.dart';
 import '../../core/utils/text_search.dart';
 import '../catalog/catalog_repository.dart';
 
-export 'pot_state.dart';
+export 'pot_count.dart';
 
 /// A stock item: a catalogue paint ([paint]) or a consumable named by
 /// `item.label`.
@@ -32,15 +32,24 @@ class DuplicateConsumableException implements Exception {
   final StockItem existing;
 }
 
-/// Reads and writes Eric's stock: one entry per paint or consumable, with
-/// the state of its pot (closed, opened, empty). No pot count.
+/// What "Pot ouvert" did.
+enum OpenPotResult {
+  /// A closed pot became an opened one.
+  opened,
+
+  /// No closed pot in the stock: an opened pot was added.
+  added,
+}
+
+/// Reads and writes Eric's stock: one entry per paint or consumable, its
+/// pots counted as closed and opened. An entry at 0 pot stays ("vide").
 class StockRepository {
   const StockRepository(this._db);
 
   final AppDatabase _db;
 
   /// Every stock item: paints in catalogue order, then consumables by name.
-  /// Empty pots stay.
+  /// Entries at 0 pot stay.
   Stream<List<StockLine>> watchStock() {
     final query = _db.select(_db.stockItems).join([
       leftOuterJoin(
@@ -83,27 +92,42 @@ class StockRepository {
     _db.stockItems,
   )..where((s) => s.paintId.equals(paintId))).getSingleOrNull();
 
-  /// Puts a paint in the stock with this [state], or changes the state of
-  /// its entry.
-  Future<void> setPaintState(int paintId, PotState state) {
+  Future<StockItem?> _item(int itemId) => (_db.select(
+    _db.stockItems,
+  )..where((s) => s.id.equals(itemId))).getSingleOrNull();
+
+  /// Stock entry of a paint, if any.
+  Future<StockItem?> itemOfPaint(int paintId) => _itemOf(paintId);
+
+  /// Adds pots of a paint: creates its entry or adds to its counts.
+  Future<void> addPaintPots(int paintId, {int closed = 0, int opened = 0}) {
     return _db.transaction(() async {
       final item = await _itemOf(paintId);
       if (item == null) {
         await _db
             .into(_db.stockItems)
             .insert(
-              StockItemsCompanion.insert(paintId: Value(paintId), state: state),
+              StockItemsCompanion.insert(
+                paintId: Value(paintId),
+                closedCount: Value(closed),
+                openedCount: Value(opened),
+              ),
             );
       } else {
-        await setState(item.id, state);
+        await _write(
+          item,
+          item.closedCount + closed,
+          item.openedCount + opened,
+        );
       }
-      if (state != PotState.empty) await _bought(paintId);
+      if (closed + opened > 0) await _bought(paintId);
     });
   }
 
-  /// Puts a consumable in the stock. Throws [DuplicateConsumableException]
-  /// when one has the same name (case and accents ignored).
-  Future<int> addConsumable(String label, PotState state) {
+  /// Puts a consumable in the stock with its pots. Throws
+  /// [DuplicateConsumableException] when one has the same name (case and
+  /// accents ignored).
+  Future<int> addConsumable(String label, {int closed = 0, int opened = 0}) {
     final name = label.trim();
     return _db.transaction(() async {
       final key = searchKey(name);
@@ -116,21 +140,65 @@ class StockRepository {
       }
       return _db
           .into(_db.stockItems)
-          .insert(StockItemsCompanion.insert(label: Value(name), state: state));
+          .insert(
+            StockItemsCompanion.insert(
+              label: Value(name),
+              closedCount: Value(closed),
+              openedCount: Value(opened),
+            ),
+          );
     });
   }
 
-  /// Changes the state of a stock item's pot.
-  Future<void> setState(int itemId, PotState state) {
+  /// Sets the closed and opened pots of a stock item (never below 0).
+  Future<void> setCounts(
+    int itemId, {
+    required int closed,
+    required int opened,
+  }) {
     return _db.transaction(() async {
-      await (_db.update(_db.stockItems)..where((s) => s.id.equals(itemId)))
-          .write(StockItemsCompanion(state: Value(state)));
-      final item = await (_db.select(
-        _db.stockItems,
-      )..where((s) => s.id.equals(itemId))).getSingleOrNull();
-      if (state != PotState.empty && item?.paintId != null) {
-        await _bought(item!.paintId!);
+      final item = await _item(itemId);
+      if (item != null) await _write(item, closed, opened);
+    });
+  }
+
+  Future<void> _write(StockItem item, int closed, int opened) async {
+    final c = closed < 0 ? 0 : closed;
+    final o = opened < 0 ? 0 : opened;
+    await (_db.update(
+      _db.stockItems,
+    )..where((s) => s.id.equals(item.id))).write(
+      StockItemsCompanion(closedCount: Value(c), openedCount: Value(o)),
+    );
+    if (c + o > 0 && item.paintId != null) await _bought(item.paintId!);
+  }
+
+  /// "Pot ouvert": a closed pot of this paint becomes an opened one. With no
+  /// closed pot in the stock, an opened pot is added.
+  Future<OpenPotResult> openPot(int paintId) {
+    return _db.transaction(() async {
+      final item = await _itemOf(paintId);
+      if (item != null && item.closedCount > 0) {
+        await _write(item, item.closedCount - 1, item.openedCount + 1);
+        return OpenPotResult.opened;
       }
+      await addPaintPots(paintId, opened: 1);
+      return OpenPotResult.added;
+    });
+  }
+
+  /// "Pot terminé": one opened pot fewer (a closed one when none is opened).
+  /// Returns the entry afterwards; null when there was no pot to finish.
+  Future<StockItem?> finishPot(int paintId) {
+    return _db.transaction(() async {
+      final item = await _itemOf(paintId);
+      if (item == null || item.closedCount + item.openedCount == 0) return null;
+      if (item.openedCount > 0) {
+        await _write(item, item.closedCount, item.openedCount - 1);
+      } else {
+        await _write(item, item.closedCount - 1, 0);
+      }
+      return _item(item.id);
     });
   }
 

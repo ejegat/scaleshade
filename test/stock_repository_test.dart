@@ -39,35 +39,56 @@ void main() {
     expect(xf62.stock, isNull);
   });
 
-  test('one entry per paint: its state changes, an empty pot stays', () async {
-    final black = (await paint('70.950')).paint.id;
-    await stock.setPaintState(black, PotState.closed);
-    await stock.setPaintState(black, PotState.opened);
-    expect((await itemOf(black)).state, PotState.opened);
-    expect(await db.select(db.stockItems).get(), hasLength(1));
+  test(
+    'one entry per paint: pots added, opened, finished; 0 pot stays',
+    () async {
+      final black = (await paint('70.950')).paint.id;
+      await stock.addPaintPots(black, closed: 2);
+      await stock.addPaintPots(black, closed: 1, opened: 1);
+      var item = await itemOf(black);
+      expect((item.closedCount, item.openedCount, item.total), (3, 1, 4));
+      expect(stockText(item), '4 pots dont 1 ouvert');
+      expect(await db.select(db.stockItems).get(), hasLength(1));
 
-    await stock.setPaintState(black, PotState.empty);
-    final line = (await stock.watchStock().first).single;
-    expect((line.label, line.item.state), ('Vallejo 70.950', PotState.empty));
-    expect(hasPot(line.item), isFalse);
-    expect(stockText(line.item), 'vide');
-    expect(stockText(null), 'pas en stock');
+      // "Pot ouvert": a closed pot becomes an opened one.
+      expect(await stock.openPot(black), OpenPotResult.opened);
+      item = await itemOf(black);
+      expect((item.closedCount, item.openedCount), (2, 2));
 
-    await stock.setState(line.item.id, PotState.closed);
-    expect(hasPot(await itemOf(black)), isTrue);
-  });
+      // "Pot terminé": opened pots first, then closed ones.
+      await stock.finishPot(black);
+      await stock.finishPot(black);
+      item = (await stock.finishPot(black))!;
+      expect((item.closedCount, item.openedCount), (1, 0));
+      expect(stockText(item), '1 pot fermé');
+      item = (await stock.finishPot(black))!;
+      expect(await stock.finishPot(black), isNull);
+
+      final line = (await stock.watchStock().first).single;
+      expect(line.label, 'Vallejo 70.950');
+      expect(hasPot(line.item), isFalse);
+      expect(stockText(line.item), 'vide');
+      expect(stockText(null), 'pas en stock');
+
+      // No closed pot: "Pot ouvert" adds an opened one.
+      expect(await stock.openPot(black), OpenPotResult.added);
+      expect(stockText(await itemOf(black)), '1 pot ouvert');
+
+      await stock.setCounts(line.item.id, closed: 2, opened: -1);
+      item = await itemOf(black);
+      expect((item.closedCount, item.openedCount), (2, 0));
+      expect(stockText(item), '2 pots fermés');
+    },
+  );
 
   test(
     'consumables: named once, after the paints, removed and put back',
     () async {
-      await stock.setPaintState(
-        (await paint('XF-1')).paint.id,
-        PotState.closed,
-      );
-      final id = await stock.addConsumable(' Apprêt gris ', PotState.closed);
-      await stock.addConsumable('Vernis mat', PotState.opened);
+      await stock.addPaintPots((await paint('XF-1')).paint.id, closed: 1);
+      final id = await stock.addConsumable(' Apprêt gris ', closed: 1);
+      await stock.addConsumable('Vernis mat', opened: 1);
       expect(
-        () => stock.addConsumable('APPRET  gris', PotState.closed),
+        () => stock.addConsumable('APPRET  gris'),
         throwsA(isA<DuplicateConsumableException>()),
       );
       var lines = await stock.watchStock().first;
@@ -102,8 +123,8 @@ void main() {
               ),
             );
       }
-      await stock.setPaintState(red, PotState.empty);
-      await stock.setPaintState(black, PotState.closed);
+      await stock.addPaintPots(red);
+      await stock.addPaintPots(black, closed: 1);
       final left = await db.select(db.shoppingItems).get();
       expect(left.single.paintId, red);
     },
@@ -182,7 +203,7 @@ void main() {
     'deleting a reference also removes it from stock and shopping',
     () async {
       final black = (await paint('XF-1')).paint.id;
-      await stock.setPaintState(black, PotState.closed);
+      await stock.addPaintPots(black, closed: 1);
       await db
           .into(db.shoppingItems)
           .insert(
@@ -243,9 +264,9 @@ void main() {
 
   test('deleting a brand removes its paints and their stock', () async {
     final xf1 = await paint('XF-1');
-    await stock.setPaintState(xf1.paint.id, PotState.closed);
+    await stock.addPaintPots(xf1.paint.id, closed: 1);
     final vallejoBlack = (await paint('70.950')).paint.id;
-    await stock.setPaintState(vallejoBlack, PotState.closed);
+    await stock.addPaintPots(vallejoBlack, closed: 1);
 
     await catalog.deleteBrand(xf1.brand.id);
 

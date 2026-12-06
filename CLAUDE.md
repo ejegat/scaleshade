@@ -41,7 +41,7 @@ specs 7 et 9, `specs/SOURCES_catalogue_peintures.md`).
 | Marque | `Brand` | nom | → peintures |
 | Peinture (catalogue) | `Paint` | gamme, code, nom, teinte | une marque |
 | Correspondance | `PaintMatch` | confiance (exacte / proche / approchante), source (fabricant / communauté / perso) | deux peintures |
-| Stock | `StockItem` | état du pot (`PotState` : fermé / ouvert / vide), libellé si consommable | une peinture ou rien |
+| Stock | `StockItem` | pots fermés et ouverts (`closedCount`, `openedCount`), libellé si consommable | une peinture ou rien |
 | Ligne d'achat | `ShoppingItem` | nb de pots, origine (bilan / racheter / manuel) | une peinture |
 | Maquette | `Kit` | nom, marque, référence, échelle, statut, page du plan | pages, étapes, grappes, pièces, pastilles |
 | Page de notice | `ManualPage` | numéro, image, calque d'annotations | une maquette |
@@ -53,8 +53,9 @@ specs 7 et 9, `specs/SOURCES_catalogue_peintures.md`).
 
 Règles clés :
 - Catalogue séparé du stock (l'appli connaît des peintures non possédées, pour proposer des équivalents).
-- Le stock garde **une entrée par article** (peinture ou consommable) avec l'état de son pot, sans compter les pots
-  (décidé le 06/12/2026). Un pot vide reste. Besoins et liste d'achats se calculent (brique 8).
+- Le stock garde **une entrée par article** (peinture ou consommable) avec le nombre de pots, en sous-total
+  fermés et ouverts (Eric, 06/12/2026). À 0 pot la ligne reste (« vide »). Besoins et liste d'achats se
+  calculent (brique 8).
 - « Peinte » est porté par chaque pose ; une pièce est peinte quand toutes ses poses le sont.
 - Alertes, vue par couleur, pièces peintes et bilan sont **calculés** à partir des poses et du stock.
 
@@ -67,13 +68,14 @@ Règles clés :
 - Correspondances : tables des fabricants + tableaux de la communauté, **sans** références pivot (FS/RAL/RLM).
   En V1 pour l'instant : correspondances perso + « teintes voisines en stock » (aperçu indicatif). Source et
   format d'import des tables : chantier à part, non décidé. Les équivalences citées dans les specs sont illustratives.
-- Entrée en stock : un écran par ajout (état fermé ou ouvert, ou un consommable nommé), « Suivant » et « Terminé ».
-  Ouverture d'un pot toujours manuelle. « Pot terminé » = état vide.
-- **Brique 8 refondue le 06/12/2026** (plan validé, sous-étapes 8.1 à 8.4) : plus de nombre de pots, de couleurs
-  habituelles ni de « Racheter ? » ; **consommables dans la V1** (libellé libre). La liste d'achats n'est pas
+- Entrée en stock : un écran par ajout (nombre de pots fermés et ouverts, ou un consommable nommé), « Suivant »
+  et « Terminé ». Écran Stock : − / + pour les fermés et les ouverts, total. Ouverture d'un pot toujours
+  manuelle : « Pot ouvert » = un fermé devient ouvert ; « Pot terminé » = un ouvert de moins (un fermé sinon).
+- **Brique 8 refondue le 06/12/2026** (plan validé, sous-étapes 8.1 à 8.4) : plus de couleurs habituelles ni de
+  « Racheter ? » ; **consommables dans la V1** (libellé libre). La liste d'achats n'est pas
   stockée : besoins (`resolveScheme` des maquettes en préparation ou en cours + besoins ajoutés à la main) moins
-  le stock. Un article est à acheter s'il est requis et absent ou vide. Marques d'achat pour « Commandé » et les
-  articles libres ; « Reçu » met en stock (fermé). « Je ne trouve pas » → « Choisir » commande l'équivalent à la
+  le stock. Un article est à acheter s'il est requis et absent ou à 0 pot. Marques d'achat pour « Commandé » et les
+  articles libres ; « Reçu » ajoute des pots fermés (nombre choisi). « Je ne trouve pas » → « Choisir » commande l'équivalent à la
   place ; à « Reçu », il devient la peinture choisie des pastilles. Mélanges jamais comptés manquants.
 - Liste d'achats partagée par le menu Android (PDF/Markdown), équivalents écrits sous chaque ligne ; « Je ne
   trouve pas » sur la tablette. Équivalents = correspondances perso, puis teintes voisines du catalogue dans
@@ -159,7 +161,7 @@ avec un trait vers la pièce ; code à côté des pastilles.
 | 7c | Codes près des pièces (Platz) : lecture, poses proposées à vérifier ; lecture faible, à reprendre avec le détecteur | close |
 | 7e | Pages vérifiées (écran Repères) et export YOLO | validée |
 | 7d | Profils de notice (allégée, après le détecteur) | à faire |
-| 8 | Achats refondus : 8.1 stock à 3 états et consommables, 8.2 besoins, 8.3 liste calculée, 8.4 export | **8.1 à valider** |
+| 8 | Achats refondus : 8.1 stock (pots fermés / ouverts) et consommables, 8.2 besoins, 8.3 liste calculée, 8.4 export | **8.1 à valider** |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire |
 
 ## Reste à faire (dans l'ordre convenu)
@@ -168,8 +170,8 @@ Décidé avec Eric le 06/12/2026 : la lecture à règles près des pièces donne
 la régler et on revoit le repérage avec le détecteur entraînable (§7.1), après avoir accumulé des pages vérifiées.
 
 1. ~~7e~~ : validée le 06/12/2026 (écran Repères, export `.zip` YOLO).
-2. **Brique 8 refondue** (en cours, plan dans `docs/specs.md` parcours 3 et 4) : 8.1 stock à 3 états et
-   consommables (fait, à valider) ; 8.2 onglet Besoins (`KitExtraNeeds`) ; 8.3 liste calculée (`PurchaseMarks`,
+2. **Brique 8 refondue** (en cours, plan dans `docs/specs.md` parcours 3 et 4) : 8.1 stock (pots fermés /
+   ouverts) et consommables (fait, à valider) ; 8.2 onglet Besoins (`KitExtraNeeds`) ; 8.3 liste calculée (`PurchaseMarks`,
    suppression de `ShoppingItems`, Commandé / Reçu, filtre par maquette, « Lancer la maquette » et Reprise
    adaptés) ; 8.4 export générique (Markdown, PDF) réutilisable en 9c.
 3. **Détecteur de repères** (§7.1) quand assez de pages vérifiées (10 à 20 notices) : entraînement sur le PC,
@@ -190,7 +192,7 @@ pages 6 à 10).
 
 **Base**
 - Après une modification de `lib/core/database/tables.dart` : `dart run build_runner build`, monter
-  `schemaVersion` (18 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
+  `schemaVersion` (19 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
   coupées pendant `onUpgrade`. Tester une migration sur une copie de la vraie base avant la tablette
   (`test/migration_test.dart`).
 - `KitStatus` est stocké par son nom (ajouter une valeur ne demande pas de migration).
@@ -213,10 +215,11 @@ pages 6 à 10).
 - `palette/scheme.dart` : `resolveScheme` (original seulement avant la brique 9 : schéma de la maquette + pastilles
   communes, triées) et `resolvedSchemeProvider` (null tant qu'il charge). Palette, « Lancer la maquette »
   (`kits/launch_dialog.dart`), Reprise (couleurs manquantes de l'étape en cours et de la suivante) passent par lui.
-- `stock/` : `StockRepository` (`setPaintState`, `addConsumable`, `setState`, `remove`/`restore`,
-  `isNeededByActiveKit`), `StockLine` (peinture ou consommable) ; `pot_state.dart` (`hasPot`, `stockText`,
-  libellés) ; `PotStateSelector` (sélecteur fermé / ouvert / vide de l'écran Stock). Migration 17 → 18 : 0 pot →
-  vide, un pot ouvert → ouvert, sinon fermé.
+- `stock/` : `StockRepository` (`addPaintPots`, `addConsumable`, `setCounts`, `openPot` → `OpenPotResult`,
+  `finishPot`, `remove`/`restore`, `isNeededByActiveKit`), `StockLine` (peinture ou consommable) ;
+  `pot_count.dart` (`total`, `hasPot` = au moins un pot, `stockText` : « 3 pots dont 1 ouvert », « vide »).
+  Migrations : 17 → 19 garde les nombres (fermés = pots − ouverts) ; 18 (un état, livrée un soir) → 19 : un pot
+  par état, vide = 0.
 - `shopping/` (à refaire en 8.3) : `ShoppingItems.kitId`, `replacesPaintId` ; `ShoppingRepository` ; une peinture
   remise en stock (fermé ou ouvert) retire sa ligne. `shopping_list.dart`
   (lignes, `byBrand`, `alternativesFor`, Markdown), `shopping_pdf.dart` (page de téléphone, police Inter).

@@ -11,7 +11,7 @@ import 'add_paint_dialog.dart';
 import 'catalog_repository.dart';
 import 'match_repository.dart';
 import 'paint_tile.dart';
-import '../stock/pot_state.dart';
+import '../stock/pot_count.dart';
 
 /// Opens a catalogue paint: its matches with other paints, which Eric can
 /// add, change or forget, and access to the reference itself.

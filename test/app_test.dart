@@ -177,7 +177,7 @@ void main() {
         .insert(
           StockItemsCompanion.insert(
             paintId: Value(xf1.id),
-            state: PotState.closed,
+            closedCount: const Value(1),
           ),
         );
     await pumpApp(tester);
@@ -200,7 +200,7 @@ void main() {
     }
 
     await addColour('xf1');
-    expect(find.text('Tamiya XF-1 Flat Black · pot fermé'), findsOneWidget);
+    expect(find.text('Tamiya XF-1 Flat Black · 1 pot fermé'), findsOneWidget);
     expect(find.text('En stock'), findsWidgets);
 
     await addColour('XF-64');
@@ -854,7 +854,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1er ajout'), findsOneWidget);
 
-    // First addition: Vallejo 70.950, an opened pot.
+    // First addition: Vallejo 70.950, two closed pots and an opened one.
     await tester.tap(find.text('Vallejo'));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -864,7 +864,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('70.950'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Ouvert'));
+    Finder plus(String kind) => find.byWidgetPredicate(
+      (w) => w is Icon && w.semanticLabel == 'Un pot $kind de plus',
+    );
+    await tester.tap(plus('fermé'));
+    await tester.tap(plus('ouvert'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Suivant'));
     await tester.pumpAndSettle();
@@ -888,8 +892,8 @@ void main() {
     expect(find.text('70.950'), findsOneWidget);
     final items = await db.select(db.stockItems).get();
     expect(
-      [for (final i in items) i.state],
-      [PotState.opened, PotState.closed],
+      [for (final i in items) (i.closedCount, i.openedCount)],
+      [(2, 1), (1, 0)],
     );
   });
 }

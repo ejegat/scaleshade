@@ -12,7 +12,7 @@ import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/swatch_dot.dart';
 import 'catalog_repository.dart';
 import 'match_repository.dart';
-import '../stock/pot_state.dart';
+import '../stock/pot_count.dart';
 
 String capitalized(String s) => s[0].toUpperCase() + s.substring(1);
 

@@ -1001,17 +1001,38 @@ class $StockItemsTable extends StockItems
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _closedCountMeta = const VerificationMeta(
+    'closedCount',
+  );
   @override
-  late final GeneratedColumnWithTypeConverter<PotState, String> state =
-      GeneratedColumn<String>(
-        'state',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: true,
-      ).withConverter<PotState>($StockItemsTable.$converterstate);
+  late final GeneratedColumn<int> closedCount = GeneratedColumn<int>(
+    'closed_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _openedCountMeta = const VerificationMeta(
+    'openedCount',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, paintId, label, state];
+  late final GeneratedColumn<int> openedCount = GeneratedColumn<int>(
+    'opened_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    paintId,
+    label,
+    closedCount,
+    openedCount,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1039,6 +1060,24 @@ class $StockItemsTable extends StockItems
         label.isAcceptableOrUnknown(data['label']!, _labelMeta),
       );
     }
+    if (data.containsKey('closed_count')) {
+      context.handle(
+        _closedCountMeta,
+        closedCount.isAcceptableOrUnknown(
+          data['closed_count']!,
+          _closedCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('opened_count')) {
+      context.handle(
+        _openedCountMeta,
+        openedCount.isAcceptableOrUnknown(
+          data['opened_count']!,
+          _openedCountMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1060,12 +1099,14 @@ class $StockItemsTable extends StockItems
         DriftSqlType.string,
         data['${effectivePrefix}label'],
       ),
-      state: $StockItemsTable.$converterstate.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.string,
-          data['${effectivePrefix}state'],
-        )!,
-      ),
+      closedCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}closed_count'],
+      )!,
+      openedCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}opened_count'],
+      )!,
     );
   }
 
@@ -1073,9 +1114,6 @@ class $StockItemsTable extends StockItems
   $StockItemsTable createAlias(String alias) {
     return $StockItemsTable(attachedDatabase, alias);
   }
-
-  static JsonTypeConverter2<PotState, String, String> $converterstate =
-      const EnumNameConverter<PotState>(PotState.values);
 }
 
 class StockItem extends DataClass implements Insertable<StockItem> {
@@ -1086,12 +1124,18 @@ class StockItem extends DataClass implements Insertable<StockItem> {
 
   /// Name of a consumable ("Apprêt gris Tamiya"); null for a paint.
   final String? label;
-  final PotState state;
+
+  /// New pots, not opened yet.
+  final int closedCount;
+
+  /// Pots in use.
+  final int openedCount;
   const StockItem({
     required this.id,
     this.paintId,
     this.label,
-    required this.state,
+    required this.closedCount,
+    required this.openedCount,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1103,11 +1147,8 @@ class StockItem extends DataClass implements Insertable<StockItem> {
     if (!nullToAbsent || label != null) {
       map['label'] = Variable<String>(label);
     }
-    {
-      map['state'] = Variable<String>(
-        $StockItemsTable.$converterstate.toSql(state),
-      );
-    }
+    map['closed_count'] = Variable<int>(closedCount);
+    map['opened_count'] = Variable<int>(openedCount);
     return map;
   }
 
@@ -1120,7 +1161,8 @@ class StockItem extends DataClass implements Insertable<StockItem> {
       label: label == null && nullToAbsent
           ? const Value.absent()
           : Value(label),
-      state: Value(state),
+      closedCount: Value(closedCount),
+      openedCount: Value(openedCount),
     );
   }
 
@@ -1133,9 +1175,8 @@ class StockItem extends DataClass implements Insertable<StockItem> {
       id: serializer.fromJson<int>(json['id']),
       paintId: serializer.fromJson<int?>(json['paintId']),
       label: serializer.fromJson<String?>(json['label']),
-      state: $StockItemsTable.$converterstate.fromJson(
-        serializer.fromJson<String>(json['state']),
-      ),
+      closedCount: serializer.fromJson<int>(json['closedCount']),
+      openedCount: serializer.fromJson<int>(json['openedCount']),
     );
   }
   @override
@@ -1145,9 +1186,8 @@ class StockItem extends DataClass implements Insertable<StockItem> {
       'id': serializer.toJson<int>(id),
       'paintId': serializer.toJson<int?>(paintId),
       'label': serializer.toJson<String?>(label),
-      'state': serializer.toJson<String>(
-        $StockItemsTable.$converterstate.toJson(state),
-      ),
+      'closedCount': serializer.toJson<int>(closedCount),
+      'openedCount': serializer.toJson<int>(openedCount),
     };
   }
 
@@ -1155,19 +1195,26 @@ class StockItem extends DataClass implements Insertable<StockItem> {
     int? id,
     Value<int?> paintId = const Value.absent(),
     Value<String?> label = const Value.absent(),
-    PotState? state,
+    int? closedCount,
+    int? openedCount,
   }) => StockItem(
     id: id ?? this.id,
     paintId: paintId.present ? paintId.value : this.paintId,
     label: label.present ? label.value : this.label,
-    state: state ?? this.state,
+    closedCount: closedCount ?? this.closedCount,
+    openedCount: openedCount ?? this.openedCount,
   );
   StockItem copyWithCompanion(StockItemsCompanion data) {
     return StockItem(
       id: data.id.present ? data.id.value : this.id,
       paintId: data.paintId.present ? data.paintId.value : this.paintId,
       label: data.label.present ? data.label.value : this.label,
-      state: data.state.present ? data.state.value : this.state,
+      closedCount: data.closedCount.present
+          ? data.closedCount.value
+          : this.closedCount,
+      openedCount: data.openedCount.present
+          ? data.openedCount.value
+          : this.openedCount,
     );
   }
 
@@ -1177,13 +1224,14 @@ class StockItem extends DataClass implements Insertable<StockItem> {
           ..write('id: $id, ')
           ..write('paintId: $paintId, ')
           ..write('label: $label, ')
-          ..write('state: $state')
+          ..write('closedCount: $closedCount, ')
+          ..write('openedCount: $openedCount')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, paintId, label, state);
+  int get hashCode => Object.hash(id, paintId, label, closedCount, openedCount);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1191,37 +1239,43 @@ class StockItem extends DataClass implements Insertable<StockItem> {
           other.id == this.id &&
           other.paintId == this.paintId &&
           other.label == this.label &&
-          other.state == this.state);
+          other.closedCount == this.closedCount &&
+          other.openedCount == this.openedCount);
 }
 
 class StockItemsCompanion extends UpdateCompanion<StockItem> {
   final Value<int> id;
   final Value<int?> paintId;
   final Value<String?> label;
-  final Value<PotState> state;
+  final Value<int> closedCount;
+  final Value<int> openedCount;
   const StockItemsCompanion({
     this.id = const Value.absent(),
     this.paintId = const Value.absent(),
     this.label = const Value.absent(),
-    this.state = const Value.absent(),
+    this.closedCount = const Value.absent(),
+    this.openedCount = const Value.absent(),
   });
   StockItemsCompanion.insert({
     this.id = const Value.absent(),
     this.paintId = const Value.absent(),
     this.label = const Value.absent(),
-    required PotState state,
-  }) : state = Value(state);
+    this.closedCount = const Value.absent(),
+    this.openedCount = const Value.absent(),
+  });
   static Insertable<StockItem> custom({
     Expression<int>? id,
     Expression<int>? paintId,
     Expression<String>? label,
-    Expression<String>? state,
+    Expression<int>? closedCount,
+    Expression<int>? openedCount,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (paintId != null) 'paint_id': paintId,
       if (label != null) 'label': label,
-      if (state != null) 'state': state,
+      if (closedCount != null) 'closed_count': closedCount,
+      if (openedCount != null) 'opened_count': openedCount,
     });
   }
 
@@ -1229,13 +1283,15 @@ class StockItemsCompanion extends UpdateCompanion<StockItem> {
     Value<int>? id,
     Value<int?>? paintId,
     Value<String?>? label,
-    Value<PotState>? state,
+    Value<int>? closedCount,
+    Value<int>? openedCount,
   }) {
     return StockItemsCompanion(
       id: id ?? this.id,
       paintId: paintId ?? this.paintId,
       label: label ?? this.label,
-      state: state ?? this.state,
+      closedCount: closedCount ?? this.closedCount,
+      openedCount: openedCount ?? this.openedCount,
     );
   }
 
@@ -1251,10 +1307,11 @@ class StockItemsCompanion extends UpdateCompanion<StockItem> {
     if (label.present) {
       map['label'] = Variable<String>(label.value);
     }
-    if (state.present) {
-      map['state'] = Variable<String>(
-        $StockItemsTable.$converterstate.toSql(state.value),
-      );
+    if (closedCount.present) {
+      map['closed_count'] = Variable<int>(closedCount.value);
+    }
+    if (openedCount.present) {
+      map['opened_count'] = Variable<int>(openedCount.value);
     }
     return map;
   }
@@ -1265,7 +1322,8 @@ class StockItemsCompanion extends UpdateCompanion<StockItem> {
           ..write('id: $id, ')
           ..write('paintId: $paintId, ')
           ..write('label: $label, ')
-          ..write('state: $state')
+          ..write('closedCount: $closedCount, ')
+          ..write('openedCount: $openedCount')
           ..write(')'))
         .toString();
   }
@@ -9176,13 +9234,15 @@ typedef $$StockItemsTableCreateCompanionBuilder = StockItemsCompanion Function({
   Value<int> id,
   Value<int?> paintId,
   Value<String?> label,
-  required PotState state,
+  Value<int> closedCount,
+  Value<int> openedCount,
 });
 typedef $$StockItemsTableUpdateCompanionBuilder = StockItemsCompanion Function({
   Value<int> id,
   Value<int?> paintId,
   Value<String?> label,
-  Value<PotState> state,
+  Value<int> closedCount,
+  Value<int> openedCount,
 });
 
 final class $$StockItemsTableReferences
@@ -9226,11 +9286,15 @@ class $$StockItemsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnWithTypeConverterFilters<PotState, PotState, String> get state =>
-      $composableBuilder(
-        column: $table.state,
-        builder: (column) => ColumnWithTypeConverterFilters(column),
-      );
+  ColumnFilters<int> get closedCount => $composableBuilder(
+    column: $table.closedCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get openedCount => $composableBuilder(
+    column: $table.openedCount,
+    builder: (column) => ColumnFilters(column),
+  );
 
   $$PaintsTableFilterComposer get paintId {
     final $$PaintsTableFilterComposer composer = $composerBuilder(
@@ -9275,8 +9339,13 @@ class $$StockItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get state => $composableBuilder(
-    column: $table.state,
+  ColumnOrderings<int> get closedCount => $composableBuilder(
+    column: $table.closedCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get openedCount => $composableBuilder(
+    column: $table.openedCount,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -9319,8 +9388,15 @@ class $$StockItemsTableAnnotationComposer
   GeneratedColumn<String> get label =>
       $composableBuilder(column: $table.label, builder: (column) => column);
 
-  GeneratedColumnWithTypeConverter<PotState, String> get state =>
-      $composableBuilder(column: $table.state, builder: (column) => column);
+  GeneratedColumn<int> get closedCount => $composableBuilder(
+    column: $table.closedCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get openedCount => $composableBuilder(
+    column: $table.openedCount,
+    builder: (column) => column,
+  );
 
   $$PaintsTableAnnotationComposer get paintId {
     final $$PaintsTableAnnotationComposer composer = $composerBuilder(
@@ -9377,24 +9453,28 @@ class $$StockItemsTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<int?> paintId = const Value.absent(),
                 Value<String?> label = const Value.absent(),
-                Value<PotState> state = const Value.absent(),
+                Value<int> closedCount = const Value.absent(),
+                Value<int> openedCount = const Value.absent(),
               }) => StockItemsCompanion(
                 id: id,
                 paintId: paintId,
                 label: label,
-                state: state,
+                closedCount: closedCount,
+                openedCount: openedCount,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
                 Value<int?> paintId = const Value.absent(),
                 Value<String?> label = const Value.absent(),
-                required PotState state,
+                Value<int> closedCount = const Value.absent(),
+                Value<int> openedCount = const Value.absent(),
               }) => StockItemsCompanion.insert(
                 id: id,
                 paintId: paintId,
                 label: label,
-                state: state,
+                closedCount: closedCount,
+                openedCount: openedCount,
               ),
           withReferenceMapper: (p0) => p0
               .map(

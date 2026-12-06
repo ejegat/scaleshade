@@ -1,10 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/database/app_database.dart' show Brand, StockItem;
+import '../../core/database/app_database.dart' show Brand;
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/plural.dart';
 import '../../core/widgets/color_tile.dart';
+import '../../core/widgets/count_stepper.dart';
 import '../../core/widgets/list_table.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/section_page.dart';
@@ -15,8 +16,12 @@ import 'stock_repository.dart';
 /// Which kind of items the stock shows.
 enum _Kind { all, paints, consumables }
 
-/// Stock (screen 9): paints and consumables, one entry each with the state
-/// of its pot, changed in one touch. Search, kind, brand and state filters.
+/// Which pots the stock shows.
+enum _Pots { all, closed, opened, empty }
+
+/// Stock (screen 9): paints and consumables, one entry each with its pots
+/// (total, closed, opened), changed with − / +. Search, kind, brand and pot
+/// filters.
 class StockScreen extends ConsumerStatefulWidget {
   const StockScreen({super.key});
 
@@ -31,8 +36,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
   /// Brand filter; null shows all brands.
   int? _brandId;
 
-  /// State filter; null shows all states.
-  PotState? _state;
+  _Pots _pots = _Pots.all;
 
   StockRepository get _repo => ref.read(stockRepositoryProvider);
 
@@ -79,7 +83,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
     final lines = stock.value ?? const <StockLine>[];
 
     final paints = lines.where((l) => !l.isConsumable).length;
-    final empty = lines.where((l) => l.item.state == PotState.empty).length;
+    final empty = lines.where((l) => l.item.total == 0).length;
 
     // Brand filters: only brands present in the stock, in catalogue order.
     final brands = <int, Brand>{
@@ -97,7 +101,12 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                 _Kind.consumables => l.isConsumable,
               } &&
               (_brandId == null || l.paint?.brand.id == _brandId) &&
-              (_state == null || l.item.state == _state) &&
+              switch (_pots) {
+                _Pots.all => true,
+                _Pots.closed => l.item.closedCount > 0,
+                _Pots.opened => l.item.openedCount > 0,
+                _Pots.empty => l.item.total == 0,
+              } &&
               l.matches(_query),
         )
         .toList();
@@ -169,17 +178,17 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                 ),
               ),
               const SizedBox(width: 16),
-              for (final (state, label) in [
-                (null, 'Tous'),
-                (PotState.closed, 'Fermés'),
-                (PotState.opened, 'Ouverts'),
-                (PotState.empty, 'Vides'),
+              for (final (pots, label) in [
+                (_Pots.all, 'Tous'),
+                (_Pots.closed, 'Fermés'),
+                (_Pots.opened, 'Ouverts'),
+                (_Pots.empty, 'Vides'),
               ]) ...[
                 const SizedBox(width: 10),
                 PillButton(
                   label: label,
-                  selected: _state == state,
-                  onTap: () => setState(() => _state = state),
+                  selected: _pots == pots,
+                  onTap: () => setState(() => _pots = pots),
                 ),
               ],
             ],
@@ -199,7 +208,11 @@ class _StockScreenState extends ConsumerState<StockScreen> {
               ),
               _ => _StockTable(
                 lines: visible,
-                onState: (line, state) => _repo.setState(line.item.id, state),
+                onCounts: (line, closed, opened) => _repo.setCounts(
+                  line.item.id,
+                  closed: closed,
+                  opened: opened,
+                ),
                 onRemove: _remove,
                 onRename: _rename,
               ),
@@ -214,13 +227,13 @@ class _StockScreenState extends ConsumerState<StockScreen> {
 class _StockTable extends StatelessWidget {
   const _StockTable({
     required this.lines,
-    required this.onState,
+    required this.onCounts,
     required this.onRemove,
     required this.onRename,
   });
 
   final List<StockLine> lines;
-  final void Function(StockLine, PotState) onState;
+  final void Function(StockLine, int closed, int opened) onCounts;
   final ValueChanged<StockLine> onRemove;
   final ValueChanged<StockLine> onRename;
 
@@ -233,7 +246,9 @@ class _StockTable extends StatelessWidget {
         TableColumn('Marque', width: 130),
         TableColumn('Code', width: 110),
         TableColumn('Nom'),
-        TableColumn('Pot', width: 300),
+        TableColumn('Fermés', width: 176),
+        TableColumn('Ouverts', width: 176),
+        TableColumn('Total', width: 72),
         TableColumn('', width: 56),
       ],
       rowCount: lines.length,
@@ -243,12 +258,13 @@ class _StockTable extends StatelessWidget {
       footer: TableHint(
         lines.isEmpty
             ? 'Rien ne correspond à la recherche.'
-            : 'Touchez l’état du pot pour le changer. Un pot vide reste '
-                  'dans le stock ; il passe dans la liste d’achats si une '
+            : 'Changez les pots avec − et +. À 0 pot, la ligne reste '
+                  '(« vide ») ; elle passe dans la liste d’achats si une '
                   'maquette en a besoin.',
       ),
       cellsOf: (i) {
         final line = lines[i];
+        final item = line.item;
         final paint = line.paint;
         return [
           Align(
@@ -287,11 +303,37 @@ class _StockTable extends StatelessWidget {
           ),
           Align(
             alignment: Alignment.centerLeft,
-            child: PotStateSelector(
-              item: line.item,
-              onChanged: (state) => onState(line, state),
+            child: CountStepper(
+              value: item.closedCount,
+              onChanged: (v) => onCounts(line, v, item.openedCount),
+              decreaseLabel: 'Un pot fermé de moins',
+              increaseLabel: 'Un pot fermé de plus',
             ),
           ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: CountStepper(
+              value: item.openedCount,
+              onChanged: (v) => onCounts(line, item.closedCount, v),
+              decreaseLabel: 'Un pot ouvert de moins',
+              increaseLabel: 'Un pot ouvert de plus',
+            ),
+          ),
+          item.total == 0
+              ? const Text(
+                  'vide',
+                  style: TextStyle(
+                    color: AppColors.missingText,
+                    fontWeight: FontWeight.w600,
+                  ),
+                )
+              : Text(
+                  '${item.total}',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
           IconButton(
             onPressed: () => onRemove(line),
             icon: const Icon(Icons.delete_outline),
@@ -299,36 +341,6 @@ class _StockTable extends StatelessWidget {
           ),
         ];
       },
-    );
-  }
-}
-
-/// The state of a pot in one touch: fermé, ouvert, vide (empty in red).
-class PotStateSelector extends StatelessWidget {
-  const PotStateSelector({
-    super.key,
-    required this.item,
-    required this.onChanged,
-  });
-
-  final StockItem item;
-  final ValueChanged<PotState> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final empty = item.state == PotState.empty;
-    return SegmentedButton<PotState>(
-      showSelectedIcon: false,
-      style: SegmentedButton.styleFrom(
-        selectedBackgroundColor: empty ? AppColors.missing : AppColors.accent,
-        selectedForegroundColor: empty ? AppColors.missingText : Colors.white,
-      ),
-      segments: [
-        for (final s in PotState.values)
-          ButtonSegment(value: s, label: Text(s.label)),
-      ],
-      selected: {item.state},
-      onSelectionChanged: (s) => onChanged(s.single),
     );
   }
 }

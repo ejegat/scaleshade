@@ -18,12 +18,24 @@ Future<void> _undo18(AppDatabase db) async {
         'AUTOINCREMENT, paint_id INTEGER NOT NULL UNIQUE REFERENCES paints '
         '(id), pot_count INTEGER NOT NULL DEFAULT 0, open_count INTEGER NOT '
         'NULL DEFAULT 0, is_usual INTEGER NOT NULL DEFAULT 0)',
-    "INSERT INTO stock_items_v17 (id, paint_id, pot_count, open_count, "
-        "is_usual) SELECT id, paint_id, CASE state WHEN 'empty' THEN 0 "
-        "ELSE 1 END, CASE state WHEN 'opened' THEN 1 ELSE 0 END, 0 "
-        'FROM stock_items WHERE paint_id IS NOT NULL',
+    'INSERT INTO stock_items_v17 (id, paint_id, pot_count, open_count, '
+        'is_usual) SELECT id, paint_id, closed_count + opened_count, '
+        'opened_count, 0 FROM stock_items WHERE paint_id IS NOT NULL',
     'DROP TABLE stock_items',
     'ALTER TABLE stock_items_v17 RENAME TO stock_items',
+  ]) {
+    await db.customStatement(statement);
+  }
+}
+
+/// Back to the stock of version 18: one state per item, no count.
+Future<void> _undo19(AppDatabase db) async {
+  for (final statement in [
+    'CREATE TABLE stock_items_v18 (id INTEGER NOT NULL PRIMARY KEY '
+        'AUTOINCREMENT, paint_id INTEGER NULL UNIQUE REFERENCES paints (id), '
+        'label TEXT NULL, state TEXT NOT NULL)',
+    'DROP TABLE stock_items',
+    'ALTER TABLE stock_items_v18 RENAME TO stock_items',
   ]) {
     await db.customStatement(statement);
   }
@@ -308,7 +320,7 @@ void main() {
     },
   );
 
-  test('17 → 18: pots are no longer counted, one state per paint', () async {
+  test('17 → 19: pots counted as closed and opened', () async {
     final file = File('${dir.path}/db.sqlite');
     var db = AppDatabase(NativeDatabase(file));
     final paints = await (db.select(db.paints)..limit(4)).get();
@@ -330,11 +342,14 @@ void main() {
     db = AppDatabase(NativeDatabase(file));
     final items = await db.select(db.stockItems).get();
     expect(
-      [for (final i in items) (i.paintId, i.label, i.state)],
       [
-        (paints[0].id, null, PotState.closed),
-        (paints[1].id, null, PotState.opened),
-        (paints[2].id, null, PotState.empty),
+        for (final i in items)
+          (i.paintId, i.label, i.closedCount, i.openedCount),
+      ],
+      [
+        (paints[0].id, null, 2, 0),
+        (paints[1].id, null, 1, 1),
+        (paints[2].id, null, 0, 0),
       ],
     );
     // A consumable can now be stored.
@@ -343,9 +358,43 @@ void main() {
         .insert(
           StockItemsCompanion.insert(
             label: const Value('Vernis mat'),
-            state: PotState.closed,
+            closedCount: const Value(1),
           ),
         );
+    await db.close();
+  });
+
+  test('18 → 19: each state becomes one pot', () async {
+    final file = File('${dir.path}/db.sqlite');
+    var db = AppDatabase(NativeDatabase(file));
+    final paints = await (db.select(db.paints)..limit(3)).get();
+    await _undo19(db);
+    for (final (i, state) in [(0, 'closed'), (1, 'opened'), (2, 'empty')]) {
+      await db.customStatement(
+        'INSERT INTO stock_items (paint_id, state) '
+        "VALUES (${paints[i].id}, '$state')",
+      );
+    }
+    await db.customStatement(
+      "INSERT INTO stock_items (label, state) VALUES ('Apprêt', 'closed')",
+    );
+    await db.customStatement('PRAGMA user_version = 18');
+    await db.close();
+
+    db = AppDatabase(NativeDatabase(file));
+    final items = await db.select(db.stockItems).get();
+    expect(
+      [
+        for (final i in items)
+          (i.paintId, i.label, i.closedCount, i.openedCount),
+      ],
+      [
+        (paints[0].id, null, 1, 0),
+        (paints[1].id, null, 0, 1),
+        (paints[2].id, null, 0, 0),
+        (null, 'Apprêt', 1, 0),
+      ],
+    );
     await db.close();
   });
 }

@@ -18,7 +18,7 @@ import '../catalog/match_repository.dart';
 import '../catalog/paint_tile.dart' show ConfidenceChip;
 import '../kits/kit_repository.dart';
 import 'shopping_list.dart';
-import '../stock/pot_state.dart';
+import '../stock/pot_count.dart';
 import 'shopping_pdf.dart';
 import 'shopping_repository.dart';
 
