@@ -27,6 +27,8 @@ dependencies:
   # Crop and rotate manual pages, re-encoded as JPEG (approved 2026-12-02).
   image: ^4.13.1
   google_mlkit_text_recognition: ^1.0.3
+  archive: ^4.7.1
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:

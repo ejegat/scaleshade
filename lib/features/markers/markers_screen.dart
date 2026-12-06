@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:material_ui/material_ui.dart';
 
 // Only these: the database's Paint class would hide Flutter's Paint.
 import '../../core/database/app_database.dart'
     show ManualPage, MarkerKind, PageMarker;
+import '../../core/database/database_provider.dart';
 import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/plural.dart';
@@ -12,6 +15,7 @@ import '../manual/manual_repository.dart';
 import '../steps/step_repository.dart' show ZoneRect;
 import '../steps/zone_editor.dart';
 import 'marker_repository.dart';
+import 'training_export.dart';
 
 /// Colour of each kind of marker on the page (orange stays for the
 /// selection).
@@ -99,6 +103,67 @@ class _MarkersScreenState extends ConsumerState<MarkersScreen> {
         '${e.count > 1 ? 's' : ''} à vérifier sur cette page.',
       );
     }
+  }
+
+  /// Zips the checked pages of every kit and opens the share menu.
+  Future<void> _export() async {
+    final db = ref.read(databaseProvider);
+    final store = await ref.read(photoStoreProvider.future);
+    final verified = await countVerifiedPages(db);
+    if (!mounted) return;
+    if (verified == 0) {
+      _snack(
+        'Aucune page vérifiée pour l’instant : marquez d’abord une page '
+        '« entièrement vérifiée ».',
+      );
+      return;
+    }
+    final navigator = Navigator.of(context);
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Row(
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(width: 24),
+              Expanded(child: Text('Préparation de l’export…')),
+            ],
+          ),
+        ),
+      ),
+    );
+    TrainingExportSummary? summary;
+    Object? failure;
+    try {
+      summary = await exportTrainingData(
+        db: db,
+        store: store,
+        folder: await getTemporaryDirectory(),
+      );
+    } catch (e) {
+      failure = e;
+    }
+    navigator.pop();
+    if (!mounted) return;
+    if (failure != null || summary == null) {
+      _snack('L’export a échoué : ${failure ?? 'aucune image trouvée'}.');
+      return;
+    }
+    final text =
+        '${plural(summary.pages, 'page')} vérifiée'
+        '${summary.pages > 1 ? 's' : ''}, '
+        '${plural(summary.boxes, 'repère')}, '
+        '${plural(summary.kits, 'maquette')}';
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(summary.file.path, mimeType: 'application/zip')],
+        subject: 'Repères ScaleShade',
+        text: 'Repères ScaleShade pour l’entraînement : $text.',
+      ),
+    );
   }
 
   @override
@@ -243,6 +308,12 @@ class _MarkersScreenState extends ConsumerState<MarkersScreen> {
             '$verified sur ${plural(total, 'page')} vérifiée'
             '${verified > 1 ? 's' : ''}',
             style: const TextStyle(fontSize: 15),
+          ),
+          const SizedBox(width: 16),
+          OutlinedButton.icon(
+            onPressed: _export,
+            icon: const Icon(Icons.ios_share),
+            label: const Text('Exporter'),
           ),
         ],
       ),

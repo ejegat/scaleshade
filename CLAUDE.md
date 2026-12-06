@@ -131,7 +131,7 @@ avec un trait vers la pièce ; code à côté des pastilles.
   écoute : les `watch` dans `build`). **Jamais `ref.read(p.future)` sur un `StreamProvider` que l'écran n'écoute
   pas** : l'attente ne finit jamais, sans erreur (bouton « qui ne fait rien »). Lire le dépôt (`watch…(id).first`).
 - Packages validés : `image_picker`, `path_provider`, `file_picker`, `pdfx`, `image`,
-  `google_mlkit_text_recognition` (modèle latin embarqué, aucun téléchargement).
+  `google_mlkit_text_recognition` (modèle latin embarqué, aucun téléchargement), `archive`, `share_plus` (7e-2).
 - Repérage des formes de la notice en Dart pur avec `image` (isolate), sans OpenCV.
 
 ## Plan V1 et état
@@ -241,4 +241,8 @@ pages 6 à 10).
   `proposedMarkers` tire les boîtes de la lecture enregistrée (`stepMarks`, `frames` si Revell, `codeMarks`,
   `partLabels`) ; `MarkerRepository.propose` seulement sur une page sans repère et non vérifiée ; `move`/`setKind`
   valident ; `setVerified` lève `ProposedMarkersLeft`. `markers_screen.dart` réutilise `ZoneEditor` (`minSide`,
-  `maxZoom`, `zoneColor` : boîtes sans étiquette, couleur par sorte).
+  `maxZoom`, `zoneColor` : boîtes sans étiquette, couleur par sorte, tracées à l'extérieur avec un liseré blanc).
+  `training_export.dart` (7e-2) : bouton « Exporter » de l'écran Repères, pages vérifiées de **toutes** les
+  maquettes ; `.zip` Ultralytics (`data.yaml`, `images/`, `labels/` `classe cx cy l h`, `pages.csv` pour séparer
+  les notices entre entraînement et validation sur le PC), classe = `MarkerKind.index` ; écrit dans un isolate
+  (`archive`), partagé par `share_plus`.
