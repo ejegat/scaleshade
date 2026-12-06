@@ -123,7 +123,8 @@ avec un trait vers la pièce ; code à côté des pastilles.
 ## Choix techniques
 
 - SQLite via **drift** (`build_runner`), **Riverpod** (les providers se libèrent quand plus personne ne les
-  écoute : les `watch` dans `build`).
+  écoute : les `watch` dans `build`). **Jamais `ref.read(p.future)` sur un `StreamProvider` que l'écran n'écoute
+  pas** : l'attente ne finit jamais, sans erreur (bouton « qui ne fait rien »). Lire le dépôt (`watch…(id).first`).
 - Packages validés : `image_picker`, `path_provider`, `file_picker`, `pdfx`, `image`,
   `google_mlkit_text_recognition` (modèle latin embarqué, aucun téléchargement).
 - Repérage des formes de la notice en Dart pur avec `image` (isolate), sans OpenCV.
