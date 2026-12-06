@@ -143,31 +143,32 @@ avec un trait vers la pièce ; code à côté des pastilles.
 | 7a | ML Kit, numéros d'étape → zones proposées, photos de biais ; étapes Revell en cadres | validée |
 | 7b | Tableau des couleurs Platz / Tamiya, puis Revell (drapeaux, repère ≠ code, mélanges) | validée |
 | Parcours | Statut en préparation, onglets dans l'ordre + « Prochaine étape », écran Grappes, lecture du plan des pièces | validé (lecture du plan imparfaite, acceptée) |
-| 7c | Codes près des pièces : 7c-1 lecture (Platz), 7c-2 poses proposées (Platz) à valider par Eric ; Revell à faire | **en cours** |
-| 7d, 7e | Profils de notice et calibrage ; export des pages vérifiées (YOLO) | à faire |
+| 7c | Codes près des pièces (Platz) : lecture, poses proposées à vérifier ; lecture faible, à reprendre avec le détecteur | close |
+| 7e | Pages vérifiées et export YOLO | **en cours** |
+| 7d | Profils de notice (allégée, après le détecteur) | à faire |
 | 8 | Achats (écrans 11, 12) avec `resolveScheme` | à faire |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire |
 
 ## Reste à faire (dans l'ordre convenu)
 
-1. Lecture du plan (validée, imparfaite) : limites connues à reprendre plus tard si besoin, pas d'ajout à la main
-   d'un numéro manqué sur le plan (seulement le taper à la pose), grille d'une grappe à lettre sans pièces
-   inutilisées grisées, un même numéro dans deux grappes compté une fois.
-2. **7c-2 Platz** : faite, à valider par Eric sur la tablette (Audi R8 Nunu, notice Platz).
-3. **7c pour Revell** : repères de pièce `sequential` (numéros dans un cercle, un triangle ou un carré, repérés en
-   Dart, contrôlés par les pièces du plan ; écarter sous-ensembles et « DECAL n »), au lieu de
-   `PartCodeRules.isPart(letter, number)` et des motifs `^[A-Z][0-9]…` ; couleur → pièce : la pose va à la pointe
-   du chevron, la pièce est celle dont le trait de rappel aboutit le plus près (garder `partNextTo` pour Platz).
-4. **7d** : table `ManualProfiles` regroupant les réglages (étapes, `partNumbering` élargi à `28B` et à la
-   numérotation qui repart à 1 par grappe, formes des pièces, repères ignorés, couleurs, tableau, plan des
-   pièces), profils Platz, Tamiya, Revell fournis, calibrage, profil mémorisé par marque. Cadre d'étape sans
-   pièce ni couleur proposé incertain.
-5. **7e** : statut « page entièrement vérifiée », export `.zip` YOLO des pages vérifiées.
-6. **Brique 8** : `resolveScheme` (original), liste d'achats, partage PDF/Markdown (module Markdown réutilisable),
+Décidé avec Eric le 06/12/2026 : la lecture à règles près des pièces donne de mauvais résultats ; on arrête de
+la régler et on revoit le repérage avec le détecteur entraînable (§7.1), après avoir accumulé des pages vérifiées.
+
+1. **7e — pages vérifiées et export** (en cours) : marquer tous les repères d'une page (préremplis par la lecture,
+   corrigés à la main), statut « page entièrement vérifiée », export `.zip` au format YOLO des pages vérifiées.
+2. **Brique 8** : `resolveScheme` (original), liste d'achats, partage PDF/Markdown (module Markdown réutilisable),
    « Je ne trouve pas » ; avec le dialogue « Lancer la maquette » (couleurs manquantes) et le signal de couleur
    manquante sur la Reprise.
-7. **Reconstruction du catalogue** avec Revell Email Color ; détecteur YOLO entraîné quand assez de pages vérifiées.
-8. **Brique 9** : variantes (9a, 9b, 9c).
+3. **Détecteur de repères** (§7.1) quand assez de pages vérifiées (10 à 20 notices) : entraînement sur le PC,
+   intégration derrière l'interface du repérage, comparaison avec les règles (gardées en repli). Remplace les
+   anciens chantiers « 7c pour Revell » (repères `sequential`, drapeaux) et la partie « formes » de la 7d.
+4. **7d allégée** : profils de notice (`ManualProfiles` : numérotation des pièces, `28B`, numérotation par
+   grappe, tableau, plan des pièces), à revoir une fois le détecteur en place.
+5. **Reconstruction du catalogue** avec Revell Email Color.
+6. **Brique 9** : variantes (9a, 9b, 9c).
+
+Faits et validés, limites connues : lecture du plan des pièces (pas d'ajout à la main d'un numéro manqué, grille
+d'une grappe à lettre sans pièces inutilisées grisées) ; 7c-2 (poses proposées, Platz seulement, lecture faible).
 
 Notices de test : Platz (cas n° 1) ; Revell 07242 Shelby GT 350 H (11 pages ; tableau page 4, plan page 5, étapes
 pages 6 à 10).
