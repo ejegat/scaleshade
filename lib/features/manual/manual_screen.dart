@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../kits/preparation.dart';
 import '../../core/database/app_database.dart' show ColourTableRow, ManualPage;
 import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
@@ -298,7 +299,7 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            if (kit != null) KitHeader(kit: kit, current: '2 Notice'),
+            if (kit != null) KitHeader(kit: kit, current: PrepStep.notice),
             Expanded(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

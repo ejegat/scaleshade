@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../kits/preparation.dart';
 import '../../core/database/app_database.dart'
     show ColourTableRow, Kit, ManualPage, PaletteSwatch;
 import '../../core/files/photo_store.dart';
@@ -307,7 +308,7 @@ class _ColourTableScreenState extends ConsumerState<ColourTableScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            KitHeader(kit: kit, current: '2 Notice · couleurs'),
+            KitHeader(kit: kit, current: PrepStep.colours),
             Expanded(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

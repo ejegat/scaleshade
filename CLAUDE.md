@@ -355,3 +355,9 @@ avec la brique 8 (ils s'appuient sur `resolveScheme` et la liste d'achats) ; 6 e
 Fait : 1 (06/12/2026). `KitStatus.preparing` (statut stocké par son nom, sans migration) ; bandeau « Préparer la
 maquette » sous l'en-tête des onglets d'une maquette du stock de boîtes ; « Lancer la maquette » (écran Pastilles,
 ex-« Terminer la préparation ») seulement pour une maquette en préparation, en attendant le dialogue du point 4.
+Fait : 2 (06/12/2026, forme choisie par Eric : onglets + prochaine étape). `KitHeader` montre 7 onglets dans l'ordre
+(`PrepStep` dans `features/kits/preparation.dart` : Fiche, Notice, Couleurs, Grappes, Étapes, Pastilles, Palette et
+bilan ; Grappes ouvre encore la fenêtre `sprues_dialog.dart`), ✓ sur les étapes faites (calculées par
+`preparationProvider` d'après les données : pages, tableau sans ligne à vérifier, grappes, étapes sans zone proposée,
+poses), et pour une maquette en préparation une barre « Prochaine étape » avec Continuer et « Lancer la maquette »
+(toujours possible, non bloquant ; mis en avant quand les 5 étapes sont faites).

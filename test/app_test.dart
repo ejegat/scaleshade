@@ -120,6 +120,12 @@ void main() {
     // empty for now.
     expect(find.text('2 Notice'), findsOneWidget);
     expect(find.text('0 page'), findsOneWidget);
+    // The next step of the preparation is on this screen.
+    expect(
+      find.textContaining('Sur cet écran', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.text('Continuer'), findsNothing);
     expect(find.text('Préparer la maquette'), findsNothing);
     await tester.tap(find.byTooltip('Retour'));
     await tester.pumpAndSettle();
@@ -174,7 +180,7 @@ void main() {
     await pumpApp(tester);
     await tester.tap(find.text('Zero'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('3 Palette'));
+    await tester.tap(find.text('7 Palette et bilan'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Aucune couleur pour'), findsOneWidget);
 
@@ -205,6 +211,7 @@ void main() {
     expect(items.single.origin, ShoppingOrigin.review);
 
     // Back to the manual through the header tabs.
+    await tester.ensureVisible(find.text('2 Notice'));
     await tester.tap(find.text('2 Notice'));
     await tester.pumpAndSettle();
     expect(find.byType(ManualScreen), findsOneWidget);
@@ -266,7 +273,7 @@ void main() {
     await pumpApp(tester);
     await tester.tap(find.text('Zero'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('4 Pastilles'));
+    await tester.tap(find.text('6 Pastilles'));
     await tester.pumpAndSettle();
     expect(find.text('Aucune couleur posée sur cette étape.'), findsOneWidget);
 
@@ -506,7 +513,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Découper les étapes'));
     await tester.pumpAndSettle();
-    expect(find.text('2 Notice · découpage'), findsOneWidget);
+    expect(find.text('5 Étapes'), findsOneWidget);
 
     final page = tester.getCenter(find.byType(ZoneEditor));
     await tester.dragFrom(
@@ -572,6 +579,7 @@ void main() {
     // Tapping a kit opens its manual; its form is behind "1 Fiche".
     await tester.tap(find.text('Tiger I'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('1 Fiche'));
     await tester.tap(find.text('1 Fiche'));
     await tester.pumpAndSettle();
     expect(find.text('Modifier la maquette'), findsOneWidget);

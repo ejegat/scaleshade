@@ -1,8 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../kits/preparation.dart';
 import '../../core/database/app_database.dart'
-    show KitStatus, ManualPage, PaletteSwatch, StepZone;
+    show ManualPage, PaletteSwatch, StepZone;
 import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
@@ -25,7 +26,6 @@ import '../reading/part_code_reading.dart';
 import '../reading/part_codes.dart' show CodeMark;
 import '../reading/step_reading_dialogs.dart';
 import '../steps/step_repository.dart';
-import '../workbench/resume_screen.dart';
 import 'part_picker_dialog.dart';
 import 'placement_repository.dart';
 import 'placement_summary.dart';
@@ -291,20 +291,6 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     );
   }
 
-  Future<void> _finishPreparation() async {
-    await ref
-        .read(kitRepositoryProvider)
-        .setStatus(widget.kitId, KitStatus.inProgress);
-    if (!mounted) return;
-    _snack('Maquette lancée : elle est en cours.');
-    await Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(
-        builder: (_) => ResumeScreen(kitId: widget.kitId),
-      ),
-      (route) => route.isFirst,
-    );
-  }
-
   /// Reads the colour codes next to the parts on every page with a step,
   /// against the validated colour table, and shows them as a preview.
   Future<void> _readPartCodes() async {
@@ -474,7 +460,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            KitHeader(kit: kit, current: '4 Pastilles'),
+            KitHeader(kit: kit, current: PrepStep.placements),
             Expanded(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -560,7 +546,6 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                       looks,
                       stepPlacements.length,
                       placements.length,
-                      launchable: kit.status == KitStatus.preparing,
                     ),
                   ),
                 ],
@@ -731,9 +716,8 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     List<PaletteSwatch> swatches,
     Map<int, SwatchLook> looks,
     int onStep,
-    int total, {
-    required bool launchable,
-  }) {
+    int total,
+  ) {
     final names = _paintNames(swatches);
     return Material(
       color: AppColors.surface,
@@ -806,12 +790,6 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                   ),
                   const SizedBox(height: 8),
                 ],
-                // Only a kit in preparation is launched (parcours 1).
-                if (launchable)
-                  FilledButton(
-                    onPressed: _finishPreparation,
-                    child: const Text('Lancer la maquette'),
-                  ),
               ],
             ),
           ),

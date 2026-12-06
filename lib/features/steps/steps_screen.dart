@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../kits/preparation.dart';
 import '../../core/database/app_database.dart'
     show BuildStep, ManualPage, StepZone;
 import '../../core/files/photo_store.dart';
@@ -296,8 +297,7 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            if (kit != null)
-              KitHeader(kit: kit, current: '2 Notice · découpage'),
+            if (kit != null) KitHeader(kit: kit, current: PrepStep.steps),
             Expanded(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

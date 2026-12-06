@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../kits/preparation.dart';
 import '../../core/database/app_database.dart' show Kit, MatchConfidence;
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
@@ -64,7 +65,7 @@ class PaletteScreen extends ConsumerWidget {
       body: SafeArea(
         child: Column(
           children: [
-            KitHeader(kit: kit, current: '3 Palette'),
+            KitHeader(kit: kit, current: PrepStep.palette),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(32, 24, 32, 24),
