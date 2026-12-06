@@ -3,6 +3,7 @@
 library;
 
 import '../../core/database/app_database.dart' show PaletteSwatch, Sprue;
+import '../../core/utils/text_search.dart' show naturalCompare;
 import '../placements/placement_repository.dart';
 import 'kit_progress.dart';
 
@@ -115,9 +116,9 @@ class PaintedParts {
       ..sort((a, b) => comparePartReferences(a.reference, b.reference));
   }
 
-  /// Declared sprues with all their parts (those without a colour too,
-  /// unless a colour filter is set), then undeclared letters, then
-  /// references without a sprue letter.
+  /// Declared sprues with their parts (for a sprue with a printed letter,
+  /// those without a colour too, unless a colour filter is set), then
+  /// sprues not declared, then parts whose sprue is unknown.
   List<PartGroup> get bySprue {
     final placed = {for (final p in parts) p.reference: p};
     final groups = <PartGroup>[];
@@ -125,17 +126,17 @@ class PaintedParts {
     for (final sprue in sprues) {
       final own = [
         for (final p in parts)
-          if (sprueOf(p.reference) == sprue.letter) p,
+          if (_sprueOf(p) == sprue.name) p,
       ];
       used.addAll(own.map((p) => p.reference));
-      final all = swatchId != null
+      final all = swatchId != null || !isLetterSprue(sprue.name)
           ? own
           : [
               ...own,
               for (var n = 1; n <= sprue.partCount; n++)
-                if (!placed.containsKey('${sprue.letter}$n'))
+                if (!placed.containsKey('${sprue.name}$n'))
                   PartProgress(
-                    '${sprue.letter}$n',
+                    '${sprue.name}$n',
                     const [],
                     currentStepId: _currentId,
                   ),
@@ -143,29 +144,33 @@ class PaintedParts {
       all.sort((a, b) => comparePartReferences(a.reference, b.reference));
       if (all.isNotEmpty) {
         groups.add(
-          PartGroup(title: 'Grappe ${sprue.letter}', sprue: sprue, parts: all),
+          PartGroup(title: sprueTitle(sprue.name), sprue: sprue, parts: all),
         );
       }
     }
-    final others = <String, List<PartProgress>>{};
+    final others = <String?, List<PartProgress>>{};
     for (final p in parts) {
       if (used.contains(p.reference)) continue;
-      others.putIfAbsent(sprueOf(p.reference), () => []).add(p);
+      others.putIfAbsent(_sprueOf(p), () => []).add(p);
     }
-    final letters = others.keys.where((l) => l.isNotEmpty).toList()..sort();
-    for (final letter in letters) {
+    final names = others.keys.nonNulls.toList()..sort(naturalCompare);
+    for (final name in names) {
       groups.add(
         PartGroup(
-          title: 'Grappe $letter (non déclarée)',
-          parts: others[letter]!,
+          title: '${sprueTitle(name)} (non déclarée)',
+          parts: others[name]!,
         ),
       );
     }
-    if (others[''] case final rest?) {
+    if (others[null] case final rest?) {
       groups.add(PartGroup(title: 'Autres pièces', parts: rest));
     }
     return groups;
   }
+
+  /// The sprue of a placed part, as stored with the part.
+  static String? _sprueOf(PartProgress part) =>
+      part.placements.firstOrNull?.part.sprue;
 
   /// Each colour in use with its parts (state for that colour only).
   List<ColourParts> get byColour => [

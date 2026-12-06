@@ -266,9 +266,7 @@ void main() {
         );
     await db
         .into(db.sprues)
-        .insert(
-          SpruesCompanion.insert(kitId: kitId, letter: 'B', partCount: 14),
-        );
+        .insert(SpruesCompanion.insert(kitId: kitId, name: 'B', partCount: 14));
 
     await pumpApp(tester);
     await tester.tap(find.text('Zero'));
@@ -352,7 +350,7 @@ void main() {
             PartsCompanion.insert(
               kitId: kitId,
               reference: part,
-              sprue: part[0],
+              sprue: Value(part[0]),
             ),
           );
       await db

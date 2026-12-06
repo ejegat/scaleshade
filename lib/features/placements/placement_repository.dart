@@ -5,7 +5,7 @@ import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
 import '../../core/utils/text_search.dart';
 
-/// Thrown when declaring a sprue letter the kit already has.
+/// Thrown when declaring a sprue name the kit already has.
 class DuplicateSprueException implements Exception {
   const DuplicateSprueException();
 }
@@ -27,6 +27,20 @@ String normalizePartReference(String reference) =>
 String sprueOf(String reference) =>
     RegExp(r'^[A-Z]+').firstMatch(normalizePartReference(reference))?[0] ?? '';
 
+/// A sprue name that is a letter printed on the sprue ("B", "PE"): its
+/// parts are referenced by the letter and a number ("B12").
+bool isLetterSprue(String name) => RegExp(r'^[A-Z]{1,2}$').hasMatch(name);
+
+/// Sprue name as stored: spaces tidied, a letter in upper case ("b" → "B");
+/// a name ("Carrosserie") is kept as typed.
+String normalizeSprueName(String name) {
+  final tidy = name.trim().replaceAll(RegExp(r'\s+'), ' ');
+  return RegExp(r'^[A-Za-z]{1,2}$').hasMatch(tidy) ? tidy.toUpperCase() : tidy;
+}
+
+/// How a sprue is called on screen: "Grappe B", or its name.
+String sprueTitle(String name) => isLetterSprue(name) ? 'Grappe $name' : name;
+
 /// Orders part references the way they read: by sprue, then number.
 int comparePartReferences(String a, String b) => naturalCompare(a, b);
 
@@ -42,56 +56,85 @@ class PlacementRepository {
   // -------------------------------------------------------------------------
 
   Stream<List<Sprue>> watchSprues(int kitId) {
-    return (_db.select(
-      _db.sprues,
-    )..where((s) => s.kitId.equals(kitId))).watch().map(
-      (list) => list..sort((a, b) => naturalCompare(a.letter, b.letter)),
-    );
+    return (_db.select(_db.sprues)..where((s) => s.kitId.equals(kitId)))
+        .watch()
+        .map((list) => list..sort((a, b) => naturalCompare(a.name, b.name)));
   }
 
-  /// Declares a sprue. Throws [DuplicateSprueException] when its letter is
+  /// Declares a sprue. Throws [DuplicateSprueException] when its name is
   /// already declared.
-  Future<void> addSprue(int kitId, String letter, int partCount) {
+  Future<void> addSprue(
+    int kitId,
+    String name,
+    int partCount, {
+    int copies = 1,
+  }) {
     return _db.transaction(() async {
-      final normalized = letter.trim().toUpperCase();
-      await _checkLetter(kitId, normalized);
+      final normalized = normalizeSprueName(name);
+      await _checkName(kitId, normalized);
       await _db
           .into(_db.sprues)
           .insert(
             SpruesCompanion.insert(
               kitId: kitId,
-              letter: normalized,
+              name: normalized,
               partCount: partCount,
+              copies: Value(copies),
             ),
           );
     });
   }
 
-  /// Corrects a sprue. Parts already placed keep their reference.
-  Future<void> updateSprue(Sprue sprue, String letter, int partCount) {
+  /// Corrects a sprue. Parts referenced by a letter ("B12") keep their
+  /// reference and sprue; parts of a named sprue follow its new name.
+  Future<void> updateSprue(
+    Sprue sprue,
+    String name,
+    int partCount, {
+    int? copies,
+  }) {
     return _db.transaction(() async {
-      final normalized = letter.trim().toUpperCase();
-      await _checkLetter(sprue.kitId, normalized, exceptId: sprue.id);
+      final normalized = normalizeSprueName(name);
+      await _checkName(sprue.kitId, normalized, exceptId: sprue.id);
       await (_db.update(_db.sprues)..where((s) => s.id.equals(sprue.id))).write(
-        SpruesCompanion(letter: Value(normalized), partCount: Value(partCount)),
+        SpruesCompanion(
+          name: Value(normalized),
+          partCount: Value(partCount),
+          copies: Value.absentIfNull(copies),
+        ),
       );
+      if (normalized != sprue.name && !isLetterSprue(sprue.name)) {
+        await _moveParts(sprue, normalized);
+      }
     });
   }
 
+  /// Removes a sprue. Parts of a named sprue lose it (their sprue becomes
+  /// unknown); parts referenced by a letter keep it.
   Future<void> deleteSprue(Sprue sprue) {
-    return (_db.delete(_db.sprues)..where((s) => s.id.equals(sprue.id))).go();
+    return _db.transaction(() async {
+      await (_db.delete(_db.sprues)..where((s) => s.id.equals(sprue.id))).go();
+      if (!isLetterSprue(sprue.name)) await _moveParts(sprue, null);
+    });
   }
 
-  Future<void> _checkLetter(int kitId, String letter, {int? exceptId}) async {
-    final clash =
+  Future<void> _moveParts(Sprue sprue, String? name) {
+    return (_db.update(_db.parts)..where(
+          (p) => p.kitId.equals(sprue.kitId) & p.sprue.equals(sprue.name),
+        ))
+        .write(PartsCompanion(sprue: Value(name)));
+  }
+
+  Future<void> _checkName(int kitId, String name, {int? exceptId}) async {
+    final others =
         await (_db.select(_db.sprues)..where(
-              (s) =>
-                  s.kitId.equals(kitId) &
-                  s.letter.equals(letter) &
-                  s.id.equals(exceptId ?? -1).not(),
+              (s) => s.kitId.equals(kitId) & s.id.equals(exceptId ?? -1).not(),
             ))
             .get();
-    if (clash.isNotEmpty) throw const DuplicateSprueException();
+    // "Carrosserie" and "carrosserie" are the same sprue.
+    if (others.any((s) => s.name.toLowerCase() == name.toLowerCase())) {
+      throw const DuplicateSprueException();
+    }
   }
 
   /// Marks the manual page showing the sprues, or none.
@@ -122,18 +165,20 @@ class PlacementRepository {
   }
 
   /// Places a colour on a part, at a point of a page (fractions 0 to 1).
-  /// The part is created the first time its reference is used.
+  /// The part is created the first time its reference is used; [sprue]
+  /// names its sprue when the reference has no letter ("26").
   Future<int> addPlacement({
     required int kitId,
     required int stepId,
     required int pageId,
     required int swatchId,
     required String partReference,
+    String? sprue,
     required double x,
     required double y,
   }) {
     return _db.transaction(() async {
-      final partId = await _partId(kitId, partReference);
+      final partId = await _partId(kitId, partReference, sprue);
       return _db
           .into(_db.placements)
           .insert(
@@ -153,12 +198,13 @@ class PlacementRepository {
   Future<void> updatePlacement(
     PlacedSwatch placed, {
     String? partReference,
+    String? sprue,
     int? swatchId,
   }) {
     return _db.transaction(() async {
       final partId = partReference == null
           ? null
-          : await _partId(placed.part.kitId, partReference);
+          : await _partId(placed.part.kitId, partReference, sprue);
       await (_db.update(
         _db.placements,
       )..where((p) => p.id.equals(placed.placement.id))).write(
@@ -196,22 +242,32 @@ class PlacementRepository {
     });
   }
 
-  /// Id of the kit's part with this reference, created when new.
-  Future<int> _partId(int kitId, String reference) async {
+  /// Id of the kit's part with this reference, created when new. Its
+  /// sprue is [sprue], else the letters of the reference ("B12" → "B"),
+  /// else unknown; a part whose sprue was unknown takes [sprue].
+  Future<int> _partId(int kitId, String reference, [String? sprue]) async {
     final normalized = normalizePartReference(reference);
+    final letters = sprueOf(normalized);
+    final named = sprue ?? (letters.isEmpty ? null : letters);
     final existing =
         await (_db.select(_db.parts)..where(
               (p) => p.kitId.equals(kitId) & p.reference.equals(normalized),
             ))
             .getSingleOrNull();
-    if (existing != null) return existing.id;
+    if (existing != null) {
+      if (sprue != null && sprue != existing.sprue) {
+        await (_db.update(_db.parts)..where((p) => p.id.equals(existing.id)))
+            .write(PartsCompanion(sprue: Value(sprue)));
+      }
+      return existing.id;
+    }
     return _db
         .into(_db.parts)
         .insert(
           PartsCompanion.insert(
             kitId: kitId,
             reference: normalized,
-            sprue: sprueOf(normalized),
+            sprue: Value(named),
           ),
         );
   }

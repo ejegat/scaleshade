@@ -5,23 +5,29 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/pill_button.dart';
 import 'placement_repository.dart';
 
-/// Asks which part receives a colour: a sprue letter then the part number,
-/// or a reference typed by hand. Returns the reference ("B12"), or null if
-/// cancelled.
-Future<String?> showPartPicker(
+/// A part chosen: its reference ("B12", "26") and, when Eric picked it on
+/// a named sprue, that sprue's name.
+typedef PickedPart = ({String reference, String? sprue});
+
+/// Asks which part receives a colour: a sprue then the part (its number on
+/// a sprue with a letter, typed on a named sprue), or a reference typed by
+/// hand. Null if cancelled.
+Future<PickedPart?> showPartPicker(
   BuildContext context, {
   required String title,
   required List<Sprue> sprues,
   String? initialReference,
+  String? initialSprue,
   String? lastSprue,
   Set<String> marked = const {},
 }) {
-  return showDialog<String>(
+  return showDialog<PickedPart>(
     context: context,
     builder: (_) => _PartPicker(
       title: title,
       sprues: sprues,
       initialReference: initialReference,
+      initialSprue: initialSprue,
       lastSprue: lastSprue,
       marked: marked,
     ),
@@ -33,6 +39,7 @@ class _PartPicker extends StatefulWidget {
     required this.title,
     required this.sprues,
     required this.initialReference,
+    required this.initialSprue,
     required this.lastSprue,
     required this.marked,
   });
@@ -40,6 +47,9 @@ class _PartPicker extends StatefulWidget {
   final String title;
   final List<Sprue> sprues;
   final String? initialReference;
+
+  /// Sprue of the part being changed.
+  final String? initialSprue;
   final String? lastSprue;
 
   /// References already given this colour at this step.
@@ -52,27 +62,28 @@ class _PartPicker extends StatefulWidget {
 class _PartPickerState extends State<_PartPicker> {
   late final _typed = TextEditingController(text: widget.initialReference);
 
-  /// Letter of the sprue shown; null for "type the reference".
-  late String? _letter = _initialLetter();
+  /// Name of the sprue shown; null for "type the reference".
+  late String? _sprue = _initialSprue();
 
-  String? _initialLetter() {
-    final letters = [for (final s in widget.sprues) s.letter];
-    final fromReference = widget.initialReference == null
-        ? null
-        : sprueOf(widget.initialReference!);
-    // A reference that is not "letter + number of a declared sprue" is
-    // shown in the text field.
-    if (widget.initialReference != null) {
+  String? _initialSprue() {
+    final names = {for (final s in widget.sprues) s.name};
+    final reference = widget.initialReference;
+    if (reference != null) {
+      // A part of a named sprue opens on that sprue.
+      if (widget.initialSprue case final sprue?
+          when names.contains(sprue) && !isLetterSprue(sprue)) {
+        return sprue;
+      }
+      // "Letter + number of a declared sprue" opens on its numbers; any
+      // other reference is shown in the text field.
+      final letters = sprueOf(reference);
       final number = int.tryParse(
-        normalizePartReference(widget.initialReference!)
-            .substring(fromReference?.length ?? 0),
+        normalizePartReference(reference).substring(letters.length),
       );
-      return letters.contains(fromReference) && number != null
-          ? fromReference
-          : null;
+      return names.contains(letters) && number != null ? letters : null;
     }
-    if (letters.contains(widget.lastSprue)) return widget.lastSprue;
-    return letters.firstOrNull;
+    if (names.contains(widget.lastSprue)) return widget.lastSprue;
+    return widget.sprues.firstOrNull?.name;
   }
 
   @override
@@ -83,12 +94,15 @@ class _PartPickerState extends State<_PartPicker> {
 
   void _submitTyped() {
     final reference = normalizePartReference(_typed.text);
-    if (reference.isNotEmpty) Navigator.pop(context, reference);
+    if (reference.isEmpty) return;
+    final named = _sprue != null && !isLetterSprue(_sprue!) ? _sprue : null;
+    Navigator.pop(context, (reference: reference, sprue: named));
   }
 
   @override
   Widget build(BuildContext context) {
-    final sprue = widget.sprues.where((s) => s.letter == _letter).firstOrNull;
+    final sprue = widget.sprues.where((s) => s.name == _sprue).firstOrNull;
+    final numbers = sprue != null && isLetterSprue(sprue.name);
     final current = widget.initialReference == null
         ? null
         : normalizePartReference(widget.initialReference!);
@@ -114,42 +128,49 @@ class _PartPickerState extends State<_PartPicker> {
                 children: [
                   for (final s in widget.sprues)
                     PillButton(
-                      label: s.letter,
-                      selected: s.letter == _letter,
-                      onTap: () => setState(() => _letter = s.letter),
+                      label: s.name,
+                      selected: s.name == _sprue,
+                      onTap: () => setState(() => _sprue = s.name),
                     ),
                   PillButton(
                     label: 'Autre référence',
-                    selected: _letter == null,
-                    dashed: _letter != null,
-                    onTap: () => setState(() => _letter = null),
+                    selected: _sprue == null,
+                    dashed: _sprue != null,
+                    onTap: () => setState(() => _sprue = null),
                   ),
                 ],
               ),
               const SizedBox(height: 16),
             ],
-            if (sprue != null)
+            if (numbers)
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
                   for (var n = 1; n <= sprue.partCount; n++)
                     _NumberButton(
-                      label: '${sprue.letter}$n',
-                      selected: '${sprue.letter}$n' == current,
-                      marked: widget.marked.contains('${sprue.letter}$n'),
-                      onTap: () => Navigator.pop(context, '${sprue.letter}$n'),
+                      label: '${sprue.name}$n',
+                      selected: '${sprue.name}$n' == current,
+                      marked: widget.marked.contains('${sprue.name}$n'),
+                      onTap: () => Navigator.pop(context, (
+                        reference: '${sprue.name}$n',
+                        sprue: null,
+                      )),
                     ),
                 ],
               )
             else ...[
               TextField(
+                // A new field when the sprue changes, so it takes the focus.
+                key: ValueKey(_sprue),
                 controller: _typed,
                 autofocus: true,
                 textCapitalization: TextCapitalization.characters,
-                decoration: const InputDecoration(
-                  labelText: 'Référence de la pièce',
-                  hintText: 'ex. B12, PE3',
+                decoration: InputDecoration(
+                  labelText: sprue != null
+                      ? 'Numéro de la pièce sur « ${sprue.name} »'
+                      : 'Référence de la pièce',
+                  hintText: sprue != null ? 'ex. 26' : 'ex. B12, PE3',
                 ),
                 onSubmitted: (_) => _submitTyped(),
               ),
@@ -157,8 +178,7 @@ class _PartPickerState extends State<_PartPicker> {
                 const SizedBox(height: 12),
                 const Text(
                   'Astuce : déclarez les grappes de la boîte (onglet '
-                  '« 2 Notice », bouton « Grappes ») pour choisir les pièces '
-                  'd’un seul toucher.',
+                  '« 4 Grappes ») pour choisir les pièces d’un seul toucher.',
                   style: TextStyle(
                     fontSize: 13,
                     color: AppColors.textSecondary,
@@ -174,7 +194,7 @@ class _PartPickerState extends State<_PartPicker> {
           onPressed: () => Navigator.pop(context),
           child: const Text('Annuler'),
         ),
-        if (sprue == null)
+        if (!numbers)
           FilledButton(onPressed: _submitTyped, child: const Text('Valider')),
       ],
     );

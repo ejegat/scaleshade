@@ -1,0 +1,90 @@
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:scaleshade/core/database/app_database.dart';
+import 'package:scaleshade/features/kits/kit_repository.dart';
+import 'package:scaleshade/features/palette/palette_repository.dart';
+import 'package:scaleshade/features/placements/placement_repository.dart';
+import 'package:scaleshade/features/steps/step_repository.dart';
+
+void main() {
+  late Directory dir;
+  setUp(() => dir = Directory.systemTemp.createTempSync('scaleshade_db'));
+  tearDown(() => dir.deleteSync(recursive: true));
+
+  test('12 → 13: sprues get a name, parts may have no sprue', () async {
+    final file = File('${dir.path}/db.sqlite');
+    var db = AppDatabase(NativeDatabase(file));
+    final kitId = await KitRepository(db).addKit(
+      name: 'Shelby',
+      manufacturer: 'Revell',
+      reference: '07242',
+      scale: '1/24',
+      status: KitStatus.preparing,
+    );
+    final pageId = await db
+        .into(db.manualPages)
+        .insert(
+          ManualPagesCompanion.insert(
+            kitId: kitId,
+            pageNumber: 1,
+            imagePath: 'p1.jpg',
+          ),
+        );
+    await StepRepository(db)
+        .addStep(kitId, pageId, (left: 0, top: 0, width: 1, height: 1));
+    final stepId = (await db.select(db.buildSteps).getSingle()).id;
+    final swatch = await PaletteRepository(db)
+        .addSwatch(kitId: kitId, manualCode: '31');
+    final placements = PlacementRepository(db);
+    for (final reference in ['B12', '26']) {
+      await placements.addPlacement(
+        kitId: kitId,
+        stepId: stepId,
+        pageId: pageId,
+        swatchId: swatch,
+        partReference: reference,
+        x: 0.5,
+        y: 0.5,
+      );
+    }
+
+    // Back to the tables of version 12.
+    await db.customStatement('PRAGMA foreign_keys = OFF');
+    for (final statement in [
+      'DROP TABLE sprues',
+      'CREATE TABLE sprues (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, '
+          'kit_id INTEGER NOT NULL REFERENCES kits (id) ON DELETE CASCADE, '
+          'letter TEXT NOT NULL, part_count INTEGER NOT NULL, '
+          'UNIQUE (kit_id, letter))',
+      "INSERT INTO sprues (kit_id, letter, part_count) VALUES ($kitId, 'B', 14)",
+      'CREATE TABLE parts_v12 (id INTEGER NOT NULL PRIMARY KEY '
+          'AUTOINCREMENT, kit_id INTEGER NOT NULL REFERENCES kits (id) '
+          'ON DELETE CASCADE, reference TEXT NOT NULL, sprue TEXT NOT NULL, '
+          'UNIQUE (kit_id, reference))',
+      "INSERT INTO parts_v12 SELECT id, kit_id, reference, IFNULL(sprue, '') "
+          'FROM parts',
+      'DROP TABLE parts',
+      'ALTER TABLE parts_v12 RENAME TO parts',
+      'PRAGMA user_version = 12',
+    ]) {
+      await db.customStatement(statement);
+    }
+    await db.close();
+
+    db = AppDatabase(NativeDatabase(file));
+    final sprue = await db.select(db.sprues).getSingle();
+    expect((sprue.name, sprue.partCount, sprue.copies), ('B', 14, 1));
+    expect(sprue.pageId, isNull);
+    final parts = {
+      for (final p in await db.select(db.parts).get()) p.reference: p,
+    };
+    expect(parts['B12']!.sprue, 'B');
+    expect(parts['26']!.sprue, isNull);
+    expect(parts.values.any((p) => p.isUnused), isFalse);
+    // The colours placed on the parts are still there.
+    expect(await db.select(db.placements).get(), hasLength(2));
+    await db.close();
+  });
+}

@@ -3835,10 +3835,10 @@ class $SpruesTable extends Sprues with TableInfo<$SpruesTable, Sprue> {
       'REFERENCES kits (id) ON DELETE CASCADE',
     ),
   );
-  static const VerificationMeta _letterMeta = const VerificationMeta('letter');
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
-  late final GeneratedColumn<String> letter = GeneratedColumn<String>(
-    'letter',
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
     aliasedName,
     false,
     type: DriftSqlType.string,
@@ -3855,8 +3855,77 @@ class $SpruesTable extends Sprues with TableInfo<$SpruesTable, Sprue> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _copiesMeta = const VerificationMeta('copies');
   @override
-  List<GeneratedColumn> get $columns => [id, kitId, letter, partCount];
+  late final GeneratedColumn<int> copies = GeneratedColumn<int>(
+    'copies',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _pageIdMeta = const VerificationMeta('pageId');
+  @override
+  late final GeneratedColumn<int> pageId = GeneratedColumn<int>(
+    'page_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES manual_pages (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _leftMeta = const VerificationMeta('left');
+  @override
+  late final GeneratedColumn<double> left = GeneratedColumn<double>(
+    'left',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _topMeta = const VerificationMeta('top');
+  @override
+  late final GeneratedColumn<double> top = GeneratedColumn<double>(
+    'top',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _widthMeta = const VerificationMeta('width');
+  @override
+  late final GeneratedColumn<double> width = GeneratedColumn<double>(
+    'width',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _heightMeta = const VerificationMeta('height');
+  @override
+  late final GeneratedColumn<double> height = GeneratedColumn<double>(
+    'height',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kitId,
+    name,
+    partCount,
+    copies,
+    pageId,
+    left,
+    top,
+    width,
+    height,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3880,13 +3949,13 @@ class $SpruesTable extends Sprues with TableInfo<$SpruesTable, Sprue> {
     } else if (isInserting) {
       context.missing(_kitIdMeta);
     }
-    if (data.containsKey('letter')) {
+    if (data.containsKey('name')) {
       context.handle(
-        _letterMeta,
-        letter.isAcceptableOrUnknown(data['letter']!, _letterMeta),
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
       );
     } else if (isInserting) {
-      context.missing(_letterMeta);
+      context.missing(_nameMeta);
     }
     if (data.containsKey('part_count')) {
       context.handle(
@@ -3896,6 +3965,42 @@ class $SpruesTable extends Sprues with TableInfo<$SpruesTable, Sprue> {
     } else if (isInserting) {
       context.missing(_partCountMeta);
     }
+    if (data.containsKey('copies')) {
+      context.handle(
+        _copiesMeta,
+        copies.isAcceptableOrUnknown(data['copies']!, _copiesMeta),
+      );
+    }
+    if (data.containsKey('page_id')) {
+      context.handle(
+        _pageIdMeta,
+        pageId.isAcceptableOrUnknown(data['page_id']!, _pageIdMeta),
+      );
+    }
+    if (data.containsKey('left')) {
+      context.handle(
+        _leftMeta,
+        left.isAcceptableOrUnknown(data['left']!, _leftMeta),
+      );
+    }
+    if (data.containsKey('top')) {
+      context.handle(
+        _topMeta,
+        top.isAcceptableOrUnknown(data['top']!, _topMeta),
+      );
+    }
+    if (data.containsKey('width')) {
+      context.handle(
+        _widthMeta,
+        width.isAcceptableOrUnknown(data['width']!, _widthMeta),
+      );
+    }
+    if (data.containsKey('height')) {
+      context.handle(
+        _heightMeta,
+        height.isAcceptableOrUnknown(data['height']!, _heightMeta),
+      );
+    }
     return context;
   }
 
@@ -3903,7 +4008,7 @@ class $SpruesTable extends Sprues with TableInfo<$SpruesTable, Sprue> {
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
   List<Set<GeneratedColumn>> get uniqueKeys => [
-    {kitId, letter},
+    {kitId, name},
   ];
   @override
   Sprue map(Map<String, dynamic> data, {String? tablePrefix}) {
@@ -3917,14 +4022,38 @@ class $SpruesTable extends Sprues with TableInfo<$SpruesTable, Sprue> {
         DriftSqlType.int,
         data['${effectivePrefix}kit_id'],
       )!,
-      letter: attachedDatabase.typeMapping.read(
+      name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}letter'],
+        data['${effectivePrefix}name'],
       )!,
       partCount: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}part_count'],
       )!,
+      copies: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}copies'],
+      )!,
+      pageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}page_id'],
+      ),
+      left: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}left'],
+      ),
+      top: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}top'],
+      ),
+      width: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}width'],
+      ),
+      height: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}height'],
+      ),
     );
   }
 
@@ -3938,22 +4067,56 @@ class Sprue extends DataClass implements Insertable<Sprue> {
   final int id;
   final int kitId;
 
-  /// Letter printed on the sprue, e.g. "B".
-  final String letter;
+  /// Letter printed on the sprue ("B", "PE": its parts are "B12"), or a
+  /// name Eric gives when the manual prints none ("Carrosserie").
+  final String name;
   final int partCount;
+
+  /// Identical sprues in the box.
+  final int copies;
+
+  /// Zone drawn on the parts plan: its page and rectangle (fractions of the
+  /// page); null when not drawn.
+  final int? pageId;
+  final double? left;
+  final double? top;
+  final double? width;
+  final double? height;
   const Sprue({
     required this.id,
     required this.kitId,
-    required this.letter,
+    required this.name,
     required this.partCount,
+    required this.copies,
+    this.pageId,
+    this.left,
+    this.top,
+    this.width,
+    this.height,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['kit_id'] = Variable<int>(kitId);
-    map['letter'] = Variable<String>(letter);
+    map['name'] = Variable<String>(name);
     map['part_count'] = Variable<int>(partCount);
+    map['copies'] = Variable<int>(copies);
+    if (!nullToAbsent || pageId != null) {
+      map['page_id'] = Variable<int>(pageId);
+    }
+    if (!nullToAbsent || left != null) {
+      map['left'] = Variable<double>(left);
+    }
+    if (!nullToAbsent || top != null) {
+      map['top'] = Variable<double>(top);
+    }
+    if (!nullToAbsent || width != null) {
+      map['width'] = Variable<double>(width);
+    }
+    if (!nullToAbsent || height != null) {
+      map['height'] = Variable<double>(height);
+    }
     return map;
   }
 
@@ -3961,8 +4124,20 @@ class Sprue extends DataClass implements Insertable<Sprue> {
     return SpruesCompanion(
       id: Value(id),
       kitId: Value(kitId),
-      letter: Value(letter),
+      name: Value(name),
       partCount: Value(partCount),
+      copies: Value(copies),
+      pageId: pageId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pageId),
+      left: left == null && nullToAbsent ? const Value.absent() : Value(left),
+      top: top == null && nullToAbsent ? const Value.absent() : Value(top),
+      width: width == null && nullToAbsent
+          ? const Value.absent()
+          : Value(width),
+      height: height == null && nullToAbsent
+          ? const Value.absent()
+          : Value(height),
     );
   }
 
@@ -3974,8 +4149,14 @@ class Sprue extends DataClass implements Insertable<Sprue> {
     return Sprue(
       id: serializer.fromJson<int>(json['id']),
       kitId: serializer.fromJson<int>(json['kitId']),
-      letter: serializer.fromJson<String>(json['letter']),
+      name: serializer.fromJson<String>(json['name']),
       partCount: serializer.fromJson<int>(json['partCount']),
+      copies: serializer.fromJson<int>(json['copies']),
+      pageId: serializer.fromJson<int?>(json['pageId']),
+      left: serializer.fromJson<double?>(json['left']),
+      top: serializer.fromJson<double?>(json['top']),
+      width: serializer.fromJson<double?>(json['width']),
+      height: serializer.fromJson<double?>(json['height']),
     );
   }
   @override
@@ -3984,24 +4165,52 @@ class Sprue extends DataClass implements Insertable<Sprue> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'kitId': serializer.toJson<int>(kitId),
-      'letter': serializer.toJson<String>(letter),
+      'name': serializer.toJson<String>(name),
       'partCount': serializer.toJson<int>(partCount),
+      'copies': serializer.toJson<int>(copies),
+      'pageId': serializer.toJson<int?>(pageId),
+      'left': serializer.toJson<double?>(left),
+      'top': serializer.toJson<double?>(top),
+      'width': serializer.toJson<double?>(width),
+      'height': serializer.toJson<double?>(height),
     };
   }
 
-  Sprue copyWith({int? id, int? kitId, String? letter, int? partCount}) =>
-      Sprue(
-        id: id ?? this.id,
-        kitId: kitId ?? this.kitId,
-        letter: letter ?? this.letter,
-        partCount: partCount ?? this.partCount,
-      );
+  Sprue copyWith({
+    int? id,
+    int? kitId,
+    String? name,
+    int? partCount,
+    int? copies,
+    Value<int?> pageId = const Value.absent(),
+    Value<double?> left = const Value.absent(),
+    Value<double?> top = const Value.absent(),
+    Value<double?> width = const Value.absent(),
+    Value<double?> height = const Value.absent(),
+  }) => Sprue(
+    id: id ?? this.id,
+    kitId: kitId ?? this.kitId,
+    name: name ?? this.name,
+    partCount: partCount ?? this.partCount,
+    copies: copies ?? this.copies,
+    pageId: pageId.present ? pageId.value : this.pageId,
+    left: left.present ? left.value : this.left,
+    top: top.present ? top.value : this.top,
+    width: width.present ? width.value : this.width,
+    height: height.present ? height.value : this.height,
+  );
   Sprue copyWithCompanion(SpruesCompanion data) {
     return Sprue(
       id: data.id.present ? data.id.value : this.id,
       kitId: data.kitId.present ? data.kitId.value : this.kitId,
-      letter: data.letter.present ? data.letter.value : this.letter,
+      name: data.name.present ? data.name.value : this.name,
       partCount: data.partCount.present ? data.partCount.value : this.partCount,
+      copies: data.copies.present ? data.copies.value : this.copies,
+      pageId: data.pageId.present ? data.pageId.value : this.pageId,
+      left: data.left.present ? data.left.value : this.left,
+      top: data.top.present ? data.top.value : this.top,
+      width: data.width.present ? data.width.value : this.width,
+      height: data.height.present ? data.height.value : this.height,
     );
   }
 
@@ -4010,68 +4219,133 @@ class Sprue extends DataClass implements Insertable<Sprue> {
     return (StringBuffer('Sprue(')
           ..write('id: $id, ')
           ..write('kitId: $kitId, ')
-          ..write('letter: $letter, ')
-          ..write('partCount: $partCount')
+          ..write('name: $name, ')
+          ..write('partCount: $partCount, ')
+          ..write('copies: $copies, ')
+          ..write('pageId: $pageId, ')
+          ..write('left: $left, ')
+          ..write('top: $top, ')
+          ..write('width: $width, ')
+          ..write('height: $height')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, kitId, letter, partCount);
+  int get hashCode => Object.hash(
+    id,
+    kitId,
+    name,
+    partCount,
+    copies,
+    pageId,
+    left,
+    top,
+    width,
+    height,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Sprue &&
           other.id == this.id &&
           other.kitId == this.kitId &&
-          other.letter == this.letter &&
-          other.partCount == this.partCount);
+          other.name == this.name &&
+          other.partCount == this.partCount &&
+          other.copies == this.copies &&
+          other.pageId == this.pageId &&
+          other.left == this.left &&
+          other.top == this.top &&
+          other.width == this.width &&
+          other.height == this.height);
 }
 
 class SpruesCompanion extends UpdateCompanion<Sprue> {
   final Value<int> id;
   final Value<int> kitId;
-  final Value<String> letter;
+  final Value<String> name;
   final Value<int> partCount;
+  final Value<int> copies;
+  final Value<int?> pageId;
+  final Value<double?> left;
+  final Value<double?> top;
+  final Value<double?> width;
+  final Value<double?> height;
   const SpruesCompanion({
     this.id = const Value.absent(),
     this.kitId = const Value.absent(),
-    this.letter = const Value.absent(),
+    this.name = const Value.absent(),
     this.partCount = const Value.absent(),
+    this.copies = const Value.absent(),
+    this.pageId = const Value.absent(),
+    this.left = const Value.absent(),
+    this.top = const Value.absent(),
+    this.width = const Value.absent(),
+    this.height = const Value.absent(),
   });
   SpruesCompanion.insert({
     this.id = const Value.absent(),
     required int kitId,
-    required String letter,
+    required String name,
     required int partCount,
+    this.copies = const Value.absent(),
+    this.pageId = const Value.absent(),
+    this.left = const Value.absent(),
+    this.top = const Value.absent(),
+    this.width = const Value.absent(),
+    this.height = const Value.absent(),
   }) : kitId = Value(kitId),
-       letter = Value(letter),
+       name = Value(name),
        partCount = Value(partCount);
   static Insertable<Sprue> custom({
     Expression<int>? id,
     Expression<int>? kitId,
-    Expression<String>? letter,
+    Expression<String>? name,
     Expression<int>? partCount,
+    Expression<int>? copies,
+    Expression<int>? pageId,
+    Expression<double>? left,
+    Expression<double>? top,
+    Expression<double>? width,
+    Expression<double>? height,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (kitId != null) 'kit_id': kitId,
-      if (letter != null) 'letter': letter,
+      if (name != null) 'name': name,
       if (partCount != null) 'part_count': partCount,
+      if (copies != null) 'copies': copies,
+      if (pageId != null) 'page_id': pageId,
+      if (left != null) 'left': left,
+      if (top != null) 'top': top,
+      if (width != null) 'width': width,
+      if (height != null) 'height': height,
     });
   }
 
   SpruesCompanion copyWith({
     Value<int>? id,
     Value<int>? kitId,
-    Value<String>? letter,
+    Value<String>? name,
     Value<int>? partCount,
+    Value<int>? copies,
+    Value<int?>? pageId,
+    Value<double?>? left,
+    Value<double?>? top,
+    Value<double?>? width,
+    Value<double?>? height,
   }) {
     return SpruesCompanion(
       id: id ?? this.id,
       kitId: kitId ?? this.kitId,
-      letter: letter ?? this.letter,
+      name: name ?? this.name,
       partCount: partCount ?? this.partCount,
+      copies: copies ?? this.copies,
+      pageId: pageId ?? this.pageId,
+      left: left ?? this.left,
+      top: top ?? this.top,
+      width: width ?? this.width,
+      height: height ?? this.height,
     );
   }
 
@@ -4084,11 +4358,29 @@ class SpruesCompanion extends UpdateCompanion<Sprue> {
     if (kitId.present) {
       map['kit_id'] = Variable<int>(kitId.value);
     }
-    if (letter.present) {
-      map['letter'] = Variable<String>(letter.value);
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
     }
     if (partCount.present) {
       map['part_count'] = Variable<int>(partCount.value);
+    }
+    if (copies.present) {
+      map['copies'] = Variable<int>(copies.value);
+    }
+    if (pageId.present) {
+      map['page_id'] = Variable<int>(pageId.value);
+    }
+    if (left.present) {
+      map['left'] = Variable<double>(left.value);
+    }
+    if (top.present) {
+      map['top'] = Variable<double>(top.value);
+    }
+    if (width.present) {
+      map['width'] = Variable<double>(width.value);
+    }
+    if (height.present) {
+      map['height'] = Variable<double>(height.value);
     }
     return map;
   }
@@ -4098,8 +4390,14 @@ class SpruesCompanion extends UpdateCompanion<Sprue> {
     return (StringBuffer('SpruesCompanion(')
           ..write('id: $id, ')
           ..write('kitId: $kitId, ')
-          ..write('letter: $letter, ')
-          ..write('partCount: $partCount')
+          ..write('name: $name, ')
+          ..write('partCount: $partCount, ')
+          ..write('copies: $copies, ')
+          ..write('pageId: $pageId, ')
+          ..write('left: $left, ')
+          ..write('top: $top, ')
+          ..write('width: $width, ')
+          ..write('height: $height')
           ..write(')'))
         .toString();
   }
@@ -4151,12 +4449,27 @@ class $PartsTable extends Parts with TableInfo<$PartsTable, Part> {
   late final GeneratedColumn<String> sprue = GeneratedColumn<String>(
     'sprue',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isUnusedMeta = const VerificationMeta(
+    'isUnused',
   );
   @override
-  List<GeneratedColumn> get $columns => [id, kitId, reference, sprue];
+  late final GeneratedColumn<bool> isUnused = GeneratedColumn<bool>(
+    'is_unused',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_unused" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, kitId, reference, sprue, isUnused];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -4193,8 +4506,12 @@ class $PartsTable extends Parts with TableInfo<$PartsTable, Part> {
         _sprueMeta,
         sprue.isAcceptableOrUnknown(data['sprue']!, _sprueMeta),
       );
-    } else if (isInserting) {
-      context.missing(_sprueMeta);
+    }
+    if (data.containsKey('is_unused')) {
+      context.handle(
+        _isUnusedMeta,
+        isUnused.isAcceptableOrUnknown(data['is_unused']!, _isUnusedMeta),
+      );
     }
     return context;
   }
@@ -4224,6 +4541,10 @@ class $PartsTable extends Parts with TableInfo<$PartsTable, Part> {
       sprue: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}sprue'],
+      ),
+      isUnused: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_unused'],
       )!,
     );
   }
@@ -4241,13 +4562,18 @@ class Part extends DataClass implements Insertable<Part> {
   /// Reference as printed in the manual, e.g. "B12".
   final String reference;
 
-  /// Sprue letter, e.g. "B".
-  final String sprue;
+  /// Name of its sprue (see Sprues.name), e.g. "B"; null while the sprue
+  /// is not known (a part numbered "26" with no letter).
+  final String? sprue;
+
+  /// Greyed out on the parts plan: not used in this version of the kit.
+  final bool isUnused;
   const Part({
     required this.id,
     required this.kitId,
     required this.reference,
-    required this.sprue,
+    this.sprue,
+    required this.isUnused,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4255,7 +4581,10 @@ class Part extends DataClass implements Insertable<Part> {
     map['id'] = Variable<int>(id);
     map['kit_id'] = Variable<int>(kitId);
     map['reference'] = Variable<String>(reference);
-    map['sprue'] = Variable<String>(sprue);
+    if (!nullToAbsent || sprue != null) {
+      map['sprue'] = Variable<String>(sprue);
+    }
+    map['is_unused'] = Variable<bool>(isUnused);
     return map;
   }
 
@@ -4264,7 +4593,10 @@ class Part extends DataClass implements Insertable<Part> {
       id: Value(id),
       kitId: Value(kitId),
       reference: Value(reference),
-      sprue: Value(sprue),
+      sprue: sprue == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sprue),
+      isUnused: Value(isUnused),
     );
   }
 
@@ -4277,7 +4609,8 @@ class Part extends DataClass implements Insertable<Part> {
       id: serializer.fromJson<int>(json['id']),
       kitId: serializer.fromJson<int>(json['kitId']),
       reference: serializer.fromJson<String>(json['reference']),
-      sprue: serializer.fromJson<String>(json['sprue']),
+      sprue: serializer.fromJson<String?>(json['sprue']),
+      isUnused: serializer.fromJson<bool>(json['isUnused']),
     );
   }
   @override
@@ -4287,23 +4620,31 @@ class Part extends DataClass implements Insertable<Part> {
       'id': serializer.toJson<int>(id),
       'kitId': serializer.toJson<int>(kitId),
       'reference': serializer.toJson<String>(reference),
-      'sprue': serializer.toJson<String>(sprue),
+      'sprue': serializer.toJson<String?>(sprue),
+      'isUnused': serializer.toJson<bool>(isUnused),
     };
   }
 
-  Part copyWith({int? id, int? kitId, String? reference, String? sprue}) =>
-      Part(
-        id: id ?? this.id,
-        kitId: kitId ?? this.kitId,
-        reference: reference ?? this.reference,
-        sprue: sprue ?? this.sprue,
-      );
+  Part copyWith({
+    int? id,
+    int? kitId,
+    String? reference,
+    Value<String?> sprue = const Value.absent(),
+    bool? isUnused,
+  }) => Part(
+    id: id ?? this.id,
+    kitId: kitId ?? this.kitId,
+    reference: reference ?? this.reference,
+    sprue: sprue.present ? sprue.value : this.sprue,
+    isUnused: isUnused ?? this.isUnused,
+  );
   Part copyWithCompanion(PartsCompanion data) {
     return Part(
       id: data.id.present ? data.id.value : this.id,
       kitId: data.kitId.present ? data.kitId.value : this.kitId,
       reference: data.reference.present ? data.reference.value : this.reference,
       sprue: data.sprue.present ? data.sprue.value : this.sprue,
+      isUnused: data.isUnused.present ? data.isUnused.value : this.isUnused,
     );
   }
 
@@ -4313,13 +4654,14 @@ class Part extends DataClass implements Insertable<Part> {
           ..write('id: $id, ')
           ..write('kitId: $kitId, ')
           ..write('reference: $reference, ')
-          ..write('sprue: $sprue')
+          ..write('sprue: $sprue, ')
+          ..write('isUnused: $isUnused')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, kitId, reference, sprue);
+  int get hashCode => Object.hash(id, kitId, reference, sprue, isUnused);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4327,39 +4669,44 @@ class Part extends DataClass implements Insertable<Part> {
           other.id == this.id &&
           other.kitId == this.kitId &&
           other.reference == this.reference &&
-          other.sprue == this.sprue);
+          other.sprue == this.sprue &&
+          other.isUnused == this.isUnused);
 }
 
 class PartsCompanion extends UpdateCompanion<Part> {
   final Value<int> id;
   final Value<int> kitId;
   final Value<String> reference;
-  final Value<String> sprue;
+  final Value<String?> sprue;
+  final Value<bool> isUnused;
   const PartsCompanion({
     this.id = const Value.absent(),
     this.kitId = const Value.absent(),
     this.reference = const Value.absent(),
     this.sprue = const Value.absent(),
+    this.isUnused = const Value.absent(),
   });
   PartsCompanion.insert({
     this.id = const Value.absent(),
     required int kitId,
     required String reference,
-    required String sprue,
+    this.sprue = const Value.absent(),
+    this.isUnused = const Value.absent(),
   }) : kitId = Value(kitId),
-       reference = Value(reference),
-       sprue = Value(sprue);
+       reference = Value(reference);
   static Insertable<Part> custom({
     Expression<int>? id,
     Expression<int>? kitId,
     Expression<String>? reference,
     Expression<String>? sprue,
+    Expression<bool>? isUnused,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (kitId != null) 'kit_id': kitId,
       if (reference != null) 'reference': reference,
       if (sprue != null) 'sprue': sprue,
+      if (isUnused != null) 'is_unused': isUnused,
     });
   }
 
@@ -4367,13 +4714,15 @@ class PartsCompanion extends UpdateCompanion<Part> {
     Value<int>? id,
     Value<int>? kitId,
     Value<String>? reference,
-    Value<String>? sprue,
+    Value<String?>? sprue,
+    Value<bool>? isUnused,
   }) {
     return PartsCompanion(
       id: id ?? this.id,
       kitId: kitId ?? this.kitId,
       reference: reference ?? this.reference,
       sprue: sprue ?? this.sprue,
+      isUnused: isUnused ?? this.isUnused,
     );
   }
 
@@ -4392,6 +4741,9 @@ class PartsCompanion extends UpdateCompanion<Part> {
     if (sprue.present) {
       map['sprue'] = Variable<String>(sprue.value);
     }
+    if (isUnused.present) {
+      map['is_unused'] = Variable<bool>(isUnused.value);
+    }
     return map;
   }
 
@@ -4401,7 +4753,8 @@ class PartsCompanion extends UpdateCompanion<Part> {
           ..write('id: $id, ')
           ..write('kitId: $kitId, ')
           ..write('reference: $reference, ')
-          ..write('sprue: $sprue')
+          ..write('sprue: $sprue, ')
+          ..write('isUnused: $isUnused')
           ..write(')'))
         .toString();
   }
@@ -6488,6 +6841,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('sprues', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'manual_pages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('sprues', kind: UpdateKind.update)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -8902,6 +9262,25 @@ final class $$ManualPagesTableReferences
     );
   }
 
+  static MultiTypedResultKey<$SpruesTable, List<Sprue>> _spruesRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.sprues,
+    aliasName: 'manual_pages__id__sprues__page_id',
+  );
+
+  $$SpruesTableProcessedTableManager get spruesRefs {
+    final manager = $$SpruesTableTableManager(
+      $_db,
+      $_db.sprues,
+    ).filter((f) => f.pageId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_spruesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$PlacementsTable, List<Placement>>
   _placementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.placements,
@@ -9062,6 +9441,31 @@ class $$ManualPagesTableFilterComposer
           }) => $$StepZonesTableFilterComposer(
             $db: $db,
             $table: $db.stepZones,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> spruesRefs(
+    Expression<bool> Function($$SpruesTableFilterComposer f) f,
+  ) {
+    final $$SpruesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.sprues,
+      getReferencedColumn: (t) => t.pageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SpruesTableFilterComposer(
+            $db: $db,
+            $table: $db.sprues,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -9318,6 +9722,31 @@ class $$ManualPagesTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> spruesRefs<T extends Object>(
+    Expression<T> Function($$SpruesTableAnnotationComposer a) f,
+  ) {
+    final $$SpruesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.sprues,
+      getReferencedColumn: (t) => t.pageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SpruesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.sprues,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> placementsRefs<T extends Object>(
     Expression<T> Function($$PlacementsTableAnnotationComposer a) f,
   ) {
@@ -9411,6 +9840,7 @@ class $$ManualPagesTableTableManager
             bool kitId,
             bool kitsRefs,
             bool stepZonesRefs,
+            bool spruesRefs,
             bool placementsRefs,
             bool pageReadingsRefs,
             bool colourTableRowsRefs,
@@ -9476,6 +9906,7 @@ class $$ManualPagesTableTableManager
                 kitId = false,
                 kitsRefs = false,
                 stepZonesRefs = false,
+                spruesRefs = false,
                 placementsRefs = false,
                 pageReadingsRefs = false,
                 colourTableRowsRefs = false,
@@ -9485,6 +9916,7 @@ class $$ManualPagesTableTableManager
                   explicitlyWatchedTables: [
                     if (kitsRefs) db.kits,
                     if (stepZonesRefs) db.stepZones,
+                    if (spruesRefs) db.sprues,
                     if (placementsRefs) db.placements,
                     if (pageReadingsRefs) db.pageReadings,
                     if (colourTableRowsRefs) db.colourTableRows,
@@ -9557,6 +9989,26 @@ class $$ManualPagesTableTableManager
                                 table,
                                 p0,
                               ).stepZonesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'page_id',
+                          typedResults: items,
+                        ),
+                      if (spruesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ManualPage,
+                          $ManualPagesTable,
+                          Sprue,
+                          $SpruesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ManualPagesTableReferences
+                              ._spruesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ManualPagesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).spruesRefs,
                           currentColumn: 'id',
                           referencedColumn: 'page_id',
                           typedResults: items,
@@ -9645,6 +10097,7 @@ typedef $$ManualPagesTableProcessedTableManager =
         bool kitId,
         bool kitsRefs,
         bool stepZonesRefs,
+        bool spruesRefs,
         bool placementsRefs,
         bool pageReadingsRefs,
         bool colourTableRowsRefs,
@@ -11557,14 +12010,26 @@ typedef $$StepZonesTableProcessedTableManager =
 typedef $$SpruesTableCreateCompanionBuilder = SpruesCompanion Function({
   Value<int> id,
   required int kitId,
-  required String letter,
+  required String name,
   required int partCount,
+  Value<int> copies,
+  Value<int?> pageId,
+  Value<double?> left,
+  Value<double?> top,
+  Value<double?> width,
+  Value<double?> height,
 });
 typedef $$SpruesTableUpdateCompanionBuilder = SpruesCompanion Function({
   Value<int> id,
   Value<int> kitId,
-  Value<String> letter,
+  Value<String> name,
   Value<int> partCount,
+  Value<int> copies,
+  Value<int?> pageId,
+  Value<double?> left,
+  Value<double?> top,
+  Value<double?> width,
+  Value<double?> height,
 });
 
 final class $$SpruesTableReferences
@@ -11587,6 +12052,23 @@ final class $$SpruesTableReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static $ManualPagesTable _pageIdTable(_$AppDatabase db) =>
+      db.manualPages.createAlias('sprues__page_id__manual_pages__id');
+
+  $$ManualPagesTableProcessedTableManager? get pageId {
+    final $_column = $_itemColumn<int>('page_id');
+    if ($_column == null) return null;
+    final manager = $$ManualPagesTableTableManager(
+      $_db,
+      $_db.manualPages,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_pageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 }
 
 class $$SpruesTableFilterComposer
@@ -11603,13 +12085,38 @@ class $$SpruesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get letter => $composableBuilder(
-    column: $table.letter,
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
     builder: (column) => ColumnFilters(column),
   );
 
   ColumnFilters<int> get partCount => $composableBuilder(
     column: $table.partCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get copies => $composableBuilder(
+    column: $table.copies,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get left => $composableBuilder(
+    column: $table.left,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get top => $composableBuilder(
+    column: $table.top,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get width => $composableBuilder(
+    column: $table.width,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get height => $composableBuilder(
+    column: $table.height,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -11635,6 +12142,29 @@ class $$SpruesTableFilterComposer
     );
     return composer;
   }
+
+  $$ManualPagesTableFilterComposer get pageId {
+    final $$ManualPagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pageId,
+      referencedTable: $db.manualPages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ManualPagesTableFilterComposer(
+            $db: $db,
+            $table: $db.manualPages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$SpruesTableOrderingComposer
@@ -11651,13 +12181,38 @@ class $$SpruesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get letter => $composableBuilder(
-    column: $table.letter,
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
     builder: (column) => ColumnOrderings(column),
   );
 
   ColumnOrderings<int> get partCount => $composableBuilder(
     column: $table.partCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get copies => $composableBuilder(
+    column: $table.copies,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get left => $composableBuilder(
+    column: $table.left,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get top => $composableBuilder(
+    column: $table.top,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get width => $composableBuilder(
+    column: $table.width,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get height => $composableBuilder(
+    column: $table.height,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -11683,6 +12238,29 @@ class $$SpruesTableOrderingComposer
     );
     return composer;
   }
+
+  $$ManualPagesTableOrderingComposer get pageId {
+    final $$ManualPagesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pageId,
+      referencedTable: $db.manualPages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ManualPagesTableOrderingComposer(
+            $db: $db,
+            $table: $db.manualPages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$SpruesTableAnnotationComposer
@@ -11697,11 +12275,26 @@ class $$SpruesTableAnnotationComposer
   GeneratedColumn<int> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
 
-  GeneratedColumn<String> get letter =>
-      $composableBuilder(column: $table.letter, builder: (column) => column);
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
 
   GeneratedColumn<int> get partCount =>
       $composableBuilder(column: $table.partCount, builder: (column) => column);
+
+  GeneratedColumn<int> get copies =>
+      $composableBuilder(column: $table.copies, builder: (column) => column);
+
+  GeneratedColumn<double> get left =>
+      $composableBuilder(column: $table.left, builder: (column) => column);
+
+  GeneratedColumn<double> get top =>
+      $composableBuilder(column: $table.top, builder: (column) => column);
+
+  GeneratedColumn<double> get width =>
+      $composableBuilder(column: $table.width, builder: (column) => column);
+
+  GeneratedColumn<double> get height =>
+      $composableBuilder(column: $table.height, builder: (column) => column);
 
   $$KitsTableAnnotationComposer get kitId {
     final $$KitsTableAnnotationComposer composer = $composerBuilder(
@@ -11725,6 +12318,29 @@ class $$SpruesTableAnnotationComposer
     );
     return composer;
   }
+
+  $$ManualPagesTableAnnotationComposer get pageId {
+    final $$ManualPagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pageId,
+      referencedTable: $db.manualPages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ManualPagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.manualPages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$SpruesTableTableManager
@@ -11740,7 +12356,7 @@ class $$SpruesTableTableManager
           $$SpruesTableUpdateCompanionBuilder,
           (Sprue, $$SpruesTableReferences),
           Sprue,
-          PrefetchHooks Function({bool kitId})
+          PrefetchHooks Function({bool kitId, bool pageId})
         > {
   $$SpruesTableTableManager(_$AppDatabase db, $SpruesTable table)
     : super(
@@ -11757,25 +12373,49 @@ class $$SpruesTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<int> kitId = const Value.absent(),
-                Value<String> letter = const Value.absent(),
+                Value<String> name = const Value.absent(),
                 Value<int> partCount = const Value.absent(),
+                Value<int> copies = const Value.absent(),
+                Value<int?> pageId = const Value.absent(),
+                Value<double?> left = const Value.absent(),
+                Value<double?> top = const Value.absent(),
+                Value<double?> width = const Value.absent(),
+                Value<double?> height = const Value.absent(),
               }) => SpruesCompanion(
                 id: id,
                 kitId: kitId,
-                letter: letter,
+                name: name,
                 partCount: partCount,
+                copies: copies,
+                pageId: pageId,
+                left: left,
+                top: top,
+                width: width,
+                height: height,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
                 required int kitId,
-                required String letter,
+                required String name,
                 required int partCount,
+                Value<int> copies = const Value.absent(),
+                Value<int?> pageId = const Value.absent(),
+                Value<double?> left = const Value.absent(),
+                Value<double?> top = const Value.absent(),
+                Value<double?> width = const Value.absent(),
+                Value<double?> height = const Value.absent(),
               }) => SpruesCompanion.insert(
                 id: id,
                 kitId: kitId,
-                letter: letter,
+                name: name,
                 partCount: partCount,
+                copies: copies,
+                pageId: pageId,
+                left: left,
+                top: top,
+                width: width,
+                height: height,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -11785,7 +12425,7 @@ class $$SpruesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({kitId = false}) {
+          prefetchHooksCallback: ({kitId = false, pageId = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [],
@@ -11817,6 +12457,18 @@ class $$SpruesTableTableManager
                             .id,
                       ) as T;
                     }
+                    if (pageId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.pageId,
+                        referencedTable: $$SpruesTableReferences._pageIdTable(
+                          db,
+                        ),
+                        referencedColumn: $$SpruesTableReferences
+                            ._pageIdTable(db)
+                            .id,
+                      ) as T;
+                    }
 
                     return state;
                   },
@@ -11841,19 +12493,21 @@ typedef $$SpruesTableProcessedTableManager =
       $$SpruesTableUpdateCompanionBuilder,
       (Sprue, $$SpruesTableReferences),
       Sprue,
-      PrefetchHooks Function({bool kitId})
+      PrefetchHooks Function({bool kitId, bool pageId})
     >;
 typedef $$PartsTableCreateCompanionBuilder = PartsCompanion Function({
   Value<int> id,
   required int kitId,
   required String reference,
-  required String sprue,
+  Value<String?> sprue,
+  Value<bool> isUnused,
 });
 typedef $$PartsTableUpdateCompanionBuilder = PartsCompanion Function({
   Value<int> id,
   Value<int> kitId,
   Value<String> reference,
-  Value<String> sprue,
+  Value<String?> sprue,
+  Value<bool> isUnused,
 });
 
 final class $$PartsTableReferences
@@ -11916,6 +12570,11 @@ class $$PartsTableFilterComposer extends Composer<_$AppDatabase, $PartsTable> {
 
   ColumnFilters<String> get sprue => $composableBuilder(
     column: $table.sprue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isUnused => $composableBuilder(
+    column: $table.isUnused,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -11992,6 +12651,11 @@ class $$PartsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isUnused => $composableBuilder(
+    column: $table.isUnused,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$KitsTableOrderingComposer get kitId {
     final $$KitsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -12033,6 +12697,9 @@ class $$PartsTableAnnotationComposer
 
   GeneratedColumn<String> get sprue =>
       $composableBuilder(column: $table.sprue, builder: (column) => column);
+
+  GeneratedColumn<bool> get isUnused =>
+      $composableBuilder(column: $table.isUnused, builder: (column) => column);
 
   $$KitsTableAnnotationComposer get kitId {
     final $$KitsTableAnnotationComposer composer = $composerBuilder(
@@ -12114,24 +12781,28 @@ class $$PartsTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<int> kitId = const Value.absent(),
                 Value<String> reference = const Value.absent(),
-                Value<String> sprue = const Value.absent(),
+                Value<String?> sprue = const Value.absent(),
+                Value<bool> isUnused = const Value.absent(),
               }) => PartsCompanion(
                 id: id,
                 kitId: kitId,
                 reference: reference,
                 sprue: sprue,
+                isUnused: isUnused,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
                 required int kitId,
                 required String reference,
-                required String sprue,
+                Value<String?> sprue = const Value.absent(),
+                Value<bool> isUnused = const Value.absent(),
               }) => PartsCompanion.insert(
                 id: id,
                 kitId: kitId,
                 reference: reference,
                 sprue: sprue,
+                isUnused: isUnused,
               ),
           withReferenceMapper: (p0) => p0
               .map(

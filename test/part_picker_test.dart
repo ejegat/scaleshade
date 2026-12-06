@@ -6,8 +6,8 @@ import 'package:scaleshade/features/placements/part_picker_dialog.dart';
 
 void main() {
   const sprues = [
-    Sprue(id: 1, kitId: 1, letter: 'A', partCount: 60),
-    Sprue(id: 2, kitId: 1, letter: 'B', partCount: 14),
+    Sprue(id: 1, kitId: 1, name: 'A', partCount: 60, copies: 1),
+    Sprue(id: 2, kitId: 1, name: 'B', partCount: 14, copies: 1),
   ];
 
   /// Opens the part picker on a tablet-sized screen, with or without the
@@ -63,5 +63,48 @@ void main() {
   testWidgets('no sprue declared, keyboard open: no overflow', (tester) async {
     await openPicker(tester, keyboard: 420, withSprues: const []);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a named sprue asks for the part number, kept with the sprue', (
+    tester,
+  ) async {
+    PickedPart? picked;
+    tester.view.physicalSize = const Size(1472, 920);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: FilledButton(
+                onPressed: () async => picked = await showPartPicker(
+                  context,
+                  title: 'Pièce en couleur A',
+                  sprues: const [
+                    Sprue(
+                      id: 3,
+                      kitId: 1,
+                      name: 'Carrosserie',
+                      partCount: 30,
+                      copies: 1,
+                    ),
+                  ],
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Numéro de la pièce sur « Carrosserie »'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '26');
+    await tester.tap(find.text('Valider'));
+    await tester.pumpAndSettle();
+    expect(picked, (reference: '26', sprue: 'Carrosserie'));
   });
 }

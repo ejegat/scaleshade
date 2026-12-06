@@ -74,9 +74,77 @@ void main() {
       throwsA(isA<DuplicateSprueException>()),
     );
     final sprues = await repo.watchSprues(kitId).first;
-    expect(sprues.map((s) => s.letter), ['A', 'C']);
+    expect(sprues.map((s) => s.name), ['A', 'C']);
     await repo.updateSprue(sprues.last, 'B', 12);
     expect((await repo.watchSprues(kitId).first).last.partCount, 12);
+  });
+
+  test('sprue names: a letter, or a name kept as typed', () {
+    expect(normalizeSprueName(' pe '), 'PE');
+    expect(normalizeSprueName('carrosserie  avant'), 'carrosserie avant');
+    expect(isLetterSprue('B'), isTrue);
+    expect(isLetterSprue('Vis'), isFalse);
+    expect(sprueTitle('B'), 'Grappe B');
+    expect(sprueTitle('Carrosserie'), 'Carrosserie');
+  });
+
+  test('a named sprue holds parts numbered without a letter', () async {
+    await steps.addStep(kitId, pageId, (
+      left: 0,
+      top: 0,
+      width: 1,
+      height: 0.5,
+    ));
+    final step = await stepNumber(1);
+    final red = await palette.addSwatch(kitId: kitId, manualCode: '31');
+    await repo.addSprue(kitId, 'Carrosserie', 30, copies: 2);
+    expect(
+      () => repo.addSprue(kitId, 'carrosserie', 3),
+      throwsA(isA<DuplicateSprueException>()),
+    );
+    var sprue = (await repo.watchSprues(kitId).first).single;
+    expect(sprue.copies, 2);
+
+    // A part read without a sprue, then placed on the named sprue.
+    await place(step.step.id, red, '26', 0.2, 0.2);
+    expect((await db.select(db.parts).getSingle()).sprue, isNull);
+    await repo.addPlacement(
+      kitId: kitId,
+      stepId: step.step.id,
+      pageId: pageId,
+      swatchId: red,
+      partReference: '26',
+      sprue: 'Carrosserie',
+      x: 0.3,
+      y: 0.3,
+    );
+    var part = await db.select(db.parts).getSingle();
+    expect(part.sprue, 'Carrosserie');
+    expect(part.isUnused, isFalse);
+
+    // Renaming the sprue moves its parts; deleting it leaves them without.
+    await repo.updateSprue(sprue, 'Caisse', 30);
+    expect((await db.select(db.parts).getSingle()).sprue, 'Caisse');
+    expect((await repo.watchSprues(kitId).first).single.copies, 2);
+    sprue = (await repo.watchSprues(kitId).first).single;
+    await repo.deleteSprue(sprue);
+    part = await db.select(db.parts).getSingle();
+    expect(part.sprue, isNull);
+  });
+
+  test('a lettered part keeps its letter when its sprue goes', () async {
+    await steps.addStep(kitId, pageId, (
+      left: 0,
+      top: 0,
+      width: 1,
+      height: 0.5,
+    ));
+    final step = await stepNumber(1);
+    final grey = await palette.addSwatch(kitId: kitId, manualCode: 'XF-63');
+    await repo.addSprue(kitId, 'b', 14);
+    await place(step.step.id, grey, 'b12', 0.2, 0.2);
+    await repo.deleteSprue((await repo.watchSprues(kitId).first).single);
+    expect((await db.select(db.parts).getSingle()).sprue, 'B');
   });
 
   test('the sprue plan page is forgotten when the page is deleted', () async {

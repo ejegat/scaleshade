@@ -14,6 +14,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
 import '../../core/files/photo_store.dart';
+import '../placements/placement_repository.dart' show isLetterSprue;
 import 'colour_table.dart';
 import 'marker_reader.dart';
 import 'part_codes.dart';
@@ -93,7 +94,11 @@ class PartCodeReadingService {
           ? (profile.minHeight + profile.maxHeight) / 2
           : heights[heights.length ~/ 2],
       labels: labels,
-      sprues: {for (final s in sprues) s.letter.toUpperCase(): s.partCount},
+      // Only sprues with a printed letter name parts ("B12").
+      sprues: {
+        for (final s in sprues)
+          if (isLetterSprue(s.name)) s.name: s.partCount,
+      },
     );
   }
 

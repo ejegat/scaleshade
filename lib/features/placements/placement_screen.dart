@@ -94,7 +94,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
       return;
     }
     final sprues = ref.read(spruesProvider(widget.kitId)).value ?? const [];
-    final reference = await showPartPicker(
+    final picked = await showPartPicker(
       context,
       title: 'Pièce en ${_swatchTitle(swatch)}',
       sprues: sprues,
@@ -104,14 +104,15 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
           if (p.placement.swatchId == swatch.id) p.part.reference,
       },
     );
-    if (reference == null) return;
-    _lastSprue = sprueOf(reference);
+    if (picked == null) return;
+    _lastSprue = picked.sprue ?? sprueOf(picked.reference);
     await _repo.addPlacement(
       kitId: widget.kitId,
       stepId: step.step.id,
       pageId: zone.pageId,
       swatchId: swatch.id,
-      partReference: reference,
+      partReference: picked.reference,
+      sprue: picked.sprue,
       x: point.dx,
       y: point.dy,
     );
@@ -161,15 +162,20 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     if (!mounted) return;
     switch (action) {
       case 'part':
-        final reference = await showPartPicker(
+        final picked = await showPartPicker(
           context,
           title:
               'Pièce en ${swatch == null ? 'couleur' : _swatchTitle(swatch)}',
           sprues: ref.read(spruesProvider(widget.kitId)).value ?? const [],
           initialReference: placed.part.reference,
+          initialSprue: placed.part.sprue,
         );
-        if (reference != null) {
-          await _repo.updatePlacement(placed, partReference: reference);
+        if (picked != null) {
+          await _repo.updatePlacement(
+            placed,
+            partReference: picked.reference,
+            sprue: picked.sprue,
+          );
         }
       case 'swatch':
         final id = await _chooseSwatch(swatches, placed.placement.swatchId);
@@ -192,6 +198,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                   pageId: placed.placement.pageId,
                   swatchId: placed.placement.swatchId,
                   partReference: placed.part.reference,
+                  sprue: placed.part.sprue,
                   x: placed.placement.x,
                   y: placed.placement.y,
                 ),

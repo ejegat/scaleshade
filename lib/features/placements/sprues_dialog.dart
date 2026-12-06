@@ -8,8 +8,8 @@ import '../../core/utils/plural.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import 'placement_repository.dart';
 
-/// Opens the list of the kit's sprues: letter and number of parts, to add,
-/// correct or delete.
+/// Opens the list of the kit's sprues: name (printed letter or a name),
+/// number of parts and copies, to add, correct or delete.
 Future<void> showSpruesDialog(BuildContext context, {required int kitId}) {
   return showDialog<void>(
     context: context,
@@ -29,22 +29,35 @@ class _SpruesDialog extends ConsumerWidget {
     Sprue? sprue,
   }) async {
     final repo = ref.read(placementRepositoryProvider);
-    final result = await showDialog<({String letter, int count})>(
+    final result = await showDialog<_SprueValue>(
       context: context,
       builder: (_) => _SprueForm(sprue: sprue, suggested: _nextLetter(sprues)),
     );
     if (result == null || !context.mounted) return;
     try {
       if (sprue == null) {
-        await repo.addSprue(kitId, result.letter, result.count);
+        await repo.addSprue(
+          kitId,
+          result.name,
+          result.count,
+          copies: result.copies,
+        );
       } else {
-        await repo.updateSprue(sprue, result.letter, result.count);
+        await repo.updateSprue(
+          sprue,
+          result.name,
+          result.count,
+          copies: result.copies,
+        );
       }
     } on DuplicateSprueException {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('La grappe ${result.letter} est déjà déclarée.'),
+          content: Text(
+            '${sprueTitle(normalizeSprueName(result.name))} est déjà '
+            'déclarée.',
+          ),
         ),
       );
     }
@@ -53,20 +66,28 @@ class _SpruesDialog extends ConsumerWidget {
   Future<void> _delete(BuildContext context, WidgetRef ref, Sprue sprue) async {
     final yes = await showConfirmDialog(
       context,
-      title: 'Supprimer la grappe ${sprue.letter} ?',
-      message:
-          'Les couleurs déjà posées sur ses pièces restent en place ; '
-          'seule la liste des numéros disparaît.',
+      title: 'Supprimer ${_the(sprue.name)} ?',
+      message: isLetterSprue(sprue.name)
+          ? 'Les couleurs déjà posées sur ses pièces restent en place ; '
+                'seule la liste des numéros disparaît.'
+          : 'Les couleurs déjà posées sur ses pièces restent en place ; '
+                'ces pièces n’auront plus de grappe.',
       confirmLabel: 'Supprimer',
     );
     if (yes) await ref.read(placementRepositoryProvider).deleteSprue(sprue);
   }
 
-  /// Letter after the last declared one: A, B, C…
+  /// "la grappe B", or the sprue's name.
+  static String _the(String name) =>
+      isLetterSprue(name) ? 'la grappe $name' : '« $name »';
+
+  /// Letter after the last declared one: A, B, C… Empty when the sprues
+  /// have names rather than letters.
   static String _nextLetter(List<Sprue> sprues) {
+    if (sprues.any((s) => !isLetterSprue(s.name))) return '';
     final singles = [
       for (final s in sprues)
-        if (s.letter.length == 1) s.letter.codeUnitAt(0),
+        if (s.name.length == 1) s.name.codeUnitAt(0),
     ];
     if (singles.isEmpty) return 'A';
     final next = singles.reduce((a, b) => a > b ? a : b) + 1;
@@ -76,7 +97,7 @@ class _SpruesDialog extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sprues = ref.watch(spruesProvider(kitId)).value ?? const <Sprue>[];
-    final total = sprues.fold(0, (sum, s) => sum + s.partCount);
+    final total = sprues.fold(0, (sum, s) => sum + s.partCount * s.copies);
     return AlertDialog(
       title: const Text('Grappes de la boîte'),
       content: SizedBox(
@@ -87,9 +108,10 @@ class _SpruesDialog extends ConsumerWidget {
           children: [
             Text(
               sprues.isEmpty
-                  ? 'Déclarez chaque grappe avec sa lettre et son nombre de '
-                        'pièces : à la pose des couleurs, il suffira de '
-                        'toucher le numéro de la pièce.'
+                  ? 'Déclarez chaque grappe de la boîte : sa lettre, ou un '
+                        'nom si la notice n’en imprime pas, et son nombre de '
+                        'pièces. À la pose des couleurs, il suffira de '
+                        'toucher la grappe puis la pièce.'
                   : '${plural(sprues.length, 'grappe')} · '
                         '${plural(total, 'pièce')}',
               style: const TextStyle(color: AppColors.textSecondary),
@@ -106,18 +128,27 @@ class _SpruesDialog extends ConsumerWidget {
                       leading: CircleAvatar(
                         backgroundColor: AppColors.background,
                         foregroundColor: AppColors.text,
-                        child: Text(
-                          sprue.letter,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
+                        child: isLetterSprue(sprue.name)
+                            ? Text(
+                                sprue.name,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              )
+                            : const Icon(Icons.grid_view, size: 20),
                       ),
-                      title: Text('Grappe ${sprue.letter}'),
-                      subtitle: Text(plural(sprue.partCount, 'pièce')),
+                      title: Text(sprueTitle(sprue.name)),
+                      subtitle: Text(
+                        [
+                          plural(sprue.partCount, 'pièce'),
+                          if (sprue.copies > 1) '${sprue.copies} exemplaires',
+                        ].join(' · '),
+                      ),
                       onTap: () => _edit(context, ref, sprues, sprue: sprue),
                       trailing: IconButton(
                         onPressed: () => _delete(context, ref, sprue),
                         icon: const Icon(Icons.delete_outline),
-                        tooltip: 'Supprimer la grappe ${sprue.letter}',
+                        tooltip: 'Supprimer ${_the(sprue.name)}',
                       ),
                     ),
                 ],
@@ -145,7 +176,9 @@ class _SpruesDialog extends ConsumerWidget {
   }
 }
 
-/// Letter and number of parts of one sprue.
+typedef _SprueValue = ({String name, int count, int copies});
+
+/// Name, number of parts and copies of one sprue.
 class _SprueForm extends StatefulWidget {
   const _SprueForm({this.sprue, required this.suggested});
 
@@ -157,27 +190,32 @@ class _SprueForm extends StatefulWidget {
 }
 
 class _SprueFormState extends State<_SprueForm> {
-  late final _letter = TextEditingController(
-    text: widget.sprue?.letter ?? widget.suggested,
+  late final _name = TextEditingController(
+    text: widget.sprue?.name ?? widget.suggested,
   );
   late final _count = TextEditingController(
     text: widget.sprue?.partCount.toString() ?? '',
   );
+  late final _copies = TextEditingController(
+    text: (widget.sprue?.copies ?? 1).toString(),
+  );
 
   @override
   void dispose() {
-    _letter.dispose();
+    _name.dispose();
     _count.dispose();
+    _copies.dispose();
     super.dispose();
   }
 
-  ({String letter, int count})? get _value {
-    final letter = _letter.text.trim().toUpperCase();
+  _SprueValue? get _value {
+    final name = normalizeSprueName(_name.text);
     final count = int.tryParse(_count.text.trim());
-    if (letter.isEmpty || count == null || count < 1 || count > 999) {
-      return null;
-    }
-    return (letter: letter, count: count);
+    final copies = int.tryParse(_copies.text.trim());
+    if (name.isEmpty || name.length > 40) return null;
+    if (count == null || count < 1 || count > 999) return null;
+    if (copies == null || copies < 1 || copies > 20) return null;
+    return (name: name, count: count, copies: copies);
   }
 
   void _submit() {
@@ -186,38 +224,65 @@ class _SprueFormState extends State<_SprueForm> {
 
   @override
   Widget build(BuildContext context) {
+    final number = [FilteringTextInputFormatter.digitsOnly];
     return AlertDialog(
       title: Text(
         widget.sprue == null
             ? 'Nouvelle grappe'
-            : 'Grappe ${widget.sprue!.letter}',
+            : sprueTitle(widget.sprue!.name),
       ),
       content: SizedBox(
-        width: 400,
-        child: Row(
+        width: 520,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(
-              width: 120,
-              child: TextField(
-                controller: _letter,
-                textCapitalization: TextCapitalization.characters,
-                decoration: const InputDecoration(labelText: 'Lettre'),
-                onChanged: (_) => setState(() {}),
-              ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: TextField(
-                controller: _count,
-                autofocus: true,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                  labelText: 'Nombre de pièces',
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: TextField(
+                    controller: _name,
+                    autofocus: widget.suggested.isEmpty,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      labelText: 'Lettre ou nom',
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
                 ),
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (_) => _submit(),
-              ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: TextField(
+                    controller: _count,
+                    autofocus: widget.suggested.isNotEmpty,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: number,
+                    decoration: const InputDecoration(labelText: 'Pièces'),
+                    onChanged: (_) => setState(() {}),
+                    onSubmitted: (_) => _submit(),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: TextField(
+                    controller: _copies,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: number,
+                    decoration: const InputDecoration(labelText: 'Exemplaires'),
+                    onChanged: (_) => setState(() {}),
+                    onSubmitted: (_) => _submit(),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'La lettre imprimée sur la grappe (A, B, PE…), ou un nom si la '
+              'notice n’en donne pas (ex. Carrosserie). Exemplaires : grappes '
+              'identiques dans la boîte.',
+              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
           ],
         ),

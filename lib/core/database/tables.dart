@@ -249,20 +249,37 @@ class ColourTableRows extends Table {
   )();
 }
 
-/// A sprue of the kit's box, declared by Eric: its letter and how many
-/// parts it holds (parts are then picked by number).
+/// A sprue of the kit's box, declared by Eric (preparation step "Grappes",
+/// every maker): its name, how many parts it holds and how many copies the
+/// box has, and where it is on the parts plan.
 class Sprues extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get kitId =>
       integer().references(Kits, #id, onDelete: KeyAction.cascade)();
 
-  /// Letter printed on the sprue, e.g. "B".
-  TextColumn get letter => text()();
+  /// Letter printed on the sprue ("B", "PE": its parts are "B12"), or a
+  /// name Eric gives when the manual prints none ("Carrosserie").
+  TextColumn get name => text()();
   IntColumn get partCount => integer()();
+
+  /// Identical sprues in the box.
+  IntColumn get copies => integer().withDefault(const Constant(1))();
+
+  /// Zone drawn on the parts plan: its page and rectangle (fractions of the
+  /// page); null when not drawn.
+  IntColumn get pageId => integer().nullable().references(
+    ManualPages,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  RealColumn get left => real().nullable()();
+  RealColumn get top => real().nullable()();
+  RealColumn get width => real().nullable()();
+  RealColumn get height => real().nullable()();
 
   @override
   List<Set<Column>> get uniqueKeys => [
-    {kitId, letter},
+    {kitId, name},
   ];
 }
 
@@ -275,8 +292,12 @@ class Parts extends Table {
   /// Reference as printed in the manual, e.g. "B12".
   TextColumn get reference => text()();
 
-  /// Sprue letter, e.g. "B".
-  TextColumn get sprue => text()();
+  /// Name of its sprue (see Sprues.name), e.g. "B"; null while the sprue
+  /// is not known (a part numbered "26" with no letter).
+  TextColumn get sprue => text().nullable()();
+
+  /// Greyed out on the parts plan: not used in this version of the kit.
+  BoolColumn get isUnused => boolean().withDefault(const Constant(false))();
 
   @override
   List<Set<Column>> get uniqueKeys => [

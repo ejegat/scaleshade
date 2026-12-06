@@ -50,8 +50,12 @@ class AppDatabase extends _$AppDatabase {
   /// 8. Brick 6: sprues of a kit and the page of their plan.
   /// 9. Mr. Color (Mr. Hobby) added to the starter catalogue (data only).
   /// 10. Brick 7a: proposed step zones and page readings.
+  /// 11. Brick 7b: colour table rows.
+  /// 12. Printed label of a colour table row.
+  /// 13. Sprues for every maker: free name, copies, zone on the parts plan;
+  ///     a part's sprue may be unknown; unused parts.
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -101,6 +105,32 @@ class AppDatabase extends _$AppDatabase {
         await customStatement(
           "UPDATE colour_table_rows SET label = CASE "
           "WHEN code GLOB 'C[0-9]*' THEN substr(code, 2) ELSE code END",
+        );
+      }
+      if (from < 13) {
+        // Tables rebuilt (foreign keys are not enforced yet here).
+        await m.alterTable(
+          TableMigration(
+            sprues,
+            columnTransformer: {sprues.name: const CustomExpression('letter')},
+            newColumns: [
+              sprues.copies,
+              sprues.pageId,
+              sprues.left,
+              sprues.top,
+              sprues.width,
+              sprues.height,
+            ],
+          ),
+        );
+        await m.alterTable(
+          TableMigration(
+            parts,
+            columnTransformer: {
+              parts.sprue: const CustomExpression("NULLIF(sprue, '')"),
+            },
+            newColumns: [parts.isUnused],
+          ),
         );
       }
     },

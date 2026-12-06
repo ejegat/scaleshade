@@ -67,6 +67,7 @@ void main() {
     int step,
     int swatch,
     String part, {
+    String? sprue,
     bool painted = false,
   }) async {
     final id = await placements.addPlacement(
@@ -75,6 +76,7 @@ void main() {
       pageId: pageId,
       swatchId: swatch,
       partReference: part,
+      sprue: sprue,
       x: 0.5,
       y: 0.5,
     );
@@ -165,6 +167,8 @@ void main() {
     await place(3, olive, 'A3'); // partial
     await place(3, olive, 'B7'); // undeclared sprue, later
     await place(3, olive, '12'); // no sprue letter
+    await placements.addSprue(kitId, 'Roues', 6);
+    await place(3, olive, '26', sprue: 'Roues'); // a named sprue
     await steps.setDone(await stepId(1), true);
 
     final p = await progress();
@@ -182,9 +186,12 @@ void main() {
     final groups = all.bySprue;
     expect(groups.map((g) => g.title), [
       'Grappe A',
+      'Roues',
       'Grappe B (non déclarée)',
       'Autres pièces',
     ]);
+    // A named sprue only lists the parts placed on it.
+    expect(groups[1].parts.map((x) => x.reference), ['26']);
     final a = groups.first;
     expect(a.parts.map((x) => (x.reference, x.state)), [
       ('A1', PartState.painted),
@@ -193,7 +200,7 @@ void main() {
       ('A4', PartState.none),
     ]);
     expect((a.painted, a.toPaint), (1, 3));
-    expect(groups[1].parts.single.state, PartState.later);
+    expect(groups[2].parts.single.state, PartState.later);
 
     final byColour = all.byColour;
     expect(byColour.map((c) => (c.swatch.manualCode, c.painted)), [

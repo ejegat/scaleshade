@@ -236,8 +236,8 @@ cases « peinte » en vert).
   les étapes (`removeEmptySteps`).
 - Correspondances : `features/catalog/match_repository.dart` (`MatchIndex`, dans les deux sens) ; fenêtre
   `paint_matches_dialog.dart` depuis le Catalogue ; lignes de peinture communes dans `paint_tile.dart`.
-- Pose : `features/placements/` (grappes `Sprues`, pièces créées à la première pose et supprimées quand plus
-  utilisées, `StepPageView` affiche la zone d'une étape, coordonnées en fractions de la page entière).
+- Pose : `features/placements/` (grappes `Sprues` à lettre ou à nom, voir parcours point 3 ; pièces créées à la
+  première pose et supprimées quand plus utilisées, `StepPageView` affiche la zone d'une étape, coordonnées en fractions de la page entière).
   Fusionner / couper des étapes déplace les poses (`step_repository.dart`). `Kits.spruePlanPageId` = page du plan.
 - Palette : `features/palette/`. `PaletteSwatches.manualPaintId` = peinture citée par la notice ;
   `paintId` = choix d'Eric, null = proposition automatique (même référence en stock, sinon meilleur équivalent
@@ -361,3 +361,9 @@ bilan ; Grappes ouvre encore la fenêtre `sprues_dialog.dart`), ✓ sur les éta
 `preparationProvider` d'après les données : pages, tableau sans ligne à vérifier, grappes, étapes sans zone proposée,
 poses), et pour une maquette en préparation une barre « Prochaine étape » avec Continuer et « Lancer la maquette »
 (toujours possible, non bloquant ; mis en avant quand les 5 étapes sont faites).
+Fait : 3a (06/12/2026, migration 12 → 13). `Sprues.name` (ex-`letter`) : lettre imprimée (1 ou 2 lettres, `isLetterSprue`,
+pièces « B12 » choisies dans une grille) ou nom libre (« Carrosserie », pièce = numéro tapé, rattachée à la grappe
+choisie) ; `copies` ; zone facultative `pageId` + rectangle (pas encore tracée). `Parts.sprue` nullable (grappe
+inconnue, ex. « 26 » lu sans lettre ; une pièce sans grappe prend celle choisie à la pose) ; `Parts.isUnused`
+(pas encore rempli). Renommer ou supprimer une grappe à nom déplace ou détache ses pièces ; une pièce « B12 » garde
+sa lettre. Reste 3b : écran Grappes avec la page du plan, « Tracer une grappe », lecture des numéros du plan.
