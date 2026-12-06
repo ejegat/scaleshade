@@ -1,7 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/database/app_database.dart' show Kit, KitStatus;
+import '../../core/database/app_database.dart'
+    show Kit, KitStatus, ShoppingOrigin;
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/swatch_dot.dart';
@@ -9,7 +10,11 @@ import '../kits/kit_form_screen.dart';
 import '../kits/kit_repository.dart';
 import '../manual/manual_screen.dart';
 import '../palette/palette_review.dart';
+import '../palette/palette_repository.dart';
 import '../palette/palette_screen.dart';
+import '../palette/scheme.dart';
+import '../shopping/shopping_repository.dart';
+import '../shopping/shopping_screen.dart';
 import '../placements/placement_repository.dart';
 import '../placements/placement_summary.dart';
 import 'kit_progress.dart';
@@ -466,6 +471,7 @@ class _ToDoCard extends ConsumerWidget {
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 16),
+          _MissingColours(kitId: kit.id, progress: progress),
           if (current == null)
             const _Hint('Toutes les étapes sont terminées.')
           else if (blocking.isEmpty) ...[
@@ -520,6 +526,102 @@ class _ToDoCard extends ConsumerWidget {
                 onTick: () => tick(group),
               ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Colours of the active scheme with nothing in stock, needed by the step
+/// in progress or the next one, with the way to the shopping list.
+class _MissingColours extends ConsumerWidget {
+  const _MissingColours({required this.kitId, required this.progress});
+
+  final int kitId;
+  final KitProgress progress;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = ref.watch(resolvedSchemeProvider(kitId));
+    final onList = ref.watch(shoppingPaintIdsProvider).value ?? const {};
+    if (scheme == null) return const SizedBox();
+    final rows = <({SwatchReview review, int step})>[];
+    final seen = <int>{};
+    for (final step in progress.currentAndNext) {
+      for (final id in progress.swatchesOn(step.step.id)) {
+        final review = scheme.byId[id];
+        if (review == null || review.status != SwatchStatus.missing) continue;
+        if (seen.add(id)) rows.add((review: review, step: step.step.number));
+      }
+    }
+    if (rows.isEmpty) return const SizedBox();
+    rows.sort(
+      (a, b) => a.review.swatch.number.compareTo(b.review.swatch.number),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const _SectionLabel(
+            'Couleurs manquantes',
+            color: AppColors.missingText,
+          ),
+          for (final (:review, :step) in rows)
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+              decoration: BoxDecoration(
+                color: AppColors.missing,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  SwatchDot(number: review.swatch.number, color: review.color),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      '${review.paint?.label ?? review.swatch.manualCode} '
+                      'manque pour l’étape $step',
+                      style: const TextStyle(fontSize: 15),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (review.paint case final paint?
+                      when !onList.contains(paint.paint.id))
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(
+                          kMinTouchTarget,
+                          kMinTouchTarget,
+                        ),
+                        backgroundColor: AppColors.surface,
+                      ),
+                      onPressed: () => ref
+                          .read(shoppingRepositoryProvider)
+                          .addAll(
+                            [paint.paint.id],
+                            ShoppingOrigin.review,
+                            kitId: kitId,
+                          ),
+                      child: const Text('Ajouter à la liste'),
+                    )
+                  else if (review.paint == null)
+                    const Padding(
+                      padding: EdgeInsets.only(right: 8),
+                      child: Text(
+                        'pas dans le catalogue',
+                        style: TextStyle(color: AppColors.textSecondary),
+                      ),
+                    )
+                  else
+                    TextButton(
+                      onPressed: () => openShoppingList(context),
+                      child: const Text('Voir la liste d’achats'),
+                    ),
+                ],
+              ),
+            ),
         ],
       ),
     );

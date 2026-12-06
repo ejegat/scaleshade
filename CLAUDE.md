@@ -70,7 +70,9 @@ Règles clés :
 - « Racheter ? » quand le stock tombe à 0 et qu'une maquette en cours en a besoin, ou quand on ouvre le dernier
   pot neuf d'une couleur habituelle. Rien sinon.
 - Liste d'achats partagée par le menu Android (PDF/Markdown), équivalents écrits sous chaque ligne ; « Je ne
-  trouve pas » sur la tablette.
+  trouve pas » sur la tablette. Décidé le 06/12/2026 (brique 8) : équivalents = correspondances perso, puis
+  teintes voisines du catalogue dans les autres marques (« teinte voisine », indicatif) ; une ligne part seule
+  quand sa peinture entre en stock ; « Choisir » remplace la peinture de la ligne et retient celle demandée.
 - **Mélanges** (Revell J = 50 % 302 + 50 % 378) : une pastille, code « 302 + 378 (50/50) », sans peinture liée,
   sans lien avec le stock en V1. Deux couches : « 99 puis 731 ».
 
@@ -131,7 +133,8 @@ avec un trait vers la pièce ; code à côté des pastilles.
   écoute : les `watch` dans `build`). **Jamais `ref.read(p.future)` sur un `StreamProvider` que l'écran n'écoute
   pas** : l'attente ne finit jamais, sans erreur (bouton « qui ne fait rien »). Lire le dépôt (`watch…(id).first`).
 - Packages validés : `image_picker`, `path_provider`, `file_picker`, `pdfx`, `image`,
-  `google_mlkit_text_recognition` (modèle latin embarqué, aucun téléchargement), `archive`, `share_plus` (7e-2).
+  `google_mlkit_text_recognition` (modèle latin embarqué, aucun téléchargement), `archive`, `share_plus` (7e-2),
+  `pdf` (brique 8).
 - Repérage des formes de la notice en Dart pur avec `image` (isolate), sans OpenCV.
 
 ## Plan V1 et état
@@ -151,7 +154,7 @@ avec un trait vers la pièce ; code à côté des pastilles.
 | 7c | Codes près des pièces (Platz) : lecture, poses proposées à vérifier ; lecture faible, à reprendre avec le détecteur | close |
 | 7e | Pages vérifiées (écran Repères) et export YOLO | validée |
 | 7d | Profils de notice (allégée, après le détecteur) | à faire |
-| 8 | Achats (écrans 11, 12) avec `resolveScheme` | **en cours** |
+| 8 | Achats (écrans 11, 12) avec `resolveScheme` | **à valider** |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire |
 
 ## Reste à faire (dans l'ordre convenu)
@@ -181,7 +184,7 @@ pages 6 à 10).
 
 **Base**
 - Après une modification de `lib/core/database/tables.dart` : `dart run build_runner build`, monter
-  `schemaVersion` (16 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
+  `schemaVersion` (17 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
   coupées pendant `onUpgrade`. Tester une migration sur une copie de la vraie base avant la tablette
   (`test/migration_test.dart`).
 - `KitStatus` est stocké par son nom (ajouter une valeur ne demande pas de migration).
@@ -201,6 +204,13 @@ pages 6 à 10).
   `preparation.dart` : `PrepStep` (7 onglets) et `preparationProvider` (✓ calculés : pages, tableau sans ligne à
   vérifier, grappes, étapes sans zone proposée, poses). `manual/kit_header.dart` : onglets, barre « Préparer »
   ou « Prochaine étape » avec « Lancer la maquette ».
+- `palette/scheme.dart` : `resolveScheme` (original seulement avant la brique 9 : schéma de la maquette + pastilles
+  communes, triées) et `resolvedSchemeProvider` (null tant qu'il charge). Palette, « Lancer la maquette »
+  (`kits/launch_dialog.dart`), Reprise (couleurs manquantes de l'étape en cours et de la suivante) passent par lui.
+- `shopping/` : `ShoppingItems.kitId` (origine « Bilan · maquette »), `replacesPaintId` ; `ShoppingRepository`
+  (`addAll`, `addByHand`, `replacePaint`) ; `StockRepository.addPots` retire la ligne. `shopping_list.dart`
+  (lignes, `byBrand`, `alternativesFor`, Markdown), `shopping_pdf.dart` (page de téléphone, police Inter).
+  Module réutilisable `core/export/` : `markdown.dart` (`markdownTable`), `share_file.dart` (`shareFile`).
 - `catalog/` : `CatalogRepository`, `match_repository.dart` (`MatchIndex`, deux sens), `paint_tile.dart`.
   Recherche : `lib/core/utils/text_search.dart` (ignore casse, accents, tirets, points).
 - `manual/` : calque d'annotations JSON (`annotations.dart`) ; le stylet dessine, le doigt zoome. Photo de biais :

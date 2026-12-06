@@ -8,8 +8,29 @@ import 'package:scaleshade/features/palette/palette_repository.dart';
 import 'package:scaleshade/features/placements/placement_repository.dart';
 import 'package:scaleshade/features/steps/step_repository.dart';
 
-/// Takes away what version 16 added: the markers table, the checked date.
+/// Takes away what version 17 added: the kit and the replaced paint of a
+/// shopping line (a column in a foreign key cannot be dropped: rebuilt).
+Future<void> _undo17(AppDatabase db) async {
+  for (final statement in [
+    'PRAGMA foreign_keys = OFF',
+    'CREATE TABLE shopping_items_v16 (id INTEGER NOT NULL PRIMARY KEY '
+        'AUTOINCREMENT, paint_id INTEGER NOT NULL REFERENCES paints (id), '
+        'pot_count INTEGER NOT NULL DEFAULT 1, origin TEXT NOT NULL, '
+        'created_at INTEGER NOT NULL DEFAULT '
+        "(CAST(strftime('%s', CURRENT_TIMESTAMP) AS INTEGER)))",
+    'INSERT INTO shopping_items_v16 SELECT id, paint_id, pot_count, origin, '
+        'created_at FROM shopping_items',
+    'DROP TABLE shopping_items',
+    'ALTER TABLE shopping_items_v16 RENAME TO shopping_items',
+  ]) {
+    await db.customStatement(statement);
+  }
+}
+
+/// Takes away what versions 16 and 17 added: the markers table, the checked
+/// date, then the shopping line columns.
 Future<void> _undo16(AppDatabase db) async {
+  await _undo17(db);
   await db.customStatement('DROP TABLE page_markers');
   await db.customStatement('ALTER TABLE manual_pages DROP COLUMN verified_at');
 }
@@ -236,4 +257,32 @@ void main() {
     expect(await db.select(db.pageMarkers).get(), hasLength(1));
     await db.close();
   });
+
+  test(
+    '16 → 17: shopping lines get their kit and the paint replaced',
+    () async {
+      final file = File('${dir.path}/db.sqlite');
+      var db = AppDatabase(NativeDatabase(file));
+      final paint = (await db.select(db.paints).get()).first;
+      await db
+          .into(db.shoppingItems)
+          .insert(
+            ShoppingItemsCompanion.insert(
+              paintId: paint.id,
+              origin: ShoppingOrigin.review,
+            ),
+          );
+      await _undo17(db);
+      await db.customStatement('PRAGMA user_version = 16');
+      await db.close();
+
+      db = AppDatabase(NativeDatabase(file));
+      final item = await db.select(db.shoppingItems).getSingle();
+      expect(
+        (item.paintId, item.kitId, item.replacesPaintId),
+        (paint.id, null, null),
+      );
+      await db.close();
+    },
+  );
 }

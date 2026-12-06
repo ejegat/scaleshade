@@ -143,6 +143,28 @@ void main() {
     expect(p.upcoming(count: 0), isEmpty);
   });
 
+  test('first step of a colour, the step in progress and the next', () async {
+    final black = await palette.addSwatch(kitId: kitId, manualCode: 'XF-1');
+    final olive = await palette.addSwatch(kitId: kitId, manualCode: 'XF-62');
+    final red = await palette.addSwatch(kitId: kitId, manualCode: 'XF-7');
+    await place(3, black, 'C3');
+    await place(2, black, 'B2');
+    await place(3, olive, 'D4');
+    var p = await progress();
+    expect(p.firstStepOf(black), 2);
+    expect(p.firstStepOf(olive), 3);
+    expect(p.firstStepOf(red), isNull);
+    expect([for (final s in p.currentAndNext) s.step.number], [1, 2]);
+    expect(p.swatchesOn(await stepId(3)), {black, olive});
+
+    await steps.setDone(await stepId(1), true);
+    await steps.setDone(await stepId(2), true);
+    p = await progress();
+    expect([for (final s in p.currentAndNext) s.step.number], [3]);
+    await steps.setDone(await stepId(3), true);
+    expect((await progress()).currentAndNext, isEmpty);
+  });
+
   test('shopping lines can be removed and put back', () async {
     final shopping = ShoppingRepository(db);
     final xf1 = await (db.select(

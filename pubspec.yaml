@@ -27,8 +27,12 @@ dependencies:
   # Crop and rotate manual pages, re-encoded as JPEG (approved 2026-12-02).
   image: ^4.13.1
   google_mlkit_text_recognition: ^1.0.3
+  # Training export of the checked pages as a .zip (approved 2026-12-06).
   archive: ^4.7.1
+  # Android share menu: training export, shopping list (approved 2026-12-06).
   share_plus: ^13.3.1
+  # Shopping list as a PDF for the phone (approved 2026-12-06).
+  pdf: ^3.13.1
 
 dev_dependencies:
   flutter_test:

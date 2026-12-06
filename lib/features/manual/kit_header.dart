@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../kits/kit_form_screen.dart';
 import '../kits/kit_repository.dart';
+import '../kits/launch_dialog.dart';
 import '../kits/preparation.dart';
 import '../palette/palette_screen.dart';
 import '../placements/placement_screen.dart';
@@ -260,6 +261,8 @@ class _NextStepBar extends ConsumerWidget {
   Future<void> _launch(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    // The missing colours first, with the offer to buy them; never blocking.
+    if (!await showLaunchDialog(context, kit.id)) return;
     await ref
         .read(kitRepositoryProvider)
         .setStatus(kit.id, KitStatus.inProgress);

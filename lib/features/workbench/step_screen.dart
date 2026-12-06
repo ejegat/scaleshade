@@ -1,7 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/database/app_database.dart' show ManualPage, StepZone;
+import '../../core/database/app_database.dart'
+    show ManualPage, ShoppingOrigin, StepZone;
 import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
@@ -17,8 +18,8 @@ import '../palette/palette_review.dart';
 import '../placements/placement_repository.dart';
 import '../placements/step_page_view.dart';
 import '../steps/step_repository.dart';
-import '../stock/stock_repository.dart';
 import 'arrival_dialog.dart';
+import '../shopping/shopping_repository.dart';
 import 'kit_progress.dart';
 import 'painted_parts_screen.dart';
 import 'pot_actions.dart';
@@ -493,8 +494,12 @@ class _StepScreenState extends ConsumerState<StepScreen> {
     return OutlinedButton.icon(
       onPressed: () async {
         await ref
-            .read(stockRepositoryProvider)
-            .addToShoppingList(paint.paint.id);
+            .read(shoppingRepositoryProvider)
+            .addAll(
+              [paint.paint.id],
+              ShoppingOrigin.review,
+              kitId: widget.kitId,
+            );
         if (!mounted) return;
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()

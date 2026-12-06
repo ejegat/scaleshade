@@ -11,7 +11,6 @@ import '../../core/widgets/list_table.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/swatch_dot.dart';
 import '../../core/widgets/text_input_dialog.dart';
-import '../catalog/catalog_repository.dart';
 import '../kits/kit_repository.dart';
 import '../manual/kit_header.dart';
 import '../catalog/match_repository.dart';
@@ -19,6 +18,7 @@ import '../placements/placement_screen.dart';
 import 'paint_picker_dialog.dart';
 import 'palette_repository.dart';
 import 'palette_review.dart';
+import 'scheme.dart';
 import 'swatch_dialog.dart';
 
 /// Screen 3: the kit's palette compared with the stock, and the review
@@ -44,22 +44,13 @@ class PaletteScreen extends ConsumerWidget {
     }
     if (kit == null) return const Scaffold();
 
-    final swatches = ref.watch(swatchesProvider(kitId)).value ?? const [];
-    final catalog = ref.watch(catalogProvider).value ?? const [];
-    final matches = ref.watch(matchesProvider).value ?? MatchIndex.empty;
     final onList = ref.watch(shoppingPaintIdsProvider).value ?? const {};
-
-    final schemes = schemesOf(swatches, kit.scheme);
-    // The kit's scheme, or the first one when none is chosen yet.
-    final scheme = schemes.contains(kit.scheme)
-        ? kit.scheme
-        : schemes.firstOrNull;
-    final byId = {for (final e in catalog) e.paint.id: e};
-    final reviews = [
-      for (final s in swatchesOfScheme(swatches, scheme))
-        reviewSwatch(s, byId, matches),
-    ];
-    final summary = PaletteSummary(reviews);
+    // The colours shown go through resolveScheme, like every screen.
+    final resolved = ref.watch(resolvedSchemeProvider(kitId));
+    final schemes = resolved?.schemes ?? const <String>[];
+    final scheme = resolved?.scheme;
+    final reviews = resolved?.reviews ?? const <SwatchReview>[];
+    final summary = resolved?.summary ?? PaletteSummary(const []);
 
     return Scaffold(
       body: SafeArea(
@@ -406,7 +397,7 @@ class _ReviewPanel extends ConsumerWidget {
   ) async {
     final added = await ref
         .read(paletteRepositoryProvider)
-        .addToShoppingList(ids);
+        .addToShoppingList(ids, kitId: kitId);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

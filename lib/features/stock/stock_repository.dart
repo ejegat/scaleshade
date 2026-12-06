@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
+import '../shopping/shopping_repository.dart';
 import '../catalog/catalog_repository.dart';
 
 /// Reads and writes Eric's paint stock. Pots are counted per reference.
@@ -76,6 +77,10 @@ class StockRepository {
           isUsual: isUsual,
         );
       }
+      // Bought: its line leaves the shopping list.
+      await (_db.delete(
+        _db.shoppingItems,
+      )..where((s) => s.paintId.equals(paintId))).go();
     });
   }
 
@@ -184,22 +189,8 @@ class StockRepository {
 
   /// Adds a paint to the shopping list after a "Racheter ?" prompt, unless
   /// it is already on it.
-  Future<void> addToShoppingList(int paintId) {
-    return _db.transaction(() async {
-      final existing = await (_db.select(
-        _db.shoppingItems,
-      )..where((s) => s.paintId.equals(paintId))).get();
-      if (existing.isNotEmpty) return;
-      await _db
-          .into(_db.shoppingItems)
-          .insert(
-            ShoppingItemsCompanion.insert(
-              paintId: paintId,
-              origin: ShoppingOrigin.restock,
-            ),
-          );
-    });
-  }
+  Future<void> addToShoppingList(int paintId) =>
+      ShoppingRepository(_db).addAll([paintId], ShoppingOrigin.restock);
 
   Future<void> _update(int id, {int? potCount, int? openCount, bool? isUsual}) {
     return (_db.update(_db.stockItems)..where((s) => s.id.equals(id))).write(

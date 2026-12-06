@@ -48,6 +48,32 @@ class KitProgress {
   /// The step to work on: the first one not finished; null when all are.
   StepWithZones? get current => steps.where((s) => !s.step.isDone).firstOrNull;
 
+  /// The step to work on and the one after it (the colours to have now).
+  List<StepWithZones> get currentAndNext {
+    final current = this.current;
+    if (current == null) return const [];
+    final index = steps.indexOf(current);
+    return steps.sublist(index, (index + 2).clamp(0, steps.length));
+  }
+
+  /// Number of the first step where colour [swatchId] is placed; null when
+  /// it is placed nowhere yet.
+  int? firstStepOf(int swatchId) {
+    int? first;
+    for (final p in _placements) {
+      if (p.placement.swatchId != swatchId) continue;
+      final number = numberOf(p.placement.stepId);
+      if (first == null || number < first) first = number;
+    }
+    return first;
+  }
+
+  /// Swatch ids placed on [stepId].
+  Set<int> swatchesOn(int stepId) => {
+    for (final p in _placements)
+      if (p.placement.stepId == stepId) p.placement.swatchId,
+  };
+
   int get paintedCount =>
       _placements.where((p) => p.placement.isPainted).length;
   int get placedCount => _placements.length;

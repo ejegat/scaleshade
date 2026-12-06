@@ -191,8 +191,8 @@ void main() {
     expect(summary.toBuy.map((e) => e.paint.code), ['XF-64', 'XF-63']);
 
     final ids = [for (final e in summary.toBuy) e.paint.id];
-    expect(await palette.addToShoppingList(ids), 2);
-    expect(await palette.addToShoppingList(ids), 0);
+    expect(await palette.addToShoppingList(ids, kitId: kitId), 2);
+    expect(await palette.addToShoppingList(ids, kitId: kitId), 0);
     final items = await db.select(db.shoppingItems).get();
     expect(items.map((i) => i.origin), everyElement(ShoppingOrigin.review));
   });

@@ -59,7 +59,7 @@ class AppDatabase extends _$AppDatabase {
   /// 15. Placements proposed by the reading, possibly without a part.
   /// 16. Markers of the pages boxed for training; pages checked.
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -150,6 +150,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 16) {
         await m.createTable(pageMarkers);
         await m.addColumn(manualPages, manualPages.verifiedAt);
+      }
+      if (from < 17) {
+        await m.addColumn(shoppingItems, shoppingItems.kitId);
+        await m.addColumn(shoppingItems, shoppingItems.replacesPaintId);
       }
     },
     beforeOpen: (details) async {

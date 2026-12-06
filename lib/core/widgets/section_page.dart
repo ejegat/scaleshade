@@ -10,8 +10,13 @@ class SectionPage extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.action,
+    this.leading,
     required this.child,
   });
+
+  /// Before the title: a back button when the section is opened over a
+  /// screen.
+  final Widget? leading;
 
   final String title;
   final String? subtitle;
@@ -28,6 +33,7 @@ class SectionPage extends StatelessWidget {
         children: [
           Row(
             children: [
+              if (leading != null) ...[leading!, const SizedBox(width: 12)],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

@@ -87,6 +87,19 @@ class ShoppingItems extends Table {
   IntColumn get potCount => integer().withDefault(const Constant(1))();
   TextColumn get origin => textEnum<ShoppingOrigin>()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  /// The kit whose review asked for it ("Bilan · Audi R8"); null for a line
+  /// added by hand or after a "Racheter ?".
+  IntColumn get kitId =>
+      integer().nullable().references(Kits, #id, onDelete: KeyAction.setNull)();
+
+  /// The paint first asked for, when "Je ne trouve pas" replaced it by
+  /// [paintId].
+  IntColumn get replacesPaintId => integer().nullable().references(
+    Paints,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
 }
 
 // ---------------------------------------------------------------------------

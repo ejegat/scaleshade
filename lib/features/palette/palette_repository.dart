@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
+import '../shopping/shopping_repository.dart';
 
 /// Reads and writes a kit's palette: its numbered colours (swatches) and
 /// the decoration scheme chosen.
@@ -118,28 +119,11 @@ class PaletteRepository {
         .map((items) => {for (final i in items) i.paintId});
   }
 
-  /// Adds the missing paints of a review to the shopping list, skipping the
-  /// ones already on it. Returns how many lines were added.
-  Future<int> addToShoppingList(Iterable<int> paintIds) {
-    return _db.transaction(() async {
-      final existing = {
-        for (final i in await _db.select(_db.shoppingItems).get()) i.paintId,
-      };
-      var added = 0;
-      for (final id in paintIds.toSet().difference(existing)) {
-        await _db
-            .into(_db.shoppingItems)
-            .insert(
-              ShoppingItemsCompanion.insert(
-                paintId: id,
-                origin: ShoppingOrigin.review,
-              ),
-            );
-        added++;
-      }
-      return added;
-    });
-  }
+  /// Adds the missing paints of [kitId]'s review to the shopping list,
+  /// skipping the ones already on it. Returns how many lines were added.
+  Future<int> addToShoppingList(Iterable<int> paintIds, {required int kitId}) =>
+      ShoppingRepository(_db)
+          .addAll(paintIds, ShoppingOrigin.review, kitId: kitId);
 }
 
 final paletteRepositoryProvider = Provider<PaletteRepository>(
