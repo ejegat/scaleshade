@@ -187,12 +187,14 @@ class _PlacedDot extends StatelessWidget {
     // Anchor at the bottom corner of the box, on the placement's point.
     final anchor = Offset(leftward ? boxWidth : 0, boxHeight);
     final centre = anchor + Offset(leftward ? -reach : reach, -reach);
-    // A proposal is blue, "à vérifier"; an unsure one is ringed in orange.
-    final (labelFill, labelText, labelBorder) = proposed
+    // A proposal is blue, "à vérifier"; an unsure one is orange.
+    final (labelFill, labelText, labelBorder) = unsure
+        ? (AppColors.toCheck, AppColors.toCheckText, AppColors.accent)
+        : proposed
         ? (
             AppColors.closeMatch,
             AppColors.closeMatchText,
-            unsure ? AppColors.accent : AppColors.closeMatchText,
+            AppColors.closeMatchText,
           )
         : painted
         ? (AppColors.inStock, AppColors.inStockText, AppColors.inStockText)
