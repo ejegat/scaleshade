@@ -542,6 +542,73 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a sprue is drawn on the parts plan and named', (tester) async {
+    final kitId = await db
+        .into(db.kits)
+        .insert(
+          KitsCompanion.insert(
+            name: 'Shelby',
+            manufacturer: 'Revell',
+            reference: '07242',
+            scale: '1/24',
+          ),
+        );
+    for (final n in [1, 2]) {
+      await db
+          .into(db.manualPages)
+          .insert(
+            ManualPagesCompanion.insert(
+              kitId: kitId,
+              pageNumber: n,
+              imagePath: 'manual_pages/missing.jpg',
+              imageWidth: const Value(1000),
+              imageHeight: const Value(1400),
+            ),
+          );
+    }
+    await pumpApp(tester);
+    await tester.tap(find.text('Shelby'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('4 Grappes'));
+    await tester.tap(find.text('4 Grappes'));
+    await tester.pumpAndSettle();
+
+    // No plan yet: the page is chosen first.
+    expect(find.text('Plan des pièces'), findsOneWidget);
+    await tester.tap(find.text('Page 2'));
+    await tester.pumpAndSettle();
+    expect(find.text('Plan des pièces · page 2'), findsOneWidget);
+
+    // A rectangle drawn on the plan declares a sprue, named by Eric.
+    final page = tester.getCenter(find.byType(ZoneEditor));
+    await tester.dragFrom(
+      page - const Offset(80, 80),
+      const Offset(160, 120),
+      kind: PointerDeviceKind.stylus,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Nouvelle grappe'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'Carrosserie');
+    await tester.enterText(find.byType(TextField).at(1), '12');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Ajouter'));
+    await tester.pumpAndSettle();
+
+    final sprue = await db.select(db.sprues).getSingle();
+    expect(sprue.name, 'Carrosserie');
+    expect(sprue.pageId, isNotNull);
+    expect(sprue.width, greaterThan(0));
+    expect(find.text('12 pièces · zone tracée'), findsOneWidget);
+    // On the plan and in the list.
+    expect(find.text('Carrosserie'), findsNWidgets(2));
+
+    // Its zone can be cleared.
+    await tester.tap(find.text('Effacer la zone de Carrosserie'));
+    await tester.pumpAndSettle();
+    expect(find.text('12 pièces · pas de zone'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('kit brands can be added from the manage screen', (tester) async {
     await pumpApp(tester);
     await tester.tap(find.text('Gérer les marques'));

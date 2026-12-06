@@ -16,7 +16,6 @@ import 'manual_repository.dart';
 import 'page_canvas.dart';
 import 'page_import.dart';
 import '../placements/placement_repository.dart';
-import '../placements/sprues_dialog.dart';
 import '../reading/colour_table_repository.dart';
 import '../reading/colour_table_screen.dart';
 import '../steps/step_repository.dart';
@@ -515,7 +514,7 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
                   onPressed: () =>
-                      showSpruesDialog(context, kitId: widget.kitId),
+                      openKitTab(context, widget.kitId, PrepStep.sprues),
                   icon: const Icon(Icons.view_module_outlined),
                   label: Text(
                     _sprueCount == 0

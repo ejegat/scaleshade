@@ -9,7 +9,7 @@ import '../kits/kit_repository.dart';
 import '../kits/preparation.dart';
 import '../palette/palette_screen.dart';
 import '../placements/placement_screen.dart';
-import '../placements/sprues_dialog.dart';
+import '../placements/sprues_screen.dart';
 import '../reading/colour_table_screen.dart';
 import '../steps/steps_screen.dart';
 import '../workbench/resume_screen.dart';
@@ -17,7 +17,7 @@ import 'manual_screen.dart';
 
 /// Opens a tab of the kit. The tabs are screens of the same kit: opening
 /// one closes the other, so "Retour" always goes back to the kit list. The
-/// fiche and the sprues open on top of the current tab.
+/// fiche opens on top of the current tab.
 void openKitTab(BuildContext context, int kitId, PrepStep tab, {Kit? kit}) {
   void replace(Widget screen) => Navigator.of(context).pushAndRemoveUntil(
     MaterialPageRoute<void>(builder: (_) => screen),
@@ -33,7 +33,7 @@ void openKitTab(BuildContext context, int kitId, PrepStep tab, {Kit? kit}) {
         ),
       );
     case PrepStep.sprues:
-      showSpruesDialog(context, kitId: kitId);
+      replace(SpruesScreen(kitId: kitId));
     case PrepStep.notice:
       replace(ManualScreen(kitId: kitId));
     case PrepStep.colours:

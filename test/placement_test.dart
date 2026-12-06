@@ -147,6 +147,38 @@ void main() {
     expect((await db.select(db.parts).getSingle()).sprue, 'B');
   });
 
+  test(
+    'a sprue zone is drawn, moved, cleared, and lost with its page',
+    () async {
+      const rect = (left: 0.1, top: 0.2, width: 0.3, height: 0.2);
+      final id = await repo.addSprue(
+        kitId,
+        'A',
+        20,
+        pageId: pageId,
+        zone: rect,
+      );
+      Future<Sprue> sprue() =>
+          repo.watchSprues(kitId).first.then((l) => l.single);
+      expect(sprueZone(await sprue()), rect);
+      await repo.setSprueZone(id, pageId, (
+        left: 0.5,
+        top: 0.5,
+        width: 0.2,
+        height: 0.1,
+      ));
+      expect(sprueZone(await sprue())?.left, 0.5);
+      await repo.setSprueZone(id, null, null);
+      expect(sprueZone(await sprue()), isNull);
+
+      await repo.setSprueZone(id, pageId, rect);
+      await (db.delete(db.manualPages)..where((p) => p.id.equals(pageId))).go();
+      final lost = await sprue();
+      expect(lost.pageId, isNull);
+      expect(sprueZone(lost), isNull);
+    },
+  );
+
   test('the sprue plan page is forgotten when the page is deleted', () async {
     await repo.setSpruePlanPage(kitId, pageId);
     var kit = await (db.select(db.kits)).getSingle();

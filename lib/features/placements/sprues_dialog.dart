@@ -6,6 +6,7 @@ import '../../core/database/app_database.dart' show Sprue;
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/plural.dart';
 import '../../core/widgets/confirm_dialog.dart';
+import '../steps/step_repository.dart' show ZoneRect;
 import 'placement_repository.dart';
 
 /// Opens the list of the kit's sprues: name (printed letter or a name),
@@ -15,6 +16,94 @@ Future<void> showSpruesDialog(BuildContext context, {required int kitId}) {
     context: context,
     builder: (_) => _SpruesDialog(kitId: kitId),
   );
+}
+
+/// Adds a sprue (with [zone] on page [pageId] when it was drawn first) or
+/// corrects [sprue], after Eric fills in its form. Returns the sprue's id,
+/// or null when cancelled or when the name is already declared.
+Future<int?> editSprue(
+  BuildContext context,
+  WidgetRef ref, {
+  required int kitId,
+  required List<Sprue> sprues,
+  Sprue? sprue,
+  int? pageId,
+  ZoneRect? zone,
+}) async {
+  final repo = ref.read(placementRepositoryProvider);
+  final result = await showDialog<_SprueValue>(
+    context: context,
+    builder: (_) =>
+        _SprueForm(sprue: sprue, suggested: nextSprueLetter(sprues)),
+  );
+  if (result == null || !context.mounted) return null;
+  try {
+    if (sprue == null) {
+      return await repo.addSprue(
+        kitId,
+        result.name,
+        result.count,
+        copies: result.copies,
+        pageId: pageId,
+        zone: zone,
+      );
+    }
+    await repo.updateSprue(
+      sprue,
+      result.name,
+      result.count,
+      copies: result.copies,
+    );
+    return sprue.id;
+  } on DuplicateSprueException {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${sprueTitle(normalizeSprueName(result.name))} est déjà '
+            'déclarée.',
+          ),
+        ),
+      );
+    }
+    return null;
+  }
+}
+
+/// Deletes a sprue once Eric confirms.
+Future<void> deleteSprueAsked(
+  BuildContext context,
+  WidgetRef ref,
+  Sprue sprue,
+) async {
+  final yes = await showConfirmDialog(
+    context,
+    title: 'Supprimer ${_the(sprue.name)} ?',
+    message: isLetterSprue(sprue.name)
+        ? 'Les couleurs déjà posées sur ses pièces restent en place ; '
+              'seule la liste des numéros disparaît.'
+        : 'Les couleurs déjà posées sur ses pièces restent en place ; '
+              'ces pièces n’auront plus de grappe.',
+    confirmLabel: 'Supprimer',
+  );
+  if (yes) await ref.read(placementRepositoryProvider).deleteSprue(sprue);
+}
+
+/// "la grappe B", or the sprue's name.
+String _the(String name) =>
+    isLetterSprue(name) ? 'la grappe $name' : '« $name »';
+
+/// Letter after the last declared one: A, B, C… Empty when the sprues have
+/// names rather than letters.
+String nextSprueLetter(List<Sprue> sprues) {
+  if (sprues.any((s) => !isLetterSprue(s.name))) return '';
+  final singles = [
+    for (final s in sprues)
+      if (s.name.length == 1) s.name.codeUnitAt(0),
+  ];
+  if (singles.isEmpty) return 'A';
+  final next = singles.reduce((a, b) => a > b ? a : b) + 1;
+  return next <= 'Z'.codeUnitAt(0) ? String.fromCharCode(next) : '';
 }
 
 class _SpruesDialog extends ConsumerWidget {
@@ -27,72 +116,10 @@ class _SpruesDialog extends ConsumerWidget {
     WidgetRef ref,
     List<Sprue> sprues, {
     Sprue? sprue,
-  }) async {
-    final repo = ref.read(placementRepositoryProvider);
-    final result = await showDialog<_SprueValue>(
-      context: context,
-      builder: (_) => _SprueForm(sprue: sprue, suggested: _nextLetter(sprues)),
-    );
-    if (result == null || !context.mounted) return;
-    try {
-      if (sprue == null) {
-        await repo.addSprue(
-          kitId,
-          result.name,
-          result.count,
-          copies: result.copies,
-        );
-      } else {
-        await repo.updateSprue(
-          sprue,
-          result.name,
-          result.count,
-          copies: result.copies,
-        );
-      }
-    } on DuplicateSprueException {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '${sprueTitle(normalizeSprueName(result.name))} est déjà '
-            'déclarée.',
-          ),
-        ),
-      );
-    }
-  }
+  }) => editSprue(context, ref, kitId: kitId, sprues: sprues, sprue: sprue);
 
-  Future<void> _delete(BuildContext context, WidgetRef ref, Sprue sprue) async {
-    final yes = await showConfirmDialog(
-      context,
-      title: 'Supprimer ${_the(sprue.name)} ?',
-      message: isLetterSprue(sprue.name)
-          ? 'Les couleurs déjà posées sur ses pièces restent en place ; '
-                'seule la liste des numéros disparaît.'
-          : 'Les couleurs déjà posées sur ses pièces restent en place ; '
-                'ces pièces n’auront plus de grappe.',
-      confirmLabel: 'Supprimer',
-    );
-    if (yes) await ref.read(placementRepositoryProvider).deleteSprue(sprue);
-  }
-
-  /// "la grappe B", or the sprue's name.
-  static String _the(String name) =>
-      isLetterSprue(name) ? 'la grappe $name' : '« $name »';
-
-  /// Letter after the last declared one: A, B, C… Empty when the sprues
-  /// have names rather than letters.
-  static String _nextLetter(List<Sprue> sprues) {
-    if (sprues.any((s) => !isLetterSprue(s.name))) return '';
-    final singles = [
-      for (final s in sprues)
-        if (s.name.length == 1) s.name.codeUnitAt(0),
-    ];
-    if (singles.isEmpty) return 'A';
-    final next = singles.reduce((a, b) => a > b ? a : b) + 1;
-    return next <= 'Z'.codeUnitAt(0) ? String.fromCharCode(next) : '';
-  }
+  Future<void> _delete(BuildContext context, WidgetRef ref, Sprue sprue) =>
+      deleteSprueAsked(context, ref, sprue);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

@@ -3,16 +3,23 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 // Only these: the database's Paint class would hide Flutter's Paint.
-import '../../core/database/app_database.dart' show ManualPage, StepZone;
+import '../../core/database/app_database.dart' show ManualPage;
 import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import 'step_repository.dart';
 
-/// Tools of the step cutting screen.
+/// Tools of the zone editor: [merge] and [cut] are for steps only.
 enum StepTool { draw, merge, cut }
 
-/// A zone shown on the page with its step number.
-typedef NumberedZone = ({StepZone zone, int number});
+/// A zone shown on the page: a step's zone ("Étape 3"), or a sprue's on the
+/// parts plan. [group] tells zones that can be merged apart (the step).
+typedef EditorZone = ({
+  int id,
+  ZoneRect rect,
+  String label,
+  bool proposed,
+  int group,
+});
 
 /// A zone the reading found, shown for comparison only (not editable).
 /// A zone read by the automatic reading, with the number of Eric's own step
@@ -27,7 +34,7 @@ const _labelHeight = 24.0;
 /// What the current drag gesture does.
 enum _Drag { none, newZone, move, resize, cut }
 
-/// A manual page with its step zones, edited with a finger or the stylus:
+/// A manual page with its zones, edited with a finger or the stylus:
 /// draw a zone, tap to select, drag a selected zone or its corners, merge
 /// with another step, or cut with a line. Two fingers (or the − / + buttons)
 /// zoom and move the page.
@@ -42,9 +49,9 @@ class ZoneEditor extends StatefulWidget {
     required this.onSelect,
     required this.onCreate,
     required this.onChange,
-    required this.onMerge,
-    required this.onCut,
-    required this.onHint,
+    this.onMerge,
+    this.onCut,
+    this.onHint,
     this.previewZones = const [],
   });
 
@@ -53,24 +60,24 @@ class ZoneEditor extends StatefulWidget {
   /// Zones read automatically, drawn over the page for comparison.
   final List<PreviewZone> previewZones;
   final PhotoStore store;
-  final List<NumberedZone> zones;
+  final List<EditorZone> zones;
   final int? selectedZoneId;
   final StepTool tool;
-  final ValueChanged<StepZone?> onSelect;
-  final ValueChanged<ZoneRect> onCreate;
-  final void Function(StepZone zone, ZoneRect rect) onChange;
 
-  /// Merge tool: another step's zone was tapped while one is selected.
-  final ValueChanged<StepZone> onMerge;
-  final void Function(
-    StepZone zone, {
-    required bool horizontal,
-    required double at,
-  })
+  /// A zone was touched (its id), or the page outside any zone (null).
+  final ValueChanged<int?> onSelect;
+  final ValueChanged<ZoneRect> onCreate;
+
+  /// The selected zone was moved or resized.
+  final void Function(int id, ZoneRect rect) onChange;
+
+  /// Merge tool: a zone of another group was tapped while one is selected.
+  final ValueChanged<int>? onMerge;
+  final void Function(int id, {required bool horizontal, required double at})?
   onCut;
 
   /// Short message when a gesture could not be used.
-  final ValueChanged<String> onHint;
+  final ValueChanged<String>? onHint;
 
   @override
   State<ZoneEditor> createState() => _ZoneEditorState();
@@ -144,13 +151,11 @@ class _ZoneEditorState extends State<ZoneEditor> {
     return (w > 0 && h > 0) ? w / h : 210 / 297;
   }
 
-  StepZone? get _selected => widget.zones
-      .map((z) => z.zone)
-      .where((z) => z.id == widget.selectedZoneId)
-      .firstOrNull;
+  EditorZone? get _selected =>
+      widget.zones.where((z) => z.id == widget.selectedZoneId).firstOrNull;
 
-  static Rect _rectOf(StepZone z) =>
-      Rect.fromLTWH(z.left, z.top, z.width, z.height);
+  static Rect _rectOf(EditorZone z) =>
+      Rect.fromLTWH(z.rect.left, z.rect.top, z.rect.width, z.rect.height);
 
   Offset _fraction(Offset local, Size size) => Offset(
     (local.dx / size.width).clamp(0.0, 1.0),
@@ -158,13 +163,12 @@ class _ZoneEditorState extends State<ZoneEditor> {
   );
 
   /// Smallest zone under [point], so a zone inside another stays reachable.
-  StepZone? _zoneAt(Offset point) {
-    StepZone? best;
-    for (final (:zone, number: _) in widget.zones) {
+  EditorZone? _zoneAt(Offset point) {
+    EditorZone? best;
+    double area(EditorZone z) => z.rect.width * z.rect.height;
+    for (final zone in widget.zones) {
       if (!_rectOf(zone).contains(point)) continue;
-      if (best == null || zone.width * zone.height < best.width * best.height) {
-        best = zone;
-      }
+      if (best == null || area(zone) < area(best)) best = zone;
     }
     return best;
   }
@@ -175,10 +179,10 @@ class _ZoneEditorState extends State<ZoneEditor> {
     if (widget.tool == StepTool.merge &&
         selected != null &&
         hit != null &&
-        hit.stepId != selected.stepId) {
-      widget.onMerge(hit);
+        hit.group != selected.group) {
+      widget.onMerge?.call(hit.id);
     } else {
-      widget.onSelect(hit);
+      widget.onSelect(hit?.id);
     }
   }
 
@@ -312,7 +316,7 @@ class _ZoneEditorState extends State<ZoneEditor> {
           widget.onCreate(_zoneRect(preview));
         }
       case _Drag.move || _Drag.resize when preview != null && selected != null:
-        widget.onChange(selected, _zoneRect(preview));
+        widget.onChange(selected.id, _zoneRect(preview));
       case _Drag.cut when selected != null:
         _cut(selected, size);
       default:
@@ -324,7 +328,7 @@ class _ZoneEditorState extends State<ZoneEditor> {
     });
   }
 
-  void _cut(StepZone zone, Size size) {
+  void _cut(EditorZone zone, Size size) {
     final dxPx = (_current.dx - _start.dx).abs() * size.width;
     final dyPx = (_current.dy - _start.dy).abs() * size.height;
     final horizontal = dxPx >= dyPx;
@@ -335,10 +339,10 @@ class _ZoneEditorState extends State<ZoneEditor> {
     final low = horizontal ? rect.top : rect.left;
     final high = horizontal ? rect.bottom : rect.right;
     if (at <= low + _minSide || at >= high - _minSide) {
-      widget.onHint('Tracez le trait à travers la zone sélectionnée.');
+      widget.onHint?.call('Tracez le trait à travers la zone sélectionnée.');
       return;
     }
-    widget.onCut(zone, horizontal: horizontal, at: at);
+    widget.onCut?.call(zone.id, horizontal: horizontal, at: at);
   }
 
   static ZoneRect _zoneRect(Rect r) =>
@@ -401,14 +405,14 @@ class _ZoneEditorState extends State<ZoneEditor> {
                                 ),
                               ),
                             ),
-                            for (final (:zone, :number) in widget.zones)
+                            for (final zone in widget.zones)
                               if (!(moving && zone.id == widget.selectedZoneId))
                                 box(
                                   _rectOf(zone),
                                   _ZoneBox(
-                                    number: number,
+                                    label: zone.label,
                                     selected: zone.id == widget.selectedZoneId,
-                                    proposed: zone.isProposed,
+                                    proposed: zone.proposed,
                                     labelAbove:
                                         _rectOf(zone).top * page.height >=
                                         _labelHeight,
@@ -431,15 +435,7 @@ class _ZoneEditorState extends State<ZoneEditor> {
                               box(
                                 preview,
                                 _ZoneBox(
-                                  number: moving
-                                      ? widget.zones
-                                            .firstWhere(
-                                              (z) =>
-                                                  z.zone.id ==
-                                                  widget.selectedZoneId,
-                                            )
-                                            .number
-                                      : null,
+                                  label: moving ? _selected?.label : null,
                                   selected: true,
                                 ),
                               ),
@@ -525,11 +521,11 @@ class _ZoomButtons extends StatelessWidget {
   }
 }
 
-/// Outline of a zone with its "Étape N" label and, when selected, corner
+/// Outline of a zone with its label ("Étape N") and, when selected, corner
 /// handles.
 class _ZoneBox extends StatelessWidget {
   const _ZoneBox({
-    required this.number,
+    required this.label,
     required this.selected,
     this.proposed = false,
     this.labelAbove = false,
@@ -540,7 +536,7 @@ class _ZoneBox extends StatelessWidget {
   final bool labelAbove;
 
   /// Null for a zone being drawn.
-  final int? number;
+  final String? label;
   final bool selected;
 
   /// Proposed by the reading, not checked yet: dashed, "à vérifier".
@@ -584,7 +580,7 @@ class _ZoneBox extends StatelessWidget {
                   ),
                 ),
         ),
-        if (number != null)
+        if (label case final label?)
           Positioned(
             left: 0,
             top: labelAbove ? -_labelHeight : 0,
@@ -605,7 +601,7 @@ class _ZoneBox extends StatelessWidget {
                       ),
               ),
               child: Text(
-                proposed ? 'Étape $number · à vérifier' : 'Étape $number',
+                label,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,

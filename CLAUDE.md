@@ -366,4 +366,10 @@ pièces « B12 » choisies dans une grille) ou nom libre (« Carrosserie », pi�
 choisie) ; `copies` ; zone facultative `pageId` + rectangle (pas encore tracée). `Parts.sprue` nullable (grappe
 inconnue, ex. « 26 » lu sans lettre ; une pièce sans grappe prend celle choisie à la pose) ; `Parts.isUnused`
 (pas encore rempli). Renommer ou supprimer une grappe à nom déplace ou détache ses pièces ; une pièce « B12 » garde
-sa lettre. Reste 3b : écran Grappes avec la page du plan, « Tracer une grappe », lecture des numéros du plan.
+sa lettre.
+Fait : 3b-1 (06/12/2026). Écran Grappes (`features/placements/sprues_screen.dart`, onglet « 4 Grappes ») : choix de la
+page du plan (`Kits.spruePlanPageId`), un rectangle tracé sur le plan déclare une grappe (ou trace la zone de la
+grappe sélectionnée qui n'en a pas), zones déplaçables, « Effacer la zone ». `ZoneEditor` est générique (`EditorZone` :
+id, rectangle, libellé, groupe), partagé avec le découpage des étapes. La fenêtre `sprues_dialog.dart` reste pour
+l'écran Pastilles (`editSprue`, `deleteSprueAsked` partagés). Reste 3b-2 : lecture des numéros du plan (pièces
+existantes, rattachées à la grappe dont la zone les contient) et pièces inutilisées (fond gris).

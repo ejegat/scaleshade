@@ -280,14 +280,30 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
         pages.where((p) => p.id == _pageId).firstOrNull ?? pages.firstOrNull;
     final pageIndex = page == null ? -1 : pages.indexOf(page);
     final pageNumbers = {for (final p in pages) p.id: p.pageNumber};
-    final zones = <NumberedZone>[
+    final zones = <EditorZone>[
       for (final s in steps)
         for (final z in s.zones)
-          if (z.pageId == page?.id) (zone: z, number: s.step.number),
+          if (z.pageId == page?.id)
+            (
+              id: z.id,
+              rect: (
+                left: z.left,
+                top: z.top,
+                width: z.width,
+                height: z.height,
+              ),
+              label: z.isProposed
+                  ? 'Étape ${s.step.number} · à vérifier'
+                  : 'Étape ${s.step.number}',
+              proposed: z.isProposed,
+              group: z.stepId,
+            ),
     ];
-    final selected = [for (final s in steps) ...s.zones]
-        .where((z) => z.id == _selectedZoneId)
-        .firstOrNull;
+    final allZones = {
+      for (final s in steps)
+        for (final z in s.zones) z.id: z,
+    };
+    final selected = allZones[_selectedZoneId];
     final pending = steps.where((s) => s.step.id == _addZoneTo).firstOrNull;
     final proposed = steps
         .where((s) => s.zones.any((z) => z.isProposed))
@@ -378,24 +394,28 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
                                         zones: zones,
                                         selectedZoneId: _selectedZoneId,
                                         tool: _tool,
-                                        onSelect: (z) => _select(z, steps),
+                                        onSelect: (id) =>
+                                            _select(allZones[id], steps),
                                         previewZones: _previewZones(
                                           page,
                                           steps,
                                         ),
                                         onCreate: (r) =>
                                             _create(page, r, steps),
-                                        onChange: (z, r) =>
-                                            _repo.updateZone(z.id, r),
-                                        onMerge: (target) =>
-                                            _merge(selected!, target, steps),
+                                        onChange: (id, r) =>
+                                            _repo.updateZone(id, r),
+                                        onMerge: (id) => _merge(
+                                          selected!,
+                                          allZones[id]!,
+                                          steps,
+                                        ),
                                         onCut:
                                             (
-                                              z, {
+                                              id, {
                                               required horizontal,
                                               required at,
                                             }) => _repo.splitZone(
-                                              z,
+                                              allZones[id]!,
                                               horizontal: horizontal,
                                               at: at,
                                             ),

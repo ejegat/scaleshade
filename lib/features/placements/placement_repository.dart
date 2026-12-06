@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
 import '../../core/utils/text_search.dart';
+import '../steps/step_repository.dart' show ZoneRect;
 
 /// Thrown when declaring a sprue name the kit already has.
 class DuplicateSprueException implements Exception {
@@ -38,6 +39,18 @@ String normalizeSprueName(String name) {
   return RegExp(r'^[A-Za-z]{1,2}$').hasMatch(tidy) ? tidy.toUpperCase() : tidy;
 }
 
+/// The zone of a sprue on the parts plan; null when not drawn, or when its
+/// page was deleted.
+ZoneRect? sprueZone(Sprue s) => switch ((s.left, s.top, s.width, s.height)) {
+  (final l?, final t?, final w?, final h?) when s.pageId != null => (
+    left: l,
+    top: t,
+    width: w,
+    height: h,
+  ),
+  _ => null,
+};
+
 /// How a sprue is called on screen: "Grappe B", or its name.
 String sprueTitle(String name) => isLetterSprue(name) ? 'Grappe $name' : name;
 
@@ -61,18 +74,20 @@ class PlacementRepository {
         .map((list) => list..sort((a, b) => naturalCompare(a.name, b.name)));
   }
 
-  /// Declares a sprue. Throws [DuplicateSprueException] when its name is
-  /// already declared.
-  Future<void> addSprue(
+  /// Declares a sprue, with its zone on the parts plan when drawn first.
+  /// Throws [DuplicateSprueException] when its name is already declared.
+  Future<int> addSprue(
     int kitId,
     String name,
     int partCount, {
     int copies = 1,
+    int? pageId,
+    ZoneRect? zone,
   }) {
     return _db.transaction(() async {
       final normalized = normalizeSprueName(name);
       await _checkName(kitId, normalized);
-      await _db
+      return _db
           .into(_db.sprues)
           .insert(
             SpruesCompanion.insert(
@@ -80,9 +95,28 @@ class PlacementRepository {
               name: normalized,
               partCount: partCount,
               copies: Value(copies),
+              pageId: Value(zone == null ? null : pageId),
+              left: Value(zone?.left),
+              top: Value(zone?.top),
+              width: Value(zone?.width),
+              height: Value(zone?.height),
             ),
           );
     });
+  }
+
+  /// Draws (or with null, clears) a sprue's zone on a page of the parts
+  /// plan, in fractions of the page.
+  Future<void> setSprueZone(int sprueId, int? pageId, ZoneRect? zone) {
+    return (_db.update(_db.sprues)..where((s) => s.id.equals(sprueId))).write(
+      SpruesCompanion(
+        pageId: Value(zone == null ? null : pageId),
+        left: Value(zone?.left),
+        top: Value(zone?.top),
+        width: Value(zone?.width),
+        height: Value(zone?.height),
+      ),
+    );
   }
 
   /// Corrects a sprue. Parts referenced by a letter ("B12") keep their
