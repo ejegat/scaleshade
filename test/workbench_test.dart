@@ -119,12 +119,12 @@ void main() {
       final c8Black = p
           .placementsOf(await stepId(2))
           .firstWhere(
-            (x) => x.part.reference == 'C8' && x.placement.swatchId == black,
+            (x) => x.partLabel == 'C8' && x.placement.swatchId == black,
           );
       final c8Olive = p
           .placementsOf(await stepId(2))
           .firstWhere(
-            (x) => x.part.reference == 'C8' && x.placement.swatchId == olive,
+            (x) => x.partLabel == 'C8' && x.placement.swatchId == olive,
           );
       expect(p.colourRank(c8Black), isNull);
       expect(p.colourRank(c8Olive), '2e couleur');

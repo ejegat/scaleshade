@@ -95,7 +95,13 @@ Règles clés :
   (dernier nombre de la 1re ligne du bloc). Pièces : cercle = plastique, triangle = chromée, carré =
   transparente. Grand nombre gras sans cadre = sous-ensemble. Étapes : chiffre détouré dans un cadre. Plan des
   pièces : numéros = pièces existantes, fond gris = pièce inutilisée.
-- **Couleur sans pièce** : pose libre à l'endroit lu, sans pièce, « à vérifier » ; règle de validation à décider à l'usage (7c-2).
+- **Poses proposées** (7c-2) : de vraies poses marquées « proposée » (bleues), visibles **seulement sur l'écran
+  Pastilles** ; ni Établi, ni Pièces peintes, ni alerte, ni ✓ de l'onglet tant qu'Eric ne les a pas validées.
+  Confiance à deux niveaux : incertaine (entourée d'orange) sans pièce, pièce aussi proche qu'une autre, pièce
+  inutilisée ou absente du plan. « Tout valider » ne valide que les sûres. Déplacer ou changer une proposition la
+  valide. Relire ne remplace que les propositions non touchées et ne recrée pas une pose déjà faite.
+- **Couleur sans pièce** : posée à l'endroit de la case ; « Choisir la pièce » ou « Valider sans pièce ». Validée,
+  elle a sa ligne dans l'étape et le groupe « Sans pièce » de Pièces peintes.
 - **Décalcomanies ignorées en V1** : leurs repères servent seulement à être écartés.
 - La brique 7 est terminée **avant** la brique 8.
 
@@ -136,7 +142,7 @@ avec un trait vers la pièce ; code à côté des pastilles.
 | 7a | ML Kit, numéros d'étape → zones proposées, photos de biais ; étapes Revell en cadres | validée |
 | 7b | Tableau des couleurs Platz / Tamiya, puis Revell (drapeaux, repère ≠ code, mélanges) | validée |
 | Parcours | Statut en préparation, onglets dans l'ordre + « Prochaine étape », écran Grappes, lecture du plan des pièces | validé (lecture du plan imparfaite, acceptée) |
-| 7c | Codes près des pièces : 7c-1 aperçu (Platz) fait ; 7c-2 poses proposées | **en cours** |
+| 7c | Codes près des pièces : 7c-1 lecture (Platz), 7c-2 poses proposées (Platz) à valider par Eric ; Revell à faire | **en cours** |
 | 7d, 7e | Profils de notice et calibrage ; export des pages vérifiées (YOLO) | à faire |
 | 8 | Achats (écrans 11, 12) avec `resolveScheme` | à faire |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire |
@@ -146,9 +152,7 @@ avec un trait vers la pièce ; code à côté des pastilles.
 1. Lecture du plan (validée, imparfaite) : limites connues à reprendre plus tard si besoin, pas d'ajout à la main
    d'un numéro manqué sur le plan (seulement le taper à la pose), grille d'une grappe à lettre sans pièces
    inutilisées grisées, un même numéro dans deux grappes compté une fois.
-2. **7c-2, Platz d'abord** : poses proposées « à vérifier » (toucher pour valider, glisser, corbeille, « Tout
-   valider pour cette étape »), poses libres sans pièce. Exige `Placements.partId` nullable, `isProposed`,
-   `confidence` (à valider avec Eric au début).
+2. **7c-2 Platz** : faite, à valider par Eric sur la tablette (Audi R8 Nunu, notice Platz).
 3. **7c pour Revell** : repères de pièce `sequential` (numéros dans un cercle, un triangle ou un carré, repérés en
    Dart, contrôlés par les pièces du plan ; écarter sous-ensembles et « DECAL n »), au lieu de
    `PartCodeRules.isPart(letter, number)` et des motifs `^[A-Z][0-9]…` ; couleur → pièce : la pose va à la pointe
@@ -171,7 +175,7 @@ pages 6 à 10).
 
 **Base**
 - Après une modification de `lib/core/database/tables.dart` : `dart run build_runner build`, monter
-  `schemaVersion` (14 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
+  `schemaVersion` (15 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
   coupées pendant `onUpgrade`. Tester une migration sur une copie de la vraie base avant la tablette
   (`test/migration_test.dart`).
 - `KitStatus` est stocké par son nom (ajouter une valeur ne demande pas de migration).
@@ -217,7 +221,12 @@ pages 6 à 10).
   - Tableau : `colour_table.dart` (Platz, Tamiya), `flag_table.dart` (Revell) ; `ColourTableRows.label` = repère
     imprimé, `code` = code catalogue ; `ColourCodeProfile.forKit` (marque inconnue = format demandé). Les petites
     cases sont agrandies avec seuil propre avant ML Kit.
-  - Codes près des pièces : `part_codes.dart` (`findCodeBoxes`, `partNextTo`), `part_code_reading.dart` ; aperçu
-    sur l'écran Pastilles ; exige un tableau validé.
+  - Codes près des pièces : `part_codes.dart` (`findCodeBoxes`, `partsNextTo` : la plus proche d'abord,
+    `CodeMark.ambiguous` si une autre est presque aussi proche), `part_code_reading.dart` ; exige un tableau validé.
+    Propositions : `placements/proposals.dart` (`proposalsFrom` : étape dont la zone contient la case, pastille du
+    même code, point = centre de la case) puis `PlacementRepository.replaceProposals`. `Placements.partId`
+    nullable, `isProposed`, `isUncertain` ; `placementsProvider` = poses d'Eric seulement,
+    `placementsWithProposalsProvider` = avec les propositions (écran Pastilles, préparation).
+    `PlacedSwatch.partLabel` = référence ou « sans pièce ».
   - Plan des pièces : `parts_plan.dart` (page puis 4 quarts agrandis ×2 ; fond gris = au moins 25 petits points
     d'encre pour 1000 px² autour du numéro, calibré sur la 07242), `parts_plan_reading.dart`.

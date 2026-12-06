@@ -13,10 +13,14 @@ class ColourGroup {
   final PaletteSwatch swatch;
   final List<PlacedSwatch> placements;
 
-  /// Part references in reading order, once each.
-  List<String> get parts =>
-      {for (final p in placements) p.part.reference}.toList()
-        ..sort(comparePartReferences);
+  /// Part references in reading order, once each (« sans pièce » last).
+  List<String> get parts => [
+    ...{
+      for (final p in placements)
+        if (p.part case final part?) part.reference,
+    }.toList()..sort(comparePartReferences),
+    if (placements.any((p) => p.part == null)) 'sans pièce',
+  ];
 }
 
 /// Painted and placed colours of one swatch.
@@ -55,7 +59,16 @@ class KitProgress {
         if (p.placement.stepId == stepId) p,
     ];
     list.sort((a, b) {
-      final byPart = comparePartReferences(a.part.reference, b.part.reference);
+      // A colour with no part comes after the parts.
+      final byPart = switch ((a.part, b.part)) {
+        (final pa?, final pb?) => comparePartReferences(
+          pa.reference,
+          pb.reference,
+        ),
+        (null, null) => 0,
+        (null, _) => 1,
+        (_, null) => -1,
+      };
       if (byPart != 0) return byPart;
       return (_swatches[a.placement.swatchId]?.number ?? 0).compareTo(
         _swatches[b.placement.swatchId]?.number ?? 0,
@@ -67,9 +80,10 @@ class KitProgress {
   /// "2e couleur" when the part has several colours at this step and this
   /// is not the first one; null otherwise.
   String? colourRank(PlacedSwatch placed) {
+    if (placed.part == null) return null;
     final samePart = [
       for (final p in placementsOf(placed.placement.stepId))
-        if (p.part.id == placed.part.id) p,
+        if (p.part?.id == placed.part!.id) p,
     ];
     final index = samePart.indexWhere(
       (p) => p.placement.id == placed.placement.id,
@@ -102,7 +116,7 @@ class KitProgress {
     return {
       for (final p in _placements)
         if (p.placement.isPainted && numberOf(p.placement.stepId) > now)
-          p.part.id,
+          if (p.part case final part?) part.id,
     }.length;
   }
 

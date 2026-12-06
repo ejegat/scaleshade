@@ -5,8 +5,6 @@ import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/swatch_dot.dart';
 import '../manual/annotations.dart';
-import '../reading/part_codes.dart' show CodeMark;
-import '../steps/zone_editor.dart' show DashedRectPainter;
 import 'placement_repository.dart';
 
 /// Number and colour of a palette swatch, as drawn on the page.
@@ -27,7 +25,6 @@ class StepPageView extends StatelessWidget {
     required this.onTapPlacement,
     this.strokes = const [],
     this.highlightedId,
-    this.previewMarks = const [],
   });
 
   final ManualPage page;
@@ -47,9 +44,6 @@ class StepPageView extends StatelessWidget {
 
   /// Placement drawn with an outline (being moved).
   final int? highlightedId;
-
-  /// Colour codes read next to the parts on this page, shown as a preview.
-  final List<CodeMark> previewMarks;
 
   /// A page with an unknown size is shown as A4 portrait.
   double get _pageRatio {
@@ -122,7 +116,6 @@ class StepPageView extends StatelessWidget {
           ),
           if (strokes.isNotEmpty)
             IgnorePointer(child: CustomPaint(painter: StrokesPainter(strokes))),
-          for (final mark in previewMarks) _previewMark(mark, size),
           for (final placed in placements)
             if (looks[placed.placement.swatchId] case final look?)
               _PlacedDot.positioned(
@@ -141,55 +134,6 @@ class StepPageView extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A colour code read on the page (preview, brick 7c-1): the box in
-/// dashed orange, with the part it goes with or « à attribuer ».
-Widget _previewMark(CodeMark mark, Size size) {
-  final box = Rect.fromLTWH(
-    mark.box.left * size.width,
-    mark.box.top * size.height,
-    mark.box.width * size.width,
-    mark.box.height * size.height,
-  ).inflate(3);
-  final part = mark.part;
-  return Positioned(
-    left: box.left,
-    top: box.top,
-    child: IgnorePointer(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: box.width,
-            height: box.height,
-            child: const CustomPaint(
-              painter: DashedRectPainter(color: AppColors.accent, width: 2),
-            ),
-          ),
-          const SizedBox(width: 3),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-            decoration: BoxDecoration(
-              color: AppColors.toCheck,
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: AppColors.accent),
-            ),
-            child: Text(
-              part == null
-                  ? '${mark.code} · à attribuer'
-                  : '${mark.code} → $part',
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: AppColors.toCheckText,
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
 }
 
 /// A swatch placed on a part. A small anchor marks the tapped point; the
@@ -238,24 +182,38 @@ class _PlacedDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final painted = placed.placement.isPainted;
+    final proposed = placed.isProposed;
+    final unsure = proposed && placed.placement.isUncertain;
     // Anchor at the bottom corner of the box, on the placement's point.
     final anchor = Offset(leftward ? boxWidth : 0, boxHeight);
     final centre = anchor + Offset(leftward ? -reach : reach, -reach);
+    // A proposal is blue, "à vérifier"; an unsure one is ringed in orange.
+    final (labelFill, labelText, labelBorder) = proposed
+        ? (
+            AppColors.closeMatch,
+            AppColors.closeMatchText,
+            unsure ? AppColors.accent : AppColors.closeMatchText,
+          )
+        : painted
+        ? (AppColors.inStock, AppColors.inStockText, AppColors.inStockText)
+        : (AppColors.surface, AppColors.text, AppColors.border);
     final label = Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: painted ? AppColors.inStock : AppColors.surface,
+        color: labelFill,
         borderRadius: BorderRadius.circular(4),
-        border: Border.all(
-          color: painted ? AppColors.inStockText : AppColors.border,
-        ),
+        border: Border.all(color: labelBorder, width: unsure ? 2 : 1),
       ),
       child: Text(
-        painted ? '${placed.part.reference} ✓' : placed.part.reference,
+        proposed
+            ? '${placed.partLabel} ?'
+            : painted
+            ? '${placed.partLabel} ✓'
+            : placed.partLabel,
         style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: painted ? AppColors.inStockText : AppColors.text,
+          color: labelText,
         ),
       ),
     );
@@ -263,8 +221,12 @@ class _PlacedDot extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: highlighted ? AppColors.accent : AppColors.surface,
-          width: highlighted ? 3 : 2,
+          color: highlighted || unsure
+              ? AppColors.accent
+              : proposed
+              ? AppColors.closeMatchText
+              : AppColors.surface,
+          width: highlighted || unsure ? 3 : 2,
         ),
       ),
       child: Stack(
@@ -292,7 +254,9 @@ class _PlacedDot extends StatelessWidget {
     return Semantics(
       button: true,
       label:
-          'Couleur ${look.number} sur ${placed.part.reference}'
+          'Couleur ${look.number} sur ${placed.partLabel}'
+          '${proposed ? ', proposée, à vérifier' : ''}'
+          '${unsure ? ', incertaine' : ''}'
           '${painted ? ', peinte' : ''}',
       child: Stack(
         clipBehavior: Clip.none,

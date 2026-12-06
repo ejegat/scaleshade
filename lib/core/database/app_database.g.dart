@@ -5333,9 +5333,9 @@ class $PlacementsTable extends Placements
   late final GeneratedColumn<int> partId = GeneratedColumn<int>(
     'part_id',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.int,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
       'REFERENCES parts (id) ON DELETE CASCADE',
     ),
@@ -5399,6 +5399,36 @@ class $PlacementsTable extends Placements
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _isProposedMeta = const VerificationMeta(
+    'isProposed',
+  );
+  @override
+  late final GeneratedColumn<bool> isProposed = GeneratedColumn<bool>(
+    'is_proposed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_proposed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _isUncertainMeta = const VerificationMeta(
+    'isUncertain',
+  );
+  @override
+  late final GeneratedColumn<bool> isUncertain = GeneratedColumn<bool>(
+    'is_uncertain',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_uncertain" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -5409,6 +5439,8 @@ class $PlacementsTable extends Placements
     x,
     y,
     isPainted,
+    isProposed,
+    isUncertain,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5438,8 +5470,6 @@ class $PlacementsTable extends Placements
         _partIdMeta,
         partId.isAcceptableOrUnknown(data['part_id']!, _partIdMeta),
       );
-    } else if (isInserting) {
-      context.missing(_partIdMeta);
     }
     if (data.containsKey('swatch_id')) {
       context.handle(
@@ -5473,6 +5503,21 @@ class $PlacementsTable extends Placements
         isPainted.isAcceptableOrUnknown(data['is_painted']!, _isPaintedMeta),
       );
     }
+    if (data.containsKey('is_proposed')) {
+      context.handle(
+        _isProposedMeta,
+        isProposed.isAcceptableOrUnknown(data['is_proposed']!, _isProposedMeta),
+      );
+    }
+    if (data.containsKey('is_uncertain')) {
+      context.handle(
+        _isUncertainMeta,
+        isUncertain.isAcceptableOrUnknown(
+          data['is_uncertain']!,
+          _isUncertainMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -5493,7 +5538,7 @@ class $PlacementsTable extends Placements
       partId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}part_id'],
-      )!,
+      ),
       swatchId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}swatch_id'],
@@ -5514,6 +5559,14 @@ class $PlacementsTable extends Placements
         DriftSqlType.bool,
         data['${effectivePrefix}is_painted'],
       )!,
+      isProposed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_proposed'],
+      )!,
+      isUncertain: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_uncertain'],
+      )!,
     );
   }
 
@@ -5526,7 +5579,10 @@ class $PlacementsTable extends Placements
 class Placement extends DataClass implements Insertable<Placement> {
   final int id;
   final int stepId;
-  final int partId;
+
+  /// The part painted; null for a colour tied to the drawing with no part
+  /// named (a "free" placement).
+  final int? partId;
   final int swatchId;
 
   /// Page where the swatch is drawn (a step may span two pages).
@@ -5534,27 +5590,41 @@ class Placement extends DataClass implements Insertable<Placement> {
   final double x;
   final double y;
   final bool isPainted;
+
+  /// Proposed by the reading of the manual, not checked by Eric yet: only
+  /// shown on the placement screen, until he validates or changes it.
+  final bool isProposed;
+
+  /// A proposal the reading is unsure of (no part, an unknown or unused
+  /// part, two parts as close): never validated in bulk.
+  final bool isUncertain;
   const Placement({
     required this.id,
     required this.stepId,
-    required this.partId,
+    this.partId,
     required this.swatchId,
     required this.pageId,
     required this.x,
     required this.y,
     required this.isPainted,
+    required this.isProposed,
+    required this.isUncertain,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['step_id'] = Variable<int>(stepId);
-    map['part_id'] = Variable<int>(partId);
+    if (!nullToAbsent || partId != null) {
+      map['part_id'] = Variable<int>(partId);
+    }
     map['swatch_id'] = Variable<int>(swatchId);
     map['page_id'] = Variable<int>(pageId);
     map['x'] = Variable<double>(x);
     map['y'] = Variable<double>(y);
     map['is_painted'] = Variable<bool>(isPainted);
+    map['is_proposed'] = Variable<bool>(isProposed);
+    map['is_uncertain'] = Variable<bool>(isUncertain);
     return map;
   }
 
@@ -5562,12 +5632,16 @@ class Placement extends DataClass implements Insertable<Placement> {
     return PlacementsCompanion(
       id: Value(id),
       stepId: Value(stepId),
-      partId: Value(partId),
+      partId: partId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(partId),
       swatchId: Value(swatchId),
       pageId: Value(pageId),
       x: Value(x),
       y: Value(y),
       isPainted: Value(isPainted),
+      isProposed: Value(isProposed),
+      isUncertain: Value(isUncertain),
     );
   }
 
@@ -5579,12 +5653,14 @@ class Placement extends DataClass implements Insertable<Placement> {
     return Placement(
       id: serializer.fromJson<int>(json['id']),
       stepId: serializer.fromJson<int>(json['stepId']),
-      partId: serializer.fromJson<int>(json['partId']),
+      partId: serializer.fromJson<int?>(json['partId']),
       swatchId: serializer.fromJson<int>(json['swatchId']),
       pageId: serializer.fromJson<int>(json['pageId']),
       x: serializer.fromJson<double>(json['x']),
       y: serializer.fromJson<double>(json['y']),
       isPainted: serializer.fromJson<bool>(json['isPainted']),
+      isProposed: serializer.fromJson<bool>(json['isProposed']),
+      isUncertain: serializer.fromJson<bool>(json['isUncertain']),
     );
   }
   @override
@@ -5593,33 +5669,39 @@ class Placement extends DataClass implements Insertable<Placement> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'stepId': serializer.toJson<int>(stepId),
-      'partId': serializer.toJson<int>(partId),
+      'partId': serializer.toJson<int?>(partId),
       'swatchId': serializer.toJson<int>(swatchId),
       'pageId': serializer.toJson<int>(pageId),
       'x': serializer.toJson<double>(x),
       'y': serializer.toJson<double>(y),
       'isPainted': serializer.toJson<bool>(isPainted),
+      'isProposed': serializer.toJson<bool>(isProposed),
+      'isUncertain': serializer.toJson<bool>(isUncertain),
     };
   }
 
   Placement copyWith({
     int? id,
     int? stepId,
-    int? partId,
+    Value<int?> partId = const Value.absent(),
     int? swatchId,
     int? pageId,
     double? x,
     double? y,
     bool? isPainted,
+    bool? isProposed,
+    bool? isUncertain,
   }) => Placement(
     id: id ?? this.id,
     stepId: stepId ?? this.stepId,
-    partId: partId ?? this.partId,
+    partId: partId.present ? partId.value : this.partId,
     swatchId: swatchId ?? this.swatchId,
     pageId: pageId ?? this.pageId,
     x: x ?? this.x,
     y: y ?? this.y,
     isPainted: isPainted ?? this.isPainted,
+    isProposed: isProposed ?? this.isProposed,
+    isUncertain: isUncertain ?? this.isUncertain,
   );
   Placement copyWithCompanion(PlacementsCompanion data) {
     return Placement(
@@ -5631,6 +5713,12 @@ class Placement extends DataClass implements Insertable<Placement> {
       x: data.x.present ? data.x.value : this.x,
       y: data.y.present ? data.y.value : this.y,
       isPainted: data.isPainted.present ? data.isPainted.value : this.isPainted,
+      isProposed: data.isProposed.present
+          ? data.isProposed.value
+          : this.isProposed,
+      isUncertain: data.isUncertain.present
+          ? data.isUncertain.value
+          : this.isUncertain,
     );
   }
 
@@ -5644,14 +5732,26 @@ class Placement extends DataClass implements Insertable<Placement> {
           ..write('pageId: $pageId, ')
           ..write('x: $x, ')
           ..write('y: $y, ')
-          ..write('isPainted: $isPainted')
+          ..write('isPainted: $isPainted, ')
+          ..write('isProposed: $isProposed, ')
+          ..write('isUncertain: $isUncertain')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, stepId, partId, swatchId, pageId, x, y, isPainted);
+  int get hashCode => Object.hash(
+    id,
+    stepId,
+    partId,
+    swatchId,
+    pageId,
+    x,
+    y,
+    isPainted,
+    isProposed,
+    isUncertain,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -5663,18 +5763,22 @@ class Placement extends DataClass implements Insertable<Placement> {
           other.pageId == this.pageId &&
           other.x == this.x &&
           other.y == this.y &&
-          other.isPainted == this.isPainted);
+          other.isPainted == this.isPainted &&
+          other.isProposed == this.isProposed &&
+          other.isUncertain == this.isUncertain);
 }
 
 class PlacementsCompanion extends UpdateCompanion<Placement> {
   final Value<int> id;
   final Value<int> stepId;
-  final Value<int> partId;
+  final Value<int?> partId;
   final Value<int> swatchId;
   final Value<int> pageId;
   final Value<double> x;
   final Value<double> y;
   final Value<bool> isPainted;
+  final Value<bool> isProposed;
+  final Value<bool> isUncertain;
   const PlacementsCompanion({
     this.id = const Value.absent(),
     this.stepId = const Value.absent(),
@@ -5684,18 +5788,21 @@ class PlacementsCompanion extends UpdateCompanion<Placement> {
     this.x = const Value.absent(),
     this.y = const Value.absent(),
     this.isPainted = const Value.absent(),
+    this.isProposed = const Value.absent(),
+    this.isUncertain = const Value.absent(),
   });
   PlacementsCompanion.insert({
     this.id = const Value.absent(),
     required int stepId,
-    required int partId,
+    this.partId = const Value.absent(),
     required int swatchId,
     required int pageId,
     required double x,
     required double y,
     this.isPainted = const Value.absent(),
+    this.isProposed = const Value.absent(),
+    this.isUncertain = const Value.absent(),
   }) : stepId = Value(stepId),
-       partId = Value(partId),
        swatchId = Value(swatchId),
        pageId = Value(pageId),
        x = Value(x),
@@ -5709,6 +5816,8 @@ class PlacementsCompanion extends UpdateCompanion<Placement> {
     Expression<double>? x,
     Expression<double>? y,
     Expression<bool>? isPainted,
+    Expression<bool>? isProposed,
+    Expression<bool>? isUncertain,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -5719,18 +5828,22 @@ class PlacementsCompanion extends UpdateCompanion<Placement> {
       if (x != null) 'x': x,
       if (y != null) 'y': y,
       if (isPainted != null) 'is_painted': isPainted,
+      if (isProposed != null) 'is_proposed': isProposed,
+      if (isUncertain != null) 'is_uncertain': isUncertain,
     });
   }
 
   PlacementsCompanion copyWith({
     Value<int>? id,
     Value<int>? stepId,
-    Value<int>? partId,
+    Value<int?>? partId,
     Value<int>? swatchId,
     Value<int>? pageId,
     Value<double>? x,
     Value<double>? y,
     Value<bool>? isPainted,
+    Value<bool>? isProposed,
+    Value<bool>? isUncertain,
   }) {
     return PlacementsCompanion(
       id: id ?? this.id,
@@ -5741,6 +5854,8 @@ class PlacementsCompanion extends UpdateCompanion<Placement> {
       x: x ?? this.x,
       y: y ?? this.y,
       isPainted: isPainted ?? this.isPainted,
+      isProposed: isProposed ?? this.isProposed,
+      isUncertain: isUncertain ?? this.isUncertain,
     );
   }
 
@@ -5771,6 +5886,12 @@ class PlacementsCompanion extends UpdateCompanion<Placement> {
     if (isPainted.present) {
       map['is_painted'] = Variable<bool>(isPainted.value);
     }
+    if (isProposed.present) {
+      map['is_proposed'] = Variable<bool>(isProposed.value);
+    }
+    if (isUncertain.present) {
+      map['is_uncertain'] = Variable<bool>(isUncertain.value);
+    }
     return map;
   }
 
@@ -5784,7 +5905,9 @@ class PlacementsCompanion extends UpdateCompanion<Placement> {
           ..write('pageId: $pageId, ')
           ..write('x: $x, ')
           ..write('y: $y, ')
-          ..write('isPainted: $isPainted')
+          ..write('isPainted: $isPainted, ')
+          ..write('isProposed: $isProposed, ')
+          ..write('isUncertain: $isUncertain')
           ..write(')'))
         .toString();
   }
@@ -13690,22 +13813,26 @@ typedef $$PaletteSwatchesTableProcessedTableManager =
 typedef $$PlacementsTableCreateCompanionBuilder = PlacementsCompanion Function({
   Value<int> id,
   required int stepId,
-  required int partId,
+  Value<int?> partId,
   required int swatchId,
   required int pageId,
   required double x,
   required double y,
   Value<bool> isPainted,
+  Value<bool> isProposed,
+  Value<bool> isUncertain,
 });
 typedef $$PlacementsTableUpdateCompanionBuilder = PlacementsCompanion Function({
   Value<int> id,
   Value<int> stepId,
-  Value<int> partId,
+  Value<int?> partId,
   Value<int> swatchId,
   Value<int> pageId,
   Value<double> x,
   Value<double> y,
   Value<bool> isPainted,
+  Value<bool> isProposed,
+  Value<bool> isUncertain,
 });
 
 final class $$PlacementsTableReferences
@@ -13732,9 +13859,9 @@ final class $$PlacementsTableReferences
   static $PartsTable _partIdTable(_$AppDatabase db) =>
       db.parts.createAlias('placements__part_id__parts__id');
 
-  $$PartsTableProcessedTableManager get partId {
-    final $_column = $_itemColumn<int>('part_id')!;
-
+  $$PartsTableProcessedTableManager? get partId {
+    final $_column = $_itemColumn<int>('part_id');
+    if ($_column == null) return null;
     final manager = $$PartsTableTableManager(
       $_db,
       $_db.parts,
@@ -13808,6 +13935,16 @@ class $$PlacementsTableFilterComposer
 
   ColumnFilters<bool> get isPainted => $composableBuilder(
     column: $table.isPainted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isProposed => $composableBuilder(
+    column: $table.isProposed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isUncertain => $composableBuilder(
+    column: $table.isUncertain,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -13933,6 +14070,16 @@ class $$PlacementsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isProposed => $composableBuilder(
+    column: $table.isProposed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isUncertain => $composableBuilder(
+    column: $table.isUncertain,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$BuildStepsTableOrderingComposer get stepId {
     final $$BuildStepsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -14046,6 +14193,16 @@ class $$PlacementsTableAnnotationComposer
 
   GeneratedColumn<bool> get isPainted =>
       $composableBuilder(column: $table.isPainted, builder: (column) => column);
+
+  GeneratedColumn<bool> get isProposed => $composableBuilder(
+    column: $table.isProposed,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isUncertain => $composableBuilder(
+    column: $table.isUncertain,
+    builder: (column) => column,
+  );
 
   $$BuildStepsTableAnnotationComposer get stepId {
     final $$BuildStepsTableAnnotationComposer composer = $composerBuilder(
@@ -14175,12 +14332,14 @@ class $$PlacementsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<int> stepId = const Value.absent(),
-                Value<int> partId = const Value.absent(),
+                Value<int?> partId = const Value.absent(),
                 Value<int> swatchId = const Value.absent(),
                 Value<int> pageId = const Value.absent(),
                 Value<double> x = const Value.absent(),
                 Value<double> y = const Value.absent(),
                 Value<bool> isPainted = const Value.absent(),
+                Value<bool> isProposed = const Value.absent(),
+                Value<bool> isUncertain = const Value.absent(),
               }) => PlacementsCompanion(
                 id: id,
                 stepId: stepId,
@@ -14190,17 +14349,21 @@ class $$PlacementsTableTableManager
                 x: x,
                 y: y,
                 isPainted: isPainted,
+                isProposed: isProposed,
+                isUncertain: isUncertain,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
                 required int stepId,
-                required int partId,
+                Value<int?> partId = const Value.absent(),
                 required int swatchId,
                 required int pageId,
                 required double x,
                 required double y,
                 Value<bool> isPainted = const Value.absent(),
+                Value<bool> isProposed = const Value.absent(),
+                Value<bool> isUncertain = const Value.absent(),
               }) => PlacementsCompanion.insert(
                 id: id,
                 stepId: stepId,
@@ -14210,6 +14373,8 @@ class $$PlacementsTableTableManager
                 x: x,
                 y: y,
                 isPainted: isPainted,
+                isProposed: isProposed,
+                isUncertain: isUncertain,
               ),
           withReferenceMapper: (p0) => p0
               .map(

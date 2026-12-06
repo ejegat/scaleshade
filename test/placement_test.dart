@@ -204,7 +204,7 @@ void main() {
 
     var placed = await repo.watchPlacements(kitId).first;
     expect(placed, hasLength(2));
-    await repo.updatePlacement(placed.first, partReference: 'C3');
+    await repo.updatePlacement(kitId, placed.first, partReference: 'C3');
     expect((await db.select(db.parts).get()).map((p) => p.reference).toSet(), {
       'B12',
       'C3',
@@ -229,7 +229,7 @@ void main() {
     final second = await stepNumber(2);
     var placed = await repo.watchPlacements(kitId).first;
     expect(
-      {for (final p in placed) p.part.reference: p.placement.stepId},
+      {for (final p in placed) p.partLabel: p.placement.stepId},
       {'A1': first.step.id, 'A2': second.step.id},
     );
 

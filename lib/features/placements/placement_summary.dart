@@ -22,7 +22,7 @@ String? toPaintBefore(
     if (placed.placement.isPainted) continue;
     final swatch = swatches[placed.placement.swatchId];
     if (swatch == null) continue;
-    bySwatch.putIfAbsent(swatch, () => {}).add(placed.part.reference);
+    bySwatch.putIfAbsent(swatch, () => {}).add(placed.partLabel);
   }
   if (bySwatch.isEmpty) return null;
   final swatchesInOrder = bySwatch.keys.toList()

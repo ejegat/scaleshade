@@ -55,8 +55,9 @@ class AppDatabase extends _$AppDatabase {
   /// 13. Sprues for every maker: free name, copies, zone on the parts plan;
   ///     a part's sprue may be unknown; unused parts.
   /// 14. Parts listed by the parts plan.
+  /// 15. Placements proposed by the reading, possibly without a part.
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -136,6 +137,14 @@ class AppDatabase extends _$AppDatabase {
       }
       // Created with the table above when coming from before 13.
       if (from == 13) await m.addColumn(parts, parts.fromPlan);
+      if (from < 15) {
+        await m.alterTable(
+          TableMigration(
+            placements,
+            newColumns: [placements.isProposed, placements.isUncertain],
+          ),
+        );
+      }
     },
     beforeOpen: (details) async {
       // SQLite ignores foreign keys unless asked to enforce them.

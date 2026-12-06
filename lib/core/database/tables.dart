@@ -339,8 +339,14 @@ class Placements extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get stepId =>
       integer().references(BuildSteps, #id, onDelete: KeyAction.cascade)();
-  IntColumn get partId =>
-      integer().references(Parts, #id, onDelete: KeyAction.cascade)();
+
+  /// The part painted; null for a colour tied to the drawing with no part
+  /// named (a "free" placement).
+  IntColumn get partId => integer().nullable().references(
+    Parts,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
   IntColumn get swatchId =>
       integer().references(PaletteSwatches, #id, onDelete: KeyAction.cascade)();
 
@@ -350,4 +356,12 @@ class Placements extends Table {
   RealColumn get x => real()();
   RealColumn get y => real()();
   BoolColumn get isPainted => boolean().withDefault(const Constant(false))();
+
+  /// Proposed by the reading of the manual, not checked by Eric yet: only
+  /// shown on the placement screen, until he validates or changes it.
+  BoolColumn get isProposed => boolean().withDefault(const Constant(false))();
+
+  /// A proposal the reading is unsure of (no part, an unknown or unused
+  /// part, two parts as close): never validated in bulk.
+  BoolColumn get isUncertain => boolean().withDefault(const Constant(false))();
 }

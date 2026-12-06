@@ -20,13 +20,19 @@ import 'step_detection.dart';
 /// A colour code read next to the parts: the catalogue code, where it is
 /// printed, and the part it goes with (null: a colour for Eric to assign).
 class CodeMark {
-  const CodeMark({required this.code, required this.box, this.part});
+  const CodeMark({
+    required this.code,
+    required this.box,
+    this.part,
+    this.ambiguous = false,
+  });
 
   factory CodeMark.fromJson(Map<String, dynamic> json) {
     final b = (json['box'] as List).cast<num>();
     return CodeMark(
       code: json['code'] as String,
       part: json['part'] as String?,
+      ambiguous: json['ambiguous'] as bool? ?? false,
       box: (
         left: b[0].toDouble(),
         top: b[1].toDouble(),
@@ -40,9 +46,13 @@ class CodeMark {
   final FracRect box;
   final String? part;
 
+  /// Another part's reference was about as close as [part].
+  final bool ambiguous;
+
   Map<String, dynamic> toJson() => {
     'code': code,
     if (part != null) 'part': part,
+    if (ambiguous) 'ambiguous': true,
     'box': [box.left, box.top, box.width, box.height],
   };
 }
@@ -429,11 +439,19 @@ List<CodeMark> codeMarks(
       b.right + 1.0,
       b.bottom + 1.0,
     );
+    final near = partsNextTo(box, scan.labels);
+    final first = near.firstOrNull;
+    final second = near.skip(1).firstOrNull;
     marks.add(
       CodeMark(
         code: code,
         box: scan.fraction(box),
-        part: partNextTo(box, scan.labels)?.reference,
+        part: first?.label.reference,
+        ambiguous:
+            first != null &&
+            second != null &&
+            second.label.reference != first.label.reference &&
+            second.gap - first.gap < box.height * 0.3,
       ),
     );
   }
@@ -445,10 +463,17 @@ List<CodeMark> codeMarks(
 
 /// The part whose reference is printed next to a code [box]: right above
 /// or below it, or just on its left or right. Null when none is close.
-PartLabel? partNextTo(Rect box, List<PartLabel> labels) {
+PartLabel? partNextTo(Rect box, List<PartLabel> labels) =>
+    partsNextTo(box, labels).firstOrNull?.label;
+
+/// The parts whose reference is printed next to a code [box] (see
+/// [partNextTo]), the closest first, with their distance in pixels.
+List<({PartLabel label, double gap})> partsNextTo(
+  Rect box,
+  List<PartLabel> labels,
+) {
   final h = box.height;
-  PartLabel? best;
-  var bestGap = double.infinity;
+  final near = <({PartLabel label, double gap})>[];
   for (final label in labels) {
     final l = label.box;
     final overlapX = math.min(l.right, box.right) - math.max(l.left, box.left);
@@ -473,7 +498,7 @@ PartLabel? partNextTo(Rect box, List<PartLabel> labels) {
       }
       if (gap != null && gap > h * 1.2) gap = null;
     }
-    if (gap != null && gap < bestGap) (best, bestGap) = (label, gap);
+    if (gap != null) near.add((label: label, gap: gap));
   }
-  return best;
+  return near..sort((a, b) => a.gap.compareTo(b.gap));
 }

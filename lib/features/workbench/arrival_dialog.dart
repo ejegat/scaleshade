@@ -128,7 +128,7 @@ class _ArrivalDialogState extends State<_ArrivalDialog> {
               TextSpan(
                 children: [
                   TextSpan(
-                    text: placed.part.reference,
+                    text: placed.partLabel,
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   TextSpan(text: ' · ${review?.swatch.manualCode ?? ''}'),

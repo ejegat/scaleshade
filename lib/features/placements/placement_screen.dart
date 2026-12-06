@@ -23,13 +23,13 @@ import '../reading/colour_table_repository.dart';
 import '../reading/colour_table_screen.dart';
 import '../reading/marker_reader.dart';
 import '../reading/part_code_reading.dart';
-import '../reading/part_codes.dart' show CodeMark;
 import '../reading/step_reading_dialogs.dart';
 import '../steps/step_repository.dart';
 import 'part_picker_dialog.dart';
 import 'placement_repository.dart';
 import 'placement_summary.dart';
 import 'plan_parts.dart' show partsProvider;
+import 'proposals.dart';
 import 'sprues_dialog.dart';
 import 'step_page_view.dart';
 
@@ -50,9 +50,6 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
   int? _pageId;
   int? _swatchId;
   bool _showNotes = false;
-
-  /// Whether the codes read next to the parts are shown (preview, 7c-1).
-  bool _showReading = true;
 
   /// Placement waiting for its new position after "Déplacer".
   PlacedSwatch? _moving;
@@ -104,7 +101,8 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
       lastSprue: _lastSprue,
       marked: {
         for (final p in stepPlacements)
-          if (p.placement.swatchId == swatch.id) p.part.reference,
+          if (p.placement.swatchId == swatch.id)
+            if (p.part case final part?) part.reference,
       },
     );
     if (picked == null) return;
@@ -132,16 +130,33 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     final swatch = swatches
         .where((s) => s.id == placed.placement.swatchId)
         .firstOrNull;
+    final proposed = placed.isProposed;
+    final noPart = placed.part == null;
     final action = await showDialog<String>(
       context: context,
       builder: (context) => SimpleDialog(
         title: Text(
-          '${placed.part.reference} · '
+          '${noPart ? 'Sans pièce' : placed.partLabel} · '
           '${swatch == null ? 'couleur' : _swatchTitle(swatch)}',
         ),
         children: [
+          if (proposed)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Text(
+                placed.placement.isUncertain
+                    ? 'Proposée par la lecture, incertaine : '
+                          '${_doubt(placed)}'
+                    : 'Proposée par la lecture, à vérifier.',
+                style: const TextStyle(color: AppColors.textSecondary),
+              ),
+            ),
           for (final (value, icon, label) in [
-            ('part', Icons.tag, 'Changer la pièce'),
+            if (proposed && !noPart) ('validate', Icons.check, 'Valider'),
+            if (noPart) ('part', Icons.tag, 'Choisir la pièce'),
+            if (proposed && noPart)
+              ('validate', Icons.check, 'Valider sans pièce'),
+            if (!noPart) ('part', Icons.tag, 'Changer la pièce'),
             ('swatch', Icons.palette_outlined, 'Changer la couleur'),
             ('move', Icons.open_with, 'Déplacer la pastille'),
             ('delete', Icons.delete_outline, 'Retirer la pastille'),
@@ -164,6 +179,8 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     );
     if (!mounted) return;
     switch (action) {
+      case 'validate':
+        await _repo.validatePlacements([placed.placement.id]);
       case 'part':
         final parts = ref.read(partsProvider(widget.kitId)).value ?? const [];
         final picked = await showPartPicker(
@@ -172,11 +189,12 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
           title:
               'Pièce en ${swatch == null ? 'couleur' : _swatchTitle(swatch)}',
           sprues: ref.read(spruesProvider(widget.kitId)).value ?? const [],
-          initialReference: placed.part.reference,
-          initialSprue: placed.part.sprue,
+          initialReference: placed.part?.reference,
+          initialSprue: placed.part?.sprue,
         );
         if (picked != null) {
           await _repo.updatePlacement(
+            widget.kitId,
             placed,
             partReference: picked.reference,
             sprue: picked.sprue,
@@ -184,7 +202,9 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
         }
       case 'swatch':
         final id = await _chooseSwatch(swatches, placed.placement.swatchId);
-        if (id != null) await _repo.updatePlacement(placed, swatchId: id);
+        if (id != null) {
+          await _repo.updatePlacement(widget.kitId, placed, swatchId: id);
+        }
       case 'move':
         setState(() => _moving = placed);
       case 'delete':
@@ -194,7 +214,11 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
-              content: Text('Pastille retirée de ${placed.part.reference}'),
+              content: Text(
+                noPart
+                    ? 'Pastille sans pièce retirée'
+                    : 'Pastille retirée de ${placed.partLabel}',
+              ),
               action: SnackBarAction(
                 label: 'Annuler',
                 onPressed: () => _repo.addPlacement(
@@ -202,15 +226,31 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                   stepId: placed.placement.stepId,
                   pageId: placed.placement.pageId,
                   swatchId: placed.placement.swatchId,
-                  partReference: placed.part.reference,
-                  sprue: placed.part.sprue,
+                  partReference: placed.part?.reference,
+                  sprue: placed.part?.sprue,
                   x: placed.placement.x,
                   y: placed.placement.y,
+                  proposed: placed.isProposed,
+                  uncertain: placed.placement.isUncertain,
                 ),
               ),
             ),
           );
     }
+  }
+
+  /// Why the reading is unsure of a proposal.
+  String _doubt(PlacedSwatch placed) {
+    final part = placed.part;
+    if (part == null) {
+      return 'aucune pièce n’est nommée près de la case. Choisissez la '
+          'pièce, ou validez sans pièce.';
+    }
+    if (part.isUnused) {
+      return '${part.reference} est grisée sur le plan des pièces.';
+    }
+    return '${part.reference} est absente du plan des pièces, ou une autre '
+        'pièce est aussi proche de la case.';
   }
 
   Future<int?> _chooseSwatch(List<PaletteSwatch> swatches, int current) {
@@ -304,7 +344,8 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
   }
 
   /// Reads the colour codes next to the parts on every page with a step,
-  /// against the validated colour table, and shows them as a preview.
+  /// against the validated colour table, and proposes them as placements
+  /// to check. Eric's placements are never touched.
   Future<void> _readPartCodes() async {
     final kit = ref
         .read(kitsProvider)
@@ -353,16 +394,28 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
       ),
     );
     if (result == null || !mounted) return;
-    setState(() => _showReading = true);
+    final marks = await ref.read(codeMarksProvider(widget.kitId).future);
+    final steps = await ref.read(stepsProvider(widget.kitId).future);
+    final allSwatches = await ref.read(swatchesProvider(widget.kitId).future);
+    final parts = await ref.read(partsProvider(widget.kitId).future);
+    final proposals = proposalsFrom(
+      marks: marks,
+      steps: steps,
+      // The scheme shown first, then the others.
+      swatches: [...swatchesOfScheme(allSwatches, kit.scheme), ...allSwatches],
+      parts: parts,
+    );
+    final kept = await _repo.replaceProposals(widget.kitId, proposals);
+    final unsure = proposals.where((p) => p.uncertain).length;
+    if (!mounted) return;
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(
-          result.marks.isEmpty
-              ? 'Aucun code couleur lu près des pièces'
-              : '${plural(result.marks.length, 'code')} lu'
-                    '${result.marks.length > 1 ? 's' : ''} sur '
-                    '${plural(result.pages, 'page')}',
+          kept == 0
+              ? 'Aucune couleur à proposer'
+              : '${plural(kept, 'couleur')} proposée${kept > 1 ? 's' : ''} '
+                    'sur ${plural(result.pages, 'page')}',
         ),
         content: SizedBox(
           width: 520,
@@ -370,10 +423,13 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
             result.marks.isEmpty
                 ? 'La lecture ne garde que les codes du tableau des '
                       'couleurs validé. Posez les couleurs à la main.'
-                : '${result.withPart} avec leur pièce, ${result.toAssign} '
-                      'sans pièce à côté (à attribuer). C’est un aperçu, en '
-                      'pointillé orange sur chaque étape : rien n’est encore '
-                      'posé.',
+                : kept == 0
+                ? 'Les codes lus sont déjà posés. Rien n’a changé.'
+                : 'Elles sont posées « à vérifier », en bleu sur chaque '
+                      'étape ; ${unsure == 0 ? 'aucune n’est incertaine' : '${plural(unsure, 'incertaine')}, entourée${unsure > 1 ? 's' : ''} d’orange'}. '
+                      'Touchez-en une pour la valider ou la corriger, ou '
+                      '« Tout valider » pour les sûres d’une étape. Vos '
+                      'pastilles n’ont pas été modifiées.',
           ),
         ),
         actions: [
@@ -434,11 +490,9 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     final allSwatches =
         ref.watch(swatchesProvider(widget.kitId)).value ?? const [];
     final placements =
-        ref.watch(placementsProvider(widget.kitId)).value ?? const [];
+        ref.watch(placementsWithProposalsProvider(widget.kitId)).value ??
+        const [];
     final store = ref.watch(photoStoreProvider).value;
-    final codeMarks =
-        ref.watch(codeMarksProvider(widget.kitId)).value ??
-        const <int, List<CodeMark>>{};
     // Kept up to date for the part picker.
     ref.watch(partsProvider(widget.kitId));
     // Rebuild when the paints behind the swatch colours change.
@@ -499,9 +553,6 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                                   pageNumbers,
                                   spruePlan,
                                   store,
-                                  hasReading: codeMarks.values.any(
-                                    (m) => m.isNotEmpty,
-                                  ),
                                 ),
                                 const SizedBox(height: 12),
                                 Expanded(
@@ -530,10 +581,6 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                                                   : const [],
                                               highlightedId:
                                                   _moving?.placement.id,
-                                              previewMarks: _showReading
-                                                  ? codeMarks[zone.pageId] ??
-                                                        const []
-                                                  : const [],
                                               onTapPage: (point) => _tapPage(
                                                 point,
                                                 step,
@@ -558,8 +605,9 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                     child: _palettePanel(
                       swatches,
                       looks,
-                      stepPlacements.length,
-                      placements.length,
+                      stepPlacements.where((p) => !p.isProposed).length,
+                      placements.where((p) => !p.isProposed).length,
+                      placements.where((p) => p.isProposed).length,
                     ),
                   ),
                 ],
@@ -588,9 +636,8 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     StepZone zone,
     Map<int, int> pageNumbers,
     ManualPage? spruePlan,
-    PhotoStore? store, {
-    required bool hasReading,
-  }) {
+    PhotoStore? store,
+  ) {
     return Row(
       children: [
         IconButton(
@@ -637,14 +684,6 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
             const SizedBox(width: 8),
           ],
         const Spacer(),
-        if (hasReading) ...[
-          PillButton(
-            label: 'Lecture',
-            selected: _showReading,
-            onTap: () => setState(() => _showReading = !_showReading),
-          ),
-          const SizedBox(width: 8),
-        ],
         PillButton(
           label: 'Mes notes',
           selected: _showNotes,
@@ -680,19 +719,56 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
   ) {
     if (_moving != null) {
       return _bannerBox(
-        'Touchez le nouvel emplacement de la pastille '
-        '${_moving!.part.reference}.',
+        _moving!.part == null
+            ? 'Touchez le nouvel emplacement de la pastille.'
+            : 'Touchez le nouvel emplacement de la pastille '
+                  '${_moving!.partLabel}.',
         AppColors.toCheck,
         AppColors.toCheckText,
         Icons.open_with,
       );
     }
-    final text = toPaintBefore(stepPlacements, swatches);
+    final proposed = [
+      for (final p in stepPlacements)
+        if (p.isProposed) p,
+    ];
+    if (proposed.isNotEmpty) {
+      final sure = [
+        for (final p in proposed)
+          if (!p.placement.isUncertain && p.part != null) p.placement.id,
+      ];
+      final unsure = proposed.length - sure.length;
+      return _bannerBox(
+        '${plural(proposed.length, 'couleur')} proposée'
+        '${proposed.length > 1 ? 's' : ''} par la lecture, à vérifier'
+        '${unsure == 0 ? '' : ' (${plural(unsure, 'incertaine')}, entourée${unsure > 1 ? 's' : ''} d’orange)'}. '
+        'Touchez-en une pour la valider ou la corriger.',
+        AppColors.closeMatch,
+        AppColors.closeMatchText,
+        Icons.document_scanner_outlined,
+        action: sure.isEmpty
+            ? null
+            : FilledButton.icon(
+                onPressed: () => _repo.validatePlacements(sure),
+                icon: const Icon(Icons.done_all),
+                label: Text(
+                  sure.length == proposed.length
+                      ? 'Tout valider'
+                      : 'Valider les ${sure.length} sûres',
+                ),
+              ),
+      );
+    }
+    final mine = [
+      for (final p in stepPlacements)
+        if (!p.isProposed) p,
+    ];
+    final text = toPaintBefore(mine, swatches);
     if (text == null) {
       return _bannerBox(
-        stepPlacements.isEmpty
+        mine.isEmpty
             ? 'Aucune couleur posée sur cette étape.'
-            : '${plural(stepPlacements.length, 'pastille')} sur cette '
+            : '${plural(mine.length, 'pastille')} sur cette '
                   'étape, déjà peintes.',
         AppColors.background,
         AppColors.textSecondary,
@@ -707,7 +783,13 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     );
   }
 
-  Widget _bannerBox(String text, Color background, Color color, IconData icon) {
+  Widget _bannerBox(
+    String text,
+    Color background,
+    Color color,
+    IconData icon, {
+    Widget? action,
+  }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
@@ -721,6 +803,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
           Expanded(
             child: Text(text, style: TextStyle(color: color, fontSize: 15)),
           ),
+          if (action != null) ...[const SizedBox(width: 12), action],
         ],
       ),
     );
@@ -731,6 +814,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     Map<int, SwatchLook> looks,
     int onStep,
     int total,
+    int proposed,
   ) {
     final names = _paintNames(swatches);
     return Material(
@@ -788,6 +872,17 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                   '$total sur la notice',
                   style: const TextStyle(fontSize: 14),
                 ),
+                if (proposed > 0) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    '${plural(proposed, 'proposition')} de la lecture à '
+                    'vérifier',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: AppColors.closeMatchText,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

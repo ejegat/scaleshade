@@ -358,7 +358,7 @@ void main() {
           .insert(
             PlacementsCompanion.insert(
               stepId: stepIds[step],
-              partId: partId,
+              partId: Value(partId),
               swatchId: swatchId,
               pageId: pageId,
               x: 0.5,

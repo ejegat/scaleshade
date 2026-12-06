@@ -110,4 +110,77 @@ void main() {
     expect((part.reference, part.fromPlan), ('26', false));
     await db.close();
   });
+
+  test('14 → 15: placements may be proposed, and have no part', () async {
+    final file = File('${dir.path}/db.sqlite');
+    var db = AppDatabase(NativeDatabase(file));
+    final kitId = await KitRepository(db).addKit(
+      name: 'Shelby',
+      manufacturer: 'Revell',
+      reference: '07242',
+      scale: '1/24',
+      status: KitStatus.preparing,
+    );
+    final pageId = await db
+        .into(db.manualPages)
+        .insert(
+          ManualPagesCompanion.insert(
+            kitId: kitId,
+            pageNumber: 1,
+            imagePath: 'p1.jpg',
+          ),
+        );
+    await StepRepository(db)
+        .addStep(kitId, pageId, (left: 0, top: 0, width: 1, height: 1));
+    final stepId = (await db.select(db.buildSteps).getSingle()).id;
+    final swatch = await PaletteRepository(db)
+        .addSwatch(kitId: kitId, manualCode: '31');
+    await PlacementRepository(db).addPlacement(
+      kitId: kitId,
+      stepId: stepId,
+      pageId: pageId,
+      swatchId: swatch,
+      partReference: '26',
+      x: 0.5,
+      y: 0.5,
+    );
+
+    // Back to the placements of version 14.
+    await db.customStatement('PRAGMA foreign_keys = OFF');
+    for (final statement in [
+      'CREATE TABLE placements_v14 (id INTEGER NOT NULL PRIMARY KEY '
+          'AUTOINCREMENT, step_id INTEGER NOT NULL REFERENCES build_steps '
+          '(id) ON DELETE CASCADE, part_id INTEGER NOT NULL REFERENCES parts '
+          '(id) ON DELETE CASCADE, swatch_id INTEGER NOT NULL REFERENCES '
+          'palette_swatches (id) ON DELETE CASCADE, page_id INTEGER NOT NULL '
+          'REFERENCES manual_pages (id) ON DELETE CASCADE, x REAL NOT NULL, '
+          'y REAL NOT NULL, is_painted INTEGER NOT NULL DEFAULT 0)',
+      'INSERT INTO placements_v14 SELECT id, step_id, part_id, swatch_id, '
+          'page_id, x, y, is_painted FROM placements',
+      'DROP TABLE placements',
+      'ALTER TABLE placements_v14 RENAME TO placements',
+      'PRAGMA user_version = 14',
+    ]) {
+      await db.customStatement(statement);
+    }
+    await db.close();
+
+    db = AppDatabase(NativeDatabase(file));
+    final placed = (await PlacementRepository(
+      db,
+    ).watchPlacements(kitId).first).single;
+    expect((placed.partLabel, placed.isProposed), ('26', false));
+    // A colour with no part can now be placed.
+    await PlacementRepository(db).addPlacement(
+      kitId: kitId,
+      stepId: stepId,
+      pageId: pageId,
+      swatchId: swatch,
+      partReference: null,
+      x: 0.2,
+      y: 0.2,
+    );
+    expect(await db.select(db.placements).get(), hasLength(2));
+    await db.close();
+  });
 }

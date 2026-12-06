@@ -62,13 +62,14 @@ PreparationProgress preparationProgress({
   required int steps,
   required int proposedSteps,
   required int placements,
+  int proposedPlacements = 0,
 }) {
   return PreparationProgress({
     if (pages > 0) PrepStep.notice,
     if (swatches > 0 && rowsToCheck == 0) PrepStep.colours,
     if (sprues > 0) PrepStep.sprues,
     if (steps > 0 && proposedSteps == 0) PrepStep.steps,
-    if (placements > 0) PrepStep.placements,
+    if (placements > 0 && proposedPlacements == 0) PrepStep.placements,
   });
 }
 
@@ -82,7 +83,7 @@ final preparationProvider = Provider.family<PreparationProgress?, int>((
   final rows = ref.watch(colourTableRowsProvider(kitId)).value;
   final sprues = ref.watch(spruesProvider(kitId)).value;
   final steps = ref.watch(stepsProvider(kitId)).value;
-  final placements = ref.watch(placementsProvider(kitId)).value;
+  final placements = ref.watch(placementsWithProposalsProvider(kitId)).value;
   if (pages == null ||
       swatches == null ||
       rows == null ||
@@ -98,6 +99,7 @@ final preparationProvider = Provider.family<PreparationProgress?, int>((
     sprues: sprues.length,
     steps: steps.length,
     proposedSteps: steps.where((s) => s.zones.any((z) => z.isProposed)).length,
-    placements: placements.length,
+    placements: placements.where((p) => !p.isProposed).length,
+    proposedPlacements: placements.where((p) => p.isProposed).length,
   );
 });
