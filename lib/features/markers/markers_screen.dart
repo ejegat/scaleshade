@@ -16,13 +16,13 @@ import 'marker_repository.dart';
 /// Colour of each kind of marker on the page (orange stays for the
 /// selection).
 const markerColours = {
-  MarkerKind.stepNumber: Color(0xFF4A3480),
-  MarkerKind.stepFrame: Color(0xFF5F6368),
-  MarkerKind.partLabel: Color(0xFF1C4A7A),
-  MarkerKind.colourMarker: Color(0xFF1F5A3F),
-  MarkerKind.flagTip: Color(0xFF00838F),
-  MarkerKind.decalMarker: Color(0xFF8D6E63),
-  MarkerKind.subassembly: Color(0xFF8A231A),
+  MarkerKind.stepNumber: Color(0xFF7B3FD0),
+  MarkerKind.stepFrame: Color(0xFF6E7B85),
+  MarkerKind.partLabel: Color(0xFF1E6FD9),
+  MarkerKind.colourMarker: Color(0xFF1E9E55),
+  MarkerKind.flagTip: Color(0xFF00A5B5),
+  MarkerKind.decalMarker: Color(0xFF9C6B4E),
+  MarkerKind.subassembly: Color(0xFFD0217A),
 };
 
 /// The markers of the manual's pages, boxed one by one to train the

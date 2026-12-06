@@ -644,48 +644,69 @@ class _OutlineBox extends StatelessWidget {
   final bool selected;
   final bool proposed;
 
+  /// The outline is drawn this far outside the box, so that it does not
+  /// fall on the printed border of the marker.
+  static const _out = 4.0;
+
   @override
   Widget build(BuildContext context) {
     final line = selected ? AppColors.accent : color;
-    final width = selected ? 3.0 : 2.0;
+    const width = 3.0;
+    const halo = BorderSide(color: Colors.white, width: width + 3);
     return IgnorePointer(
       child: Stack(
         clipBehavior: Clip.none,
         children: [
+          // Tint of the marker itself.
           Positioned.fill(
+            child: ColoredBox(
+              color: line.withValues(alpha: selected ? 0.3 : 0.22),
+            ),
+          ),
+          // White halo, then the line, both just outside the box.
+          Positioned.fill(
+            left: -_out - 1.5,
+            top: -_out - 1.5,
+            right: -_out - 1.5,
+            bottom: -_out - 1.5,
+            child: const DecoratedBox(
+              decoration: BoxDecoration(border: Border.fromBorderSide(halo)),
+            ),
+          ),
+          Positioned.fill(
+            left: -_out,
+            top: -_out,
+            right: -_out,
+            bottom: -_out,
             child: proposed
                 ? CustomPaint(
-                    painter: DashedRectPainter(
-                      color: line,
-                      width: width,
-                      fill: line.withValues(alpha: 0.08),
-                    ),
+                    painter: DashedRectPainter(color: line, width: width),
                   )
                 : DecoratedBox(
                     decoration: BoxDecoration(
-                      color: line.withValues(alpha: selected ? 0.15 : 0.08),
                       border: Border.all(color: line, width: width),
                     ),
                   ),
           ),
           if (selected)
             for (final (l, t) in [
-              (-5.0, -5.0),
-              (null, -5.0),
-              (-5.0, null),
+              (-_out - 6, -_out - 6),
+              (null, -_out - 6),
+              (-_out - 6, null),
               (null, null),
             ])
               Positioned(
                 left: l,
                 top: t,
-                right: l == null ? -5 : null,
-                bottom: t == null ? -5 : null,
+                right: l == null ? -_out - 6 : null,
+                bottom: t == null ? -_out - 6 : null,
                 child: Container(
-                  width: 10,
-                  height: 10,
-                  decoration: const BoxDecoration(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
                     color: AppColors.accent,
                     shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 2),
                   ),
                 ),
               ),
