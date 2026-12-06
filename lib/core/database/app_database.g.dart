@@ -5729,6 +5729,15 @@ class $ColourTableRowsTable extends ColourTableRows
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _otherCodesMeta = const VerificationMeta(
     'otherCodes',
   );
@@ -5808,6 +5817,7 @@ class $ColourTableRowsTable extends ColourTableRows
     kitId,
     position,
     code,
+    label,
     otherCodes,
     pageId,
     left,
@@ -5854,6 +5864,12 @@ class $ColourTableRowsTable extends ColourTableRows
       );
     } else if (isInserting) {
       context.missing(_codeMeta);
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
     }
     if (data.containsKey('other_codes')) {
       context.handle(
@@ -5922,6 +5938,10 @@ class $ColourTableRowsTable extends ColourTableRows
         DriftSqlType.string,
         data['${effectivePrefix}code'],
       )!,
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      ),
       otherCodes: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}other_codes'],
@@ -5969,6 +5989,11 @@ class ColourTableRow extends DataClass implements Insertable<ColourTableRow> {
   /// Catalogue code of the colour, e.g. "C28"; empty when not read.
   final String code;
 
+  /// The mark printed next to the parts, e.g. "28" (Platz), "XF-16"
+  /// (Tamiya) or "A" (a Revell letter); empty when not read. Null on rows
+  /// stored before it existed: the code then stands for it.
+  final String? label;
+
   /// Codes of other ranges on the same row, for information ("H18 · 4681").
   final String? otherCodes;
 
@@ -5987,6 +6012,7 @@ class ColourTableRow extends DataClass implements Insertable<ColourTableRow> {
     required this.kitId,
     required this.position,
     required this.code,
+    this.label,
     this.otherCodes,
     this.pageId,
     this.left,
@@ -6002,6 +6028,9 @@ class ColourTableRow extends DataClass implements Insertable<ColourTableRow> {
     map['kit_id'] = Variable<int>(kitId);
     map['position'] = Variable<int>(position);
     map['code'] = Variable<String>(code);
+    if (!nullToAbsent || label != null) {
+      map['label'] = Variable<String>(label);
+    }
     if (!nullToAbsent || otherCodes != null) {
       map['other_codes'] = Variable<String>(otherCodes);
     }
@@ -6032,6 +6061,9 @@ class ColourTableRow extends DataClass implements Insertable<ColourTableRow> {
       kitId: Value(kitId),
       position: Value(position),
       code: Value(code),
+      label: label == null && nullToAbsent
+          ? const Value.absent()
+          : Value(label),
       otherCodes: otherCodes == null && nullToAbsent
           ? const Value.absent()
           : Value(otherCodes),
@@ -6062,6 +6094,7 @@ class ColourTableRow extends DataClass implements Insertable<ColourTableRow> {
       kitId: serializer.fromJson<int>(json['kitId']),
       position: serializer.fromJson<int>(json['position']),
       code: serializer.fromJson<String>(json['code']),
+      label: serializer.fromJson<String?>(json['label']),
       otherCodes: serializer.fromJson<String?>(json['otherCodes']),
       pageId: serializer.fromJson<int?>(json['pageId']),
       left: serializer.fromJson<double?>(json['left']),
@@ -6079,6 +6112,7 @@ class ColourTableRow extends DataClass implements Insertable<ColourTableRow> {
       'kitId': serializer.toJson<int>(kitId),
       'position': serializer.toJson<int>(position),
       'code': serializer.toJson<String>(code),
+      'label': serializer.toJson<String?>(label),
       'otherCodes': serializer.toJson<String?>(otherCodes),
       'pageId': serializer.toJson<int?>(pageId),
       'left': serializer.toJson<double?>(left),
@@ -6094,6 +6128,7 @@ class ColourTableRow extends DataClass implements Insertable<ColourTableRow> {
     int? kitId,
     int? position,
     String? code,
+    Value<String?> label = const Value.absent(),
     Value<String?> otherCodes = const Value.absent(),
     Value<int?> pageId = const Value.absent(),
     Value<double?> left = const Value.absent(),
@@ -6106,6 +6141,7 @@ class ColourTableRow extends DataClass implements Insertable<ColourTableRow> {
     kitId: kitId ?? this.kitId,
     position: position ?? this.position,
     code: code ?? this.code,
+    label: label.present ? label.value : this.label,
     otherCodes: otherCodes.present ? otherCodes.value : this.otherCodes,
     pageId: pageId.present ? pageId.value : this.pageId,
     left: left.present ? left.value : this.left,
@@ -6120,6 +6156,7 @@ class ColourTableRow extends DataClass implements Insertable<ColourTableRow> {
       kitId: data.kitId.present ? data.kitId.value : this.kitId,
       position: data.position.present ? data.position.value : this.position,
       code: data.code.present ? data.code.value : this.code,
+      label: data.label.present ? data.label.value : this.label,
       otherCodes: data.otherCodes.present
           ? data.otherCodes.value
           : this.otherCodes,
@@ -6139,6 +6176,7 @@ class ColourTableRow extends DataClass implements Insertable<ColourTableRow> {
           ..write('kitId: $kitId, ')
           ..write('position: $position, ')
           ..write('code: $code, ')
+          ..write('label: $label, ')
           ..write('otherCodes: $otherCodes, ')
           ..write('pageId: $pageId, ')
           ..write('left: $left, ')
@@ -6156,6 +6194,7 @@ class ColourTableRow extends DataClass implements Insertable<ColourTableRow> {
     kitId,
     position,
     code,
+    label,
     otherCodes,
     pageId,
     left,
@@ -6172,6 +6211,7 @@ class ColourTableRow extends DataClass implements Insertable<ColourTableRow> {
           other.kitId == this.kitId &&
           other.position == this.position &&
           other.code == this.code &&
+          other.label == this.label &&
           other.otherCodes == this.otherCodes &&
           other.pageId == this.pageId &&
           other.left == this.left &&
@@ -6186,6 +6226,7 @@ class ColourTableRowsCompanion extends UpdateCompanion<ColourTableRow> {
   final Value<int> kitId;
   final Value<int> position;
   final Value<String> code;
+  final Value<String?> label;
   final Value<String?> otherCodes;
   final Value<int?> pageId;
   final Value<double?> left;
@@ -6198,6 +6239,7 @@ class ColourTableRowsCompanion extends UpdateCompanion<ColourTableRow> {
     this.kitId = const Value.absent(),
     this.position = const Value.absent(),
     this.code = const Value.absent(),
+    this.label = const Value.absent(),
     this.otherCodes = const Value.absent(),
     this.pageId = const Value.absent(),
     this.left = const Value.absent(),
@@ -6211,6 +6253,7 @@ class ColourTableRowsCompanion extends UpdateCompanion<ColourTableRow> {
     required int kitId,
     required int position,
     required String code,
+    this.label = const Value.absent(),
     this.otherCodes = const Value.absent(),
     this.pageId = const Value.absent(),
     this.left = const Value.absent(),
@@ -6226,6 +6269,7 @@ class ColourTableRowsCompanion extends UpdateCompanion<ColourTableRow> {
     Expression<int>? kitId,
     Expression<int>? position,
     Expression<String>? code,
+    Expression<String>? label,
     Expression<String>? otherCodes,
     Expression<int>? pageId,
     Expression<double>? left,
@@ -6239,6 +6283,7 @@ class ColourTableRowsCompanion extends UpdateCompanion<ColourTableRow> {
       if (kitId != null) 'kit_id': kitId,
       if (position != null) 'position': position,
       if (code != null) 'code': code,
+      if (label != null) 'label': label,
       if (otherCodes != null) 'other_codes': otherCodes,
       if (pageId != null) 'page_id': pageId,
       if (left != null) 'left': left,
@@ -6254,6 +6299,7 @@ class ColourTableRowsCompanion extends UpdateCompanion<ColourTableRow> {
     Value<int>? kitId,
     Value<int>? position,
     Value<String>? code,
+    Value<String?>? label,
     Value<String?>? otherCodes,
     Value<int?>? pageId,
     Value<double?>? left,
@@ -6267,6 +6313,7 @@ class ColourTableRowsCompanion extends UpdateCompanion<ColourTableRow> {
       kitId: kitId ?? this.kitId,
       position: position ?? this.position,
       code: code ?? this.code,
+      label: label ?? this.label,
       otherCodes: otherCodes ?? this.otherCodes,
       pageId: pageId ?? this.pageId,
       left: left ?? this.left,
@@ -6291,6 +6338,9 @@ class ColourTableRowsCompanion extends UpdateCompanion<ColourTableRow> {
     }
     if (code.present) {
       map['code'] = Variable<String>(code.value);
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
     }
     if (otherCodes.present) {
       map['other_codes'] = Variable<String>(otherCodes.value);
@@ -6323,6 +6373,7 @@ class ColourTableRowsCompanion extends UpdateCompanion<ColourTableRow> {
           ..write('kitId: $kitId, ')
           ..write('position: $position, ')
           ..write('code: $code, ')
+          ..write('label: $label, ')
           ..write('otherCodes: $otherCodes, ')
           ..write('pageId: $pageId, ')
           ..write('left: $left, ')
@@ -13819,6 +13870,7 @@ typedef $$ColourTableRowsTableCreateCompanionBuilder =
       required int kitId,
       required int position,
       required String code,
+      Value<String?> label,
       Value<String?> otherCodes,
       Value<int?> pageId,
       Value<double?> left,
@@ -13833,6 +13885,7 @@ typedef $$ColourTableRowsTableUpdateCompanionBuilder =
       Value<int> kitId,
       Value<int> position,
       Value<String> code,
+      Value<String?> label,
       Value<String?> otherCodes,
       Value<int?> pageId,
       Value<double?> left,
@@ -13925,6 +13978,11 @@ class $$ColourTableRowsTableFilterComposer
 
   ColumnFilters<String> get code => $composableBuilder(
     column: $table.code,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -14047,6 +14105,11 @@ class $$ColourTableRowsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get otherCodes => $composableBuilder(
     column: $table.otherCodes,
     builder: (column) => ColumnOrderings(column),
@@ -14159,6 +14222,9 @@ class $$ColourTableRowsTableAnnotationComposer
 
   GeneratedColumn<String> get code =>
       $composableBuilder(column: $table.code, builder: (column) => column);
+
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
 
   GeneratedColumn<String> get otherCodes => $composableBuilder(
     column: $table.otherCodes,
@@ -14281,6 +14347,7 @@ class $$ColourTableRowsTableTableManager
                 Value<int> kitId = const Value.absent(),
                 Value<int> position = const Value.absent(),
                 Value<String> code = const Value.absent(),
+                Value<String?> label = const Value.absent(),
                 Value<String?> otherCodes = const Value.absent(),
                 Value<int?> pageId = const Value.absent(),
                 Value<double?> left = const Value.absent(),
@@ -14293,6 +14360,7 @@ class $$ColourTableRowsTableTableManager
                 kitId: kitId,
                 position: position,
                 code: code,
+                label: label,
                 otherCodes: otherCodes,
                 pageId: pageId,
                 left: left,
@@ -14307,6 +14375,7 @@ class $$ColourTableRowsTableTableManager
                 required int kitId,
                 required int position,
                 required String code,
+                Value<String?> label = const Value.absent(),
                 Value<String?> otherCodes = const Value.absent(),
                 Value<int?> pageId = const Value.absent(),
                 Value<double?> left = const Value.absent(),
@@ -14319,6 +14388,7 @@ class $$ColourTableRowsTableTableManager
                 kitId: kitId,
                 position: position,
                 code: code,
+                label: label,
                 otherCodes: otherCodes,
                 pageId: pageId,
                 left: left,

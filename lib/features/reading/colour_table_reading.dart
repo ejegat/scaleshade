@@ -13,6 +13,7 @@ import '../../core/database/app_database.dart';
 import '../../core/files/photo_store.dart';
 import 'colour_table.dart';
 import 'colour_table_repository.dart';
+import 'flag_table.dart';
 import 'marker_reader.dart';
 import 'step_reading.dart' show ReadingCancelled;
 
@@ -28,7 +29,7 @@ class ColourTableResult {
   /// The page the table is printed on.
   final ManualPage page;
 
-  /// Rows read, top to bottom; a code not read is ''.
+  /// Rows read, in table order; a code or label not read is ''.
   final List<ReadTableRow> rows;
 
   /// Indexes of the rows after which one seems to be missing.
@@ -37,7 +38,7 @@ class ColourTableResult {
   /// Rows now waiting for Eric's check.
   final int proposed;
 
-  int get unread => rows.where((r) => r.code.isEmpty).length;
+  int get unread => rows.where((r) => r.code.isEmpty || r.label.isEmpty).length;
 }
 
 class ColourTableReadingService {
@@ -68,6 +69,7 @@ class ColourTableReadingService {
           reader,
           minRows: pages.length == 1 ? 1 : minTableRows,
         ),
+        CodeStyle.letterFlags => await _readFlags(page, reader),
       };
       onProgress?.call(index + 1);
       if (rows == null) continue;
@@ -104,11 +106,45 @@ class ColourTableReadingService {
           for (final r in tableRows(scan, sheetWords, pageWords))
             (
               code: r.number == null ? '' : profile.catalogueCode(r.number!),
+              label: r.number == null ? '' : '${r.number}',
               others: r.others,
               box: r.box,
             ),
         ],
         gapsAfter: scan.gapsAfter,
+      );
+    } finally {
+      if (await sheetFile.exists()) await sheetFile.delete();
+    }
+  }
+
+  /// A table of letters in flags (Revell): the flags found by image
+  /// analysis, their letters and the codes under them read on a sheet of
+  /// the enlarged rows.
+  Future<({List<ReadTableRow> rows, List<int> gapsAfter})?> _readFlags(
+    ManualPage page,
+    TextReader reader,
+  ) async {
+    final bytes = await _store.fileOf(page.imagePath).readAsBytes();
+    final scan = await Isolate.run(() => scanFlagTable(bytes));
+    if (scan == null) return null;
+    final temp = await getTemporaryDirectory();
+    final sheetFile = File('${temp.path}/colour_flags_sheet.png');
+    try {
+      await sheetFile.writeAsBytes(scan.sheet, flush: true);
+      final sheetWords = await reader.read(sheetFile.path);
+      return (
+        rows: [
+          for (final r in flagTableRows(
+            scan.flags,
+            scan.pageWords(sheetWords),
+            scan.width,
+            scan.height,
+            letters: scan.lettersFrom(sheetWords),
+          ))
+            (code: r.code!, label: r.label!, others: r.others, box: r.box),
+        ],
+        gapsAfter: const <int>[],
       );
     } finally {
       if (await sheetFile.exists()) await sheetFile.delete();
@@ -134,7 +170,8 @@ class ColourTableReadingService {
     if (rows.length < minRows) return null;
     return (
       rows: [
-        for (final r in rows) (code: r.code!, others: r.others, box: r.box),
+        for (final r in rows)
+          (code: r.code!, label: r.code!, others: r.others, box: r.box),
       ],
       gapsAfter: const <int>[],
     );

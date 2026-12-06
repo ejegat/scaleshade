@@ -221,6 +221,11 @@ class ColourTableRows extends Table {
   /// Catalogue code of the colour, e.g. "C28"; empty when not read.
   TextColumn get code => text()();
 
+  /// The mark printed next to the parts, e.g. "28" (Platz), "XF-16"
+  /// (Tamiya) or "A" (a Revell letter); empty when not read. Null on rows
+  /// stored before it existed: the code then stands for it.
+  TextColumn get label => text().nullable()();
+
   /// Codes of other ranges on the same row, for information ("H18 · 4681").
   TextColumn get otherCodes => text().nullable()();
 

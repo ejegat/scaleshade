@@ -182,9 +182,9 @@ void main() {
 
     test('a reading proposes rows, validation makes swatches', () async {
       final proposed = await repo.saveReading(kitId, pageId, [
-        (code: 'C28', others: 'H12', box: at(0.3)),
-        (code: 'C999', others: null, box: at(0.32)),
-        (code: '', others: null, box: at(0.34)),
+        (code: 'C28', label: '28', others: 'H12', box: at(0.3)),
+        (code: 'C999', label: '999', others: null, box: at(0.32)),
+        (code: '', label: '', others: null, box: at(0.34)),
       ]);
       expect(proposed, 3);
       expect([for (final r in await rows()) r.code], ['C28', 'C999', '']);
@@ -204,15 +204,15 @@ void main() {
 
     test('a new reading keeps checked rows and replaces the others', () async {
       await repo.saveReading(kitId, pageId, [
-        (code: 'C28', others: null, box: at(0.3)),
-        (code: 'C33', others: null, box: at(0.32)),
+        (code: 'C28', label: '28', others: null, box: at(0.3)),
+        (code: 'C33', label: '33', others: null, box: at(0.32)),
       ]);
       final first = (await rows()).first;
       await repo.validate(kitId, profile, rowId: first.id);
 
       final proposed = await repo.saveReading(kitId, pageId, [
-        (code: 'C28', others: 'H12', box: at(0.31)),
-        (code: 'C47', others: null, box: at(0.33)),
+        (code: 'C28', label: '28', others: 'H12', box: at(0.31)),
+        (code: 'C47', label: '47', others: null, box: at(0.33)),
       ]);
       expect(proposed, 1);
       final list = await rows();
@@ -234,7 +234,7 @@ void main() {
             ),
           );
       await repo.saveReading(kitId, pageId, [
-        (code: 'C28', others: null, box: at(0.3)),
+        (code: 'C28', label: '28', others: null, box: at(0.3)),
       ]);
       expect(await repo.validate(kitId, profile), 0);
       expect(await swatches(), hasLength(1));
@@ -243,7 +243,7 @@ void main() {
 
     test('a row added by hand goes to the palette, after read rows', () async {
       await repo.saveReading(kitId, pageId, [
-        (code: 'C28', others: null, box: at(0.3)),
+        (code: 'C28', label: '28', others: null, box: at(0.3)),
       ]);
       await repo.addRow(kitId, 'C61', profile);
       final list = await rows();
@@ -263,15 +263,111 @@ void main() {
       FracRect cell(double left, double top) =>
           (left: left, top: top, width: 0.03, height: 0.01);
       await repo.saveReading(kitId, pageId, [
-        (code: 'X-1', others: null, box: cell(0.35, 0.70)),
-        (code: 'TS-100', others: null, box: cell(0.01, 0.70)),
-        (code: 'X-7', others: null, box: cell(0.35, 0.72)),
-        (code: 'TS-76', others: null, box: cell(0.012, 0.73)),
+        (code: 'X-1', label: 'X-1', others: null, box: cell(0.35, 0.70)),
+        (code: 'TS-100', label: 'TS-100', others: null, box: cell(0.01, 0.70)),
+        (code: 'X-7', label: 'X-7', others: null, box: cell(0.35, 0.72)),
+        (code: 'TS-76', label: 'TS-76', others: null, box: cell(0.012, 0.73)),
       ]);
       expect(
         [for (final r in await rows()) r.code],
         ['TS-100', 'TS-76', 'X-1', 'X-7'],
       );
+    });
+  });
+
+  group('colour table repository, Revell', () {
+    late AppDatabase db;
+    late ColourTableRepository repo;
+    late int kitId;
+    late int pageId;
+    const profile = ColourCodeProfile.revell;
+
+    setUp(() async {
+      db = AppDatabase(NativeDatabase.memory());
+      repo = ColourTableRepository(db);
+      kitId = await KitRepository(db).addKit(
+        name: 'Shelby GT 350 H',
+        manufacturer: 'Revell',
+        reference: '07242',
+        scale: '1/24',
+        status: KitStatus.inProgress,
+      );
+      pageId = await db
+          .into(db.manualPages)
+          .insert(
+            ManualPagesCompanion.insert(
+              kitId: kitId,
+              pageNumber: 4,
+              imagePath: 'manual_pages/p4.jpg',
+            ),
+          );
+    });
+    tearDown(() => db.close());
+
+    FracRect at(double left, double top) =>
+        (left: left, top: top, width: 0.04, height: 0.016);
+    Future<List<ColourTableRow>> rows() => repo.watchRows(kitId).first;
+
+    test('letters keep their order, a mix and a Revell code stay out of the '
+        'catalogue', () async {
+      await repo.saveReading(kitId, pageId, [
+        // A grid read row by row: A, B, then G under A.
+        (
+          code: '302 + 378 (50/50)',
+          label: 'J',
+          others: null,
+          box: at(0.6, 0.3),
+        ),
+        (code: '11', label: 'A', others: null, box: at(0.1, 0.1)),
+        (code: '7', label: 'G', others: null, box: at(0.1, 0.3)),
+        (code: '302', label: 'B', others: null, box: at(0.25, 0.1)),
+      ]);
+      expect([for (final r in await rows()) r.label], ['A', 'B', 'G', 'J']);
+
+      expect(await repo.validate(kitId, profile), 4);
+      final swatches = await db.select(db.paletteSwatches).get();
+      // Humbrol has an 11 in the catalogue: not Revell's 11.
+      expect(
+        {for (final s in swatches) s.manualCode: s.manualPaintId},
+        {'11': null, '302': null, '7': null, '302 + 378 (50/50)': null},
+      );
+    });
+
+    test('a row without its letter waits; the letter can be typed', () async {
+      await repo.saveReading(kitId, pageId, [
+        (code: '99', label: '', others: null, box: at(0.1, 0.1)),
+      ]);
+      expect(await repo.validate(kitId, profile), 0);
+      final row = (await rows()).single;
+      await repo.setLabel(row, 'A');
+      expect(await repo.validate(kitId, profile), 1);
+      expect((await rows()).single.label, 'A');
+    });
+
+    test('a new reading finds a checked row by its letter', () async {
+      await repo.saveReading(kitId, pageId, [
+        (code: '99', label: 'A', others: null, box: at(0.1, 0.1)),
+      ]);
+      final first = (await rows()).single;
+      await repo.setCode(first, '90');
+      await repo.validate(kitId, profile);
+      final proposed = await repo.saveReading(kitId, pageId, [
+        (code: '99', label: 'A', others: null, box: at(0.1, 0.12)),
+      ]);
+      expect(proposed, 0);
+      final row = (await rows()).single;
+      expect(row.code, '90');
+      expect(row.top, 0.12);
+    });
+
+    test('a colour added by hand keeps its letter', () async {
+      await repo.addRow(kitId, '52', profile, label: 'F');
+      final row = (await rows()).single;
+      expect((row.label, row.code), ('F', '52'));
+      expect(row.swatchId, isNotNull);
+      // Platz: "C28" typed is printed "28".
+      await repo.addRow(kitId, 'C28', ColourCodeProfile.platz);
+      expect((await rows()).last.label, '28');
     });
   });
 }

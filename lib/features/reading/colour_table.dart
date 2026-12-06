@@ -22,6 +22,10 @@ enum CodeStyle {
 
   /// The code written out, "XF-16" (Tamiya).
   writtenCodes,
+
+  /// A letter in a flag (a notched box), "A" for Revell 99: the table gives
+  /// each letter its code (Revell).
+  letterFlags,
 }
 
 /// Conventions of a manual's colour codes.
@@ -63,11 +67,42 @@ class ColourCodeProfile {
     paintBrand: 'Tamiya',
   );
 
-  static const all = [platz, tamiya];
+  static const revell = ColourCodeProfile(
+    name: 'Revell',
+    style: CodeStyle.letterFlags,
+    paintBrand: 'Revell',
+  );
 
-  /// The profile of a kit maker's manuals: Tamiya, or Platz by default.
-  static ColourCodeProfile forManufacturer(String manufacturer) =>
-      manufacturer.toLowerCase().contains('tamiya') ? tamiya : platz;
+  static const all = [platz, tamiya, revell];
+
+  /// The profile of a kit maker's manuals; null for a maker whose format is
+  /// not known: Eric then chooses it.
+  static ColourCodeProfile? forManufacturer(String manufacturer) {
+    final maker = manufacturer.toLowerCase();
+    if (maker.contains('tamiya')) return tamiya;
+    if (maker.contains('revell')) return revell;
+    if (maker.contains('platz') || maker.contains('nunu')) return platz;
+    return null;
+  }
+
+  /// The profile of a kit: its maker's, or else the one its colour table
+  /// was read with, as its rows show (a letter printed: Revell; a code
+  /// written with a dash: Tamiya). Platz when nothing tells.
+  static ColourCodeProfile forKit(
+    String manufacturer,
+    Iterable<({String code, String? label})> rows,
+  ) {
+    if (forManufacturer(manufacturer) case final p?) return p;
+    for (final r in rows) {
+      if (RegExp(r'^[A-Z]$').hasMatch(r.label ?? '')) return revell;
+      if (r.code.contains('-')) return tamiya;
+    }
+    return platz;
+  }
+
+  /// Whether the mark printed next to the parts differs from the catalogue
+  /// code (a letter for a code): Eric then checks both.
+  bool get hasLabels => style == CodeStyle.letterFlags;
 
   /// The catalogue code of a printed number.
   String catalogueCode(int number) => '$codePrefix$number';
@@ -319,13 +354,18 @@ class TableRow {
     required this.others,
     required this.box,
     this.code,
+    this.label,
   });
 
   /// Null when the code could not be read.
   final int? number;
 
-  /// The code written out (Tamiya), when there is no number.
+  /// The code written out (Tamiya, Revell), when there is no number.
   final String? code;
+
+  /// The mark printed next to the parts when it is not the code: the
+  /// letter of a flag (Revell).
+  final String? label;
   final String? others;
   final FracRect box;
 }

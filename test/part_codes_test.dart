@@ -30,12 +30,9 @@ void codeBox(img.Image page, int x, int y, {int width = 24}) {
 
 const rules = PartCodeRules(
   boxHeight: 0.01,
-  codes: {'C8', 'C33'},
+  labels: {'8': 'C8', '33': 'C33'},
   sprues: {'C': 40},
-  codeOf: _code,
 );
-
-String _code(int n) => 'C$n';
 
 void main() {
   test('code boxes are found even with a broken outline', () {

@@ -51,24 +51,25 @@ class CodeMark {
 class PartCodeRules {
   const PartCodeRules({
     required this.boxHeight,
-    required this.codes,
+    required this.labels,
     required this.sprues,
-    required this.codeOf,
   });
 
   /// Height of a code box measured on the colour table, as a fraction of
   /// the page height.
   final double boxHeight;
 
-  /// Catalogue codes of the validated colour table: the closed list.
-  final Set<String> codes;
+  /// Marks printed in the validated colour table, each with its catalogue
+  /// code ("28" → "C28"): the closed list.
+  final Map<String, String> labels;
 
   /// Declared sprues: letter → number of parts. Empty when none is
   /// declared: any letter is then taken.
   final Map<String, int> sprues;
 
-  /// The catalogue code of a printed number ("28" → "C28").
-  final String Function(int number) codeOf;
+  /// The catalogue code of a printed number ("28" → "C28"); null when the
+  /// number is not in the table.
+  String? codeOf(int number) => labels['$number'];
 
   /// Whether a reference can be one of the kit's parts: its letter is a
   /// declared sprue. The number of parts is not checked: it is often
@@ -391,14 +392,12 @@ Rect? _boxInWord(PageBitmap page, Rect word, double h) {
     final part = int.parse(digits.substring(0, k));
     final code = int.tryParse(digits.substring(k));
     if (code == null || code == 0 || digits[k] == '0') continue;
-    if (!rules.isPart(letter, part) ||
-        !rules.codes.contains(rules.codeOf(code))) {
-      continue;
-    }
+    final catalogue = rules.codeOf(code);
+    if (!rules.isPart(letter, part) || catalogue == null) continue;
     final distance = (k + 1 - at).abs();
     if (distance < bestDistance) {
       (best, bestDistance) = (
-        (part: '$letter$part', code: rules.codeOf(code)),
+        (part: '$letter$part', code: catalogue),
         distance,
       );
     }
@@ -422,7 +421,7 @@ List<CodeMark> codeMarks(
         (texts[i].trim().isEmpty ? scan.shapes[i] : null);
     if (number == null) continue;
     final code = rules.codeOf(number);
-    if (!rules.codes.contains(code)) continue;
+    if (code == null) continue;
     final b = scan.boxes[i];
     final box = Rect.fromLTRB(
       b.left.toDouble(),

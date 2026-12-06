@@ -6,8 +6,14 @@ import '../../core/database/database_provider.dart';
 import 'colour_table.dart';
 import 'step_detection.dart';
 
-/// A row read in the colour table, ready to be stored.
-typedef ReadTableRow = ({String code, String? others, FracRect box});
+/// A row read in the colour table, ready to be stored: the catalogue code
+/// and the mark printed next to the parts ('' when not read).
+typedef ReadTableRow = ({
+  String code,
+  String label,
+  String? others,
+  FracRect box,
+});
 
 /// The kit's colour table (brick 7b): rows read on the manual or added by
 /// Eric, each becoming a palette swatch once validated.
@@ -41,9 +47,11 @@ class ColourTableRepository {
       await (_db.delete(
         _db.colourTableRows,
       )..where((r) => r.kitId.equals(kitId) & r.swatchId.isNull())).go();
+      // A row already checked is known by its printed mark (a letter
+      // read again stays the same row even if its code was corrected).
       final checked = {
         for (final r in await _rows(kitId))
-          if (r.code.isNotEmpty) r.code: r,
+          if ((r.label ?? r.code).isNotEmpty) r.label ?? r.code: r,
       };
       var proposed = 0;
       for (final row in rows) {
@@ -55,7 +63,9 @@ class ColourTableRepository {
           height: Value(row.box.height),
           otherCodes: Value(row.others),
         );
-        if (checked[row.code] case final existing?) {
+        final key = row.label.isNotEmpty ? row.label : row.code;
+        final existing = key.isEmpty ? null : checked[key];
+        if (existing != null) {
           await (_db.update(
             _db.colourTableRows,
           )..where((r) => r.id.equals(existing.id))).write(box);
@@ -68,6 +78,7 @@ class ColourTableRepository {
                 kitId: Value(kitId),
                 position: const Value(0),
                 code: Value(row.code),
+                label: Value(row.label),
               ),
             );
         proposed++;
@@ -83,8 +94,20 @@ class ColourTableRepository {
         .write(ColourTableRowsCompanion(code: Value(code)));
   }
 
+  /// Corrects the printed mark of a row not checked yet (a Revell letter).
+  Future<void> setLabel(ColourTableRow row, String label) {
+    return (_db.update(_db.colourTableRows)..where((r) => r.id.equals(row.id)))
+        .write(ColourTableRowsCompanion(label: Value(label)));
+  }
+
   /// Adds a row typed by Eric: it is his, so it goes to the palette at once.
-  Future<void> addRow(int kitId, String code, ColourCodeProfile profile) {
+  /// [label] is the mark printed next to the parts, when it is not the code.
+  Future<void> addRow(
+    int kitId,
+    String code,
+    ColourCodeProfile profile, {
+    String? label,
+  }) {
     return _db.transaction(() async {
       final id = await _db
           .into(_db.colourTableRows)
@@ -93,6 +116,7 @@ class ColourTableRepository {
               kitId: kitId,
               position: 0,
               code: code,
+              label: Value(label ?? _printedOf(code, profile)),
             ),
           );
       await validate(kitId, profile, rowId: id);
@@ -120,7 +144,7 @@ class ColourTableRepository {
 
   /// Checks one row ([rowId]) or every row waiting: each becomes a palette
   /// colour, or joins the colour of the same code already in the palette.
-  /// Rows whose code was not read stay waiting. Returns how many colours
+  /// Rows whose code or letter was not read stay waiting. Returns how many colours
   /// were added to the palette.
   Future<int> validate(int kitId, ColourCodeProfile profile, {int? rowId}) {
     return _db.transaction(() async {
@@ -128,6 +152,7 @@ class ColourTableRepository {
         for (final r in await _rows(kitId))
           if (r.swatchId == null &&
               r.code.isNotEmpty &&
+              (r.label == null || r.label!.isNotEmpty) &&
               (rowId == null || r.id == rowId))
             r,
       ];
@@ -161,7 +186,16 @@ class ColourTableRepository {
     });
   }
 
-  /// The catalogue paint of a code: in the profile's brand first.
+  /// The mark printed for a code typed by hand: Mr. Color "C28" is printed
+  /// "28"; other codes as they are.
+  static String _printedOf(String code, ColourCodeProfile profile) =>
+      profile.codePrefix.isNotEmpty && code.startsWith(profile.codePrefix)
+      ? code.substring(profile.codePrefix.length)
+      : code;
+
+  /// The catalogue paint of a code: in the profile's brand first. A bare
+  /// number belongs to the profile's brand only: Revell 99 is not Humbrol
+  /// 99 (Revell not being in the catalogue yet, it then has no paint).
   Future<int?> _paintOf(String code, ColourCodeProfile profile) async {
     final query = _db.select(_db.paints).join([
       innerJoin(_db.brands, _db.brands.id.equalsExp(_db.paints.brandId)),
@@ -170,8 +204,12 @@ class ColourTableRepository {
     final ofBrand = found.where(
       (r) => r.readTable(_db.brands).name == profile.paintBrand,
     );
-    return (ofBrand.firstOrNull ?? found.firstOrNull)?.readTable(_db.paints).id;
+    final elsewhere = isBareNumber(code) ? null : found.firstOrNull;
+    return (ofBrand.firstOrNull ?? elsewhere)?.readTable(_db.paints).id;
   }
+
+  /// Whether a code is a bare number ("99"), which many brands share.
+  static bool isBareNumber(String code) => RegExp(r'^[0-9]+$').hasMatch(code);
 
   Future<List<ColourTableRow>> _rows(int kitId) => (_db.select(
     _db.colourTableRows,
@@ -215,6 +253,12 @@ class ColourTableRepository {
         pageOrder[b.pageId] ?? 0,
       );
       if (byPageNumber != 0) return byPageNumber;
+      // Letters (Revell) go in alphabetical order, whatever the grid.
+      final letter = RegExp(r'^[A-Z]$');
+      if (letter.hasMatch(a.label ?? '') && letter.hasMatch(b.label ?? '')) {
+        final byLetter = a.label!.compareTo(b.label!);
+        if (byLetter != 0) return byLetter;
+      }
       final byColumn = column[a.id]!.compareTo(column[b.id]!);
       if (byColumn != 0) return byColumn;
       return a.top!.compareTo(b.top!);

@@ -78,11 +78,12 @@ class PartCodeReadingService {
     final rows = await (_db.select(
       _db.colourTableRows,
     )..where((r) => r.kitId.equals(kitId) & r.swatchId.isNotNull())).get();
-    final codes = {
+    final labels = {
       for (final r in rows)
-        if (r.code.isNotEmpty) r.code,
+        if (r.code.isNotEmpty && (r.label ?? r.code).isNotEmpty)
+          r.label ?? r.code: r.code,
     };
-    if (codes.isEmpty) throw const NoColourTable();
+    if (labels.isEmpty) throw const NoColourTable();
     final heights = [for (final r in rows) ?r.height]..sort();
     final sprues = await (_db.select(
       _db.sprues,
@@ -91,9 +92,8 @@ class PartCodeReadingService {
       boxHeight: heights.isEmpty
           ? (profile.minHeight + profile.maxHeight) / 2
           : heights[heights.length ~/ 2],
-      codes: codes,
+      labels: labels,
       sprues: {for (final s in sprues) s.letter.toUpperCase(): s.partCount},
-      codeOf: profile.catalogueCode,
     );
   }
 

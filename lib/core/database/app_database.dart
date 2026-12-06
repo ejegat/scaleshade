@@ -51,7 +51,7 @@ class AppDatabase extends _$AppDatabase {
   /// 9. Mr. Color (Mr. Hobby) added to the starter catalogue (data only).
   /// 10. Brick 7a: proposed step zones and page readings.
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -90,6 +90,18 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 11) {
         await m.createTable(colourTableRows);
+      }
+      if (from < 12) {
+        // Created with its label above when coming from before 11.
+        if (from == 11) {
+          await m.addColumn(colourTableRows, colourTableRows.label);
+        }
+        // Rows read so far: Mr. Color "C28" is printed "28"; a written
+        // code is printed as it is.
+        await customStatement(
+          "UPDATE colour_table_rows SET label = CASE "
+          "WHEN code GLOB 'C[0-9]*' THEN substr(code, 2) ELSE code END",
+        );
       }
     },
     beforeOpen: (details) async {

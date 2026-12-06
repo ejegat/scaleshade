@@ -252,6 +252,12 @@ cases « peinte » en vert).
   d'étape ; résultat dans `PageReadings` sous `codeMarks`, fusionné avec la lecture des étapes par
   `savePageReading`). Aperçu sur l'écran Pastilles (bouton « Lire les couleurs des pièces », interrupteur
   « Lecture »). Exige un tableau des couleurs validé.
+- Tableau Revell (reprises 1 et 2, 06/12/2026) : `features/reading/flag_table.dart` (drapeaux repérés en Dart,
+  bandes agrandies + ligne des lettres seules sur une planche lue une fois par ML Kit ; code = dernier nombre de la
+  1re ligne ; mélange « 302 + 378 (50/50) », couches « 99 puis 731 »). `ColourTableRows.label` = repère imprimé
+  (`A`, `28`), `code` = code catalogue (`C28`, `99`) ; migration 11 → 12. Un code Revell (nombre seul) n'est jamais
+  lié à la peinture d'une autre marque. `ColourCodeProfile.forKit` : profil de la marque, sinon déduit des lignes ;
+  marque inconnue sans lignes = format demandé à Eric.
 - Redressement d'une photo de biais : « Recadrer » › « Photo de biais » (`crop_screen.dart`) ; coins de la feuille
   repérés et homographie dans `features/manual/page_images.dart` (`findSheetCorners`, `rectifyPage`).
 - Ne jamais lancer `flutter install` sur la tablette : il désinstalle l'appli et efface ses données. Utiliser

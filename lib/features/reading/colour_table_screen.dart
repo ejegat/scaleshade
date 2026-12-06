@@ -21,6 +21,7 @@ import '../steps/zone_editor.dart' show DashedRectPainter;
 import 'colour_table.dart';
 import 'colour_table_reading.dart';
 import 'colour_table_repository.dart';
+import 'flag_table.dart' show isCoatsCode, isMixCode;
 import 'marker_reader.dart';
 import 'step_reading_dialogs.dart';
 
@@ -39,18 +40,33 @@ class ColourTableScreen extends ConsumerStatefulWidget {
 class _ColourTableScreenState extends ConsumerState<ColourTableScreen> {
   int? _selectedRowId;
   Kit? _kit;
+  List<ColourTableRow> _rows = const [];
 
   /// The manual's format chosen for the last reading, if Eric changed it.
   ColourCodeProfile? _chosenProfile;
 
-  /// The manual's format: chosen by Eric, or the kit maker's.
+  /// The manual's format: chosen by Eric, or the kit's (its maker's, or
+  /// the one its table was read with).
   ColourCodeProfile get _profile =>
       _chosenProfile ??
-      ColourCodeProfile.forManufacturer(_kit?.manufacturer ?? '');
+      ColourCodeProfile.forKit(_kit?.manufacturer ?? '', [
+        for (final r in _rows) (code: r.code, label: r.label),
+      ]);
 
-  String get _codeHint => _profile.style == CodeStyle.writtenCodes
-      ? 'Code de la notice (ex. XF-16)'
-      : 'Code de la notice (ex. 28 ou C28)';
+  /// The format proposed for a reading: null when the kit's maker has no
+  /// known format and no table was read yet, so that Eric chooses it.
+  ColourCodeProfile? get _proposedProfile =>
+      _chosenProfile ??
+      ColourCodeProfile.forManufacturer(_kit?.manufacturer ?? '') ??
+      (_rows.any((r) => r.pageId != null) ? _profile : null);
+
+  String get _codeHint => switch (_profile.style) {
+    CodeStyle.writtenCodes => 'Code de la notice (ex. XF-16)',
+    CodeStyle.boxedNumbers => 'Code de la notice (ex. 28 ou C28)',
+    CodeStyle.letterFlags => 'Code Revell (ex. 99, ou 302 + 378 (50/50))',
+  };
+
+  static const _letterHint = 'Lettre de la notice (ex. A)';
 
   ColourTableRepository get _repo => ref.read(colourTableRepositoryProvider);
 
@@ -70,7 +86,7 @@ class _ColourTableScreenState extends ConsumerState<ColourTableScreen> {
         pages: pages,
         store: store,
         initialPageId: currentPageId,
-        initialProfile: _profile,
+        initialProfile: _proposedProfile,
       ),
     );
     if (choice == null || !mounted) return;
@@ -125,17 +141,23 @@ class _ColourTableScreenState extends ConsumerState<ColourTableScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (result == null)
-                Text(
-                  choice.profile.style == CodeStyle.writtenCodes
-                      ? 'La lecture cherche des codes Tamiya écrits en '
-                            'clair (X-1, XF-16, TS-100…) et n’en a pas lu. '
-                            'Vérifiez la page et le format, ou ajoutez les '
-                            'couleurs à la main.'
-                      : 'La lecture cherche une colonne de petites cases '
-                            'noires numérotées, comme chez Platz / NuNu, et '
-                            'n’en a pas vu. Vérifiez la page et le format, '
-                            'ou ajoutez les couleurs à la main.',
-                )
+                Text(switch (choice.profile.style) {
+                  CodeStyle.writtenCodes =>
+                    'La lecture cherche des codes Tamiya écrits en '
+                        'clair (X-1, XF-16, TS-100…) et n’en a pas lu. '
+                        'Vérifiez la page et le format, ou ajoutez les '
+                        'couleurs à la main.',
+                  CodeStyle.boxedNumbers =>
+                    'La lecture cherche une colonne de petites cases '
+                        'noires numérotées, comme chez Platz / NuNu, et '
+                        'n’en a pas vu. Vérifiez la page et le format, '
+                        'ou ajoutez les couleurs à la main.',
+                  CodeStyle.letterFlags =>
+                    'La lecture cherche des lettres dans des drapeaux '
+                        '(une case terminée en pointe), comme chez Revell, '
+                        'et n’en a pas vu. Vérifiez la page et le format, '
+                        'ou ajoutez les couleurs à la main.',
+                })
               else ...[
                 Text(
                   result.proposed == 0
@@ -148,8 +170,9 @@ class _ColourTableScreenState extends ConsumerState<ColourTableScreen> {
                 if (result.unread > 0) ...[
                   const SizedBox(height: 8),
                   Text(
-                    '${result.unread == 1 ? '1 code non lu' : '${result.unread} codes non lus'} : '
-                    'touchez la ligne pour le saisir.',
+                    '${result.unread == 1 ? '1 ligne incomplète' : '${result.unread} lignes incomplètes'} '
+                    '(code ou lettre non lus) : saisissez-les par le menu '
+                    'de la ligne.',
                     style: const TextStyle(color: AppColors.toCheckText),
                   ),
                 ],
@@ -186,18 +209,45 @@ class _ColourTableScreenState extends ConsumerState<ColourTableScreen> {
     await _repo.setCode(row, ColourTableRepository.normalise(text, _profile));
   }
 
-  Future<void> _add() async {
+  Future<void> _editLabel(ColourTableRow row) async {
     final text = await showTextInputDialog(
       context,
-      title: 'Ajouter une couleur',
+      title: (row.label ?? '').isEmpty
+          ? 'Saisir la lettre'
+          : 'Corriger la lettre',
+      label: _letterHint,
+      initialValue: row.label ?? '',
+    );
+    if (text == null) return;
+    await _repo.setLabel(row, text.trim().toUpperCase());
+  }
+
+  Future<void> _add() async {
+    final profile = _profile;
+    // Revell: the letter printed next to the parts first, then its code.
+    String? label;
+    if (profile.hasLabels) {
+      label = await showTextInputDialog(
+        context,
+        title: 'Ajouter une couleur',
+        label: _letterHint,
+        confirmLabel: 'Suivant',
+      );
+      if (label == null || !mounted) return;
+      label = label.trim().toUpperCase();
+    }
+    final text = await showTextInputDialog(
+      context,
+      title: label == null ? 'Ajouter une couleur' : 'Couleur $label',
       label: _codeHint,
       confirmLabel: 'Ajouter à la palette',
     );
     if (text == null) return;
     await _repo.addRow(
       widget.kitId,
-      ColourTableRepository.normalise(text, _profile),
-      _profile,
+      ColourTableRepository.normalise(text, profile),
+      profile,
+      label: label,
     );
     _snack('Couleur ajoutée au tableau et à la palette.');
   }
@@ -248,6 +298,7 @@ class _ColourTableScreenState extends ConsumerState<ColourTableScreen> {
     final store = ref.watch(photoStoreProvider).value;
     if (kit == null) return const Scaffold();
     _kit = kit;
+    _rows = rows;
 
     final pageId = rows.map((r) => r.pageId).nonNulls.firstOrNull;
     final page = pages.where((p) => p.id == pageId).firstOrNull;
@@ -351,7 +402,7 @@ class _ColourTableScreenState extends ConsumerState<ColourTableScreen> {
     List<CatalogEntry> catalog,
   ) {
     final waiting = rows.where((r) => r.swatchId == null).toList();
-    final ready = waiting.where((r) => r.code.isNotEmpty).length;
+    final ready = waiting.where(_isComplete).length;
     final canRead = MlKitTextReader.isAvailable && pages.isNotEmpty;
     final swatchById = {for (final s in swatches) s.id: s};
 
@@ -412,6 +463,7 @@ class _ColourTableScreenState extends ConsumerState<ColourTableScreen> {
                       final row = rows[i];
                       return _RowTile(
                         row: row,
+                        brand: _profile.paintBrand,
                         paint: _paintOf(row.code, catalog),
                         swatch: swatchById[row.swatchId],
                         selected: row.id == _selectedRowId,
@@ -423,7 +475,10 @@ class _ColourTableScreenState extends ConsumerState<ColourTableScreen> {
                         onEdit: row.swatchId == null
                             ? () => _editCode(row)
                             : null,
-                        onValidate: row.swatchId == null && row.code.isNotEmpty
+                        onEditLabel: row.swatchId == null && _profile.hasLabels
+                            ? () => _editLabel(row)
+                            : null,
+                        onValidate: row.swatchId == null && _isComplete(row)
                             ? () => _validate(row: row)
                             : null,
                         onRemove: () => _remove(row),
@@ -481,7 +536,13 @@ class _ColourTableScreenState extends ConsumerState<ColourTableScreen> {
     );
   }
 
-  /// The catalogue paint of a code, in the profile's brand first.
+  /// Whether a row can be validated: its code read, and its letter when
+  /// it has one (Revell).
+  static bool _isComplete(ColourTableRow r) =>
+      r.code.isNotEmpty && (r.label == null || r.label!.isNotEmpty);
+
+  /// The catalogue paint of a code, in the profile's brand first; a bare
+  /// number only in that brand (see the repository's rule).
   CatalogEntry? _paintOf(String code, List<CatalogEntry> catalog) {
     if (code.isEmpty) return null;
     final found = catalog.where(
@@ -490,7 +551,7 @@ class _ColourTableScreenState extends ConsumerState<ColourTableScreen> {
     return found
             .where((e) => e.brand.name == _profile.paintBrand)
             .firstOrNull ??
-        found.firstOrNull;
+        (ColourTableRepository.isBareNumber(code) ? null : found.firstOrNull);
   }
 }
 
@@ -499,21 +560,27 @@ class _ColourTableScreenState extends ConsumerState<ColourTableScreen> {
 class _RowTile extends StatelessWidget {
   const _RowTile({
     required this.row,
+    required this.brand,
     required this.paint,
     required this.swatch,
     required this.selected,
     required this.onTap,
     required this.onEdit,
+    required this.onEditLabel,
     required this.onValidate,
     required this.onRemove,
   });
 
   final ColourTableRow row;
+
+  /// Brand of the codes, named for a code out of the catalogue.
+  final String brand;
   final CatalogEntry? paint;
   final PaletteSwatch? swatch;
   final bool selected;
   final VoidCallback onTap;
   final VoidCallback? onEdit;
+  final VoidCallback? onEditLabel;
   final VoidCallback? onValidate;
   final VoidCallback onRemove;
 
@@ -523,8 +590,12 @@ class _RowTile extends StatelessWidget {
     final paint = this.paint;
     final title = unread
         ? 'Code non lu'
+        : isMixCode(row.code)
+        ? 'Mélange $brand ${row.code} · hors catalogue'
+        : isCoatsCode(row.code)
+        ? 'Deux couches $brand ${row.code} · hors catalogue'
         : paint == null
-        ? '${row.code} · hors catalogue'
+        ? '$brand ${row.code} · hors catalogue'
         : '${paint.label} · ${paint.paint.name}';
     return Material(
       color: selected ? AppColors.background : AppColors.surface,
@@ -534,7 +605,7 @@ class _RowTile extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 10, 8, 10),
           child: Row(
             children: [
-              _CodeBadge(code: row.code),
+              _CodeBadge(code: row.code, label: row.label),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -588,6 +659,15 @@ class _RowTile extends StatelessWidget {
                 tooltip: 'Plus d’actions',
                 onSelected: (action) => action(),
                 itemBuilder: (context) => [
+                  if (onEditLabel != null)
+                    PopupMenuItem(
+                      value: onEditLabel,
+                      child: Text(
+                        (row.label ?? '').isEmpty
+                            ? 'Saisir la lettre'
+                            : 'Corriger la lettre',
+                      ),
+                    ),
                   if (onEdit != null)
                     PopupMenuItem(
                       value: onEdit,
@@ -609,14 +689,38 @@ class _RowTile extends StatelessWidget {
   }
 }
 
-/// The code as the manual prints it: white number in a black box.
+/// The code as the manual prints it: white number in a black box, or a
+/// letter in an outlined box (a Revell flag).
 class _CodeBadge extends StatelessWidget {
-  const _CodeBadge({required this.code});
+  const _CodeBadge({required this.code, this.label});
 
   final String code;
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
+    if (label case final letter? when !RegExp('[0-9-]').hasMatch(letter)) {
+      return Container(
+        constraints: const BoxConstraints(minWidth: 40),
+        height: 32,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: letter.isEmpty ? AppColors.toCheck : AppColors.surface,
+          border: Border.all(
+            color: letter.isEmpty ? AppColors.toCheckText : AppColors.text,
+            width: 2,
+          ),
+          borderRadius: BorderRadius.circular(2),
+        ),
+        child: Text(
+          letter.isEmpty ? '?' : letter,
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            color: letter.isEmpty ? AppColors.toCheckText : AppColors.text,
+          ),
+        ),
+      );
+    }
     final number = RegExp(r'[0-9]+$').firstMatch(code)?.group(0);
     return Container(
       constraints: const BoxConstraints(minWidth: 40),
@@ -797,7 +901,9 @@ class _TablePageDialog extends StatefulWidget {
   final List<ManualPage> pages;
   final PhotoStore store;
   final int? initialPageId;
-  final ColourCodeProfile initialProfile;
+
+  /// Null when the format is not known: Eric chooses it.
+  final ColourCodeProfile? initialProfile;
 
   @override
   State<_TablePageDialog> createState() => _TablePageDialogState();
@@ -805,7 +911,7 @@ class _TablePageDialog extends StatefulWidget {
 
 class _TablePageDialogState extends State<_TablePageDialog> {
   late int? _pageId = widget.initialPageId;
-  late ColourCodeProfile _profile = widget.initialProfile;
+  late ColourCodeProfile? _profile = widget.initialProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -834,14 +940,25 @@ class _TablePageDialogState extends State<_TablePageDialog> {
             ),
             const SizedBox(height: 8),
             Text(
-              _profile.style == CodeStyle.writtenCodes
-                  ? 'Codes écrits en clair (X-1, XF-16, TS-100), en général '
-                        'sous « Paints required » en page 1.'
-                  : 'Petites cases noires numérotées (Mr. Color), en général '
-                        'en page 2.',
-              style: const TextStyle(
+              switch (_profile?.style) {
+                null =>
+                  'Format inconnu pour cette marque : choisissez celui qui '
+                      'ressemble à la notice.',
+                CodeStyle.writtenCodes =>
+                  'Codes écrits en clair (X-1, XF-16, TS-100), en général '
+                      'sous « Paints required » en page 1.',
+                CodeStyle.boxedNumbers =>
+                  'Petites cases noires numérotées (Mr. Color), en général '
+                      'en page 2.',
+                CodeStyle.letterFlags =>
+                  'Lettres dans des drapeaux (A, B, C…), le code Revell sous '
+                      'chaque lettre, en général en page 4.',
+              },
+              style: TextStyle(
                 fontSize: 13,
-                color: AppColors.textSecondary,
+                color: _profile == null
+                    ? AppColors.toCheckText
+                    : AppColors.textSecondary,
               ),
             ),
             const SizedBox(height: 16),
@@ -911,21 +1028,20 @@ class _TablePageDialogState extends State<_TablePageDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text('Annuler'),
         ),
-        // Platz tables are found on their own; Tamiya codes are on many
+        // Boxes and flags are found on their own; Tamiya codes are on many
         // pages, so the table page must be chosen.
-        if (_profile.style == CodeStyle.boxedNumbers)
+        if (_profile case final profile?
+            when profile.style != CodeStyle.writtenCodes)
           OutlinedButton(
-            onPressed: () => Navigator.pop(context, (
-              pages: widget.pages,
-              profile: _profile,
-            )),
+            onPressed: () =>
+                Navigator.pop(context, (pages: widget.pages, profile: profile)),
             child: const Text('Chercher dans toute la notice'),
           ),
         FilledButton(
-          onPressed: page == null
+          onPressed: page == null || _profile == null
               ? null
               : () =>
-                    Navigator.pop(context, (pages: [page], profile: _profile)),
+                    Navigator.pop(context, (pages: [page], profile: _profile!)),
           child: Text(
             page == null ? 'Lire la page' : 'Lire la page ${page.pageNumber}',
           ),

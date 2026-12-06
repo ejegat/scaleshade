@@ -18,6 +18,7 @@ import '../manual/manual_repository.dart';
 import '../palette/palette_repository.dart';
 import '../palette/palette_review.dart';
 import '../reading/colour_table.dart';
+import '../reading/colour_table_repository.dart';
 import '../reading/colour_table_screen.dart';
 import '../reading/marker_reader.dart';
 import '../reading/part_code_reading.dart';
@@ -314,7 +315,11 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
         .firstOrNull;
     if (kit == null) return;
     final messenger = ScaffoldMessenger.of(context);
-    final profile = ColourCodeProfile.forManufacturer(kit.manufacturer);
+    final rows = await ref.read(colourTableRowsProvider(widget.kitId).future);
+    if (!mounted) return;
+    final profile = ColourCodeProfile.forKit(kit.manufacturer, [
+      for (final r in rows) (code: r.code, label: r.label),
+    ]);
     if (profile.style != CodeStyle.boxedNumbers) {
       messenger.showSnackBar(
         const SnackBar(
