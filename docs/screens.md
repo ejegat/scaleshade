@@ -33,11 +33,28 @@ un navigateur) : s'en servir pour la disposition, les textes et les couleurs, pa
 | 11 | Achats | Liste d'achats (tablette) | lignes par marque avec origine, Partager PDF/Markdown, panneau « Je ne trouve pas » |
 | 12 | AchatsTelephone | Liste reçue sur le téléphone | PDF 390 × 844 : cases à cocher, « Si introuvable : » avec équivalents |
 
+## Écrans ajoutés pendant le développement (sans maquette)
+
+Construits selon la charte ci-dessus, validés avec Eric sur la tablette en même temps que leur brique.
+
+| Écran | Brique | Contenu clé |
+| --- | --- | --- |
+| Maquettes | 2 | liste des maquettes avec filtres par statut (En cours, Stock de boîtes, Terminées), « + Maquette » ; toucher une maquette ouvre sa notice |
+| Marques de maquettes | 2 | liste modifiable des fabricants de boîtes (« Gérer les marques ») |
+| Catalogue | 1, 5 | références par marque et gamme, correspondances perso (colonne « Corresp. ») |
+| Gérer le catalogue | 1 | ajout, modification, suppression de marques, gammes et références |
+| Recadrer la page | 3, 7a | recadrage d'une page de notice ; « Photo de biais » redresse une photo prise de travers |
+| Tableau des couleurs | 7b | ouvert depuis la section « Couleurs de la notice » de l'écran 2 : tableau sur sa page à gauche, lignes lues à droite (« à vérifier » en pointillé orange), valider, corriger, ajouter |
+
+À venir : écran Schémas (brique 9, variantes ; voir `docs/specs_variantes.md`) et dialogue de calibrage d'une
+notice (brique 7d ; voir `docs/specs_lecture_auto.md` §5).
+
 ## Enchaînements
 
 - Préparation : 1 → 2 → 2b → 3 → 4.
 - À l'établi : 5 → 6 (si couleurs non peintes) → 7 ; 5 et 7 → 8.
 - Stock : 9 → 10 (en boucle avec Suivant) → 9.
+- Lecture du tableau : 2 → Tableau des couleurs → 2 (les lignes validées deviennent des pastilles, écran 3).
 - Achats : 11 → partage → 12 ; « Je ne trouve pas » remplace la ligne par l'équivalent choisi.
 
 Les données affichées (codes, nombres, étapes) sont des exemples ; les références entre crochets

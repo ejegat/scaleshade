@@ -2,11 +2,9 @@
 /// steps (brick 7a). Nothing goes through the network.
 library;
 
-import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
-import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -14,6 +12,7 @@ import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
 import '../../core/files/photo_store.dart';
 import 'marker_reader.dart';
+import 'part_code_reading.dart' show savePageReading;
 import 'step_detection.dart';
 
 /// Thrown when the reading is cancelled.
@@ -83,33 +82,20 @@ class StepReadingService {
     );
   }
 
-  /// Keeps what was read on the page (replacing an older reading).
+  /// Keeps what was read on the page (replacing an older reading of the
+  /// step numbers; the codes next to the parts stay).
   Future<void> _saveReading(
     int pageId,
     StepMarkerProfile profile,
     List<StepMark> marks,
     List<FracRect> frames,
   ) {
-    final json = jsonEncode({
+    return savePageReading(_db, pageId, {
       'profile': profile.name,
       'stepMarks': [for (final m in marks) m.toJson()],
       'frames': [
         for (final f in frames) [f.left, f.top, f.width, f.height],
       ],
-    });
-    return _db.transaction(() async {
-      await (_db.delete(
-        _db.pageReadings,
-      )..where((r) => r.pageId.equals(pageId))).go();
-      await _db
-          .into(_db.pageReadings)
-          .insert(
-            PageReadingsCompanion.insert(
-              pageId: pageId,
-              resultJson: json,
-              readAt: Value(DateTime.now()),
-            ),
-          );
     });
   }
 }

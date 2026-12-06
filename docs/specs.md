@@ -1,6 +1,9 @@
 # ScaleShade — Spécifications des besoins
 
-Nov 29, 2026 · @Eric
+Nov 29, 2026 · @Eric · mise à jour le 6 déc. 2026 (alignement avec le développement, briques 0 à 7c-1)
+
+Specs détaillées à part : `docs/specs_lecture_auto.md` (brique 7, lecture automatique) et
+`docs/specs_variantes.md` (brique 9, variantes de schéma). Plan de développement en briques : `CLAUDE.md`.
 
 ## Contexte et cadre
 
@@ -32,7 +35,7 @@ Le cœur de l'appli relie la notice d'une maquette au stock de peinture, pour sa
 
 ### Notice annotée
 
-- Import des pages de la notice par photo, scan ou PDF. Lecture automatique du tableau des couleurs pour préremplir le bilan, sur des notices en plusieurs langues, japonais compris. Les références de peinture (codes comme XF-1 ou H12) servent de point d'appui, et Eric peut toujours corriger à la main.
+- Import des pages de la notice par photo, scan ou PDF. Lecture automatique du tableau des couleurs pour préremplir le bilan, sur des notices en plusieurs langues, japonais compris. Les références de peinture (codes comme XF-1 ou H12) servent de point d'appui, et Eric peut toujours corriger à la main. La lecture se fait sur l'appareil, sans connexion (reconnaissance de texte ML Kit embarquée, seule exception validée au « sans IA » le 04/12/2026), et s'adapte à chaque marque de notice par des profils (Platz / NuNu, Tamiya, Revell) : détail dans `docs/specs_lecture_auto.md`.
 - Annotation au stylet sur un calque séparé, qu'on peut masquer : la notice d'origine reste intacte.
 
 ### Plan de peinture
@@ -40,11 +43,12 @@ Le cœur de l'appli relie la notice d'une maquette au stock de peinture, pour sa
 - Une palette de la maquette, définie sur le schéma global : chaque couleur choisie devient une pastille numérotée, liée à une référence de peinture.
 - Pose des pastilles sur les pièces, étape par étape.
 - Alerte « à peindre avant l'étape N » : quelles pièces, dans quelle couleur, pour ne pas peindre en avance de phase. Vue par couleur : toutes les pièces d'une même teinte, toutes étapes confondues, pour les peindre en une seule session quand c'est plus simple.
-- Variantes : la palette s'adapte au schéma choisi et aux choix personnels d'Eric.
+- Variantes : la palette s'adapte au schéma choisi et aux choix personnels d'Eric. Jusqu'à 4 variantes par maquette à côté du schéma de la notice : remplacer une couleur pour toutes ses pièces, ou scinder (changer seulement certaines pièces), comparer, puis choisir celle de la réalisation. Détail dans `docs/specs_variantes.md` (brique 9, décidée le 05/12/2026).
 
 ### Peintures et correspondances
 
 - Marques traitées en priorité : Vallejo et Tamiya surtout, Humbrol de temps en temps. Le stock n'est pas limité à ces marques : Eric peut en ajouter d'autres, avec leurs références.
+- Catalogue de départ : Vallejo, Tamiya, Humbrol, plus Mr. Color (marque « Mr. Hobby », ajoutée le 04/12/2026 car citée par les notices japonaises). Revell Email Color sera ajoutée lors d'une reconstruction du catalogue après la brique 7 ; d'ici là, une couleur Revell lue sur une notice garde son code sans peinture liée.
 - Pour chaque référence : nombre de pots (souvent 1 ou 2 d'avance sur les couleurs habituelles), et pour chaque pot : ouvert ou non.
 - Correspondances entre marques, surtout depuis Tamiya (souvent citée dans les notices) vers les marques du stock, avec un niveau de confiance : exacte, proche ou approchante. Sources combinées : tables des fabricants et tableaux de la communauté.
 - Possibilité d'enregistrer ses propres correspondances validées.
@@ -58,6 +62,7 @@ Le cœur de l'appli relie la notice d'une maquette au stock de peinture, pour sa
 ### Consommables
 
 - Suivi du stock de mastic, apprêt, vernis et autres consommables, en simple présence (j'en ai ou pas).
+- **Après la V1** (décidé le 06/12/2026) : aucune brique de la V1 ne traite les consommables.
 
 ### Suivi d'avancement
 
@@ -72,7 +77,7 @@ La fiche naît à l'achat, avant l'ouverture de la boîte ; la préparation comm
 
 ### À l'achat
 
-1. Bouton « + Maquette », puis scan du code-barres ou photo de la boîte.
+1. Bouton « + Maquette », puis photo de la boîte. Le scan du code-barres de la boîte est reporté (package caméra refusé pour l'instant) ; le champ code-barres existe et se saisit à la main.
 2. Saisie de la marque, de la référence, du nom et de l'échelle. Statut : pas commencée (la maquette rejoint le stock de boîtes).
 3. Proposition : alerte si la référence est déjà dans le stock de boîtes.
 
@@ -89,6 +94,7 @@ La fiche naît à l'achat, avant l'ouverture de la boîte ; la préparation comm
 
 - Les variantes sont surtout décidées au début, mais la palette reste modifiable à tout moment.
 - Changer la peinture d'une pastille met à jour toutes les pièces qui la portent et refait le bilan.
+- Une fois la variante choisie pour la réalisation, la notice, les étapes, le bilan et les achats n'affichent qu'elle.
 
 ## Parcours 2 — Reprise à l'établi
 
@@ -117,7 +123,7 @@ Les pots entrent en stock à l'achat, sortent quand Eric déclare un pot termin�
 1. Depuis l'écran Stock, bouton « Ajouter ».
 2. Un écran par ajout : marque et gamme, puis recherche de la référence par code ou par nom (avec aperçu de la teinte), nombre de pots, ouvert ou non, couleur habituelle ou non.
 3. Deux boutons : « Suivant » enregistre et ouvre l'ajout suivant, « Terminé » enregistre et revient au stock. La marque et la gamme restent pré-sélectionnées d'un ajout à l'autre.
-4. Proposition : scan du code-barres du pot pour remplir la référence.
+4. Proposition reportée : scan du code-barres du pot pour remplir la référence (demande un package caméra, à proposer plus tard).
 
 L'initialisation de l'appli utilise le même enchaînement : Eric ajoute ses pots un par un avec « Suivant », puis « Terminé ».
 
@@ -168,9 +174,9 @@ En magasin, les équivalents sont déjà écrits dans la liste envoyée au tél�
 
 Plus tard : ScaleShade sur le téléphone avec le même bouton en magasin, ce qui demanderait une synchronisation entre tablette et téléphone.
 
-## Modèle de données (V0)
+## Modèle de données (V0, complété pendant le développement)
 
-Onze objets en trois familles : le catalogue des peintures qui existent, le stock et les achats d'Eric, et ses maquettes ; la pose relie une pièce, une étape et une pastille, et porte l'état « peinte ».
+Onze objets en trois familles : le catalogue des peintures qui existent, le stock et les achats d'Eric, et ses maquettes ; la pose relie une pièce, une étape et une pastille, et porte l'état « peinte ». Des objets se sont ajoutés pendant le développement (voir après le tableau).
 
 | Objet | Rôle | Informations principales | Liens |
 | --- | --- | --- | --- |
@@ -181,8 +187,8 @@ Onze objets en trois familles : le catalogue des peintures qui existent, le stoc
 | Ligne d'achat | Pot à acheter | Nombre de pots, origine (bilan, racheter, ajout manuel) | Une peinture |
 | Maquette | Boîte achetée | Nom, marque, référence, échelle, statut, code-barres | Pages, étapes, pièces, pastilles |
 | Page de notice | Page importée | Numéro, image, calque d'annotations | Une maquette |
-| Étape | Étape d'assemblage | Numéro, terminée oui/non | Une maquette, une page |
-| Pièce | Pièce d'une grappe | Référence (ex. B12) | Une maquette |
+| Étape | Étape d'assemblage | Numéro, terminée oui/non, zone(s) sur la ou les pages | Une maquette, 1 à 2 pages |
+| Pièce | Pièce d'une grappe | Référence (ex. B12), grappe | Une maquette |
 | Pastille | Couleur de la palette | Numéro, code de la notice, schéma | Une maquette, une peinture |
 | Pose | Couleur posée sur une pièce à une étape | Position sur la page, peinte oui/non | Une étape, une pièce, une pastille |
 
@@ -193,9 +199,21 @@ Règles clés :
 - L'état « peinte » est porté par chaque pose (couleur par couleur) ; une pièce est peinte quand toutes ses poses le sont.
 - Les alertes, la vue par couleur, le tableau des pièces peintes et le bilan se calculent à partir des poses et du stock.
 
-## Priorisation proposée
+Objets ajoutés pendant le développement :
 
-Proposition à valider : la V1 couvre le trajet notice → palette → stock → liste d'achats, et le plan de peinture par étape arrive juste après.
+| Objet | Rôle | Depuis |
+| --- | --- | --- |
+| Marque de maquette | Liste des fabricants de boîtes, modifiable (« Gérer les marques ») | brique 2 |
+| Zone d'étape | Rectangle d'une étape sur une page (une zone par page couverte), proposée par la lecture ou tracée par Eric | brique 4, 7a |
+| Grappe | Grappe déclarée de la boîte (lettre, nombre de pièces) ; page du plan des grappes notée sur la maquette | brique 6 |
+| Lecture de page | Résultat de la lecture automatique d'une page (numéros d'étape, codes près des pièces) | brique 7a |
+| Ligne du tableau des couleurs | Couleur lue sur le tableau de la notice, « à vérifier » tant qu'Eric ne l'a pas validée ; validée, elle devient une pastille | brique 7b |
+
+À venir : profils de notice et réglages Revell (brique 7, voir `docs/specs_lecture_auto.md` §6), variantes de schéma (brique 9, voir `docs/specs_variantes.md`).
+
+## Priorisation
+
+Décidée avec Eric : la V1 couvre le trajet notice → palette → stock → liste d'achats **et** le plan de peinture par étape (fait en brique 6). Le découpage en briques et leur avancement sont tenus dans `CLAUDE.md`.
 
 | Fonction | Priorité | Pourquoi |
 | --- | --- | --- |
@@ -209,15 +227,18 @@ Proposition à valider : la V1 couvre le trajet notice → palette → stock →
 | Pastilles par étape et alerte avant l'étape N | Indispensable | Plus lourd à développer, s'appuie sur la notice importée |
 | Correspondances personnelles | Utile | Complète la base d'équivalences |
 | Export PDF ou Markdown de la liste | Utile | Pour les achats en magasin |
-| Stock de consommables | Utile | Même logique que le stock de peintures |
+| Stock de consommables | Après la V1 | Même logique que le stock de peintures ; reporté le 06/12/2026 |
+| Variantes de schéma (remplacer, scinder, comparer) | Indispensable | Brique 9, décidée le 05/12/2026 |
 | Suivi d'avancement | Indispensable | Simplifie la reprise d'une maquette |
 
 ## Points ouverts
 
 - [ ] Quelles marques reviennent le plus dans les notices ?
-- [ ] Source des correspondances : tables des fabricants, tableaux de la communauté, références pivot (FS, RAL, RLM) ? Décidé : les tables des fabricants et les tableaux de la communauté, combinés, sans références pivot.
-- [ ] Saisie du bilan couleurs : lecture automatique voulue (multilingue, japonais compris), dès la V1 ou plus tard ? Décidé : dès la V1.
+- [x] Source des correspondances : tables des fabricants, tableaux de la communauté, références pivot (FS, RAL, RLM) ? Décidé : les tables des fabricants et les tableaux de la communauté, combinés, sans références pivot.
+- [ ] Source et format d'import de ces tables de correspondances : chantier de données à part, pas encore décidé. En attendant (brique 5) : correspondances perso et « teintes voisines en stock » par distance de couleur, en aperçu indicatif.
+- [x] Saisie du bilan couleurs : lecture automatique voulue (multilingue, japonais compris), dès la V1 ou plus tard ? Décidé : dès la V1.
 - [ ] Suivi d'avancement : sous quelle forme (photos, étapes cochées, temps passé) et export vers quoi ? Décidé : étapes cochées et pièces peintes ; photos, temps passé et export restent à préciser.
-- [ ] Consommables : simple présence, comme les pots, ou quantité ? Décidé : simple présence.
-- [ ] Liste d'achats : envoi vers le téléphone par partage Android, mail ou fichier ? Décidé : partage Android.
-- [ ] Parcours écran par écran : à définir à l'étape suivante.
+- [x] Consommables : simple présence, comme les pots, ou quantité ? Décidé : simple présence, **après la V1** (06/12/2026).
+- [x] Liste d'achats : envoi vers le téléphone par partage Android, mail ou fichier ? Décidé : partage Android.
+- [x] Parcours écran par écran : fait, maquettes validées le 29/11/2026 (`docs/screens.md`).
+- [ ] Scan des codes-barres (boîte et pot) : reporté, à reproposer avec un package caméra.

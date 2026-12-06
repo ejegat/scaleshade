@@ -17,6 +17,12 @@ import '../manual/kit_header.dart';
 import '../manual/manual_repository.dart';
 import '../palette/palette_repository.dart';
 import '../palette/palette_review.dart';
+import '../reading/colour_table.dart';
+import '../reading/colour_table_screen.dart';
+import '../reading/marker_reader.dart';
+import '../reading/part_code_reading.dart';
+import '../reading/part_codes.dart' show CodeMark;
+import '../reading/step_reading_dialogs.dart';
 import '../steps/step_repository.dart';
 import '../workbench/resume_screen.dart';
 import 'part_picker_dialog.dart';
@@ -42,6 +48,9 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
   int? _pageId;
   int? _swatchId;
   bool _showNotes = false;
+
+  /// Whether the codes read next to the parts are shown (preview, 7c-1).
+  bool _showReading = true;
 
   /// Placement waiting for its new position after "Déplacer".
   PlacedSwatch? _moving;
@@ -295,6 +304,118 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     );
   }
 
+  /// Reads the colour codes next to the parts on every page with a step,
+  /// against the validated colour table, and shows them as a preview.
+  Future<void> _readPartCodes() async {
+    final kit = ref
+        .read(kitsProvider)
+        .value
+        ?.where((k) => k.id == widget.kitId)
+        .firstOrNull;
+    if (kit == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final profile = ColourCodeProfile.forManufacturer(kit.manufacturer);
+    if (profile.style != CodeStyle.boxedNumbers) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'La lecture des codes près des pièces ne connaît pour '
+            'l’instant que les notices Platz / NuNu.',
+          ),
+        ),
+      );
+      return;
+    }
+    final service = await ref.read(partCodeReadingServiceProvider.future);
+    try {
+      await service.rulesOf(widget.kitId, profile);
+    } on NoColourTable {
+      if (!mounted) return;
+      await _askForColourTable();
+      return;
+    }
+    final pages = await service.pagesToRead(widget.kitId);
+    if (!mounted) return;
+    final result = await runReading(
+      context,
+      title: 'Lecture des couleurs des pièces',
+      pageCount: pages.length,
+      fallback: 'Les couleurs se posent toujours à la main.',
+      read: (reader, onProgress, isCancelled) => service.read(
+        widget.kitId,
+        reader: reader,
+        profile: profile,
+        onProgress: (done, _) => onProgress(done),
+        isCancelled: isCancelled,
+      ),
+    );
+    if (result == null || !mounted) return;
+    setState(() => _showReading = true);
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          result.marks.isEmpty
+              ? 'Aucun code couleur lu près des pièces'
+              : '${plural(result.marks.length, 'code')} lu'
+                    '${result.marks.length > 1 ? 's' : ''} sur '
+                    '${plural(result.pages, 'page')}',
+        ),
+        content: SizedBox(
+          width: 520,
+          child: Text(
+            result.marks.isEmpty
+                ? 'La lecture ne garde que les codes du tableau des '
+                      'couleurs validé. Posez les couleurs à la main.'
+                : '${result.withPart} avec leur pièce, ${result.toAssign} '
+                      'sans pièce à côté (à attribuer). C’est un aperçu, en '
+                      'pointillé orange sur chaque étape : rien n’est encore '
+                      'posé.',
+          ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Fermer'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The reading next to the parts needs the validated colour table.
+  Future<void> _askForColourTable() async {
+    final open = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Validez d’abord le tableau des couleurs'),
+        content: const SizedBox(
+          width: 480,
+          child: Text(
+            'La lecture ne cherche près des pièces que les codes du tableau '
+            'des couleurs, une fois validé : c’est sa liste de référence.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Ouvrir le tableau des couleurs'),
+          ),
+        ],
+      ),
+    );
+    if (open != true || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ColourTableScreen(kitId: widget.kitId),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final kit = ref
@@ -312,6 +433,9 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     final placements =
         ref.watch(placementsProvider(widget.kitId)).value ?? const [];
     final store = ref.watch(photoStoreProvider).value;
+    final codeMarks =
+        ref.watch(codeMarksProvider(widget.kitId)).value ??
+        const <int, List<CodeMark>>{};
     // Rebuild when the paints behind the swatch colours change.
     ref.watch(catalogProvider);
     ref.watch(matchesProvider);
@@ -370,6 +494,9 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                                   pageNumbers,
                                   spruePlan,
                                   store,
+                                  hasReading: codeMarks.values.any(
+                                    (m) => m.isNotEmpty,
+                                  ),
                                 ),
                                 const SizedBox(height: 12),
                                 Expanded(
@@ -398,6 +525,10 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                                                   : const [],
                                               highlightedId:
                                                   _moving?.placement.id,
+                                              previewMarks: _showReading
+                                                  ? codeMarks[zone.pageId] ??
+                                                        const []
+                                                  : const [],
                                               onTapPage: (point) => _tapPage(
                                                 point,
                                                 step,
@@ -452,8 +583,9 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     StepZone zone,
     Map<int, int> pageNumbers,
     ManualPage? spruePlan,
-    PhotoStore? store,
-  ) {
+    PhotoStore? store, {
+    required bool hasReading,
+  }) {
     return Row(
       children: [
         IconButton(
@@ -500,6 +632,14 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
             const SizedBox(width: 8),
           ],
         const Spacer(),
+        if (hasReading) ...[
+          PillButton(
+            label: 'Lecture',
+            selected: _showReading,
+            onTap: () => setState(() => _showReading = !_showReading),
+          ),
+          const SizedBox(width: 8),
+        ],
         PillButton(
           label: 'Mes notes',
           selected: _showNotes,
@@ -648,9 +788,22 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-            child: FilledButton(
-              onPressed: _finishPreparation,
-              child: const Text('Terminer la préparation'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (MlKitTextReader.isAvailable) ...[
+                  OutlinedButton.icon(
+                    onPressed: _readPartCodes,
+                    icon: const Icon(Icons.document_scanner_outlined),
+                    label: const Text('Lire les couleurs des pièces'),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                FilledButton(
+                  onPressed: _finishPreparation,
+                  child: const Text('Terminer la préparation'),
+                ),
+              ],
             ),
           ),
         ],

@@ -8,11 +8,18 @@ balisage des maquettes dans `docs/screens/`. À lire avant toute fonctionnalité
 ## Sources de référence (hors dépôt, à ouvrir par Eric)
 
 - Doc de specs (Claude Docs) : https://claude.ai/artifact/V2iVy5PWY6XBRANjVxypgG
-- Maquettes des écrans (canvas Design, 14 écrans tablette paysage + 1 téléphone) :
+- Maquettes des écrans (canvas Design ; les 12 écrans tablette paysage + 1 téléphone retenus sont décrits dans
+  `docs/screens.md`, avec les écrans ajoutés pendant le développement) :
   https://claude.ai/artifact/RBaZzHFuAkn8PK4M6uu3Dt
-- `docs/specs.md` est une copie de travail des specs au 29/11/2026. En cas d'écart, demander à Eric.
-- `docs/specs_lecture_auto.md` : spec de la brique 7 (lecture automatique, profils de notice, découpage 7a à 7d).
-  À lire avant toute la brique 7.
+- `docs/specs.md` est une copie de travail des specs au 29/11/2026, alignée sur le développement le 06/12/2026
+  (la doc claude.ai n'a pas reçu ces mises à jour). En cas d'écart, demander à Eric.
+- `docs/specs_lecture_auto.md` : spec de la brique 7 (lecture automatique, profils de notice, découpage 7a à 7d,
+  cas de référence Platz **et Revell**). À lire avant toute la brique 7. Copie aussi dans le projet claude.ai
+  « Application Gestion Maquette » (`specs/SPEC_notice_autodetection.md`), avec
+  `specs/SOURCES_catalogue_peintures.md` (sources du catalogue, dont Revell).
+- `docs/specs_variantes.md` : spec de la brique 9 (variantes de schéma de peinture : remplacer, scinder,
+  comparer, schéma actif). À lire avant la brique 8 (exigence `resolveScheme`) et avant toute la brique 9.
+  Copie dans le projet claude.ai (`specs/SPEC_variantes_schema.md`).
 
 ## Cible et environnement
 
@@ -67,6 +74,37 @@ Règles clés :
 - Lecture automatique de la notice dès la V1 (tableau des couleurs, codes près des pièces, multilingue dont
   japonais), sur l'appareil, toujours corrigeable à la main.
 - Découpage des étapes : proposé à partir des numéros d'étape repérés, corrigé à la main au stylet. Pas d'IA.
+- Lecture automatique, décisions du 05/12/2026 (notice Revell 07242, Shelby GT 350 H, cas de référence n° 2) :
+  - ML Kit ne se ré-entraîne pas : on enrichit la lecture par les **profils de notice**, jamais par le modèle.
+  - Numérotation des pièces = réglage du profil : `lettered` (Platz, Tamiya : `B28`) ou `sequential` (Revell :
+    `26` seul, numéro unique dans la maquette). En `sequential`, une pièce sans grappe n'est **pas** « à vérifier ».
+  - Revell : couleurs désignées par une **lettre** (A à N) dans un drapeau (case + chevron) qui vise la pièce
+    dessinée ; tableau page 4 lettre → code Revell Email Color (dernier nombre de la 1re ligne du bloc).
+    Pièces : cercle = plastique, triangle = chromée, carré = transparente. Grand nombre gras sans cadre =
+    sous-ensemble (pas une pièce). Étapes : chiffre détouré dans un cadre.
+  - Plan des pièces (Revell page 5) : numéros lus = liste des pièces existantes ; fond gris = pièce inutilisée.
+    **Grappes tracées à la main** par Eric sur cette page (outil de zones de la brique 4), pas de détection auto.
+  - **Mélanges** (Revell J = 50 % 302 + 50 % 378) : une seule pastille, `manualCode` « 302 + 378 (50/50) », sans
+    `manualPaintId`, « à vérifier », **pas de lien avec le stock en V1**.
+  - **Couleur sans pièce** : posée librement sur la page à l'endroit lu, sans pièce, « à vérifier ». Sa règle de
+    validation (attribuer une pièce ou non) sera décidée à l'usage, en 7c-2.
+  - **Décalcomanies ignorées en V1** : leurs repères (case « DECAL n », numéro cerclé Platz) servent seulement à
+    être écartés.
+  - Revell absent du catalogue : ajout reporté à une **reconstruction du catalogue** après la brique 7. En
+    attendant, une pastille Revell garde son code lu sans peinture liée.
+  - Ordre : la brique 7 (7c, 7d) est terminée **avant** la brique 8 (Achats).
+- Variantes de schéma, décisions des 05 et 06/12/2026 (détail dans `docs/specs_variantes.md`) :
+  - Une variante n'enregistre que des **écarts** par rapport à l'original (le schéma de la notice tel que lu) :
+    **remplacer** une pastille (toutes ses poses suivent) ou **scinder** (certaines poses passent sur une
+    pastille propre à la variante). Scinder est **dans la V1**. Fusionner = même peinture sur deux pastilles.
+  - **4 variantes au plus** par maquette, à côté de l'original.
+  - Un seul **schéma actif** (`Kits.activeVariantId`, null = original) pour la réalisation : la notice, les
+    étapes, le bilan, le stock et les achats n'affichent que lui, sans rappel de l'ancien code.
+  - Une seule fonction de résolution, `resolveScheme(kitId, variantId?)`, pour tout écran qui montre une couleur.
+  - Hors V1 : peindre une pièce que la notice ne peint pas. Export Markdown de la comparaison : facultatif, fin de 9c.
+  - À confirmer avec Eric au début de la 9a : variante partant d'un schéma A/B/C (`baseScheme`), variante =
+    couleur demandée (le pot reste proposé par `palette_review.dart`), pastilles scindées numérotées 5a, 5b.
+- Consommables (mastic, apprêt, vernis, en simple présence) : **après la V1** (décidé le 06/12/2026).
 - Alerte « pièce non peinte » **en arrivant sur une étape**, pas en la validant ; choix « elle est peinte » ou « à peindre ».
 - Entrée en stock : un écran par ajout, boutons « Suivant » et « Terminé ». Ouverture d'un pot toujours manuelle.
 - « Racheter ? » quand le stock tombe à 0 et qu'une maquette en cours en a besoin, ou quand on ouvre le dernier
@@ -111,6 +149,14 @@ Ne pas commencer la brique suivante sans son accord.
    pastilles), 7c (codes près des pièces → poses pré-placées), 7d (profils de notice et calibrage).
    Détail dans `docs/specs_lecture_auto.md`.
 8. **Achats** : liste, partage PDF / Markdown, « Je ne trouve pas » (écrans 11 et 12).
+   **Exigence (décidée le 05/12/2026)** : la liste d'achats et le bilan lisent la palette par
+   `resolveScheme(kitId, activeVariantId)` dès cette brique ; au début, la fonction ne renvoie que l'original
+   (s'appuie sur `palette_review.dart`). Le module d'export Markdown est réutilisable (tableau → fichier `.md`
+   → partage), pour la brique 9.
+9. **Variantes de schéma** (décidée le 05/12/2026, après la brique 8) : 9a (tables, `resolveScheme` complet,
+   branchement des écrans existants, écran Schémas, remplacer, éditeur avant → après), 9b (scinder au stylet
+   ou par liste, pastilles 5a/5b, poses « à vérifier »), 9c (comparaison, dupliquer ; export Markdown
+   facultatif). Détail dans `docs/specs_variantes.md`.
 
 Brique 0 validée par Eric sur la tablette le 02/12/2026.
 Brique 1 validée le 02/12/2026 (avec en plus : édition/suppression de références, liste des gammes par
@@ -128,7 +174,13 @@ Brique 6 découpée avec Eric en 6a (grappes, pose des pastilles), 6b (reprise, 
 Brique 6 terminée. 7a validée le 04/12/2026 (lecture des numéros d'étape, redressement des photos de biais).
 7b validée le 05/12/2026 (tableau des couleurs ; avec en plus : choix de la page et du format de notice
 Platz / Tamiya, étape dessinée placée à son rang avec décalage des suivantes).
-Brique en cours : 7c (codes près des pièces). Eric a ajouté une maquette Revel, à notice d'un autre format.
+Brique en cours : 7c (codes près des pièces), découpée avec Eric le 05/12/2026 en 7c-1 (lecture des pièces et
+des cases couleur, aperçu sur l'écran Pastilles sans rien créer) et 7c-2 (poses proposées « à vérifier », toucher
+pour valider, glisser, corbeille, « Tout valider pour cette étape »). Décidé : une case couleur sans nom de pièce
+à côté (reliée au dessin par un trait) devient une pose libre à l'endroit de la case, sans pièce (règle de
+validation à décider à l'usage, voir « Décisions déjà prises »).
+Eric a ajouté une maquette Revell (07242) dont la notice change plusieurs hypothèses du code déjà écrit :
+voir « Reprises à faire pour Revell » (fin de ce fichier) avant de continuer la 7c.
 Décidé le 04/12/2026 : « repérer les grappes » = les deux (déclarer les grappes de la boîte : lettre, nombre de
 pièces ; et marquer la page du plan des grappes dans la notice), pour la brique 6.
 Décidé le 04/12/2026 : correspondances de la brique 5 = correspondances perso (exacte / proche / approchante),
@@ -193,6 +245,13 @@ cases « peinte » en vert).
   d'après `Kits.manufacturer` et modifiables dans la fenêtre de choix de la page ; profil Platz
   (« 28 » → « C28 », marque « Mr. Hobby »). Les petites cases sont agrandies avec lissage et seuil propre à
   la case sur la planche (`contactSheet`), sinon ML Kit lit mal.
+- Codes près des pièces (7c) : `features/reading/part_codes.dart` (cases trouvées par fenêtre glissante sur une
+  image intégrale, `findCodeBoxes`, à la taille mesurée sur le tableau validé ; repères de pièce lus par ML Kit,
+  lettre de grappe déclarée ; mot collé « C833 » coupé à la case ; case dans une phrase « in ■6 » écartée ;
+  `partNextTo` : nom au-dessus, dessous, à gauche ou à droite) et `part_code_reading.dart` (pages ayant une zone
+  d'étape ; résultat dans `PageReadings` sous `codeMarks`, fusionné avec la lecture des étapes par
+  `savePageReading`). Aperçu sur l'écran Pastilles (bouton « Lire les couleurs des pièces », interrupteur
+  « Lecture »). Exige un tableau des couleurs validé.
 - Redressement d'une photo de biais : « Recadrer » › « Photo de biais » (`crop_screen.dart`) ; coins de la feuille
   repérés et homographie dans `features/manual/page_images.dart` (`findSheetCorners`, `rectifyPage`).
 - Ne jamais lancer `flutter install` sur la tablette : il désinstalle l'appli et efface ses données. Utiliser
@@ -201,3 +260,42 @@ cases « peinte » en vert).
   `app_database.dart` avec `show`.
 - Polices embarquées dans `assets/fonts` (pas de téléchargement à l'exécution, appli hors connexion).
 - SQLite est compilé pour Android : il faut le NDK 28.2 dans le SDK Android (installé le 01/12/2026).
+
+## Reprises à faire pour Revell (relevé du 05/12/2026)
+
+Le code des briques 4, 6, 7a, 7b et 7c-1 suppose des notices Platz. À reprendre, par petites étapes validées
+par Eric, sans casser le cas Platz (tests existants verts, ajouter des tests sur la notice Revell) :
+
+1. **Profil de couleurs** (`features/reading/colour_table.dart`) : `ColourCodeProfile.forManufacturer` renvoie
+   Platz pour toute marque autre que Tamiya, donc la maquette Revell est lue avec le profil Platz. Ajouter
+   `ColourCodeProfile.revell` (nouveau `CodeStyle`, ex. `letterFlags` : lettre dans un drapeau, tableau en blocs
+   par lettre, code = dernier nombre de la 1re ligne, mélange « n % code + n % code ») et, pour une marque sans
+   profil, demander le format plutôt que prendre Platz.
+2. **Tableau des couleurs** (`ColourTableRows`) : distinguer le **repère imprimé** près des pièces (`A`, `28`)
+   du **code catalogue** (`99`, `C28`) : colonne en plus (ex. `label`), migration 11 → 12. Mélange : une ligne,
+   code « 302 + 378 (50/50) », pas de peinture du catalogue. La liste fermée de la 7c devient la liste des
+   repères (`label`), pas des codes.
+3. **Repères de pièce** (`features/reading/part_codes.dart`) : `PartCodeRules.isPart(letter, number)` et les
+   motifs `^[A-Z][0-9]…` supposent une lettre de grappe. Ajouter le mode `sequential` : numéros dans un cercle,
+   un triangle ou un carré (formes repérées en Dart, comme les cases), contrôlés par la liste du plan des pièces ;
+   écarter sous-ensembles (grand nombre gras sans cadre) et cases « DECAL n ».
+4. **Couleur → pièce** (`partNextTo`) : chez Revell, le drapeau vise le **dessin** ; la pose va à la pointe du
+   chevron et la pièce est celle dont le trait de rappel aboutit le plus près. Garder la règle Platz (nom
+   au-dessus, dessous, à gauche, à droite) pour le profil Platz.
+5. **Grappes et pièces** (`tables.dart`, `features/placements/`) : `Sprues` (lettre + nombre de pièces) et
+   `Parts.sprue` (lettre, non nul) supposent des grappes à lettres. Pour Revell : grappe = zone tracée sur la
+   page du plan (`Kits.spruePlanPageId` existe déjà) avec un nom donné par Eric (ex. colonnes `pageId`,
+   `left/top/width/height` nullables dans `Sprues`) ; `Parts.sprue` vide tant que les grappes ne sont pas
+   tracées ; `Parts.isUnused` (pièce grisée sur le plan). Adapter `sprues_dialog.dart` et le choix de pièce.
+6. **Poses proposées** (7c-2, `Placements`) : `partId` est non nul ; une pose libre sans pièce exige de le rendre
+   nullable (à valider avec Eric au début de 7c-2), plus `isProposed` et `confidence`.
+7. **Numéros d'étape** (`step_detection.dart`, `page_analysis.dart`) : faits pour des cases noires pleines.
+   Revell : chiffres détourés dans des cadres ; si le chiffre est mal lu, numéroter d'après l'ordre des cadres
+   (« à vérifier »). Un cadre sans pièce ni couleur (page 11 : vue des décalcomanies, numérotée « 26 » en
+   double) est proposé incertain.
+8. **Profils de notice** (7d) : regrouper ces réglages (étapes, `partNumbering`, formes des pièces, repères
+   ignorés, couleurs, tableau, plan des pièces) dans les profils `ManualProfiles`, Platz, Tamiya et Revell
+   fournis.
+
+Ordre proposé : 1 et 2 (tableau Revell lisible et validable), puis 3 à 6 dans la 7c, 7 et 8 dans la 7d.
+Notice de test : Revell 07242 (11 pages ; tableau page 4, plan des pièces page 5, étapes pages 6 à 10).
