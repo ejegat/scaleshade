@@ -19,6 +19,8 @@ class PaintCard extends StatelessWidget {
     this.typeLabel,
     this.selected = false,
     this.onTap,
+    this.swatchIcon,
+    this.trailing,
   });
 
   final Color paintColor;
@@ -34,6 +36,14 @@ class PaintCard extends StatelessWidget {
   final bool selected;
   final VoidCallback? onTap;
 
+  /// Icon drawn in the colour strip, for an item with no paint colour (a
+  /// consumable on a neutral strip).
+  final IconData? swatchIcon;
+
+  /// Controls at the right of the card (counters, a secondary action), kept
+  /// out of the card's own semantic label so each stays reachable.
+  final Widget? trailing;
+
   @override
   Widget build(BuildContext context) {
     final style = context.nuancier;
@@ -47,74 +57,88 @@ class PaintCard extends StatelessWidget {
 
     final semantics = [brand, code, name, statusLabel, ?typeLabel].join(', ');
 
-    return Semantics(
+    final description = Semantics(
       label: semantics,
       button: onTap != null,
       selected: selected,
       excludeSemantics: true,
-      child: Material(
-        color: style.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(NuancierMetrics.radius),
-          side: BorderSide(
-            color: selected ? style.ink : style.outline,
-            width: selected ? 2 : 1,
-          ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minHeight: NuancierMetrics.cardMinHeight,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: NuancierMetrics.swatchWidth,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: paintColor,
+                border: Border(right: BorderSide(color: style.outline)),
+              ),
+              child: swatchIcon == null
+                  ? null
+                  : Icon(swatchIcon, color: style.mutedText),
             ),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: NuancierMetrics.gapM,
+                vertical: NuancierMetrics.gapS + 2,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  SizedBox(
-                    width: NuancierMetrics.swatchWidth,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: paintColor,
-                        border: Border(right: BorderSide(color: style.outline)),
-                      ),
-                    ),
+                  Text(code, style: codeStyle),
+                  Text(
+                    '$brand · $name',
+                    style: subStyle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: NuancierMetrics.gapM,
-                        vertical: NuancierMetrics.gapS + 2,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(code, style: codeStyle),
-                          Text(
-                            '$brand · $name',
-                            style: subStyle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: NuancierMetrics.gapS),
-                          Wrap(
-                            spacing: NuancierMetrics.gapS,
-                            runSpacing: NuancierMetrics.gapXs,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              StatusTag(tone: statusTone, label: statusLabel),
-                              if (typeLabel != null)
-                                _TypeBadge(label: typeLabel!),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
+                  const SizedBox(height: NuancierMetrics.gapS),
+                  Wrap(
+                    spacing: NuancierMetrics.gapS,
+                    runSpacing: NuancierMetrics.gapXs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      StatusTag(tone: statusTone, label: statusLabel),
+                      if (typeLabel != null) _TypeBadge(label: typeLabel!),
+                    ],
                   ),
                 ],
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Material(
+      color: style.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(NuancierMetrics.radius),
+        side: BorderSide(
+          color: selected ? style.ink : style.outline,
+          width: selected ? 2 : 1,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: NuancierMetrics.cardMinHeight,
+          ),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: description),
+                if (trailing case final trailing?)
+                  Padding(
+                    padding: const EdgeInsets.only(right: NuancierMetrics.gapM),
+                    child: Center(widthFactor: 1, child: trailing),
+                  ),
+              ],
             ),
           ),
         ),

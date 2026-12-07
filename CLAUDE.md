@@ -134,6 +134,10 @@ peint pas, scan des codes-barres (pot et boîte ; `mobile_scanner` refusé pour 
 
 **Design** : orange réservé aux actions et à la sélection ; cases « peinte » en vert ; pastilles posées décalées
 avec un trait vers la pièce ; code à côté des pastilles.
+Style de composants « Nuancier » (choisi par Eric le 07/12/2026) : widgets de `lib/core/widgets` (`SwatchButton`,
+`UnderlineButton`, `StatusTag`, `PaintCard` avec `trailing` et `swatchIcon`) et `lib/core/theme/nuancier_style.dart`,
+adopté écran par écran (écran Stock fait) ; `pill_button`, `swatch_dot` et `paint_tile` restent tant qu'un écran
+n'est pas migré.
 
 ## Choix techniques
 

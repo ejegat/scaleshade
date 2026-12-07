@@ -3,12 +3,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/app_database.dart' show Brand;
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/nuancier_style.dart';
 import '../../core/utils/plural.dart';
-import '../../core/widgets/color_tile.dart';
 import '../../core/widgets/count_stepper.dart';
-import '../../core/widgets/list_table.dart';
+import '../../core/widgets/list_table.dart' show TableHint;
+import '../../core/widgets/nuancier_buttons.dart';
+import '../../core/widgets/paint_card.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/section_page.dart';
+import '../../core/widgets/status_tag.dart';
 import '../../core/widgets/text_input_dialog.dart';
 import 'add_pot_screen.dart';
 import 'stock_repository.dart';
@@ -120,10 +123,10 @@ class _StockScreenState extends ConsumerState<StockScreen> {
               if (empty > 0) '$empty vide${empty > 1 ? 's' : ''}',
             ].join(' · ')
           : null,
-      action: FilledButton.icon(
+      action: SwatchButton(
+        label: 'Ajouter',
+        icon: Icons.add,
         onPressed: _openAddPot,
-        icon: const Icon(Icons.add),
-        label: const Text('Ajouter'),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -206,7 +209,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                     'Touchez « Ajouter » pour entrer vos pots et '
                     'consommables un par un.',
               ),
-              _ => _StockTable(
+              _ => _StockList(
                 lines: visible,
                 onCounts: (line, closed, opened) => _repo.setCounts(
                   line.item.id,
@@ -224,8 +227,11 @@ class _StockScreenState extends ConsumerState<StockScreen> {
   }
 }
 
-class _StockTable extends StatelessWidget {
-  const _StockTable({
+/// The stock as paint cards (style "Nuancier"): colour strip, code, brand
+/// and name, pot status; closed and opened pots changed with − / + right on
+/// the card.
+class _StockList extends StatelessWidget {
+  const _StockList({
     required this.lines,
     required this.onCounts,
     required this.onRemove,
@@ -237,110 +243,119 @@ class _StockTable extends StatelessWidget {
   final ValueChanged<StockLine> onRemove;
   final ValueChanged<StockLine> onRename;
 
+  /// At least one closed pot: in stock; only opened ones: opened; none:
+  /// empty.
+  static StatusTone _tone(StockLine line) => switch (line.item) {
+    final item when item.closedCount > 0 => StatusTone.inStock,
+    final item when item.openedCount > 0 => StatusTone.opened,
+    _ => StatusTone.missing,
+  };
+
   @override
   Widget build(BuildContext context) {
-    const secondary = TextStyle(fontSize: 13, color: AppColors.textSecondary);
-    return ListTable(
-      columns: const [
-        TableColumn('Teinte', width: 56),
-        TableColumn('Marque', width: 130),
-        TableColumn('Code', width: 110),
-        TableColumn('Nom'),
-        TableColumn('Fermés', width: 176),
-        TableColumn('Ouverts', width: 176),
-        TableColumn('Total', width: 72),
-        TableColumn('', width: 56),
-      ],
-      rowCount: lines.length,
-      onRowTap: (i) {
-        if (lines[i].isConsumable) onRename(lines[i]);
-      },
-      footer: TableHint(
-        lines.isEmpty
-            ? 'Rien ne correspond à la recherche.'
-            : 'Changez les pots avec − et +. À 0 pot, la ligne reste '
-                  '(« vide ») ; elle passe dans la liste d’achats si une '
-                  'maquette en a besoin.',
-      ),
-      cellsOf: (i) {
+    return ListView.separated(
+      itemCount: lines.length + 1,
+      separatorBuilder: (_, _) => const SizedBox(height: NuancierMetrics.gapS),
+      itemBuilder: (context, i) {
+        if (i == lines.length) {
+          return TableHint(
+            lines.isEmpty
+                ? 'Rien ne correspond à la recherche.'
+                : 'Changez les pots avec − et +. À 0 pot, la ligne reste '
+                      '(« vide ») ; elle passe dans la liste d’achats si une '
+                      'maquette en a besoin.',
+          );
+        }
         final line = lines[i];
         final item = line.item;
         final paint = line.paint;
-        return [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: paint == null
-                ? const Icon(
-                    Icons.inventory_2_outlined,
-                    color: AppColors.textSecondary,
-                  )
-                : ColorTile(color: Color(paint.paint.color)),
-          ),
-          Text(
-            paint?.brand.name ?? 'Consommable',
-            overflow: TextOverflow.ellipsis,
-            style: paint == null ? secondary : null,
-          ),
-          Text(
-            paint?.paint.code ?? '',
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
+        return PaintCard(
+          key: ValueKey(item.id),
+          paintColor: paint == null
+              ? AppColors.background
+              : Color(paint.paint.color),
+          swatchIcon: paint == null ? Icons.inventory_2_outlined : null,
+          brand: paint?.brand.name ?? 'Consommable',
+          code: paint?.paint.code ?? line.label,
+          name: paint == null
+              ? 'touchez pour renommer'
+              : '${paint.paint.name} · ${paint.paint.range}',
+          statusTone: _tone(line),
+          statusLabel: stockText(item),
+          onTap: paint == null ? () => onRename(line) : null,
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                paint?.paint.name ?? line.label,
-                overflow: TextOverflow.ellipsis,
-              ),
-              if (paint != null)
-                Text(
-                  paint.paint.range,
-                  overflow: TextOverflow.ellipsis,
-                  style: secondary,
+              _Counter(
+                label: 'Fermés',
+                child: CountStepper(
+                  value: item.closedCount,
+                  onChanged: (v) => onCounts(line, v, item.openedCount),
+                  decreaseLabel: 'Un pot fermé de moins',
+                  increaseLabel: 'Un pot fermé de plus',
                 ),
+              ),
+              const SizedBox(width: NuancierMetrics.gapL),
+              _Counter(
+                label: 'Ouverts',
+                child: CountStepper(
+                  value: item.openedCount,
+                  onChanged: (v) => onCounts(line, item.closedCount, v),
+                  decreaseLabel: 'Un pot ouvert de moins',
+                  increaseLabel: 'Un pot ouvert de plus',
+                ),
+              ),
+              const SizedBox(width: NuancierMetrics.gapL),
+              _Counter(
+                label: 'Total',
+                child: SizedBox(
+                  width: 48,
+                  height: 52,
+                  child: Center(
+                    child: Text(
+                      '${item.total}',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: NuancierMetrics.gapS),
+              UnderlineButton(
+                label: 'Retirer',
+                icon: Icons.delete_outline,
+                onPressed: () => onRemove(line),
+              ),
             ],
           ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: CountStepper(
-              value: item.closedCount,
-              onChanged: (v) => onCounts(line, v, item.openedCount),
-              decreaseLabel: 'Un pot fermé de moins',
-              increaseLabel: 'Un pot fermé de plus',
-            ),
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: CountStepper(
-              value: item.openedCount,
-              onChanged: (v) => onCounts(line, item.closedCount, v),
-              decreaseLabel: 'Un pot ouvert de moins',
-              increaseLabel: 'Un pot ouvert de plus',
-            ),
-          ),
-          item.total == 0
-              ? const Text(
-                  'vide',
-                  style: TextStyle(
-                    color: AppColors.missingText,
-                    fontWeight: FontWeight.w600,
-                  ),
-                )
-              : Text(
-                  '${item.total}',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-          IconButton(
-            onPressed: () => onRemove(line),
-            icon: const Icon(Icons.delete_outline),
-            tooltip: 'Retirer du stock',
-          ),
-        ];
+        );
       },
+    );
+  }
+}
+
+/// A small caption above a counter of the card.
+class _Counter extends StatelessWidget {
+  const _Counter({required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          style: TextStyle(fontSize: 12, color: context.nuancier.mutedText),
+        ),
+        const SizedBox(height: 2),
+        child,
+      ],
     );
   }
 }
