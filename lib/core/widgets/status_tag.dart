@@ -44,7 +44,16 @@ class StatusTag extends StatelessWidget {
             children: [
               Icon(_icon, size: 16, color: barColor),
               const SizedBox(width: NuancierMetrics.gapXs),
-              Text(label, style: textStyle),
+              // A narrow card shortens the label rather than overflowing;
+              // the semantic label above stays whole.
+              Flexible(
+                child: Text(
+                  label,
+                  style: textStyle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             ],
           ),
         ),

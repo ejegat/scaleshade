@@ -46,6 +46,31 @@ class FilterTabs<T> extends StatelessWidget {
   }
 }
 
+/// A group of filter tabs (or any control) under a small grey title, so
+/// several groups on one line still read as groups.
+class FilterGroup extends StatelessWidget {
+  const FilterGroup({super.key, required this.title, required this.child});
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          title,
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(color: context.nuancier.mutedText),
+        ),
+        child,
+      ],
+    );
+  }
+}
+
 class _FilterTab extends StatelessWidget {
   const _FilterTab({
     required this.label,

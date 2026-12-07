@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'nuancier_buttons.dart';
+
 /// Asks for one line of text. Returns the trimmed text, or null if cancelled
 /// or empty.
 Future<String?> showTextInputDialog(
@@ -79,11 +81,11 @@ class _TextInputDialogState extends State<_TextInputDialog> {
         ),
       ),
       actions: [
-        TextButton(
+        UnderlineButton(
+          label: 'Annuler',
           onPressed: () => Navigator.pop(context),
-          child: const Text('Annuler'),
         ),
-        FilledButton(onPressed: _submit, child: Text(widget.confirmLabel)),
+        SwatchButton(label: widget.confirmLabel, onPressed: _submit),
       ],
     );
   }

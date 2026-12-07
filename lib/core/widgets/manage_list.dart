@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/nuancier_style.dart';
 
 /// White card with a title, a scrolling list and a footer.
 class ManagePanel extends StatelessWidget {
@@ -58,26 +59,35 @@ class ManageTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final style = context.nuancier;
+    final corners = BorderRadius.circular(NuancierMetrics.radius);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: NuancierMetrics.gapS),
+      // Same frame as a PaintCard: white, 1 px outline, ink when selected.
       child: Material(
-        color: selected ? const Color(0xFFFDF4EC) : const Color(0xFFF7F5F1),
+        color: style.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: selected
-              ? const BorderSide(color: AppColors.accent, width: 2)
-              : BorderSide.none,
+          borderRadius: corners,
+          side: BorderSide(
+            color: selected ? style.ink : style.outline,
+            width: selected ? 2 : 1,
+          ),
         ),
         child: ListTile(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: corners),
           onTap: onTap,
+          selected: selected,
+          selectedColor: style.ink,
           title: Text(
             title,
-            style: const TextStyle(fontWeight: FontWeight.w600),
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w600),
           ),
-          subtitle: Text(subtitle),
+          subtitle: Text(
+            subtitle,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: style.mutedText),
+          ),
           trailing: PopupMenuButton<_TileAction>(
             tooltip: 'Actions',
             onSelected: (action) => switch (action) {

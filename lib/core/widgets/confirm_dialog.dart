@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'nuancier_buttons.dart';
+
 /// Asks a yes/no question. Returns true only when confirmed.
 Future<bool> showConfirmDialog(
   BuildContext context, {
@@ -13,13 +15,13 @@ Future<bool> showConfirmDialog(
       title: Text(title),
       content: SizedBox(width: 480, child: Text(message)),
       actions: [
-        TextButton(
+        UnderlineButton(
+          label: 'Annuler',
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('Annuler'),
         ),
-        FilledButton(
+        SwatchButton(
+          label: confirmLabel,
           onPressed: () => Navigator.pop(context, true),
-          child: Text(confirmLabel),
         ),
       ],
     ),

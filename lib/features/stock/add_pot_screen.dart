@@ -3,14 +3,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/nuancier_style.dart';
 import '../../core/utils/plural.dart';
 import '../../core/widgets/color_tile.dart';
-import '../../core/widgets/count_stepper.dart';
-import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/filter_tabs.dart';
+import '../../core/widgets/nuancier_buttons.dart';
+import '../../core/widgets/nuancier_counter.dart';
+import '../../core/widgets/paint_card.dart';
 import '../../core/widgets/screen_header.dart';
 import '../../core/widgets/text_input_dialog.dart';
 import '../catalog/add_paint_dialog.dart';
 import '../catalog/catalog_repository.dart';
+import '../catalog/paint_tile.dart' show PaintChoiceCard;
 import 'stock_repository.dart';
 
 /// "Ajouter un pot" (screen 10): one screen per addition. "Suivant" saves and
@@ -261,6 +265,9 @@ class _AddPotScreenState extends ConsumerState<AddPotScreen> {
 
 const _labelStyle = TextStyle(fontSize: 14, fontWeight: FontWeight.w500);
 
+/// Most pots of one state, as with the former stepper.
+const int _maxPots = 99;
+
 /// An addition saved since the screen opened.
 typedef _Recent = ({String label, String name, int? color, String pots});
 
@@ -313,55 +320,45 @@ class _ReferencePanel extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Marque', style: _labelStyle),
-            const SizedBox(height: 8),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final brand in brands) ...[
-                    PillButton(
-                      label: brand.name,
-                      selected: brand.id == brandId,
-                      onTap: () => onBrand(brand.id),
+            FilterGroup(
+              title: 'Marque',
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    FilterTabs<int?>(
+                      options: [
+                        for (final brand in brands)
+                          FilterOption(brand.id, brand.name),
+                      ],
+                      selected: brandId,
+                      onSelected: (id) => onBrand(id!),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: NuancierMetrics.gapL),
+                    UnderlineButton(
+                      label: 'Autre marque',
+                      icon: Icons.add,
+                      onPressed: onAddBrand,
+                    ),
                   ],
-                  PillButton(
-                    label: '+ Autre marque',
-                    dashed: true,
-                    onTap: onAddBrand,
-                  ),
-                ],
+                ),
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: NuancierMetrics.gapM),
             if (ranges.isNotEmpty) ...[
               // One tap per range (a brand has a handful of them).
-              Row(
-                children: [
-                  const Text('Gamme', style: _labelStyle),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (final r in ranges) ...[
-                            PillButton(
-                              label: r,
-                              selected: r == range,
-                              onTap: () => onRange(r),
-                            ),
-                            const SizedBox(width: 10),
-                          ],
-                        ],
-                      ),
-                    ),
+              FilterGroup(
+                title: 'Gamme',
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: FilterTabs<String?>(
+                    options: [for (final r in ranges) FilterOption(r, r)],
+                    selected: range,
+                    onSelected: (r) => onRange(r!),
                   ),
-                ],
+                ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: NuancierMetrics.gapM),
               TextField(
                 controller: search,
                 focusNode: searchFocus,
@@ -387,7 +384,8 @@ class _ReferencePanel extends StatelessWidget {
                       ),
                     ),
                   for (final entry in results)
-                    _ResultTile(
+                    PaintChoiceCard(
+                      key: ValueKey(entry.paint.id),
                       entry: entry,
                       selected: entry.paint.id == selectedId,
                       onTap: () => onPaint(entry),
@@ -402,91 +400,16 @@ class _ReferencePanel extends StatelessWidget {
                     ),
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
+                    child: UnderlineButton(
+                      label: 'Référence absente ? L’ajouter au catalogue',
+                      icon: Icons.add,
                       onPressed: onAddPaint,
-                      icon: const Icon(Icons.add),
-                      label: const Text(
-                        'Référence absente ? L’ajouter au catalogue',
-                      ),
                     ),
                   ),
                 ],
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ResultTile extends StatelessWidget {
-  const _ResultTile({
-    required this.entry,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final CatalogEntry entry;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final stock = entry.stock;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: selected ? const Color(0xFFFDF4EC) : const Color(0xFFF7F5F1),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: selected
-              ? const BorderSide(color: AppColors.accent, width: 2)
-              : BorderSide.none,
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: Container(
-            height: 56,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              children: [
-                ColorTile(color: Color(entry.paint.color)),
-                const SizedBox(width: 14),
-                SizedBox(
-                  width: 80,
-                  child: Text(
-                    entry.paint.code,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    entry.paint.name,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                if (selected)
-                  const Text(
-                    'Sélectionnée',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: Color(0xFF8A3A12),
-                    ),
-                  )
-                else if (stock != null)
-                  Text(
-                    'déjà en stock : ${stockText(stock)}',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-              ],
-            ),
-          ),
         ),
       ),
     );
@@ -533,10 +456,13 @@ class _QuantityPanel extends StatelessWidget {
                 style: TextStyle(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: onConsumable,
-                icon: const Icon(Icons.inventory_2_outlined),
-                label: const Text('Ajouter un consommable'),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: UnderlineButton(
+                  label: 'Ajouter un consommable',
+                  icon: Icons.inventory_2_outlined,
+                  onPressed: onConsumable,
+                ),
               ),
               if (recent.isNotEmpty) ...[
                 const SizedBox(height: 24),
@@ -600,31 +526,17 @@ class _QuantityPanel extends StatelessWidget {
                 ),
               ],
             ] else ...[
-              Row(
-                children: [
-                  ColorTile(color: Color(entry.paint.color), size: 56),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          entry.label,
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                        Text(
-                          '${entry.paint.range} · ${entry.paint.name}',
-                          style: const TextStyle(
-                            fontSize: 14,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+              // The chosen paint, as a card: its status is what is already
+              // in stock.
+              PaintCard(
+                paintColor: Color(entry.paint.color),
+                brand: entry.brand.name,
+                code: entry.paint.code,
+                name: '${entry.paint.name} · ${entry.paint.range}',
+                statusTone: stockTone(entry.stock),
+                statusLabel: stockText(entry.stock),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: NuancierMetrics.gapL),
               for (final (label, value, onChanged, kind) in [
                 ('Pots fermés à ajouter', closed, onClosed, 'fermé'),
                 ('Pots ouverts à ajouter', opened, onOpened, 'ouvert'),
@@ -632,46 +544,30 @@ class _QuantityPanel extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(child: Text(label, style: _labelStyle)),
-                    CountStepper(
+                    NuancierCounter(
                       value: value,
-                      onChanged: onChanged,
-                      decreaseLabel: 'Un pot $kind de moins',
-                      increaseLabel: 'Un pot $kind de plus',
+                      onDecrement: value > 0
+                          ? () => onChanged(value - 1)
+                          : null,
+                      onIncrement: value < _maxPots
+                          ? () => onChanged(value + 1)
+                          : null,
+                      decrementLabel: 'Retirer un pot $kind',
+                      incrementLabel: 'Ajouter un pot $kind',
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: NuancierMetrics.gapM),
               ],
-              Text(
-                'En stock : ${stockText(entry.stock)}.',
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
-                ),
-              ),
             ],
             if (entry != null || recent.isEmpty) const Spacer(),
             Row(
+              mainAxisAlignment: MainAxisAlignment.end,
               children: [
+                UnderlineButton(label: 'Terminé', onPressed: onDone),
+                const SizedBox(width: NuancierMetrics.gapL),
                 Expanded(
-                  child: OutlinedButton(
-                    onPressed: onDone,
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 56),
-                      side: const BorderSide(color: AppColors.text),
-                    ),
-                    child: const Text('Terminé'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: onNext,
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 56),
-                    ),
-                    child: const Text('Suivant'),
-                  ),
+                  child: SwatchButton(label: 'Suivant', onPressed: onNext),
                 ),
               ],
             ),

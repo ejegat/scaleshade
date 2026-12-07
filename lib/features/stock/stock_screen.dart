@@ -11,7 +11,6 @@ import '../../core/widgets/nuancier_buttons.dart';
 import '../../core/widgets/nuancier_counter.dart';
 import '../../core/widgets/paint_card.dart';
 import '../../core/widgets/section_page.dart';
-import '../../core/widgets/status_tag.dart';
 import '../../core/widgets/text_input_dialog.dart';
 import 'add_pot_screen.dart';
 import 'stock_repository.dart';
@@ -148,7 +147,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _FilterGroup(
+              FilterGroup(
                 title: 'Type',
                 child: FilterTabs<_Kind>(
                   options: const [
@@ -164,7 +163,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
               Expanded(
                 child: _kind == _Kind.consumables
                     ? const SizedBox.shrink()
-                    : _FilterGroup(
+                    : FilterGroup(
                         title: 'Marque',
                         child: FilterTabs<int?>(
                           options: [
@@ -178,7 +177,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                       ),
               ),
               const SizedBox(width: _groupGap),
-              _FilterGroup(
+              FilterGroup(
                 title: 'État',
                 child: FilterTabs<_Pots>(
                   options: const [
@@ -240,14 +239,6 @@ class _StockList extends StatelessWidget {
   final ValueChanged<StockLine> onRemove;
   final ValueChanged<StockLine> onRename;
 
-  /// At least one closed pot: in stock; only opened ones: opened; none:
-  /// empty.
-  static StatusTone _tone(StockLine line) => switch (line.item) {
-    final item when item.closedCount > 0 => StatusTone.inStock,
-    final item when item.openedCount > 0 => StatusTone.opened,
-    _ => StatusTone.missing,
-  };
-
   @override
   Widget build(BuildContext context) {
     return ListView.separated(
@@ -277,7 +268,7 @@ class _StockList extends StatelessWidget {
           name: paint == null
               ? 'touchez pour renommer'
               : '${paint.paint.name} · ${paint.paint.range}',
-          statusTone: _tone(line),
+          statusTone: stockTone(item),
           statusLabel: stockText(item),
           onTap: paint == null ? () => onRename(line) : null,
           dense: true,
@@ -386,30 +377,6 @@ class _Counter extends StatelessWidget {
               ?.copyWith(color: context.nuancier.mutedText),
         ),
         const SizedBox(height: 2),
-        child,
-      ],
-    );
-  }
-}
-
-/// A group of filter tabs under a small grey title.
-class _FilterGroup extends StatelessWidget {
-  const _FilterGroup({required this.title, required this.child});
-
-  final String title;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          title,
-          style: Theme.of(context).textTheme.labelSmall
-              ?.copyWith(color: context.nuancier.mutedText),
-        ),
         child,
       ],
     );

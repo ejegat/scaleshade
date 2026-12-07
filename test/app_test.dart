@@ -10,6 +10,7 @@ import 'package:scaleshade/app.dart';
 import 'package:scaleshade/core/database/app_database.dart';
 import 'package:scaleshade/core/database/database_provider.dart';
 import 'package:scaleshade/core/files/photo_store.dart';
+import 'package:scaleshade/core/widgets/nuancier_buttons.dart';
 import 'package:scaleshade/features/parts/parts_repository.dart';
 import 'package:scaleshade/features/manual/annotations.dart';
 import 'package:scaleshade/features/manual/manual_screen.dart';
@@ -653,7 +654,7 @@ void main() {
     await tester.tap(find.text('Ajouter une marque'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'Kinetic');
-    await tester.tap(find.widgetWithText(FilledButton, 'Ajouter'));
+    await tester.tap(find.widgetWithText(SwatchButton, 'Ajouter'));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
@@ -702,7 +703,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Supprimer'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Supprimer'));
+    await tester.tap(find.widgetWithText(SwatchButton, 'Supprimer'));
     await tester.pumpAndSettle();
     expect(find.text('Tiger I'), findsNothing);
   });
@@ -747,7 +748,7 @@ void main() {
       '70887',
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('Vallejo 70.887', findRichText: true));
+    await tester.tap(find.text('70.887'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Proche'));
     await tester.pumpAndSettle();
@@ -796,13 +797,13 @@ void main() {
     );
     await tester.enterText(find.widgetWithText(TextField, 'Code'), 'x-18');
     await tester.enterText(find.widgetWithText(TextField, 'Nom'), 'Semi Gloss');
-    await tester.tap(find.widgetWithText(FilledButton, 'Ajouter'));
+    await tester.tap(find.widgetWithText(SwatchButton, 'Ajouter'));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
     await tester.enterText(find.byType(TextField).first, 'x18');
     await tester.pumpAndSettle();
-    expect(find.text('Acrylic Paint'), findsOneWidget);
+    expect(find.text('Tamiya · Acrylic Paint'), findsOneWidget);
     expect(find.text('X-18'), findsOneWidget);
   });
 
@@ -831,7 +832,7 @@ void main() {
     await tester.tap(find.text('Supprimer'));
     await tester.pumpAndSettle();
     expect(find.text('Supprimer la marque Humbrol ?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Supprimer'));
+    await tester.tap(find.widgetWithText(SwatchButton, 'Supprimer'));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
@@ -851,10 +852,10 @@ void main() {
     await tester.tap(find.text('Ajouter'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('+ Autre marque'));
+    await tester.tap(find.text('Autre marque'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'Ammo');
-    await tester.tap(find.widgetWithText(FilledButton, 'Ajouter'));
+    await tester.tap(find.widgetWithText(SwatchButton, 'Ajouter'));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
@@ -892,7 +893,7 @@ void main() {
     await tester.tap(find.text('70.950'));
     await tester.pumpAndSettle();
     Finder plus(String kind) => find.byWidgetPredicate(
-      (w) => w is Icon && w.semanticLabel == 'Un pot $kind de plus',
+      (w) => w is Semantics && w.properties.label == 'Ajouter un pot $kind',
     );
     await tester.tap(plus('fermé'));
     await tester.tap(plus('ouvert'));

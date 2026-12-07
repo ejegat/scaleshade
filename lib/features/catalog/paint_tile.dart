@@ -7,8 +7,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/database/app_database.dart' show MatchConfidence;
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/nuancier_style.dart';
 import '../../core/widgets/color_tile.dart';
-import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/filter_tabs.dart';
+import '../../core/widgets/paint_card.dart';
 import '../../core/widgets/swatch_dot.dart';
 import 'catalog_repository.dart';
 import 'match_repository.dart';
@@ -68,6 +70,43 @@ class ConfidenceChip extends StatelessWidget {
       foreground: approximate
           ? AppColors.partialText
           : AppColors.closeMatchText,
+    );
+  }
+}
+
+/// A catalogue paint to choose, as a dense Nuancier [PaintCard]: colour
+/// strip, code, brand and name, stock status; ink frame when [selected].
+/// [trailing] holds what qualifies it (confidence of a match, its source).
+class PaintChoiceCard extends StatelessWidget {
+  const PaintChoiceCard({
+    super.key,
+    required this.entry,
+    required this.selected,
+    required this.onTap,
+    this.trailing,
+  });
+
+  final CatalogEntry entry;
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: NuancierMetrics.gapS),
+      child: PaintCard(
+        dense: true,
+        paintColor: Color(entry.paint.color),
+        brand: entry.brand.name,
+        code: entry.paint.code,
+        name: entry.paint.name,
+        statusTone: stockTone(entry.stock),
+        statusLabel: stockText(entry.stock),
+        selected: selected,
+        onTap: onTap,
+        trailing: trailing,
+      ),
     );
   }
 }
@@ -198,50 +237,49 @@ class MatchConfidencePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
+    final style = context.nuancier;
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.closeMatch,
-        borderRadius: BorderRadius.circular(12),
+        color: style.surface,
+        border: Border.all(color: style.outline),
+        borderRadius: BorderRadius.circular(NuancierMetrics.radius),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(Icons.link, color: AppColors.closeMatchText),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.closeMatchText,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          NuancierMetrics.gapL,
+          NuancierMetrics.gapM,
+          NuancierMetrics.gapL,
+          NuancierMetrics.gapXs,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.link, color: style.ink),
+                const SizedBox(width: NuancierMetrics.gapS),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (final c in MatchConfidence.values)
-                PillButton(
-                  label: capitalized(c.label),
-                  selected: value == c,
-                  onTap: () => onChanged(c),
-                ),
-              if (noneLabel != null)
-                PillButton(
-                  label: noneLabel!,
-                  selected: value == null,
-                  onTap: () => onChanged(null),
-                ),
-            ],
-          ),
-        ],
+              ],
+            ),
+            // Single choice: the level of the match (or no match).
+            FilterTabs<MatchConfidence?>(
+              options: [
+                for (final c in MatchConfidence.values)
+                  FilterOption(c, capitalized(c.label)),
+                if (noneLabel != null) FilterOption(null, noneLabel!),
+              ],
+              // Nothing chosen yet (and no "none" choice): no tab underlined.
+              selected: value,
+              onSelected: onChanged,
+            ),
+          ],
+        ),
       ),
     );
   }

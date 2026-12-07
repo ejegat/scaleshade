@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/database/app_database.dart'
     show Brand, MatchConfidence, MatchSource;
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/nuancier_style.dart';
 import '../../core/widgets/color_tile.dart';
+import '../../core/widgets/nuancier_buttons.dart';
 import '../../core/widgets/pill_button.dart';
 import 'add_paint_dialog.dart';
 import 'catalog_repository.dart';
@@ -146,12 +148,24 @@ class _PaintMatchesDialogState extends ConsumerState<_PaintMatchesDialog> {
                           ),
                         for (final e in equivalents)
                           if (byId[e.paintId] case final other?)
-                            PaintTile(
+                            PaintChoiceCard(
                               entry: other,
                               selected: other.paint.id == _selectedId,
                               onTap: () => _select(other, equivalents),
-                              badge: ConfidenceChip(e.confidence),
-                              note: e.source.label,
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  ConfidenceChip(e.confidence),
+                                  const SizedBox(width: NuancierMetrics.gapS),
+                                  Text(
+                                    e.source.label,
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(
+                                          color: context.nuancier.mutedText,
+                                        ),
+                                  ),
+                                ],
+                              ),
                             ),
                       ],
                     ),
@@ -192,14 +206,14 @@ class _PaintMatchesDialogState extends ConsumerState<_PaintMatchesDialog> {
               ],
             ),
           ),
-          OutlinedButton.icon(
+          UnderlineButton(
+            label: 'Modifier la référence',
+            icon: Icons.edit_outlined,
             onPressed: () => showEditPaintDialog(
               context,
               brands: widget.brands,
               entry: paint,
             ),
-            icon: const Icon(Icons.edit_outlined),
-            label: const Text('Modifier la référence'),
           ),
           const SizedBox(width: 8),
           IconButton(
@@ -248,7 +262,7 @@ class _PaintMatchesDialogState extends ConsumerState<_PaintMatchesDialog> {
                 ? const PickerHint('Aucune référence ne correspond.')
                 : ListView.builder(
                     itemCount: results.length,
-                    itemBuilder: (context, i) => PaintTile(
+                    itemBuilder: (context, i) => PaintChoiceCard(
                       entry: results[i],
                       selected: results[i].paint.id == _selectedId,
                       onTap: () => _select(results[i], equivalents),
@@ -277,9 +291,9 @@ class _PaintMatchesDialogState extends ConsumerState<_PaintMatchesDialog> {
                 style: TextStyle(color: AppColors.textSecondary),
               ),
             ),
-            OutlinedButton(
+            UnderlineButton(
+              label: 'Fermer',
               onPressed: () => Navigator.pop(context),
-              child: const Text('Fermer'),
             ),
           ],
         ),
@@ -313,24 +327,19 @@ class _PaintMatchesDialogState extends ConsumerState<_PaintMatchesDialog> {
                 ),
               ),
               if (personal)
-                TextButton(
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.missingText,
-                  ),
+                UnderlineButton(
+                  label: 'Oublier',
+                  destructive: true,
                   onPressed: () => _forget(paint, selected),
-                  child: const Text('Oublier'),
                 ),
-              const SizedBox(width: 8),
-              TextButton(
-                onPressed: _clearSelection,
-                child: const Text('Annuler'),
-              ),
-              const SizedBox(width: 8),
-              FilledButton(
+              const SizedBox(width: NuancierMetrics.gapS),
+              UnderlineButton(label: 'Annuler', onPressed: _clearSelection),
+              const SizedBox(width: NuancierMetrics.gapM),
+              SwatchButton(
+                label: 'Enregistrer la correspondance',
                 onPressed: _confidence == null || unchanged
                     ? null
                     : () => _save(paint, selected),
-                child: const Text('Enregistrer la correspondance'),
               ),
             ],
           ),

@@ -90,17 +90,26 @@ class UnderlineButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.destructive = false,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
 
+  /// Delete or forget: text and underline in the "missing" status colour,
+  /// never the accent.
+  final bool destructive;
+
   @override
   Widget build(BuildContext context) {
     final style = context.nuancier;
     final enabled = onPressed != null;
-    final color = enabled ? style.ink : style.mutedText;
+    final color = !enabled
+        ? style.mutedText
+        : destructive
+        ? style.missing
+        : style.ink;
     final textStyle = Theme.of(context).textTheme.labelLarge
         ?.copyWith(color: color, fontWeight: FontWeight.w500);
 

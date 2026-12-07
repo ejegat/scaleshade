@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/plural.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/manage_list.dart';
+import '../../core/widgets/nuancier_buttons.dart';
 import '../../core/widgets/screen_header.dart';
 import '../../core/widgets/text_input_dialog.dart';
 import 'catalog_repository.dart';
@@ -177,10 +178,10 @@ class _CatalogManageScreenState extends ConsumerState<CatalogManageScreen> {
                         title: 'Marques',
                         footer: Align(
                           alignment: Alignment.centerLeft,
-                          child: TextButton.icon(
+                          child: SwatchButton(
+                            label: 'Ajouter une marque',
+                            icon: Icons.add,
                             onPressed: _addBrand,
-                            icon: const Icon(Icons.add),
-                            label: const Text('Ajouter une marque'),
                           ),
                         ),
                         children: [

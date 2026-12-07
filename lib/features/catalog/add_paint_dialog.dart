@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/nuancier_style.dart';
 import '../../core/widgets/color_tile.dart';
+import '../../core/widgets/nuancier_buttons.dart';
 import 'catalog_repository.dart';
 
 /// Opens the "add a reference to the catalogue" dialog, for a paint Eric
@@ -211,13 +213,13 @@ class _PaintDialogState extends ConsumerState<_PaintDialog> {
           '$stockNote',
         ),
         actions: [
-          TextButton(
+          UnderlineButton(
+            label: 'Annuler',
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Annuler'),
           ),
-          FilledButton(
+          SwatchButton(
+            label: 'Supprimer',
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Supprimer'),
           ),
         ],
       ),
@@ -278,7 +280,7 @@ class _PaintDialogState extends ConsumerState<_PaintDialog> {
           value: _newRangeValue,
           child: Text(
             '+ Nouvelle gamme',
-            style: TextStyle(color: AppColors.accent),
+            style: TextStyle(fontWeight: FontWeight.w600),
           ),
         ),
       ],
@@ -352,30 +354,39 @@ class _PaintDialogState extends ConsumerState<_PaintDialog> {
                 ],
               ),
               const SizedBox(height: 20),
-              const Text(
+              Text(
                 'Teinte (aperçu)',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                style: Theme.of(context).textTheme.labelLarge,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: NuancierMetrics.gapS),
               Wrap(
                 children: [
                   for (final color in _presetColors)
-                    InkWell(
-                      onTap: () => _pickPreset(color),
-                      customBorder: const CircleBorder(),
-                      child: Padding(
-                        padding: const EdgeInsets.all(4),
-                        child: Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: Color(color),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: color == _color
-                                  ? AppColors.accent
-                                  : AppColors.borderLight,
-                              width: color == _color ? 3 : 1,
+                    Semantics(
+                      button: true,
+                      selected: color == _color,
+                      label: '#${_hexOf(color)}',
+                      child: InkWell(
+                        onTap: () => _pickPreset(color),
+                        borderRadius: BorderRadius.circular(
+                          NuancierMetrics.radius,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(NuancierMetrics.gapXs),
+                          child: Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: Color(color),
+                              borderRadius: BorderRadius.circular(
+                                NuancierMetrics.radius,
+                              ),
+                              border: Border.all(
+                                color: color == _color
+                                    ? context.nuancier.ink
+                                    : context.nuancier.outline,
+                                width: color == _color ? 3 : 1,
+                              ),
                             ),
                           ),
                         ),
@@ -414,18 +425,18 @@ class _PaintDialogState extends ConsumerState<_PaintDialog> {
       ),
       actions: [
         if (editing != null)
-          TextButton(
+          UnderlineButton(
+            label: 'Supprimer',
+            destructive: true,
             onPressed: () => _delete(editing),
-            style: TextButton.styleFrom(foregroundColor: AppColors.missingText),
-            child: const Text('Supprimer'),
           ),
-        TextButton(
+        UnderlineButton(
+          label: 'Annuler',
           onPressed: () => Navigator.pop(context),
-          child: const Text('Annuler'),
         ),
-        FilledButton(
+        SwatchButton(
+          label: editing == null ? 'Ajouter' : 'Enregistrer',
           onPressed: _submit,
-          child: Text(editing == null ? 'Ajouter' : 'Enregistrer'),
         ),
       ],
     );
