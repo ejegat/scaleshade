@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/nuancier_style.dart';
+import '../../core/widgets/nuancier_buttons.dart';
+
 import '../../core/database/app_database.dart'
     show MatchConfidence, MatchSource;
 import '../../core/theme/app_colors.dart';
@@ -118,15 +121,13 @@ class _PaintPickerState extends ConsumerState<_PaintPicker> {
                         if (review.isChosen) ...[
                           Align(
                             alignment: Alignment.centerLeft,
-                            child: OutlinedButton.icon(
+                            child: UnderlineButton(
                               onPressed: () => Navigator.pop<PaintPick>(
                                 context,
                                 (paintId: null, remember: null),
                               ),
-                              icon: const Icon(Icons.auto_mode),
-                              label: const Text(
-                                'Revenir à la proposition automatique',
-                              ),
+                              icon: Icons.auto_mode,
+                              label: 'Revenir à la proposition automatique',
                             ),
                           ),
                           const SizedBox(height: 24),
@@ -149,20 +150,40 @@ class _PaintPickerState extends ConsumerState<_PaintPicker> {
                             ),
                           for (final e in equivalents)
                             if (byId[e.paintId] case final entry?)
-                              PaintTile(
+                              PaintChoiceCard(
                                 entry: entry,
                                 selected: entry.paint.id == _selectedId,
                                 onTap: () => _select(entry),
-                                badge: ConfidenceChip(e.confidence),
-                                note: e.source.label,
-                                onForget: e.source == MatchSource.personal
-                                    ? () => ref
-                                          .read(matchRepositoryProvider)
-                                          .deletePersonal(
-                                            manual.paint.id,
-                                            entry.paint.id,
-                                          )
-                                    : null,
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    ConfidenceChip(e.confidence),
+                                    const SizedBox(width: NuancierMetrics.gapS),
+                                    Text(
+                                      e.source.label,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: context.nuancier.mutedText,
+                                          ),
+                                    ),
+                                    if (e.source == MatchSource.personal)
+                                      IconButton(
+                                        onPressed: () => ref
+                                            .read(matchRepositoryProvider)
+                                            .deletePersonal(
+                                              manual.paint.id,
+                                              entry.paint.id,
+                                            ),
+                                        icon: const Icon(
+                                          Icons.link_off,
+                                          size: 20,
+                                        ),
+                                        tooltip: 'Oublier cette correspondance',
+                                      ),
+                                  ],
+                                ),
                               ),
                           const SizedBox(height: 24),
                           const SectionTitle('Teintes voisines en stock'),
@@ -173,7 +194,7 @@ class _PaintPickerState extends ConsumerState<_PaintPicker> {
                           if (neighbours.isEmpty)
                             const PickerHint('Aucune teinte voisine en stock.'),
                           for (final entry in neighbours)
-                            PaintTile(
+                            PaintChoiceCard(
                               entry: entry,
                               selected: entry.paint.id == _selectedId,
                               onTap: () => _select(entry),
@@ -270,7 +291,7 @@ class _PaintPickerState extends ConsumerState<_PaintPicker> {
                   )
                 : ListView.builder(
                     itemCount: results.length,
-                    itemBuilder: (context, i) => PaintTile(
+                    itemBuilder: (context, i) => PaintChoiceCard(
                       entry: results[i],
                       selected: results[i].paint.id == _selectedId,
                       onTap: () => _select(results[i]),
@@ -317,19 +338,19 @@ class _PaintPickerState extends ConsumerState<_PaintPicker> {
                 ),
               ),
               const SizedBox(width: 16),
-              TextButton(
+              UnderlineButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Annuler'),
+                label: 'Annuler',
               ),
-              const SizedBox(width: 8),
-              FilledButton(
+              const SizedBox(width: NuancierMetrics.gapM),
+              SwatchButton(
                 onPressed: selected == null
                     ? null
                     : () => Navigator.pop<PaintPick>(context, (
                         paintId: selected.paint.id,
                         remember: askRemember ? _remember : null,
                       )),
-                child: const Text('Choisir cette peinture'),
+                label: 'Choisir cette peinture',
               ),
             ],
           ),

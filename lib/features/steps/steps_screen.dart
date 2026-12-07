@@ -3,6 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/nuancier_tile.dart';
+import '../../core/theme/nuancier_style.dart';
+import '../../core/widgets/filter_tabs.dart';
+import '../../core/widgets/nuancier_buttons.dart';
+
 import '../kits/preparation.dart';
 import '../../core/database/app_database.dart'
     show BuildStep, ManualPage, StepZone;
@@ -10,7 +15,6 @@ import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/plural.dart';
 import '../../core/widgets/confirm_dialog.dart';
-import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/text_input_dialog.dart';
 import '../kits/kit_repository.dart';
 import '../manual/kit_header.dart';
@@ -454,7 +458,7 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
       decoration: BoxDecoration(
         color: neutral ? AppColors.surface : AppColors.toCheck,
         border: neutral ? Border.all(color: AppColors.border) : null,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(NuancierMetrics.radius),
       ),
       child: Row(
         children: [
@@ -474,7 +478,7 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
               ),
             ),
           ),
-          TextButton(onPressed: onAction, child: Text(action)),
+          UnderlineButton(label: action, onPressed: onAction),
         ],
       ),
     );
@@ -485,7 +489,7 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(
         color: AppColors.toCheck,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(NuancierMetrics.radius),
       ),
       child: Row(
         children: [
@@ -495,9 +499,9 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
               style: const TextStyle(color: AppColors.toCheckText),
             ),
           ),
-          TextButton(
+          UnderlineButton(
+            label: 'Annuler',
             onPressed: () => setState(() => _addZoneTo = null),
-            child: const Text('Annuler'),
           ),
         ],
       ),
@@ -546,21 +550,23 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
         Expanded(
           child: Wrap(
             alignment: WrapAlignment.end,
-            spacing: 8,
-            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: NuancierMetrics.gapL,
+            runSpacing: NuancierMetrics.gapS,
             children: [
-              for (final (tool, label) in [
-                (StepTool.draw, 'Tracer une zone'),
-                (StepTool.merge, 'Fusionner'),
-                (StepTool.cut, 'Couper'),
-              ])
-                PillButton(
-                  label: label,
-                  selected: _tool == tool,
-                  onTap: () => setState(() => _tool = tool),
-                ),
+              FilterTabs<StepTool>(
+                options: const [
+                  FilterOption(StepTool.draw, 'Tracer une zone'),
+                  FilterOption(StepTool.merge, 'Fusionner'),
+                  FilterOption(StepTool.cut, 'Couper'),
+                ],
+                selected: _tool,
+                onSelected: (tool) => setState(() => _tool = tool),
+              ),
               // A step that fills the whole page, in one touch.
-              OutlinedButton.icon(
+              UnderlineButton(
+                label: 'Toute la page',
+                icon: Icons.crop_free,
                 onPressed: index < 0
                     ? null
                     : () => _create(pages[index], (
@@ -569,15 +575,14 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
                         width: 1,
                         height: 1,
                       ), steps),
-                icon: const Icon(Icons.crop_free),
-                label: const Text('Toute la page'),
               ),
-              OutlinedButton.icon(
+              UnderlineButton(
+                label: 'Supprimer',
+                icon: Icons.delete_outline,
+                destructive: true,
                 onPressed: selected == null
                     ? null
                     : () => _deleteSelected(selected),
-                icon: const Icon(Icons.delete_outline),
-                label: const Text('Supprimer'),
               ),
             ],
           ),
@@ -614,10 +619,10 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
             style: TextStyle(color: AppColors.textSecondary),
           ),
           const SizedBox(height: 16),
-          FilledButton.icon(
+          SwatchButton(
+            label: 'Lire les numéros d’étape',
+            icon: Icons.document_scanner_outlined,
             onPressed: () => _readSteps(pages, steps),
-            icon: const Icon(Icons.document_scanner_outlined),
-            label: const Text('Lire les numéros d’étape'),
           ),
         ],
       ),
@@ -706,27 +711,45 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
             ),
             if (canRead && steps.isNotEmpty) ...[
               const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () => _readSteps(pages, steps),
-                icon: const Icon(Icons.document_scanner_outlined),
-                label: const Text('Lire les numéros d’étape'),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: UnderlineButton(
+                  label: 'Lire les numéros d’étape',
+                  icon: Icons.document_scanner_outlined,
+                  onPressed: () => _readSteps(pages, steps),
+                ),
               ),
             ],
             const SizedBox(height: 12),
-            // Orange once there is something to save.
-            (steps.isEmpty ? OutlinedButton.new : FilledButton.new)(
-              onPressed: () {
-                final messenger = ScaffoldMessenger.of(context);
-                Navigator.pop(context);
-                messenger.showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      'Découpage enregistré : ${plural(steps.length, 'étape')}',
+            // The main action once there is something to save; before,
+            // reading the step numbers is.
+            Builder(
+              builder: (context) {
+                void validate() {
+                  final messenger = ScaffoldMessenger.of(context);
+                  Navigator.pop(context);
+                  messenger.showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Découpage enregistré : '
+                        '${plural(steps.length, 'étape')}',
+                      ),
                     ),
-                  ),
-                );
+                  );
+                }
+
+                return steps.isEmpty
+                    ? Center(
+                        child: UnderlineButton(
+                          label: 'Valider le découpage',
+                          onPressed: validate,
+                        ),
+                      )
+                    : SwatchButton(
+                        label: 'Valider le découpage',
+                        onPressed: validate,
+                      );
               },
-              child: const Text('Valider le découpage'),
             ),
           ],
         ),
@@ -758,64 +781,52 @@ class _StepTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: selected ? const Color(0xFFFDF4EC) : const Color(0xFFF7F5F1),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-          side: selected
-              ? const BorderSide(color: AppColors.accent, width: 2)
-              : BorderSide.none,
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.only(left: 12),
-            child: Row(
-              children: [
-                Expanded(
+    return NuancierTile(
+      selected: selected,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Étape ${step.number}',
+                style: const TextStyle(fontWeight: FontWeight.w500),
+              ),
+            ),
+            Text(
+              pagesText,
+              style: const TextStyle(
+                fontSize: 13,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            PopupMenuButton<_StepAction>(
+              tooltip: 'Actions de l’étape',
+              onSelected: (action) => switch (action) {
+                _StepAction.number => onChangeNumber(),
+                _StepAction.addZone => onAddZone(),
+                _StepAction.delete => onDelete(),
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: _StepAction.number,
+                  child: Text('Changer le numéro'),
+                ),
+                PopupMenuItem(
+                  value: _StepAction.addZone,
+                  child: Text('Ajouter une zone sur une autre page'),
+                ),
+                PopupMenuItem(
+                  value: _StepAction.delete,
                   child: Text(
-                    'Étape ${step.number}',
-                    style: const TextStyle(fontWeight: FontWeight.w500),
+                    'Supprimer l’étape',
+                    style: TextStyle(color: AppColors.missingText),
                   ),
-                ),
-                Text(
-                  pagesText,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                PopupMenuButton<_StepAction>(
-                  tooltip: 'Actions de l’étape',
-                  onSelected: (action) => switch (action) {
-                    _StepAction.number => onChangeNumber(),
-                    _StepAction.addZone => onAddZone(),
-                    _StepAction.delete => onDelete(),
-                  },
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(
-                      value: _StepAction.number,
-                      child: Text('Changer le numéro'),
-                    ),
-                    PopupMenuItem(
-                      value: _StepAction.addZone,
-                      child: Text('Ajouter une zone sur une autre page'),
-                    ),
-                    PopupMenuItem(
-                      value: _StepAction.delete,
-                      child: Text(
-                        'Supprimer l’étape',
-                        style: TextStyle(color: AppColors.missingText),
-                      ),
-                    ),
-                  ],
                 ),
               ],
             ),
-          ),
+          ],
         ),
       ),
     );

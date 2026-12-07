@@ -2,6 +2,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/nuancier_style.dart';
+import '../../core/widgets/filter_tabs.dart';
+import '../../core/widgets/nuancier_buttons.dart';
+
 import '../../core/database/app_database.dart' show Part, PartNumbering, Sprue;
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
@@ -245,24 +249,19 @@ class _PartsScreenState extends ConsumerState<PartsScreen> {
                                       .headlineSmall,
                                 ),
                               ),
-                              SegmentedButton<PartNumbering>(
-                                showSelectedIcon: false,
-                                style: SegmentedButton.styleFrom(
-                                  minimumSize: const Size(0, kMinTouchTarget),
-                                ),
-                                segments: const [
-                                  ButtonSegment(
-                                    value: PartNumbering.bySprue,
-                                    label: Text('Par grappe'),
+                              FilterTabs<PartNumbering>(
+                                options: const [
+                                  FilterOption(
+                                    PartNumbering.bySprue,
+                                    'Par grappe',
                                   ),
-                                  ButtonSegment(
-                                    value: PartNumbering.plain,
-                                    label: Text('Numéro simple'),
+                                  FilterOption(
+                                    PartNumbering.plain,
+                                    'Numéro simple',
                                   ),
                                 ],
-                                selected: {kit.partNumbering},
-                                onSelectionChanged: (s) =>
-                                    _setNumbering(s.single),
+                                selected: kit.partNumbering,
+                                onSelected: _setNumbering,
                               ),
                             ],
                           ),
@@ -456,11 +455,19 @@ class _AddSprueFormState extends State<_AddSprueForm> {
           ),
         ),
         const SizedBox(width: 16),
-        FilledButton.icon(
-          onPressed: _value == null ? null : _submit,
-          icon: const Icon(Icons.add),
-          label: const Text('Ajouter'),
-        ),
+        // Plain numbers: the count is the main action, sprues are optional.
+        if (widget.optional)
+          UnderlineButton(
+            onPressed: _value == null ? null : _submit,
+            icon: Icons.add,
+            label: 'Ajouter',
+          )
+        else
+          SwatchButton(
+            onPressed: _value == null ? null : _submit,
+            icon: Icons.add,
+            label: 'Ajouter',
+          ),
       ],
     );
   }
@@ -519,11 +526,9 @@ class _PlainCountFormState extends State<_PlainCountForm> {
           ),
         ),
         const SizedBox(width: 16),
-        FilledButton(
+        SwatchButton(
           onPressed: _value == null ? null : () => widget.onApply(_value!),
-          child: Text(
-            widget.current == 0 ? 'Créer les pièces' : 'Changer le nombre',
-          ),
+          label: widget.current == 0 ? 'Créer les pièces' : 'Changer le nombre',
         ),
       ],
     );
@@ -674,10 +679,13 @@ class _PartsPanel extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: onAdd,
-              icon: const Icon(Icons.add),
-              label: const Text('Ajouter une pièce'),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: UnderlineButton(
+                onPressed: onAdd,
+                icon: Icons.add,
+                label: 'Ajouter une pièce',
+              ),
             ),
           ],
         ),
@@ -702,9 +710,9 @@ class _PartChip extends StatelessWidget {
       excludeSemantics: true,
       child: Material(
         color: AppColors.background,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(NuancierMetrics.radius),
         child: InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(NuancierMetrics.radius),
           onTap: onTap,
           child: Container(
             constraints: const BoxConstraints(minWidth: 64),
@@ -821,13 +829,13 @@ class _SprueDialogState extends State<_SprueDialog> {
         ),
       ),
       actions: [
-        TextButton(
+        UnderlineButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Annuler'),
+          label: 'Annuler',
         ),
-        FilledButton(
+        SwatchButton(
           onPressed: _value == null ? null : _submit,
-          child: const Text('Enregistrer'),
+          label: 'Enregistrer',
         ),
       ],
     );

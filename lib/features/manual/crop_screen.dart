@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/nuancier_style.dart';
+import '../../core/widgets/nuancier_buttons.dart';
+
 // Only ManualPage: the database's Paint class would hide Flutter's Paint.
 import '../../core/database/app_database.dart' show ManualPage;
 import '../../core/files/photo_store.dart';
@@ -253,23 +256,29 @@ class _CropScreenState extends ConsumerState<CropScreen> {
                                 ),
                               ),
                               const SizedBox(height: 20),
-                              OutlinedButton.icon(
-                                onPressed: _saving || _detecting
-                                    ? null
-                                    : _straighten,
-                                icon: _detecting
-                                    ? const SizedBox.square(
-                                        dimension: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : const Icon(Icons.crop_free),
-                                label: Text(
-                                  _quad == null
-                                      ? 'Redresser une photo de biais'
-                                      : 'Détecter à nouveau',
-                                ),
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: UnderlineButton(
+                                      label: _quad == null
+                                          ? 'Redresser une photo de biais'
+                                          : 'Détecter à nouveau',
+                                      icon: Icons.crop_free,
+                                      onPressed: _saving || _detecting
+                                          ? null
+                                          : _straighten,
+                                    ),
+                                  ),
+                                  if (_detecting) ...[
+                                    const SizedBox(width: NuancierMetrics.gapS),
+                                    const SizedBox.square(
+                                      dimension: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                               if (_notFound) ...[
                                 const SizedBox(height: 12),
@@ -277,7 +286,9 @@ class _CropScreenState extends ConsumerState<CropScreen> {
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
                                     color: AppColors.toCheck,
-                                    borderRadius: BorderRadius.circular(10),
+                                    borderRadius: BorderRadius.circular(
+                                      NuancierMetrics.radius,
+                                    ),
                                   ),
                                   child: const Text(
                                     'Bords de la feuille non repérés : '
@@ -289,33 +300,42 @@ class _CropScreenState extends ConsumerState<CropScreen> {
                                 ),
                               ],
                               const SizedBox(height: 12),
-                              OutlinedButton.icon(
-                                onPressed: _saving ? null : () => _rotate(-1),
-                                icon: const Icon(Icons.rotate_left),
-                                label: const Text('Pivoter à gauche'),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: UnderlineButton(
+                                  label: 'Pivoter à gauche',
+                                  icon: Icons.rotate_left,
+                                  onPressed: _saving ? null : () => _rotate(-1),
+                                ),
                               ),
-                              const SizedBox(height: 12),
-                              OutlinedButton.icon(
-                                onPressed: _saving ? null : () => _rotate(1),
-                                icon: const Icon(Icons.rotate_right),
-                                label: const Text('Pivoter à droite'),
+                              const SizedBox(height: NuancierMetrics.gapS),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: UnderlineButton(
+                                  label: 'Pivoter à droite',
+                                  icon: Icons.rotate_right,
+                                  onPressed: _saving ? null : () => _rotate(1),
+                                ),
                               ),
-                              const SizedBox(height: 12),
-                              TextButton(
-                                onPressed: _saving || !changed
-                                    ? null
-                                    : () => setState(() {
-                                        _turns = 0;
-                                        _quad = null;
-                                        _notFound = false;
-                                        _frame = const Rect.fromLTWH(
-                                          0,
-                                          0,
-                                          1,
-                                          1,
-                                        );
-                                      }),
-                                child: const Text('Tout réinitialiser'),
+                              const SizedBox(height: NuancierMetrics.gapS),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: UnderlineButton(
+                                  label: 'Tout réinitialiser',
+                                  onPressed: _saving || !changed
+                                      ? null
+                                      : () => setState(() {
+                                          _turns = 0;
+                                          _quad = null;
+                                          _notFound = false;
+                                          _frame = const Rect.fromLTWH(
+                                            0,
+                                            0,
+                                            1,
+                                            1,
+                                          );
+                                        }),
+                                ),
                               ),
                               const Spacer(),
                               if (lost.isNotEmpty) ...[
@@ -323,7 +343,9 @@ class _CropScreenState extends ConsumerState<CropScreen> {
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
                                     color: AppColors.toCheck,
-                                    borderRadius: BorderRadius.circular(10),
+                                    borderRadius: BorderRadius.circular(
+                                      NuancierMetrics.radius,
+                                    ),
                                   ),
                                   child: Text(
                                     'Les ${lost.join(' et les ')} de cette '
@@ -335,21 +357,28 @@ class _CropScreenState extends ConsumerState<CropScreen> {
                                 ),
                                 const SizedBox(height: 12),
                               ],
-                              FilledButton(
-                                onPressed: _saving || !changed ? null : _apply,
-                                child: _saving
-                                    ? const SizedBox.square(
-                                        dimension: 22,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: Colors.white,
-                                        ),
-                                      )
-                                    : Text(
-                                        _quad == null
-                                            ? 'Recadrer la page'
-                                            : 'Redresser la page',
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: SwatchButton(
+                                      label: _quad == null
+                                          ? 'Recadrer la page'
+                                          : 'Redresser la page',
+                                      onPressed: _saving || !changed
+                                          ? null
+                                          : _apply,
+                                    ),
+                                  ),
+                                  if (_saving) ...[
+                                    const SizedBox(width: NuancierMetrics.gapM),
+                                    const SizedBox.square(
+                                      dimension: 22,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
                                       ),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ],
                           ),

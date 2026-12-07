@@ -1,13 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/status_tag.dart';
+import '../../core/theme/nuancier_style.dart';
+import '../../core/widgets/filter_tabs.dart';
+import '../../core/widgets/nuancier_buttons.dart';
+
 import '../kits/preparation.dart';
 import '../../core/database/app_database.dart' show Kit, MatchConfidence;
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/list_table.dart';
-import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/swatch_dot.dart';
 import '../../core/widgets/text_input_dialog.dart';
 import '../kits/kit_repository.dart';
@@ -210,20 +214,20 @@ class _PaletteSection extends ConsumerWidget {
                       ),
                       const SizedBox(width: 12),
                     ],
-                    for (final s in schemes) ...[
-                      PillButton(
-                        label: s,
-                        selected: s == scheme,
-                        onTap: () => ref
+                    if (schemes.isNotEmpty) ...[
+                      FilterTabs<String?>(
+                        options: [for (final s in schemes) FilterOption(s, s)],
+                        selected: scheme,
+                        onSelected: (s) => ref
                             .read(paletteRepositoryProvider)
                             .setScheme(kit.id, s),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: NuancierMetrics.gapL),
                     ],
-                    PillButton(
-                      label: '+ Schéma',
-                      dashed: true,
-                      onTap: () => _addScheme(context, ref),
+                    UnderlineButton(
+                      label: 'Schéma',
+                      icon: Icons.add,
+                      onPressed: () => _addScheme(context, ref),
                     ),
                   ],
                 ),
@@ -258,10 +262,10 @@ class _PaletteSection extends ConsumerWidget {
         const SizedBox(height: 16),
         Align(
           alignment: Alignment.centerLeft,
-          child: PillButton(
-            label: '+ Ajouter une couleur',
-            dashed: true,
-            onTap: () => _addSwatch(context, ref),
+          child: UnderlineButton(
+            label: 'Ajouter une couleur',
+            icon: Icons.add,
+            onPressed: () => _addSwatch(context, ref),
           ),
         ),
       ],
@@ -318,10 +322,10 @@ class _PaletteSection extends ConsumerWidget {
       Align(alignment: Alignment.centerLeft, child: _statusChip(r)),
       Align(
         alignment: Alignment.centerRight,
-        child: TextButton.icon(
+        child: UnderlineButton(
           onPressed: () => _choosePaint(context, ref, r),
-          icon: const Icon(Icons.swap_horiz, size: 20),
-          label: Text(r.paint == null && !r.isChosen ? 'Choisir' : 'Changer'),
+          icon: Icons.swap_horiz,
+          label: r.paint == null && !r.isChosen ? 'Choisir' : 'Changer',
         ),
       ),
     ];
@@ -340,33 +344,31 @@ String _paintText(SwatchReview r) {
 
 Widget _statusChip(SwatchReview r) {
   return switch (r.status) {
-    SwatchStatus.inStock => const StatusChip(
+    SwatchStatus.inStock => const StatusTag(
+      tone: StatusTone.inStock,
       label: 'En stock',
-      background: AppColors.inStock,
-      foreground: AppColors.inStockText,
     ),
     SwatchStatus.equivalent when r.confidence == MatchConfidence.approximate =>
-      const StatusChip(
+      const StatusTag.custom(
         label: 'Équivalent approchant',
-        background: AppColors.partial,
-        foreground: AppColors.partialText,
+        color: AppColors.partialText,
+        icon: Icons.compare_arrows,
       ),
-    SwatchStatus.equivalent => StatusChip(
+    SwatchStatus.equivalent => StatusTag.custom(
       label: r.confidence == MatchConfidence.exact
           ? 'Équivalent exact'
           : 'Équivalent proche',
-      background: AppColors.closeMatch,
-      foreground: AppColors.closeMatchText,
+      color: AppColors.closeMatchText,
+      icon: Icons.compare_arrows,
     ),
-    SwatchStatus.myChoice => const StatusChip(
+    SwatchStatus.myChoice => const StatusTag.custom(
       label: 'Mon choix',
-      background: AppColors.myChoice,
-      foreground: AppColors.myChoiceText,
+      color: AppColors.myChoiceText,
+      icon: Icons.person_outline,
     ),
-    SwatchStatus.missing => const StatusChip(
+    SwatchStatus.missing => const StatusTag(
+      tone: StatusTone.missing,
       label: 'Manquante',
-      background: AppColors.missing,
-      foreground: AppColors.missingText,
     ),
   };
 }
@@ -472,15 +474,14 @@ class _ReviewPanel extends ConsumerWidget {
               color: missing > 0 ? AppColors.missingText : null,
             ),
             const SizedBox(height: 6),
-            OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: AppColors.text),
-              ),
-              onPressed: notYetOnList.isEmpty
-                  ? null
-                  : () => _addToList(context, ref, notYetOnList),
-              child: Text(
-                toBuy.isNotEmpty && notYetOnList.isEmpty
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: UnderlineButton(
+                onPressed: notYetOnList.isEmpty
+                    ? null
+                    : () => _addToList(context, ref, notYetOnList),
+                icon: Icons.shopping_cart_outlined,
+                label: toBuy.isNotEmpty && notYetOnList.isEmpty
                     ? 'Déjà dans la liste d’achats'
                     : 'Ajouter à la liste d’achats',
               ),
@@ -518,14 +519,14 @@ class _ReviewPanel extends ConsumerWidget {
               style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
             const Spacer(),
-            FilledButton(
+            SwatchButton(
               onPressed: () => Navigator.of(context).pushAndRemoveUntil(
                 MaterialPageRoute<void>(
                   builder: (_) => PlacementScreen(kitId: kitId),
                 ),
                 (route) => route.isFirst,
               ),
-              child: const Text('Poser les pastilles'),
+              label: 'Poser les pastilles',
             ),
           ],
         ),

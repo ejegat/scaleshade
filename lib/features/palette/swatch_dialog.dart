@@ -1,11 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/nuancier_tile.dart';
+import '../../core/theme/nuancier_style.dart';
+import '../../core/widgets/filter_tabs.dart';
+import '../../core/widgets/nuancier_buttons.dart';
+
 import '../../core/database/app_database.dart' show PaletteSwatch;
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/text_search.dart';
 import '../../core/widgets/color_tile.dart';
-import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/text_input_dialog.dart';
 import '../catalog/add_paint_dialog.dart';
 import '../catalog/catalog_repository.dart';
@@ -198,12 +202,10 @@ class _SwatchDialogState extends ConsumerState<_SwatchDialog> {
                 ),
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
+                  child: UnderlineButton(
                     onPressed: _addPaint,
-                    icon: const Icon(Icons.add),
-                    label: const Text(
-                      'Référence absente ? L’ajouter au catalogue',
-                    ),
+                    icon: Icons.add,
+                    label: 'Référence absente ? L’ajouter au catalogue',
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -211,24 +213,21 @@ class _SwatchDialogState extends ConsumerState<_SwatchDialog> {
               const Text('Schéma de décoration', style: _labelStyle),
               const SizedBox(height: 8),
               Wrap(
-                spacing: 10,
-                runSpacing: 10,
+                spacing: NuancierMetrics.gapL,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  PillButton(
-                    label: 'Tous les schémas',
-                    selected: _scheme == null,
-                    onTap: () => setState(() => _scheme = null),
+                  FilterTabs<String?>(
+                    options: [
+                      const FilterOption(null, 'Tous les schémas'),
+                      for (final s in _schemes) FilterOption(s, s),
+                    ],
+                    selected: _scheme,
+                    onSelected: (s) => setState(() => _scheme = s),
                   ),
-                  for (final s in _schemes)
-                    PillButton(
-                      label: s,
-                      selected: _scheme == s,
-                      onTap: () => setState(() => _scheme = s),
-                    ),
-                  PillButton(
-                    label: '+ Autre',
-                    dashed: true,
-                    onTap: _otherScheme,
+                  UnderlineButton(
+                    label: 'Autre',
+                    icon: Icons.add,
+                    onPressed: _otherScheme,
                   ),
                 ],
               ),
@@ -238,23 +237,23 @@ class _SwatchDialogState extends ConsumerState<_SwatchDialog> {
       ),
       actions: [
         if (editing != null)
-          TextButton(
-            style: TextButton.styleFrom(foregroundColor: AppColors.missingText),
+          UnderlineButton(
+            destructive: true,
             onPressed: () => Navigator.pop<SwatchEdit>(context, (
               code: editing.manualCode,
               manualPaintId: editing.manualPaintId,
               scheme: editing.scheme,
               delete: true,
             )),
-            child: const Text('Supprimer la couleur'),
+            label: 'Supprimer la couleur',
           ),
-        TextButton(
+        UnderlineButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Annuler'),
+          label: 'Annuler',
         ),
-        FilledButton(
+        SwatchButton(
           onPressed: typed ? () => _save(selected) : null,
-          child: Text(editing == null ? 'Ajouter' : 'Enregistrer'),
+          label: editing == null ? 'Ajouter' : 'Enregistrer',
         ),
       ],
     );
@@ -285,58 +284,45 @@ class _CandidateTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: selected ? const Color(0xFFFDF4EC) : const Color(0xFFF7F5F1),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: selected
-              ? const BorderSide(color: AppColors.accent, width: 2)
-              : BorderSide.none,
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: Container(
-            height: 56,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              children: [
-                if (color != null)
-                  ColorTile(color: color!)
-                else
-                  const SizedBox(
-                    width: 32,
-                    child: Icon(Icons.tag, color: AppColors.textSecondary),
+    return NuancierTile(
+      selected: selected,
+      onTap: onTap,
+      child: Container(
+        height: 56,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: Row(
+          children: [
+            if (color != null)
+              ColorTile(color: color!)
+            else
+              const SizedBox(
+                width: 32,
+                child: Icon(Icons.tag, color: AppColors.textSecondary),
+              ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w500),
                   ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w500),
-                      ),
-                      Text(
-                        subtitle,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
+                  Text(
+                    subtitle,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
-                ),
-                if (selected)
-                  const Icon(Icons.check_circle, color: AppColors.accent),
-              ],
+                ],
+              ),
             ),
-          ),
+            if (selected) const Icon(Icons.check_circle, color: AppColors.text),
+          ],
         ),
       ),
     );

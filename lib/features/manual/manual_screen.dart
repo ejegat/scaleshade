@@ -1,13 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/nuancier_style.dart';
+import '../../core/widgets/filter_tabs.dart';
+import '../../core/widgets/nuancier_buttons.dart';
+
 import '../kits/preparation.dart';
 import '../../core/database/app_database.dart' show ManualPage;
 import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/plural.dart';
 import '../../core/widgets/confirm_dialog.dart';
-import '../../core/widgets/pill_button.dart';
 import '../kits/kit_repository.dart';
 import '../markers/markers_screen.dart';
 import 'annotations.dart';
@@ -336,25 +339,25 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
                   runSpacing: 10,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    OutlinedButton.icon(
+                    UnderlineButton(
+                      label: 'Photo',
+                      icon: Icons.photo_camera_outlined,
                       onPressed: () => _importPhotos(ImageSource.camera),
-                      icon: const Icon(Icons.photo_camera_outlined),
-                      label: const Text('Photo'),
                     ),
-                    OutlinedButton.icon(
+                    UnderlineButton(
+                      label: 'Importer un PDF',
+                      icon: Icons.picture_as_pdf_outlined,
                       onPressed: _importPdf,
-                      icon: const Icon(Icons.picture_as_pdf_outlined),
-                      label: const Text('Importer un PDF'),
                     ),
-                    OutlinedButton.icon(
+                    UnderlineButton(
+                      label: 'Recadrer',
+                      icon: Icons.crop,
                       onPressed: page == null ? null : () => _crop(page),
-                      icon: const Icon(Icons.crop),
-                      label: const Text('Recadrer'),
                     ),
-                    OutlinedButton.icon(
+                    UnderlineButton(
+                      label: 'Dupliquer',
+                      icon: Icons.copy_outlined,
                       onPressed: page == null ? null : () => _duplicate(page),
-                      icon: const Icon(Icons.copy_outlined),
-                      label: const Text('Dupliquer'),
                     ),
                     IconButton(
                       onPressed: page == null ? null : () => _delete(page),
@@ -437,21 +440,17 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final (tool, label) in [
-                      (DrawTool.pen, 'Stylo'),
-                      (DrawTool.highlighter, 'Surligneur'),
-                      (DrawTool.eraser, 'Gomme'),
-                    ])
-                      PillButton(
-                        label: label,
-                        selected: _tool == tool,
-                        onTap: () => setState(() => _tool = tool),
-                      ),
-                  ],
+                FilterGroup(
+                  title: 'Outil',
+                  child: FilterTabs<DrawTool>(
+                    options: const [
+                      FilterOption(DrawTool.pen, 'Stylo'),
+                      FilterOption(DrawTool.highlighter, 'Surligneur'),
+                      FilterOption(DrawTool.eraser, 'Gomme'),
+                    ],
+                    selected: _tool,
+                    onSelected: (tool) => setState(() => _tool = tool),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 const Text('Couleur', style: labelStyle),
@@ -486,10 +485,13 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                OutlinedButton.icon(
-                  onPressed: canUndo ? () => _undoLast(page) : null,
-                  icon: const Icon(Icons.undo),
-                  label: const Text('Annuler'),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: UnderlineButton(
+                    label: 'Annuler',
+                    icon: Icons.undo,
+                    onPressed: canUndo ? () => _undoLast(page) : null,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 const Divider(),
@@ -527,11 +529,11 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
               children: [
                 _MarkersButton(kitId: widget.kitId, pageId: page?.id),
                 const SizedBox(height: 8),
-                FilledButton.icon(
+                SwatchButton(
+                  label: 'Suivant : Couleurs',
+                  icon: Icons.arrow_forward,
                   onPressed: () =>
                       openKitTab(context, widget.kitId, PrepStep.colours),
-                  icon: const Icon(Icons.arrow_forward),
-                  label: const Text('Suivant : Couleurs'),
                 ),
               ],
             ),
@@ -554,20 +556,21 @@ class _MarkersButton extends ConsumerWidget {
     final pages =
         ref.watch(manualPagesProvider(kitId)).value ?? const <ManualPage>[];
     final verified = pages.where((p) => p.verifiedAt != null).length;
-    return OutlinedButton.icon(
-      onPressed: pages.isEmpty
-          ? null
-          : () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) =>
-                    MarkersScreen(kitId: kitId, initialPageId: pageId),
-              ),
-            ),
-      icon: const Icon(Icons.crop_free),
-      label: Text(
-        verified == 0
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: UnderlineButton(
+        label: verified == 0
             ? 'Repères pour l’apprentissage'
             : 'Repères · $verified/${pages.length} vérifiées',
+        icon: Icons.crop_free,
+        onPressed: pages.isEmpty
+            ? null
+            : () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      MarkersScreen(kitId: kitId, initialPageId: pageId),
+                ),
+              ),
       ),
     );
   }
@@ -666,23 +669,25 @@ class _PagesColumn extends StatelessWidget {
                           decoration: BoxDecoration(
                             border: Border.all(
                               color: selected
-                                  ? AppColors.accent
+                                  ? AppColors.text
                                   : AppColors.borderLight,
                               width: selected ? 3 : 1,
                             ),
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(
+                              NuancierMetrics.radius,
+                            ),
                           ),
                           clipBehavior: Clip.antiAlias,
                           child: AspectRatio(
                             aspectRatio: ratio,
                             child: store == null
-                                ? const ColoredBox(color: Color(0xFFEBE8E2))
+                                ? const ColoredBox(color: AppColors.background)
                                 : Image.file(
                                     store!.fileOf(page.imagePath),
                                     fit: BoxFit.cover,
                                     cacheWidth: 300,
                                     errorBuilder: (_, _, _) => const ColoredBox(
-                                      color: Color(0xFFEBE8E2),
+                                      color: AppColors.background,
                                     ),
                                   ),
                           ),
@@ -709,10 +714,10 @@ class _PagesColumn extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                OutlinedButton.icon(
+                UnderlineButton(
+                  label: 'Ajouter',
+                  icon: Icons.add,
                   onPressed: onAdd,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Ajouter'),
                 ),
               ],
             ),

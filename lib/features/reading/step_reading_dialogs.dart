@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/nuancier_buttons.dart';
+
 import '../../core/database/app_database.dart' show ManualPage;
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/plural.dart';
@@ -97,10 +99,7 @@ Future<T?> runReading<T>(
           ),
         ),
         actions: [
-          TextButton(
-            onPressed: () => cancelled = true,
-            child: const Text('Annuler'),
-          ),
+          UnderlineButton(onPressed: () => cancelled = true, label: 'Annuler'),
         ],
       ),
     ),
@@ -205,21 +204,19 @@ Future<ReadingChoice?> showReadingSummary(
         ),
       ),
       actions: [
-        OutlinedButton(
+        UnderlineButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Fermer'),
+          label: 'Fermer',
         ),
         if (found > 0)
-          FilledButton(
+          SwatchButton(
             onPressed: () => Navigator.pop(
               context,
               hasOwnSteps ? ReadingChoice.preview : ReadingChoice.apply,
             ),
-            child: Text(
-              hasOwnSteps
-                  ? 'Voir l’aperçu'
-                  : 'Proposer ${plural(found, 'étape')}',
-            ),
+            label: hasOwnSteps
+                ? 'Voir l’aperçu'
+                : 'Proposer ${plural(found, 'étape')}',
           ),
       ],
     ),

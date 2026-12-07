@@ -190,7 +190,7 @@ void main() {
     expect(find.textContaining('Aucune couleur pour'), findsOneWidget);
 
     Future<void> addColour(String code) async {
-      await tester.tap(find.text('+ Ajouter une couleur'));
+      await tester.tap(find.text('Ajouter une couleur'));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.widgetWithText(TextField, 'Code de la notice'),

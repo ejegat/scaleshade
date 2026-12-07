@@ -137,7 +137,8 @@ avec un trait vers la pièce ; code à côté des pastilles.
 Style de composants « Nuancier » (choisi par Eric le 07/12/2026) adopté pour **toute l'appli** ; **écran Stock = écran
 de référence** (validé le 07/12/2026). Widgets de `lib/core/widgets` : `SwatchButton` (action principale : bloc encre +
 bande orange), `UnderlineButton` (action secondaire soulignée), `NuancierCounter` (− valeur +), `FilterTabs` (choix
-unique en onglets soulignés, petit titre gris par groupe), `StatusTag`, `PaintCard` (`trailing`, `swatchIcon`, `dense`) ;
+unique en onglets soulignés, petit titre gris par groupe), `StatusTag` (`.custom` pour un état hors stock : équivalent,
+mon choix), `PaintCard` (`trailing`, `swatchIcon`, `dense`), `NuancierTile` (ligne blanche choisissable, cadre encre) ;
 jetons `NuancierStyle` / `NuancierMetrics` (`lib/core/theme/nuancier_style.dart`). Règle : **une seule `SwatchButton` par
 écran ou panneau**, le reste en `UnderlineButton`. Thème Material aligné (lot 0) : `FilledButton` en encre, angles 4 px
 partout sauf les dialogues (16 px). Migration par lots (1 Catalogue et ajout au stock, 2 Maquettes, 3 Préparation,

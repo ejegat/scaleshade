@@ -3,6 +3,9 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/nuancier_style.dart';
+import '../../core/widgets/nuancier_buttons.dart';
+
 // Only these: the database's Paint class would hide Flutter's Paint.
 import '../../core/database/app_database.dart'
     show ManualPage, MarkerKind, PageMarker;
@@ -310,10 +313,10 @@ class _MarkersScreenState extends ConsumerState<MarkersScreen> {
             style: const TextStyle(fontSize: 15),
           ),
           const SizedBox(width: 16),
-          OutlinedButton.icon(
+          UnderlineButton(
             onPressed: _export,
-            icon: const Icon(Icons.ios_share),
-            label: const Text('Exporter'),
+            icon: Icons.ios_share,
+            label: 'Exporter',
           ),
         ],
       ),
@@ -390,21 +393,18 @@ class _MarkersScreenState extends ConsumerState<MarkersScreen> {
                   Row(
                     children: [
                       if (sel.isProposed) ...[
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () => _repo.validate([sel.id]),
-                            icon: const Icon(Icons.check),
-                            label: const Text('Valider'),
-                          ),
+                        UnderlineButton(
+                          onPressed: () => _repo.validate([sel.id]),
+                          icon: Icons.check,
+                          label: 'Valider',
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: NuancierMetrics.gapL),
                       ],
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _delete(sel),
-                          icon: const Icon(Icons.delete_outline),
-                          label: const Text('Retirer'),
-                        ),
+                      UnderlineButton(
+                        destructive: true,
+                        onPressed: () => _delete(sel),
+                        icon: Icons.delete_outline,
+                        label: 'Retirer',
                       ),
                     ],
                   ),
@@ -439,31 +439,33 @@ class _MarkersScreenState extends ConsumerState<MarkersScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (proposed.isNotEmpty) ...[
-                  OutlinedButton.icon(
-                    onPressed: () => _repo.validate(proposed),
-                    icon: const Icon(Icons.done_all),
-                    label: Text(
-                      'Valider les ${plural(proposed.length, 'proposé')}',
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: UnderlineButton(
+                      onPressed: () => _repo.validate(proposed),
+                      icon: Icons.done_all,
+                      label:
+                          'Valider les ${plural(proposed.length, 'proposé')}',
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: NuancierMetrics.gapS),
                 ],
                 if (verified)
-                  OutlinedButton.icon(
-                    onPressed: () => _setVerified(page, false),
-                    icon: const Icon(
-                      Icons.check_circle,
-                      color: AppColors.inStockText,
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: UnderlineButton(
+                      onPressed: () => _setVerified(page, false),
+                      icon: Icons.check_circle,
+                      label: 'Page vérifiée · rouvrir',
                     ),
-                    label: const Text('Page vérifiée · rouvrir'),
                   )
                 else
-                  FilledButton.icon(
+                  SwatchButton(
                     onPressed: proposed.isEmpty && markers.isNotEmpty
                         ? () => _setVerified(page, true)
                         : null,
-                    icon: const Icon(Icons.verified_outlined),
-                    label: const Text('Page entièrement vérifiée'),
+                    icon: Icons.verified_outlined,
+                    label: 'Page entièrement vérifiée',
                   ),
               ],
             ),
@@ -496,14 +498,14 @@ class _KindButton extends StatelessWidget {
       child: Material(
         color: selected ? AppColors.background : Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(NuancierMetrics.radius),
           side: BorderSide(
-            color: selected ? AppColors.accent : Colors.transparent,
+            color: selected ? AppColors.text : Colors.transparent,
             width: 2,
           ),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(NuancierMetrics.radius),
           onTap: onTap,
           child: SizedBox(
             height: 44,

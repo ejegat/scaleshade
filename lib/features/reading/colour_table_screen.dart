@@ -3,6 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/nuancier_style.dart';
+import '../../core/widgets/filter_tabs.dart';
+import '../../core/widgets/nuancier_buttons.dart';
+
 import '../kits/preparation.dart';
 import '../../core/database/app_database.dart'
     show ColourTableRow, Kit, ManualPage, PaletteSwatch;
@@ -10,7 +14,6 @@ import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/plural.dart';
-import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/swatch_dot.dart';
 import '../../core/widgets/text_input_dialog.dart';
 import '../catalog/catalog_repository.dart';
@@ -190,9 +193,9 @@ class _ColourTableScreenState extends ConsumerState<ColourTableScreen> {
           ),
         ),
         actions: [
-          FilledButton(
+          SwatchButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Fermer'),
+            label: 'Fermer',
           ),
         ],
       ),
@@ -388,10 +391,10 @@ class _ColourTableScreenState extends ConsumerState<ColourTableScreen> {
             ),
             if (canRead) ...[
               const SizedBox(height: 16),
-              FilledButton.icon(
+              SwatchButton(
                 onPressed: () => _read(pages, null),
-                icon: const Icon(Icons.document_scanner_outlined),
-                label: const Text('Lire le tableau des couleurs'),
+                icon: Icons.document_scanner_outlined,
+                label: 'Lire le tableau des couleurs',
               ),
             ],
           ],
@@ -499,37 +502,31 @@ class _ColourTableScreenState extends ConsumerState<ColourTableScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (ready > 0) ...[
-                  FilledButton.icon(
+                  SwatchButton(
                     onPressed: () => _validate(),
-                    icon: const Icon(Icons.check),
-                    label: Text(
-                      ready == waiting.length
-                          ? 'Valider le tableau'
-                          : 'Valider ${plural(ready, 'couleur')} lue${ready > 1 ? 's' : ''}',
-                    ),
+                    icon: Icons.check,
+                    label: ready == waiting.length
+                        ? 'Valider le tableau'
+                        : 'Valider ${plural(ready, 'couleur')} lue${ready > 1 ? 's' : ''}',
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: NuancierMetrics.gapS),
                 ],
                 Row(
                   children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _add,
-                        icon: const Icon(Icons.add),
-                        label: const Text('Ajouter'),
-                      ),
+                    UnderlineButton(
+                      onPressed: _add,
+                      icon: Icons.add,
+                      label: 'Ajouter',
                     ),
                     if (canRead && rows.isNotEmpty) ...[
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _read(
-                            pages,
-                            rows.map((r) => r.pageId).nonNulls.firstOrNull,
-                          ),
-                          icon: const Icon(Icons.document_scanner_outlined),
-                          label: const Text('Relire'),
+                      const SizedBox(width: NuancierMetrics.gapL),
+                      UnderlineButton(
+                        onPressed: () => _read(
+                          pages,
+                          rows.map((r) => r.pageId).nonNulls.firstOrNull,
                         ),
+                        icon: Icons.document_scanner_outlined,
+                        label: 'Relire',
                       ),
                     ],
                   ],
@@ -943,19 +940,16 @@ class _TablePageDialogState extends State<_TablePageDialog> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                const Text('Format de la notice'),
-                const SizedBox(width: 16),
-                for (final p in ColourCodeProfile.all) ...[
-                  PillButton(
-                    label: p.name,
-                    selected: p == _profile,
-                    onTap: () => setState(() => _profile = p),
-                  ),
-                  const SizedBox(width: 8),
+            FilterGroup(
+              title: 'Format de la notice',
+              child: FilterTabs<ColourCodeProfile?>(
+                options: [
+                  for (final p in ColourCodeProfile.all)
+                    FilterOption(p, p.name),
                 ],
-              ],
+                selected: _profile,
+                onSelected: (p) => setState(() => _profile = p),
+              ),
             ),
             const SizedBox(height: 8),
             Text(
@@ -999,19 +993,23 @@ class _TablePageDialogState extends State<_TablePageDialog> {
                     label: 'Page ${p.pageNumber}',
                     child: InkWell(
                       onTap: () => setState(() => _pageId = p.id),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(
+                        NuancierMetrics.radius,
+                      ),
                       child: Column(
                         children: [
                           Expanded(
                             child: Container(
                               decoration: BoxDecoration(
                                 color: AppColors.surface,
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(
+                                  NuancierMetrics.radius,
+                                ),
                                 border: Border.all(
                                   color: selected
-                                      ? AppColors.accent
+                                      ? AppColors.text
                                       : AppColors.borderLight,
-                                  width: selected ? 3 : 1,
+                                  width: selected ? 2 : 1,
                                 ),
                               ),
                               padding: const EdgeInsets.all(4),
@@ -1043,27 +1041,27 @@ class _TablePageDialogState extends State<_TablePageDialog> {
         ),
       ),
       actions: [
-        TextButton(
+        UnderlineButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Annuler'),
+          label: 'Annuler',
         ),
         // Boxes and flags are found on their own; Tamiya codes are on many
         // pages, so the table page must be chosen.
         if (_profile case final profile?
             when profile.style != CodeStyle.writtenCodes)
-          OutlinedButton(
+          UnderlineButton(
             onPressed: () =>
                 Navigator.pop(context, (pages: widget.pages, profile: profile)),
-            child: const Text('Chercher dans toute la notice'),
+            label: 'Chercher dans toute la notice',
           ),
-        FilledButton(
+        SwatchButton(
           onPressed: page == null || _profile == null
               ? null
               : () =>
                     Navigator.pop(context, (pages: [page], profile: _profile!)),
-          child: Text(
-            page == null ? 'Lire la page' : 'Lire la page ${page.pageNumber}',
-          ),
+          label: page == null
+              ? 'Lire la page'
+              : 'Lire la page ${page.pageNumber}',
         ),
       ],
     );
