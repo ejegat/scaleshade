@@ -145,7 +145,7 @@ partout sauf les dialogues (16 px). Migration par lots (1 Catalogue et ajout au 
 4 Établi), apparence seulement. Anciens widgets : `PillButton` (angles 4 px) reste pour les interrupteurs et choix
 dans une ligne, remplacé ailleurs par `FilterTabs` ou `UnderlineButton` ; `SwatchDot` (pastille ronde numérotée) gardé ;
 `StatusChip` (angles 4 px) gardé pour la confiance des correspondances ; `CountStepper` jusqu'à la 8.3 ; `PaintTile`
-remplacé par `PaintCard` aux lots 1 et 3.
+supprimé (remplacé par `PaintCard` / `PaintChoiceCard`).
 
 ## Choix techniques
 

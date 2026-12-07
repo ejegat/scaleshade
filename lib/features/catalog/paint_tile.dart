@@ -1,14 +1,12 @@
 /// Shared pieces of the paint choosers (palette "Changer" and catalogue
-/// matches): a paint row, its stock, the confidence of a match.
+/// matches): a paint card, its stock, the confidence of a match.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/app_database.dart' show MatchConfidence;
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/theme/nuancier_style.dart';
-import '../../core/widgets/color_tile.dart';
 import '../../core/widgets/filter_tabs.dart';
 import '../../core/widgets/paint_card.dart';
 import '../../core/widgets/swatch_dot.dart';
@@ -106,112 +104,6 @@ class PaintChoiceCard extends StatelessWidget {
         selected: selected,
         onTap: onTap,
         trailing: trailing,
-      ),
-    );
-  }
-}
-
-/// A paint to choose: colour, brand and code, name, stock.
-class PaintTile extends StatelessWidget {
-  const PaintTile({
-    super.key,
-    required this.entry,
-    required this.selected,
-    required this.onTap,
-    this.badge,
-    this.note,
-    this.onForget,
-  });
-
-  final CatalogEntry entry;
-  final bool selected;
-  final VoidCallback onTap;
-  final Widget? badge;
-
-  /// Small grey text after the badge (source of a match).
-  final String? note;
-
-  /// Forgets a personal match; null when it cannot be forgotten.
-  final VoidCallback? onForget;
-
-  @override
-  Widget build(BuildContext context) {
-    final owned = hasPot(entry.stock);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: selected ? const Color(0xFFFDF4EC) : const Color(0xFFF7F5F1),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: selected
-              ? const BorderSide(color: AppColors.accent, width: 2)
-              : BorderSide.none,
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 56),
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              children: [
-                ColorTile(color: Color(entry.paint.color)),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: entry.label,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            TextSpan(text: '  ${entry.paint.name}'),
-                          ],
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        ownedText(entry),
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: owned
-                              ? AppColors.inStockText
-                              : AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (badge != null) ...[const SizedBox(width: 8), badge!],
-                if (note != null) ...[
-                  const SizedBox(width: 8),
-                  Text(
-                    note!,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-                if (onForget != null)
-                  SizedBox(
-                    width: kMinTouchTarget,
-                    child: IconButton(
-                      onPressed: onForget,
-                      icon: const Icon(Icons.link_off, size: 20),
-                      tooltip: 'Oublier cette correspondance',
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }
