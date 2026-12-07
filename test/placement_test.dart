@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:scaleshade/core/database/app_database.dart';
 import 'package:scaleshade/features/kits/kit_repository.dart';
 import 'package:scaleshade/features/palette/palette_repository.dart';
+import 'package:scaleshade/features/placements/guided_entry.dart';
+import 'package:scaleshade/features/placements/part_keypad.dart';
 import 'package:scaleshade/features/placements/placement_repository.dart';
 import 'package:scaleshade/features/placements/placement_summary.dart';
 import 'package:scaleshade/features/steps/step_repository.dart';
@@ -229,5 +231,93 @@ void main() {
     );
     expect(frenchList(['A', 'B', 'C']), 'A, B et C');
     expect(toPaintBefore(const [], swatches), isNull);
+  });
+
+  test('marks near a part are proposed, marks with no part listed', () async {
+    await steps.addStep(kitId, pageId, (left: 0, top: 0, width: 1, height: 1));
+    final step = await stepNumber(1);
+    final grey = await palette.addSwatch(kitId: kitId, manualCode: 'XF-63');
+    final black = await palette.addSwatch(kitId: kitId, manualCode: 'XF-1');
+    final red = await palette.addSwatch(kitId: kitId, manualCode: 'XF-7');
+    Future<void> mark(int swatch, double x, double y) => repo.addColourMark(
+      stepId: step.step.id,
+      pageId: pageId,
+      swatchId: swatch,
+      left: x - 0.01,
+      top: y - 0.01,
+      width: 0.02,
+      height: 0.02,
+    );
+    await mark(grey, 0.30, 0.30);
+    await mark(black, 0.33, 0.32);
+    // Far away: on the other side of the page.
+    await mark(red, 0.80, 0.80);
+    final marks = await repo.watchColourMarks(kitId).first;
+
+    // Page 1000 × 1400: 0.04 of the height is 0.056 of the width.
+    expect(
+      nearSwatches(
+        stepId: step.step.id,
+        pageId: pageId,
+        point: (x: 0.32, y: 0.34),
+        marks: marks,
+        pageRatio: 1000 / 1400,
+      ),
+      {grey, black},
+    );
+    expect(
+      nearSwatches(
+        stepId: step.step.id + 1,
+        pageId: pageId,
+        point: (x: 0.32, y: 0.34),
+        marks: marks,
+        pageRatio: 1000 / 1400,
+      ),
+      isEmpty,
+    );
+
+    await place(step.step.id, grey, 'A1', 0.32, 0.34);
+    await place(step.step.id, black, 'A1', 0.32, 0.34);
+    final parts = await repo.watchPlacedParts(kitId).first;
+    expect(marksWithoutPart(marks, parts).map((m) => m.swatchId), [red]);
+  });
+
+  test('a new mark takes the size measured in the colour table', () async {
+    final grey = await palette.addSwatch(kitId: kitId, manualCode: 'XF-63');
+    final black = await palette.addSwatch(kitId: kitId, manualCode: 'XF-1');
+    final other = await palette.addSwatch(kitId: kitId, manualCode: 'XF-7');
+    expect(markSizeFor(grey, const []), defaultMarkSize);
+    for (final (i, (swatch, w)) in [(grey, 0.03), (black, 0.05)].indexed) {
+      await db
+          .into(db.colourTableRows)
+          .insert(
+            ColourTableRowsCompanion.insert(
+              kitId: kitId,
+              position: i,
+              code: 'XF-$i',
+              pageId: Value(pageId),
+              left: const Value(0.1),
+              top: const Value(0.1),
+              width: Value(w),
+              height: const Value(0.02),
+              swatchId: Value(swatch),
+            ),
+          );
+    }
+    final rows = await db.select(db.colourTableRows).get();
+    expect(markSizeFor(grey, rows), (width: 0.03, height: 0.02));
+    // A swatch not in the table: the usual size of the table's markers.
+    expect(markSizeFor(other, rows).height, 0.02);
+  });
+
+  test('the number pad', () {
+    var digits = '';
+    for (final key in ['0', '2', '8']) {
+      digits = PartKeypad.applyKey(digits, key);
+    }
+    expect(digits, '28');
+    expect(PartKeypad.applyKey(digits, '<'), '2');
+    expect(PartKeypad.applyKey(digits, 'C'), '');
+    expect(PartKeypad.applyKey('1234', '5'), '1234');
   });
 }

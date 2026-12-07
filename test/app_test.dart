@@ -275,25 +275,64 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('6 Pastilles'));
     await tester.pumpAndSettle();
-    expect(find.text('Aucune couleur posée sur cette étape.'), findsOneWidget);
+    expect(find.text('Rien de posé sur cette étape.'), findsOneWidget);
 
+    // Tool "Pastille": the colour, then its printed marker.
     await tester.tap(find.widgetWithText(InkWell, 'XF-62'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(StepPageView));
+    final centre = tester.getCenter(find.byType(StepPageView));
+    await tester.tapAt(centre);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('B12'));
-    await tester.pumpAndSettle();
-
-    final placement = await db.select(db.placements).getSingle();
-    expect(placement.stepId, stepId);
+    final mark = await db.select(db.colourMarks).getSingle();
+    expect(mark.stepId, stepId);
     // The tap in the middle of the zone is in the middle of the zone on the
     // page.
-    expect(placement.x, closeTo(0.5, 0.02));
-    expect(placement.y, closeTo(0.3, 0.02));
-    expect(
-      find.text('À peindre avant cette étape : B12 en couleur 1 (XF-62).'),
-      findsOneWidget,
-    );
+    expect(mark.left + mark.width / 2, closeTo(0.5, 0.02));
+    expect(mark.top + mark.height / 2, closeTo(0.3, 0.02));
+    expect(find.text('Repère sans pièce'), findsOneWidget);
+
+    // Tool "Pièce": B, 1, 2, then the part's printed reference next to the
+    // marker; the marker's colour is proposed.
+    await tester.tap(find.text('Pièce'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('keypad-1')));
+    await tester.tap(find.byKey(const ValueKey('keypad-2')));
+    await tester.pumpAndSettle();
+    expect(find.text('B12'), findsOneWidget);
+    await tester.tapAt(centre + const Offset(30, 10));
+    await tester.pumpAndSettle();
+    expect(find.text('Couleurs de B12 · étape 1'), findsOneWidget);
+    await tester.tap(find.text('Valider'));
+    await tester.pumpAndSettle();
+    final placed = await db.select(db.placements).getSingle();
+    final b12 = await db.select(db.parts).get();
+    expect(b12.firstWhere((p) => p.id == placed.partId).reference, 'B12');
+    final colour = await db.select(db.placementColours).getSingle();
+    expect(colour.swatchId, mark.swatchId);
+    expect(find.text('Repère sans pièce'), findsNothing);
+
+    // A part not declared is added only when Eric agrees.
+    await tester.tap(find.byKey(const ValueKey('keypad-9')));
+    await tester.tap(find.byKey(const ValueKey('keypad-9')));
+    await tester.pumpAndSettle();
+    expect(find.text('non déclarée'), findsOneWidget);
+    await tester.tapAt(centre + const Offset(-60, 40));
+    await tester.pumpAndSettle();
+    expect(find.text('B99 n’est pas déclarée'), findsOneWidget);
+    await tester.tap(find.text('Annuler'));
+    await tester.pumpAndSettle();
+    expect(await db.select(db.placements).get(), hasLength(1));
+
+    // Hiding the swatches shows the bare page.
+    await tester.tap(find.text('Pastilles'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Pièce B12'), findsNothing);
+
+    await tester.tap(find.text('Étape vérifiée'));
+    await tester.pumpAndSettle();
+    final zone = await db.select(db.stepZones).getSingle();
+    expect(zone.isVerified, isTrue);
+    expect(find.text('Reprendre l’étape'), findsOneWidget);
   });
 
   testWidgets('resume, arrival on a step, tick and finish it', (tester) async {

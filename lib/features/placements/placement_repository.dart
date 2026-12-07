@@ -156,9 +156,33 @@ class PlacementRepository {
         partReference,
         sprueName: sprue,
       );
+      final placementId = await placePart(
+        stepId: stepId,
+        pageId: pageId,
+        partId: partId,
+        x: x,
+        y: y,
+      );
+      if (swatchId != null) {
+        await addColour(placementId, swatchId, painted: painted);
+      }
+      return placementId;
+    });
+  }
+
+  /// Places the declared part [partId] at a point of a page of a step; a
+  /// part already placed there keeps its placement (and point). Returns the
+  /// placement's id.
+  Future<int> placePart({
+    required int stepId,
+    required int pageId,
+    required int partId,
+    required double x,
+    required double y,
+  }) {
+    return _db.transaction(() async {
       final existing = await _placementOf(stepId, pageId, partId);
-      final placementId =
-          existing?.id ??
+      return existing?.id ??
           await _db
               .into(_db.placements)
               .insert(
@@ -170,10 +194,6 @@ class PlacementRepository {
                   y: y,
                 ),
               );
-      if (swatchId != null) {
-        await addColour(placementId, swatchId, painted: painted);
-      }
-      return placementId;
     });
   }
 
@@ -331,6 +351,25 @@ class PlacementRepository {
             height: height,
           ),
         );
+  }
+
+  /// Changes the colour or the box of a colour mark.
+  Future<void> updateColourMark(
+    int markId, {
+    int? swatchId,
+    ({double left, double top, double width, double height})? box,
+  }) {
+    return (_db.update(
+      _db.colourMarks,
+    )..where((m) => m.id.equals(markId))).write(
+      ColourMarksCompanion(
+        swatchId: Value.absentIfNull(swatchId),
+        left: Value.absentIfNull(box?.left),
+        top: Value.absentIfNull(box?.top),
+        width: Value.absentIfNull(box?.width),
+        height: Value.absentIfNull(box?.height),
+      ),
+    );
   }
 
   Future<void> deleteColourMark(int markId) =>

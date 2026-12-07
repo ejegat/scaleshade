@@ -1,30 +1,48 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../kits/preparation.dart';
 import '../../core/database/app_database.dart'
-    show ManualPage, PaletteSwatch, StepZone;
+    show
+        ColourMark,
+        ColourTableRow,
+        Kit,
+        ManualPage,
+        PaletteSwatch,
+        Part,
+        PartNumbering,
+        Sprue,
+        StepZone;
+import '../../core/database/parts_upkeep.dart' show partLabel;
 import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/plural.dart';
+import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/swatch_dot.dart';
 import '../catalog/catalog_repository.dart';
 import '../catalog/match_repository.dart';
 import '../kits/kit_repository.dart';
+import '../kits/preparation.dart';
 import '../manual/annotations.dart';
 import '../manual/kit_header.dart';
 import '../manual/manual_repository.dart';
 import '../palette/palette_repository.dart';
 import '../palette/palette_review.dart';
+import '../parts/parts_repository.dart' show partsRepositoryProvider;
+import '../reading/colour_table_repository.dart';
 import '../steps/step_repository.dart';
+import 'colour_selector_dialog.dart';
+import 'guided_entry.dart';
+import 'part_keypad.dart';
 import 'part_picker_dialog.dart';
 import 'placement_repository.dart';
-import 'placement_summary.dart';
 import 'step_page_view.dart';
 
-/// Screen 4: places the palette colours on the parts, step by step.
+/// Screen 4: guided entry of a step (brick 7d). Tool "Pastille": a palette
+/// colour, then each of its markers printed in the step. Tool "Pièce": the
+/// part's number on the pad, then its printed reference; its colours are
+/// chosen right after. "Étape vérifiée" when the step is complete.
 class PlacementScreen extends ConsumerStatefulWidget {
   const PlacementScreen({super.key, required this.kitId});
 
@@ -34,19 +52,77 @@ class PlacementScreen extends ConsumerStatefulWidget {
   ConsumerState<PlacementScreen> createState() => _PlacementScreenState();
 }
 
+enum _Tool { swatch, part }
+
+/// The part typed on the pad: its name, the declared part when there is
+/// one, and the sprue chosen.
+typedef _TypedPart = ({String reference, Part? part, Sprue? sprue});
+
+/// What the screen shows of the current step, for the tap handlers.
+class _StepView {
+  const _StepView({
+    required this.kit,
+    required this.step,
+    required this.zone,
+    required this.page,
+    required this.swatches,
+    required this.looks,
+    required this.paintNames,
+    required this.parts,
+    required this.marks,
+    required this.rows,
+    required this.sprues,
+    required this.declared,
+  });
+
+  final Kit kit;
+  final StepWithZones step;
+  final StepZone zone;
+  final ManualPage? page;
+
+  /// Swatches of the scheme shown, by number.
+  final List<PaletteSwatch> swatches;
+  final Map<int, SwatchLook> looks;
+  final Map<int, String> paintNames;
+
+  /// Parts placed and colours marked at this step, every page.
+  final List<PlacedPart> parts;
+  final List<ColourMark> marks;
+  final List<ColourTableRow> rows;
+  final List<Sprue> sprues;
+  final List<Part> declared;
+
+  /// Width / height of the page shown (A4 portrait when unknown).
+  double get pageRatio {
+    final w = page?.imageWidth ?? 0;
+    final h = page?.imageHeight ?? 0;
+    return (w > 0 && h > 0) ? w / h : 210 / 297;
+  }
+
+  bool get verified =>
+      step.zones.isNotEmpty && step.zones.every((z) => z.isVerified);
+}
+
 class _PlacementScreenState extends ConsumerState<PlacementScreen> {
   int _stepIndex = 0;
 
   /// Page shown for a step over two pages; null for its first page.
   int? _pageId;
+  _Tool _tool = _Tool.swatch;
+
+  /// Colour of the "Pastille" tool; stays chosen from step to step.
   int? _swatchId;
+
+  /// Sprue and number of the "Pièce" tool.
+  String? _sprue;
+  String _digits = '';
   bool _showNotes = false;
+  bool _showOverlays = true;
 
-  /// Placement waiting for its new position after "Déplacer".
-  PlacedSwatch? _moving;
+  /// Placed part waiting for its new point after "Déplacer".
+  PlacedPart? _moving;
 
-  /// Sprue of the last part chosen, offered first next time.
-  String? _lastSprue;
+  _StepView? _view;
 
   PlacementRepository get _repo => ref.read(placementRepositoryProvider);
 
@@ -54,83 +130,258 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     _stepIndex = index;
     _pageId = null;
     _moving = null;
+    _digits = '';
   });
 
-  void _snack(String text) {
+  void _snack(String text, {SnackBarAction? action}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
+      ..showSnackBar(SnackBar(content: Text(text), action: action));
   }
 
   String _swatchTitle(PaletteSwatch swatch) =>
       'couleur ${swatch.number} (${swatch.manualCode})';
 
-  Future<void> _tapPage(
-    Offset point,
-    StepWithZones step,
-    StepZone zone,
-    List<PaletteSwatch> swatches,
-    List<PlacedPart> stepPlacements,
-  ) async {
+  /// The sprue the pad works on: the one chosen, else the first declared.
+  Sprue? _sprueOf(_StepView view) {
+    if (view.kit.partNumbering != PartNumbering.bySprue) return null;
+    return view.sprues.where((s) => s.name == _sprue).firstOrNull ??
+        view.sprues.firstOrNull;
+  }
+
+  /// The part typed on the pad; null while no number is typed.
+  _TypedPart? _typed(_StepView view) {
+    final number = int.tryParse(_digits);
+    if (number == null) return null;
+    final sprue = _sprueOf(view);
+    if (sprue != null) {
+      final part = view.declared
+          .where((p) => p.sprueId == sprue.id && p.number == number)
+          .firstOrNull;
+      return (
+        reference:
+            part?.reference ??
+            partLabel(
+              sprueName: sprue.name,
+              number: number,
+              numbering: view.kit.partNumbering,
+            ),
+        part: part,
+        sprue: sprue,
+      );
+    }
+    final same = [
+      for (final p in view.declared)
+        if (p.number == number) p,
+    ];
+    final part =
+        same.where((p) => p.reference == '$number').firstOrNull ??
+        (same.length == 1 ? same.single : null);
+    return (reference: part?.reference ?? '$number', part: part, sprue: null);
+  }
+
+  Future<void> _tapPage(Offset point) async {
+    final view = _view;
+    if (view == null) return;
     if (_moving case final moving?) {
       setState(() => _moving = null);
       await _repo.movePlacement(moving.placement.id, point.dx, point.dy);
       return;
     }
-    final swatch = swatches.where((s) => s.id == _swatchId).firstOrNull;
+    switch (_tool) {
+      case _Tool.swatch:
+        await _addMark(view, point);
+      case _Tool.part:
+        await _placeTyped(view, point);
+    }
+  }
+
+  /// Boxes the colour marker touched, centred on the touch.
+  Future<void> _addMark(_StepView view, Offset point) async {
+    final swatch = view.swatches.where((s) => s.id == _swatchId).firstOrNull;
     if (swatch == null) {
       _snack('Choisissez d’abord une couleur dans la palette, à droite.');
       return;
     }
-    final sprues = ref.read(spruesProvider(widget.kitId)).value ?? const [];
-    final parts = ref.read(partsProvider(widget.kitId)).value ?? const [];
-    final picked = await showPartPicker(
-      context,
-      title: 'Pièce en ${_swatchTitle(swatch)}',
-      sprues: sprues,
-      parts: parts,
-      lastSprue: _lastSprue,
-      marked: {
-        for (final p in stepPlacements)
-          if (p.colours.any((c) => c.swatchId == swatch.id)) p.partLabel,
-      },
-    );
-    if (picked == null) return;
-    _lastSprue = picked.sprue ?? sprueOf(picked.reference);
-    await _repo.addPlacement(
-      kitId: widget.kitId,
-      stepId: step.step.id,
-      pageId: zone.pageId,
+    final size = markSizeFor(swatch.id, view.rows);
+    await _repo.addColourMark(
+      stepId: view.step.step.id,
+      pageId: view.zone.pageId,
       swatchId: swatch.id,
-      partReference: picked.reference,
-      sprue: picked.sprue,
-      x: point.dx,
-      y: point.dy,
+      left: (point.dx - size.width / 2).clamp(0.0, 1 - size.width),
+      top: (point.dy - size.height / 2).clamp(0.0, 1 - size.height),
+      width: size.width,
+      height: size.height,
     );
   }
 
-  Future<void> _tapPlacement(
-    PlacedSwatch placed,
-    List<PaletteSwatch> swatches,
-  ) async {
+  /// Places the part typed on the pad at the point touched, then asks its
+  /// colours. A part not declared is added only if Eric agrees.
+  Future<void> _placeTyped(_StepView view, Offset point) async {
+    final typed = _typed(view);
+    if (typed == null) {
+      _snack('Tapez d’abord le numéro de la pièce, à droite.');
+      return;
+    }
+    var partId = typed.part?.id;
+    if (partId == null) {
+      final add = await showConfirmDialog(
+        context,
+        title: '${typed.reference} n’est pas déclarée',
+        message:
+            'La pièce ${typed.reference} ne figure pas dans l’onglet '
+            '« 4 Pièces ». L’ajouter à la maquette ?',
+        confirmLabel: 'Ajouter ${typed.reference}',
+      );
+      if (!add || !mounted) return;
+      final sprue = typed.sprue;
+      partId = await ref
+          .read(partsRepositoryProvider)
+          .ensurePart(
+            view.kit.id,
+            sprue != null && isLetterSprue(sprue.name)
+                ? typed.reference
+                : _digits,
+            sprueName: sprue?.name,
+          );
+    }
+    if (!mounted) return;
+    final existing = view.parts
+        .where(
+          (p) => p.part.id == partId && p.placement.pageId == view.zone.pageId,
+        )
+        .firstOrNull;
+    if (existing != null) {
+      setState(() => _digits = '');
+      await _editPlaced(existing);
+      return;
+    }
+    final result = await showColourSelector(
+      context,
+      partLabel: typed.reference,
+      stepNumber: view.step.step.number,
+      swatches: view.swatches,
+      looks: view.looks,
+      paintNames: view.paintNames,
+      proposed: nearSwatches(
+        stepId: view.step.step.id,
+        pageId: view.zone.pageId,
+        point: (x: point.dx, y: point.dy),
+        marks: view.marks,
+        pageRatio: view.pageRatio,
+      ),
+    );
+    if (result is! ColoursChosen) return;
+    final id = await _repo.placePart(
+      stepId: view.step.step.id,
+      pageId: view.zone.pageId,
+      partId: partId,
+      x: point.dx,
+      y: point.dy,
+    );
+    await _repo.setColours(id, result.swatchIds);
+    if (mounted) setState(() => _digits = '');
+  }
+
+  /// Colours of a placed part, or changing, moving or removing it.
+  Future<void> _editPlaced(PlacedPart placed) async {
+    final view = _view;
+    if (view == null) return;
     if (_moving != null) {
       setState(() => _moving = null);
       return;
     }
-    final swatch = swatches.where((s) => s.id == placed.swatchId).firstOrNull;
+    final current = {for (final c in placed.colours) c.swatchId};
+    final result = await showColourSelector(
+      context,
+      partLabel: placed.partLabel,
+      stepNumber: view.step.step.number,
+      swatches: view.swatches,
+      looks: view.looks,
+      paintNames: view.paintNames,
+      selected: current,
+      // A part left without colour gets the marks near it proposed.
+      proposed: current.isNotEmpty
+          ? const {}
+          : nearSwatches(
+              stepId: placed.placement.stepId,
+              pageId: placed.placement.pageId,
+              point: (x: placed.placement.x, y: placed.placement.y),
+              marks: view.marks,
+              pageRatio: view.pageRatio,
+            ),
+      placed: true,
+    );
+    if (!mounted) return;
+    switch (result) {
+      case null:
+        return;
+      case ColoursChosen(:final swatchIds):
+        await _repo.setColours(placed.placement.id, swatchIds);
+      case PlacedActionChosen(action: PlacedAction.changePart):
+        final picked = await showPartPicker(
+          context,
+          title: 'Pièce à la place de ${placed.partLabel}',
+          sprues: view.sprues,
+          parts: view.declared,
+          initialReference: placed.part.reference,
+          initialSprueId: placed.part.sprueId,
+        );
+        if (picked != null) {
+          await _repo.changePart(
+            view.kit.id,
+            placed.placement,
+            picked.reference,
+            sprue: picked.sprue,
+          );
+        }
+      case PlacedActionChosen(action: PlacedAction.move):
+        setState(() => _moving = placed);
+      case PlacedActionChosen(action: PlacedAction.remove):
+        await _repo.deletePlacement(placed.placement.id);
+        _snack(
+          '${placed.partLabel} retirée de l’étape',
+          action: SnackBarAction(
+            label: 'Annuler',
+            onPressed: () => _restore(placed),
+          ),
+        );
+    }
+  }
+
+  /// Puts back a placed part removed, with its colours as they were.
+  Future<void> _restore(PlacedPart placed) async {
+    final id = await _repo.placePart(
+      stepId: placed.placement.stepId,
+      pageId: placed.placement.pageId,
+      partId: placed.part.id,
+      x: placed.placement.x,
+      y: placed.placement.y,
+    );
+    for (final c in placed.colours) {
+      await _repo.addColour(id, c.swatchId, painted: c.isPainted);
+    }
+  }
+
+  /// A colour mark touched: change its colour, its size, or remove it.
+  Future<void> _tapMark(ColourMark mark) async {
+    final view = _view;
+    if (view == null) return;
+    final swatch = view.swatches
+        .where((s) => s.id == mark.swatchId)
+        .firstOrNull;
     final action = await showDialog<String>(
       context: context,
       builder: (context) => SimpleDialog(
         title: Text(
-          '${placed.partLabel} · '
-          '${swatch == null ? 'couleur' : _swatchTitle(swatch)}',
+          'Repère de la ${swatch == null ? 'couleur' : _swatchTitle(swatch)}',
         ),
         children: [
           for (final (value, icon, label) in [
-            ('part', Icons.tag, 'Changer la pièce'),
             ('swatch', Icons.palette_outlined, 'Changer la couleur'),
-            ('move', Icons.open_with, 'Déplacer la pièce'),
-            ('delete', Icons.delete_outline, 'Retirer cette couleur'),
+            ('bigger', Icons.zoom_out_map, 'Agrandir le cadre'),
+            ('smaller', Icons.zoom_in_map, 'Réduire le cadre'),
+            ('delete', Icons.delete_outline, 'Retirer le repère'),
           ])
             SimpleDialogOption(
               onPressed: () => Navigator.pop(context, value),
@@ -150,53 +401,52 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     );
     if (!mounted) return;
     switch (action) {
-      case 'part':
-        final parts = ref.read(partsProvider(widget.kitId)).value ?? const [];
-        final picked = await showPartPicker(
-          context,
-          parts: parts,
-          title:
-              'Pièce en ${swatch == null ? 'couleur' : _swatchTitle(swatch)}',
-          sprues: ref.read(spruesProvider(widget.kitId)).value ?? const [],
-          initialReference: placed.part.reference,
-          initialSprueId: placed.part.sprueId,
-        );
-        if (picked != null) {
-          await _repo.changePart(
-            widget.kitId,
-            placed.placement,
-            picked.reference,
-            sprue: picked.sprue,
-          );
-        }
       case 'swatch':
-        final id = await _chooseSwatch(swatches, placed.swatchId);
-        if (id != null) await _repo.changeColour(placed, id);
-      case 'move':
-        setState(() => _moving = placed);
+        final id = await _chooseSwatch(view.swatches, mark.swatchId);
+        if (id != null) await _repo.updateColourMark(mark.id, swatchId: id);
+      case 'bigger' || 'smaller':
+        final factor = action == 'bigger' ? 1.25 : 0.8;
+        final width = (mark.width * factor).clamp(0.005, 0.3);
+        final height = (mark.height * factor).clamp(0.005, 0.3);
+        await _repo.updateColourMark(
+          mark.id,
+          box: (
+            left: (mark.left + (mark.width - width) / 2).clamp(0.0, 1 - width),
+            top: (mark.top + (mark.height - height) / 2).clamp(0.0, 1 - height),
+            width: width,
+            height: height,
+          ),
+        );
       case 'delete':
-        await _repo.removeColour(placed);
-        if (!mounted) return;
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text('Couleur retirée de ${placed.partLabel}'),
-              action: SnackBarAction(
-                label: 'Annuler',
-                onPressed: () => _repo.addPlacement(
-                  kitId: widget.kitId,
-                  stepId: placed.placement.stepId,
-                  pageId: placed.placement.pageId,
-                  swatchId: placed.swatchId,
-                  partReference: placed.partLabel,
-                  x: placed.placement.x,
-                  y: placed.placement.y,
-                  painted: placed.isPainted,
-                ),
-              ),
+        await _repo.deleteColourMark(mark.id);
+        _snack(
+          'Repère retiré',
+          action: SnackBarAction(
+            label: 'Annuler',
+            onPressed: () => _repo.addColourMark(
+              stepId: mark.stepId,
+              pageId: mark.pageId,
+              swatchId: mark.swatchId,
+              left: mark.left,
+              top: mark.top,
+              width: mark.width,
+              height: mark.height,
             ),
-          );
+          ),
+        );
+    }
+  }
+
+  /// "Étape vérifiée": the step is complete; on to the next one.
+  Future<void> _verify(List<StepWithZones> steps, int index) async {
+    final step = steps[index];
+    await ref.read(stepRepositoryProvider).setStepVerified(step.step.id, true);
+    if (!mounted) return;
+    if (index < steps.length - 1) {
+      _goToStep(index + 1);
+      _snack('Étape ${step.step.number} vérifiée');
+    } else {
+      _snack('Étape ${step.step.number} vérifiée : c’était la dernière.');
     }
   }
 
@@ -259,24 +509,23 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final kitId = widget.kitId;
     final kit = ref
         .watch(kitsProvider)
         .value
-        ?.where((k) => k.id == widget.kitId)
+        ?.where((k) => k.id == kitId)
         .firstOrNull;
     final pages =
-        ref.watch(manualPagesProvider(widget.kitId)).value ??
-        const <ManualPage>[];
+        ref.watch(manualPagesProvider(kitId)).value ?? const <ManualPage>[];
     final steps =
-        ref.watch(stepsProvider(widget.kitId)).value ?? const <StepWithZones>[];
-    final allSwatches =
-        ref.watch(swatchesProvider(widget.kitId)).value ?? const [];
-    final placements =
-        ref.watch(placedPartsProvider(widget.kitId)).value ?? const [];
+        ref.watch(stepsProvider(kitId)).value ?? const <StepWithZones>[];
+    final allSwatches = ref.watch(swatchesProvider(kitId)).value ?? const [];
+    final placed = ref.watch(placedPartsProvider(kitId)).value ?? const [];
+    final marks = ref.watch(colourMarksProvider(kitId)).value ?? const [];
+    final rows = ref.watch(colourTableRowsProvider(kitId)).value ?? const [];
+    final declared = ref.watch(partsProvider(kitId)).value ?? const <Part>[];
+    final sprues = ref.watch(spruesProvider(kitId)).value ?? const <Sprue>[];
     final store = ref.watch(photoStoreProvider).value;
-    // Kept up to date for the part picker.
-    ref.watch(partsProvider(widget.kitId));
-    ref.watch(spruesProvider(widget.kitId));
     // Rebuild when the paints behind the swatch colours change.
     ref.watch(catalogProvider);
     ref.watch(matchesProvider);
@@ -287,8 +536,6 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
         ? kit.scheme
         : schemes.firstOrNull;
     final swatches = swatchesOfScheme(allSwatches, scheme);
-    final looks = _looks(allSwatches);
-    final swatchById = {for (final s in allSwatches) s.id: s};
 
     final stepIndex = steps.isEmpty ? 0 : _stepIndex.clamp(0, steps.length - 1);
     final step = steps.isEmpty ? null : steps[stepIndex];
@@ -298,11 +545,29 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
         zones.firstOrNull;
     final page = pages.where((p) => p.id == zone?.pageId).firstOrNull;
     final pageNumbers = {for (final p in pages) p.id: p.pageNumber};
-    final stepPlacements = [
-      for (final p in placements)
-        if (p.placement.stepId == step?.step.id) p,
-    ];
-    final stepColours = [for (final p in stepPlacements) ...p.swatches];
+    final view = step == null || zone == null
+        ? null
+        : _StepView(
+            kit: kit,
+            step: step,
+            zone: zone,
+            page: page,
+            swatches: swatches,
+            looks: _looks(allSwatches),
+            paintNames: _paintNames(allSwatches),
+            parts: [
+              for (final p in placed)
+                if (p.placement.stepId == step.step.id) p,
+            ],
+            marks: [
+              for (final m in marks)
+                if (m.stepId == step.step.id) m,
+            ],
+            rows: rows,
+            sprues: sprues,
+            declared: declared,
+          );
+    _view = view;
 
     return Scaffold(
       body: SafeArea(
@@ -316,7 +581,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-                      child: step == null || zone == null
+                      child: view == null
                           ? _empty(
                               'Découpez d’abord les étapes de la notice : '
                               'onglet « 5 Étapes ».',
@@ -324,13 +589,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                           : Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                _toolbar(
-                                  steps,
-                                  stepIndex,
-                                  zones,
-                                  zone,
-                                  pageNumbers,
-                                ),
+                                _toolbar(steps, stepIndex, view, pageNumbers),
                                 const SizedBox(height: 12),
                                 Expanded(
                                   child: Card(
@@ -339,59 +598,53 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                                         ? const SizedBox()
                                         : Padding(
                                             padding: const EdgeInsets.all(12),
-                                            child: StepPageView(
-                                              key: ValueKey(zone.id),
-                                              page: page,
-                                              zone: zone,
-                                              store: store,
-                                              placements: [
-                                                for (final p in stepPlacements)
-                                                  if (p.placement.pageId ==
-                                                      zone.pageId)
-                                                    p,
-                                              ],
-                                              looks: looks,
-                                              strokes: _showNotes
-                                                  ? decodeStrokes(
-                                                      page.annotations,
-                                                    )
-                                                  : const [],
-                                              highlightedId:
-                                                  _moving?.placement.id,
-                                              onTapPage: (point) => _tapPage(
-                                                point,
-                                                step,
-                                                zone,
-                                                swatches,
-                                                stepPlacements,
-                                              ),
-                                              onTapPlacement: (p) =>
-                                                  _tapPlacement(p, swatches),
-                                            ),
+                                            child: _pageView(view, page, store),
                                           ),
                                   ),
                                 ),
                                 const SizedBox(height: 12),
-                                _banner(stepColours, swatchById),
+                                _hint(view),
                               ],
                             ),
                     ),
                   ),
-                  SizedBox(
-                    width: 300,
-                    child: _palettePanel(
-                      swatches,
-                      looks,
-                      stepColours.length,
-                      placements.fold(0, (n, p) => n + p.colours.length),
-                    ),
-                  ),
+                  SizedBox(width: 340, child: _panel(view, steps, stepIndex)),
                 ],
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _pageView(_StepView view, ManualPage page, PhotoStore store) {
+    final zone = view.zone;
+    return StepPageView(
+      key: ValueKey(zone.id),
+      page: page,
+      zone: zone,
+      store: store,
+      compact: true,
+      showOverlays: _showOverlays,
+      placements: [
+        for (final p in view.parts)
+          if (p.placement.pageId == zone.pageId) p,
+      ],
+      marks: [
+        for (final m in view.marks)
+          if (m.pageId == zone.pageId) m,
+      ],
+      looks: view.looks,
+      strokes: _showNotes ? decodeStrokes(page.annotations) : const [],
+      highlightedId: _moving?.placement.id,
+      onTapPage: _tapPage,
+      onTapPlacement: (colour) => _editPlaced(
+        view.parts.firstWhere((p) => p.placement.id == colour.placement.id),
+      ),
+      onTapPart: _editPlaced,
+      // With the "Pièce" tool, a touch on a mark places the part.
+      onTapMark: _tool == _Tool.swatch ? _tapMark : null,
     );
   }
 
@@ -408,10 +661,10 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
   Widget _toolbar(
     List<StepWithZones> steps,
     int stepIndex,
-    List<StepZone> zones,
-    StepZone zone,
+    _StepView view,
     Map<int, int> pageNumbers,
   ) {
+    final zones = view.step.zones;
     return Row(
       children: [
         IconButton(
@@ -419,24 +672,28 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
           icon: const Icon(Icons.chevron_left),
           tooltip: 'Étape précédente',
         ),
-        Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(
-                text: 'Étape ${steps[stepIndex].step.number}',
-                style: const TextStyle(
-                  fontFamily: AppFonts.title,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
+        Flexible(
+          child: Text.rich(
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: 'Étape ${view.step.step.number}',
+                  style: const TextStyle(
+                    fontFamily: AppFonts.title,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-              TextSpan(
-                text:
-                    ' sur ${steps.length} · page '
-                    '${pageNumbers[zone.pageId] ?? '?'}',
-                style: const TextStyle(color: AppColors.textSecondary),
-              ),
-            ],
+                TextSpan(
+                  text:
+                      ' sur ${steps.length} · page '
+                      '${pageNumbers[view.zone.pageId] ?? '?'}',
+                  style: const TextStyle(color: AppColors.textSecondary),
+                ),
+              ],
+            ),
           ),
         ),
         IconButton(
@@ -446,102 +703,101 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
           icon: const Icon(Icons.chevron_right),
           tooltip: 'Étape suivante',
         ),
-        const SizedBox(width: 8),
+        if (view.verified) ...[
+          const SizedBox(width: 4),
+          const StatusChip(
+            label: '✓ Vérifiée',
+            background: AppColors.inStock,
+            foreground: AppColors.inStockText,
+          ),
+        ],
+        const SizedBox(width: 12),
         // A step over two pages: one button per page.
         if (zones.length > 1)
           for (final z in zones) ...[
             PillButton(
               label: 'page ${pageNumbers[z.pageId] ?? '?'}',
-              selected: z.id == zone.id,
+              selected: z.id == view.zone.id,
               onTap: () => setState(() => _pageId = z.pageId),
             ),
             const SizedBox(width: 8),
           ],
         const Spacer(),
         PillButton(
+          label: 'Pastilles',
+          selected: _showOverlays,
+          onTap: () => setState(() => _showOverlays = !_showOverlays),
+        ),
+        const SizedBox(width: 8),
+        PillButton(
           label: 'Mes notes',
           selected: _showNotes,
           onTap: () => setState(() => _showNotes = !_showNotes),
         ),
         const SizedBox(width: 8),
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(kMinTouchTarget, kMinTouchTarget),
-          ),
+        IconButton.outlined(
           onPressed: () => openKitTab(context, widget.kitId, PrepStep.sprues),
           icon: const Icon(Icons.view_module_outlined),
-          label: const Text('Pièces'),
+          tooltip: 'Pièces de la maquette',
         ),
       ],
     );
   }
 
-  Widget _banner(
-    List<PlacedSwatch> stepPlacements,
-    Map<int, PaletteSwatch> swatches,
-  ) {
-    if (_moving != null) {
-      return _bannerBox(
-        'Touchez le nouvel emplacement de la pièce ${_moving!.partLabel}.',
+  /// What to do next on the page, one line.
+  Widget _hint(_StepView view) {
+    final swatch = view.swatches.where((s) => s.id == _swatchId).firstOrNull;
+    final typed = _typed(view);
+    final (text, icon, background, colour) = switch ((_moving, _tool)) {
+      (final moving?, _) => (
+        'Touchez le nouvel emplacement de la pièce ${moving.partLabel}.',
+        Icons.open_with,
         AppColors.toCheck,
         AppColors.toCheckText,
-        Icons.open_with,
-      );
-    }
-    final mine = stepPlacements;
-    final text = toPaintBefore(mine, swatches);
-    if (text == null) {
-      return _bannerBox(
-        mine.isEmpty
-            ? 'Aucune couleur posée sur cette étape.'
-            : '${plural(mine.length, 'couleur')} sur cette '
-                  'étape, déjà peintes.',
+      ),
+      (null, _Tool.swatch) => (
+        swatch == null
+            ? 'Choisissez une couleur à droite, puis touchez chacun de ses '
+                  'repères imprimés dans l’étape.'
+            : 'Touchez chaque repère de la ${_swatchTitle(swatch)} '
+                  'imprimé dans l’étape.',
+        Icons.touch_app_outlined,
         AppColors.background,
         AppColors.textSecondary,
-        Icons.info_outline,
-      );
-    }
-    return _bannerBox(
-      'À peindre avant cette étape : $text.',
-      AppColors.partial,
-      AppColors.partialText,
-      Icons.format_paint_outlined,
-    );
-  }
-
-  Widget _bannerBox(
-    String text,
-    Color background,
-    Color color,
-    IconData icon, {
-    Widget? action,
-  }) {
+      ),
+      (null, _Tool.part) => (
+        typed == null
+            ? 'Tapez le numéro de la pièce à droite, puis touchez son repère '
+                  'imprimé sur la page.'
+            : 'Touchez le repère imprimé de la pièce ${typed.reference}.',
+        Icons.touch_app_outlined,
+        AppColors.background,
+        AppColors.textSecondary,
+      ),
+    };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.borderLight),
       ),
       child: Row(
         children: [
-          Icon(icon, color: color),
+          Icon(icon, color: colour),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(text, style: TextStyle(color: color, fontSize: 15)),
+            child: Text(text, style: TextStyle(color: colour, fontSize: 15)),
           ),
-          if (action != null) ...[const SizedBox(width: 12), action],
         ],
       ),
     );
   }
 
-  Widget _palettePanel(
-    List<PaletteSwatch> swatches,
-    Map<int, SwatchLook> looks,
-    int onStep,
-    int total,
-  ) {
-    final names = _paintNames(swatches);
+  Widget _panel(_StepView? view, List<StepWithZones> steps, int stepIndex) {
+    final verifiedCount = steps
+        .where((s) => s.zones.isNotEmpty && s.zones.every((z) => z.isVerified))
+        .length;
     return Material(
       color: AppColors.surface,
       shape: const Border(left: BorderSide(color: AppColors.borderLight)),
@@ -552,57 +808,253 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                Text(
-                  'Palette',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 12),
-                if (swatches.isEmpty)
-                  const Text(
-                    'Ajoutez d’abord les couleurs de la notice dans l’onglet '
-                    '« 3 Couleurs ».',
-                    style: TextStyle(color: AppColors.textSecondary),
-                  ),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final s in swatches)
-                      _SwatchButton(
-                        swatch: s,
-                        look: looks[s.id],
-                        paintName: names[s.id],
-                        selected: s.id == _swatchId,
-                        onTap: () => setState(
-                          () => _swatchId = s.id == _swatchId ? null : s.id,
+                if (view != null)
+                  Row(
+                    children: [
+                      for (final (tool, label) in const [
+                        (_Tool.swatch, 'Pastille'),
+                        (_Tool.part, 'Pièce'),
+                      ]) ...[
+                        PillButton(
+                          label: label,
+                          selected: _tool == tool,
+                          onTap: () => setState(() {
+                            _tool = tool;
+                            _moving = null;
+                          }),
                         ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Choisissez une couleur, puis touchez la pièce sur la page. '
-                  'Une pièce en plusieurs couleurs : refaites-le avec chaque '
-                  'couleur, elles se rangent côte à côte. Touchez une '
-                  'pastille posée pour la changer, déplacer la pièce ou '
-                  'retirer la couleur. Deux doigts : zoomer.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
+                        const SizedBox(width: 8),
+                      ],
+                    ],
                   ),
-                ),
-                const SizedBox(height: 20),
-                const Divider(),
-                const SizedBox(height: 12),
-                Text(
-                  '${plural(onStep, 'couleur')} sur cette étape · '
-                  '$total sur la notice',
-                  style: const TextStyle(fontSize: 14),
-                ),
+                const SizedBox(height: 16),
+                if (view != null) ...[
+                  if (_tool == _Tool.swatch) _palette(view) else _keypad(view),
+                  const SizedBox(height: 20),
+                  const Divider(),
+                  const SizedBox(height: 12),
+                  ..._stepList(view),
+                ],
               ],
             ),
           ),
+          if (view != null)
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: AppColors.borderLight)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _stepSummary(view),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Étapes vérifiées : $verifiedCount sur ${steps.length}',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  if (view.verified)
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(56),
+                      ),
+                      onPressed: () => ref
+                          .read(stepRepositoryProvider)
+                          .setStepVerified(view.step.step.id, false),
+                      icon: const Icon(Icons.undo),
+                      label: const Text('Reprendre l’étape'),
+                    )
+                  else
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(56),
+                      ),
+                      onPressed: () => _verify(steps, stepIndex),
+                      icon: const Icon(Icons.check),
+                      label: const Text('Étape vérifiée'),
+                    ),
+                ],
+              ),
+            ),
         ],
+      ),
+    );
+  }
+
+  Widget _palette(_StepView view) {
+    if (view.swatches.isEmpty) {
+      return const Text(
+        'Ajoutez d’abord les couleurs de la notice dans l’onglet '
+        '« 3 Couleurs ».',
+        style: TextStyle(color: AppColors.textSecondary),
+      );
+    }
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final s in view.swatches)
+          _SwatchButton(
+            swatch: s,
+            look: view.looks[s.id],
+            paintName: view.paintNames[s.id],
+            selected: s.id == _swatchId,
+            onTap: () =>
+                setState(() => _swatchId = s.id == _swatchId ? null : s.id),
+          ),
+      ],
+    );
+  }
+
+  Widget _keypad(_StepView view) {
+    final typed = _typed(view);
+    final plain = view.kit.partNumbering != PartNumbering.bySprue;
+    return PartKeypad(
+      sprues: plain ? const [] : view.sprues,
+      sprue: _sprueOf(view)?.name,
+      digits: _digits,
+      reference: typed?.reference,
+      declared: typed?.part != null,
+      onSprue: (name) => setState(() => _sprue = name),
+      onKey: (key) =>
+          setState(() => _digits = PartKeypad.applyKey(_digits, key)),
+    );
+  }
+
+  /// What the step holds, always in view: parts, marks, marks to check.
+  Widget _stepSummary(_StepView view) {
+    final loose = marksWithoutPart(view.marks, view.parts).length;
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text:
+                'Cette étape : ${plural(view.parts.length, 'pièce')}, '
+                '${plural(view.marks.length, 'repère')}',
+          ),
+          if (loose > 0)
+            TextSpan(
+              text:
+                  ' · ${plural(loose, 'repère')} sans pièce, '
+                  'à vérifier',
+              style: const TextStyle(
+                color: AppColors.toCheckText,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+        ],
+      ),
+      style: const TextStyle(fontSize: 14),
+    );
+  }
+
+  /// The step's placed parts and its marks with no part ("à vérifier").
+  List<Widget> _stepList(_StepView view) {
+    final parts = [...view.parts]
+      ..sort((a, b) => comparePartReferences(a.partLabel, b.partLabel));
+    final loose = marksWithoutPart(view.marks, view.parts);
+    return [
+      Text('Dans cette étape', style: Theme.of(context).textTheme.titleMedium),
+      const SizedBox(height: 4),
+      Text(
+        '${plural(parts.length, 'pièce')} · '
+        '${plural(view.marks.length, 'repère')} de couleur',
+        style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+      ),
+      const SizedBox(height: 8),
+      if (parts.isEmpty && loose.isEmpty)
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 8),
+          child: Text(
+            'Rien de posé sur cette étape.',
+            style: TextStyle(color: AppColors.textSecondary),
+          ),
+        ),
+      for (final p in parts)
+        _EntryRow(
+          title: p.partLabel,
+          looks: [for (final c in p.colours) ?view.looks[c.swatchId]],
+          note: p.colours.isEmpty ? 'sans peinture' : null,
+          onTap: () => _editPlaced(p),
+        ),
+      for (final m in loose)
+        _EntryRow(
+          title: 'Repère sans pièce',
+          looks: [?view.looks[m.swatchId]],
+          note: 'à vérifier',
+          toCheck: true,
+          onTap: () => _tapMark(m),
+        ),
+    ];
+  }
+}
+
+/// One line of the step's list: a placed part with its colours, or a mark
+/// with no part (to check).
+class _EntryRow extends StatelessWidget {
+  const _EntryRow({
+    required this.title,
+    required this.looks,
+    required this.onTap,
+    this.note,
+    this.toCheck = false,
+  });
+
+  final String title;
+  final List<SwatchLook> looks;
+  final String? note;
+  final bool toCheck;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Material(
+        color: toCheck ? AppColors.toCheck : Colors.transparent,
+        borderRadius: BorderRadius.circular(8),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: kMinTouchTarget),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: toCheck ? AppColors.toCheckText : AppColors.text,
+                    ),
+                  ),
+                ),
+                for (final look in looks) ...[
+                  SwatchDot(number: look.number, color: look.color, size: 26),
+                  const SizedBox(width: 4),
+                ],
+                if (note != null)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4),
+                    child: Text(
+                      note!,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: toCheck
+                            ? AppColors.toCheckText
+                            : AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

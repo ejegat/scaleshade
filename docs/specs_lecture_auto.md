@@ -150,6 +150,9 @@ Une pose porte maintenant plusieurs couleurs. Dans `docs/specs_variantes.md`, «
     (une ancienne couleur sans pièce devient une marque de couleur) ;
   - **7d-2** : outils Pastille et Pièce (pavé numérique), sélecteur de couleurs avec pré-sélection, marques sans
     pièce « à vérifier », « Étape vérifiée » (un seul bouton pour une étape sur deux pages), page lisible (§5.6).
+    **Faite le 07/12/2026** (à valider). Choix : la pré-sélection prend les marques à moins de 8 % de la largeur
+    de la page ; une marque est « sans pièce » si aucune pièce de l'étape n'a sa couleur ; « Étape vérifiée »
+    passe à l'étape suivante ; une marque touchée se change de couleur, s'agrandit, se réduit ou se retire.
 - **7e — Export d'entraînement** adapté aux saisies de la 7d (l'écran Repères reste tel quel d'ici là).
 - Puis brique 8 (achats ; 8.1 stock validée le 06/12/2026, puis 8.2 besoins, 8.3 liste calculée, 8.4 export),
   brique 9 (variantes), détecteur de repères (dès 10 à 20 notices vérifiées), reconstruction du catalogue avec

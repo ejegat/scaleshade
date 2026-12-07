@@ -160,7 +160,7 @@ avec un trait vers la pièce ; code à côté des pastilles.
 | 7b | Tableau des couleurs Platz / Tamiya, puis Revell (drapeaux, repère ≠ code, mélanges) | validée |
 | Parcours | Statut en préparation, onglets dans l'ordre + « Prochaine étape » | validé |
 | 7c | Déclaration des pièces : onglet Pièces, par grappe ou numéro simple ; retrait de la lecture près des pièces et du plan | validée |
-| 7d | Pose guidée : 7d-1 modèle des poses à plusieurs couleurs, 7d-2 outils Pastille et Pièce | 7d-1 faite (à valider) |
+| 7d | Pose guidée : 7d-1 modèle des poses à plusieurs couleurs, 7d-2 outils Pastille et Pièce | 7d-1 validée, 7d-2 faite (à valider) |
 | 7e | Pages vérifiées et export YOLO : fait avec l'écran Repères ; à adapter aux saisies de la 7d | à adapter |
 | 8 | Achats refondus : 8.1 stock (pots fermés / ouverts) et consommables, 8.2 besoins, 8.3 liste calculée, 8.4 export | 8.1 validée |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire |
@@ -236,7 +236,13 @@ pages 6 à 10).
   `placedPartsOf` ; `StepRepository.setStepVerified` (toutes les zones de l'étape ; couper ou fusionner une
   étape la remet à vérifier). Migration 20 → 21 : couleurs d'une même pièce fusionnées sur la 1re pose, doublon
   de couleur peint seulement si tous l'étaient, couleur sans pièce → marque de couleur. `step_page_view.dart` :
-  une ancre par pose, ses pastilles côte à côte puis le nom de la pièce ; `part_picker_dialog.dart` (grappes puis grille des pièces déclarées, ou référence
+  une ancre par pose, ses pastilles côte à côte puis le nom de la pièce ; `compact` (60 %, demi-transparent) et
+  `showOverlays` pour l'écran Pastilles ; marques en cadre fin à la couleur (jamais d'aplat) avec leur numéro.
+  7d-2 : écran Pastilles `placement_screen.dart` en saisie guidée (outils Pastille et Pièce, liste de l'étape,
+  « Étape vérifiée » passe à la suivante, « Reprendre l'étape ») ; `part_keypad.dart` (`PartKeypad.applyKey`) ;
+  `colour_selector_dialog.dart` (`showColourSelector` → `ColoursChosen` ou `PlacedActionChosen`) ;
+  `guided_entry.dart` (`nearSwatches` à moins de `nearDistance` = 8 % de la largeur de page, `marksWithoutPart`,
+  `markSizeFor` = taille mesurée dans le tableau des couleurs) ; `placePart`, `updateColourMark` ; `part_picker_dialog.dart` (grappes puis grille des pièces déclarées, ou référence
   tapée) ; écran Pastilles `placement_screen.dart` (bouton « Pièces » vers l'onglet). Grappes : `Sprues.name` =
   lettre imprimée (`isLetterSprue`, pièces `B12`) ou nom libre (« Roues 3 »).
 - `parts/` (7c) : `PartsRepository` (`addSprue` crée les pièces 1 à N par grappe, `updateSprue` en ajoute ou

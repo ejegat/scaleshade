@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/database/app_database.dart' show ManualPage, StepZone;
+import '../../core/database/app_database.dart'
+    show ColourMark, ManualPage, StepZone;
 import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/swatch_dot.dart';
@@ -11,8 +12,9 @@ import 'placement_repository.dart';
 typedef SwatchLook = ({int number, int? color});
 
 /// The part of a manual page covered by one step (its zone), with the
-/// parts placed on it and their colours. Two fingers zoom; a tap gives the point as a
-/// fraction of the whole page, so placements stay valid whatever the zone.
+/// parts placed on it and their colours, and the colour marks boxed on it.
+/// Two fingers zoom; a tap gives the point as a fraction of the whole page,
+/// so placements stay valid whatever the zone.
 class StepPageView extends StatelessWidget {
   const StepPageView({
     super.key,
@@ -24,8 +26,12 @@ class StepPageView extends StatelessWidget {
     required this.onTapPage,
     required this.onTapPlacement,
     this.onTapPart,
+    this.marks = const [],
+    this.onTapMark,
     this.strokes = const [],
     this.highlightedId,
+    this.compact = false,
+    this.showOverlays = true,
   });
 
   final ManualPage page;
@@ -45,6 +51,17 @@ class StepPageView extends StatelessWidget {
   /// The reference of a placed part touched; null to treat it as its first
   /// colour.
   final ValueChanged<PlacedPart>? onTapPart;
+
+  /// Colour marks of this step on this page.
+  final List<ColourMark> marks;
+  final ValueChanged<ColourMark>? onTapMark;
+
+  /// Smaller, half-transparent placed parts, so the printed page stays
+  /// readable while Eric enters the step (placement screen).
+  final bool compact;
+
+  /// False to show the bare page.
+  final bool showOverlays;
 
   /// Eric's annotations of the page; empty to hide them.
   final List<Stroke> strokes;
@@ -123,26 +140,39 @@ class StepPageView extends StatelessWidget {
           ),
           if (strokes.isNotEmpty)
             IgnorePointer(child: CustomPaint(painter: StrokesPainter(strokes))),
-          for (final placed in placements)
-            _PlacedMark.positioned(
-              placed: placed,
-              size: size,
-              child: _PlacedMark(
-                placed: placed,
-                looks: looks,
-                // Near the right edge of the page, the dots go to the left.
-                leftward: placed.placement.x > 0.85,
-                highlighted: placed.placement.id == highlightedId,
-                onTapColour: onTapPlacement,
-                onTapLabel: () {
-                  if (onTapPart case final onPart?) {
-                    onPart(placed);
-                  } else if (placed.swatches case [final first, ...]) {
-                    onTapPlacement(first);
-                  }
-                },
+          if (showOverlays)
+            for (final mark in marks)
+              _MarkBox.positioned(
+                mark: mark,
+                size: size,
+                child: _MarkBox(
+                  look: looks[mark.swatchId],
+                  onTap: onTapMark == null ? null : () => onTapMark!(mark),
+                ),
               ),
-            ),
+          if (showOverlays)
+            for (final placed in placements)
+              _PlacedMark.positioned(
+                placed: placed,
+                size: size,
+                scale: compact ? _PlacedMark.compactScale : 1,
+                child: _PlacedMark(
+                  compact: compact,
+                  placed: placed,
+                  looks: looks,
+                  // Near the right edge of the page, the dots go to the left.
+                  leftward: placed.placement.x > 0.85,
+                  highlighted: placed.placement.id == highlightedId,
+                  onTapColour: onTapPlacement,
+                  onTapLabel: () {
+                    if (onTapPart case final onPart?) {
+                      onPart(placed);
+                    } else if (placed.swatches case [final first, ...]) {
+                      onTapPlacement(first);
+                    }
+                  },
+                ),
+              ),
         ],
       ),
     );
@@ -161,7 +191,11 @@ class _PlacedMark extends StatelessWidget {
     required this.highlighted,
     required this.onTapColour,
     required this.onTapLabel,
+    this.compact = false,
   });
+
+  /// Size of a compact placed part, relative to the full one.
+  static const double compactScale = 0.6;
 
   static const double dot = 32;
   static const double gap = 4;
@@ -176,21 +210,26 @@ class _PlacedMark extends StatelessWidget {
   static double widthOf(PlacedPart placed) =>
       reach + dot / 2 + placed.colours.length * (dot + gap) + labelWidth;
 
-  /// Positions the box so that its anchor is on the placed part's point.
+  /// Positions the box so that its anchor is on the placed part's point,
+  /// drawn at [scale] of its full size.
   static Widget positioned({
     required PlacedPart placed,
     required Size size,
     required _PlacedMark child,
+    double scale = 1,
   }) {
     final x = placed.placement.x * size.width;
     final y = placed.placement.y * size.height;
     final width = widthOf(placed);
     return Positioned(
-      left: child.leftward ? x - width : x,
-      top: y - boxHeight,
-      width: width,
-      height: boxHeight,
-      child: child,
+      left: child.leftward ? x - width * scale : x,
+      top: y - boxHeight * scale,
+      width: width * scale,
+      height: boxHeight * scale,
+      child: FittedBox(
+        fit: BoxFit.fill,
+        child: SizedBox(width: width, height: boxHeight, child: child),
+      ),
     );
   }
 
@@ -200,9 +239,16 @@ class _PlacedMark extends StatelessWidget {
   final bool highlighted;
   final ValueChanged<PlacedSwatch> onTapColour;
   final VoidCallback onTapLabel;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    final mark = _build();
+    // Half-transparent: the printed page shows through.
+    return compact ? Opacity(opacity: 0.8, child: mark) : mark;
+  }
+
+  Widget _build() {
     final width = widthOf(placed);
     final colours = placed.swatches;
     final allPainted = colours.isNotEmpty && colours.every((c) => c.isPainted);
@@ -343,6 +389,108 @@ class _ColourDot extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A colour mark: a thin outline in the paint's colour around the printed
+/// marker, never a fill, so the marker stays readable; its swatch number
+/// sits small at the top right corner.
+class _MarkBox extends StatelessWidget {
+  const _MarkBox({required this.look, required this.onTap});
+
+  /// Room around the box that still catches a touch.
+  static const double margin = 8;
+  static const double badge = 16;
+
+  static Widget positioned({
+    required ColourMark mark,
+    required Size size,
+    required _MarkBox child,
+  }) {
+    return Positioned(
+      left: mark.left * size.width - margin,
+      top: mark.top * size.height - margin - badge / 2,
+      width: mark.width * size.width + 2 * margin + badge / 2,
+      height: mark.height * size.height + 2 * margin + badge / 2,
+      child: child,
+    );
+  }
+
+  final SwatchLook? look;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final paint = look?.color == null ? null : Color(look!.color!);
+    // A white or very light paint would vanish in its white halo.
+    final colour = paint == null || paint.computeLuminance() > 0.8
+        ? AppColors.textSecondary
+        : paint;
+    return Semantics(
+      button: onTap != null,
+      label: 'Repère de la couleur ${look?.number ?? ''}',
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.translucent,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: margin,
+              top: margin + badge / 2,
+              right: margin + badge / 2,
+              bottom: margin,
+              child: IgnorePointer(
+                child: CustomPaint(painter: _OutlinePainter(colour)),
+              ),
+            ),
+            if (look case final look?)
+              Positioned(
+                right: 0,
+                top: 0,
+                child: Opacity(
+                  opacity: 0.85,
+                  child: SwatchDot(
+                    number: look.number,
+                    color: look.color,
+                    size: badge,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Outline of a colour mark, with a white halo to read on black lines.
+class _OutlinePainter extends CustomPainter {
+  const _OutlinePainter(this.colour);
+
+  final Color colour;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = (Offset.zero & size).inflate(1.5);
+    canvas
+      ..drawRect(
+        rect,
+        Paint()
+          ..color = AppColors.surface
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.5,
+      )
+      ..drawRect(
+        rect,
+        Paint()
+          ..color = colour
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_OutlinePainter old) => old.colour != colour;
 }
 
 /// Thin line from the tapped point to the dot, with a small anchor point.
