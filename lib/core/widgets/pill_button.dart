@@ -2,9 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../theme/nuancier_style.dart';
 
-/// Rounded filter or choice button from the charter: dark when selected,
-/// dashed border for "add" actions.
+/// Choice or toggle button with Nuancier corners: ink when selected; an "add"
+/// action ([dashed]) keeps a plain outline with muted text.
 class PillButton extends StatelessWidget {
   const PillButton({
     super.key,
@@ -31,19 +32,12 @@ class PillButton extends StatelessWidget {
       selected: selected,
       child: Material(
         color: selected ? AppColors.text : AppColors.surface,
-        shape: StadiumBorder(
-          // Flutter has no built-in dashed border: "add" buttons get a
-          // darker grey outline and grey text instead.
-          side: BorderSide(
-            color: selected
-                ? AppColors.text
-                : dashed
-                ? const Color(0xFFA8A39A)
-                : AppColors.border,
-          ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(NuancierMetrics.radius),
+          side: BorderSide(color: selected ? AppColors.text : AppColors.border),
         ),
         child: InkWell(
-          customBorder: const StadiumBorder(),
+          borderRadius: BorderRadius.circular(NuancierMetrics.radius),
           onTap: onTap,
           // As wide as its label (widthFactor 1): in a Wrap, an aligned
           // Container would take the whole line. A parent that forces a

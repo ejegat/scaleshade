@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/nuancier_style.dart';
 
 /// Numbered circle in the paint's colour: a swatch of the kit's palette
 /// (charter). The number is black or white, whichever reads best.
@@ -64,7 +65,7 @@ class StatusChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(NuancierMetrics.radius),
       ),
       child: Text(
         label,

@@ -134,10 +134,17 @@ peint pas, scan des codes-barres (pot et boîte ; `mobile_scanner` refusé pour 
 
 **Design** : orange réservé aux actions et à la sélection ; cases « peinte » en vert ; pastilles posées décalées
 avec un trait vers la pièce ; code à côté des pastilles.
-Style de composants « Nuancier » (choisi par Eric le 07/12/2026) : widgets de `lib/core/widgets` (`SwatchButton`,
-`UnderlineButton`, `StatusTag`, `PaintCard` avec `trailing` et `swatchIcon`) et `lib/core/theme/nuancier_style.dart`,
-adopté écran par écran (écran Stock fait) ; `pill_button`, `swatch_dot` et `paint_tile` restent tant qu'un écran
-n'est pas migré.
+Style de composants « Nuancier » (choisi par Eric le 07/12/2026) adopté pour **toute l'appli** ; **écran Stock = écran
+de référence** (validé le 07/12/2026). Widgets de `lib/core/widgets` : `SwatchButton` (action principale : bloc encre +
+bande orange), `UnderlineButton` (action secondaire soulignée), `NuancierCounter` (− valeur +), `FilterTabs` (choix
+unique en onglets soulignés, petit titre gris par groupe), `StatusTag`, `PaintCard` (`trailing`, `swatchIcon`, `dense`) ;
+jetons `NuancierStyle` / `NuancierMetrics` (`lib/core/theme/nuancier_style.dart`). Règle : **une seule `SwatchButton` par
+écran ou panneau**, le reste en `UnderlineButton`. Thème Material aligné (lot 0) : `FilledButton` en encre, angles 4 px
+partout sauf les dialogues (16 px). Migration par lots (1 Catalogue et ajout au stock, 2 Maquettes, 3 Préparation,
+4 Établi), apparence seulement. Anciens widgets : `PillButton` (angles 4 px) reste pour les interrupteurs et choix
+dans une ligne, remplacé ailleurs par `FilterTabs` ou `UnderlineButton` ; `SwatchDot` (pastille ronde numérotée) gardé ;
+`StatusChip` (angles 4 px) gardé pour la confiance des correspondances ; `CountStepper` jusqu'à la 8.3 ; `PaintTile`
+remplacé par `PaintCard` aux lots 1 et 3.
 
 ## Choix techniques
 
@@ -176,11 +183,12 @@ Ordre décidé avec Eric le 06/12/2026 (brique 7 révisée) :
 1. **7c** déclaration des pièces (validée le 06/12/2026).
 2. **7d** pose guidée : 7d-1 puis 7d-2. Retour d'Eric (06/12/2026) : les pastilles posées masquent trop la
    page scannée et l'empêchent de repérer toutes les couleurs ; à régler dans la 7d (pastilles plus petites ou
-   translucides, masquables).
+   translucides, masquables). `placement_screen` et ses dialogues passent au style « Nuancier » après la 7d-2
+   (hors migration par lots).
 3. **7e** export d'entraînement adapté aux saisies.
 4. **Brique 8** achats (prompt séparé d'Eric ; 8.1 stock validée) : 8.2 onglet Besoins
    (`KitExtraNeeds`), 8.3 liste calculée (`PurchaseMarks`, suppression de `ShoppingItems`), 8.4 export générique.
-5. **Brique 9** : variantes (9a, 9b, 9c).
+   `shopping_screen` est refait en 8.3 directement dans le style « Nuancier » (hors migration par lots).5. **Brique 9** : variantes (9a, 9b, 9c).
 6. **Détecteur de repères** (§7 de la spec) dès 10 à 20 notices vérifiées : il **propose** marques et pièces
    dans l'écran de pose.
 7. **Reconstruction du catalogue** avec Revell Email Color (quand Eric le décide).

@@ -42,9 +42,9 @@ ThemeData buildAppTheme() {
     scaffoldBackgroundColor: AppColors.background,
   );
 
-  final buttonShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(12),
-  );
+  // Nuancier style: square-ish corners everywhere (4 px).
+  const corners = BorderRadius.all(Radius.circular(NuancierMetrics.radius));
+  const buttonShape = RoundedRectangleBorder(borderRadius: corners);
 
   return base.copyWith(
     extensions: const [NuancierStyle.light],
@@ -56,7 +56,11 @@ ThemeData buildAppTheme() {
       bodyMedium: base.textTheme.bodyMedium?.copyWith(fontSize: 15),
     ),
     filledButtonTheme: FilledButtonThemeData(
+      // Ink, as the Nuancier primary block; the accent stripe comes only
+      // with SwatchButton.
       style: FilledButton.styleFrom(
+        backgroundColor: AppColors.text,
+        foregroundColor: AppColors.surface,
         minimumSize: const Size(kMinTouchTarget, 52),
         padding: const EdgeInsets.symmetric(horizontal: 22),
         shape: buttonShape,
@@ -81,6 +85,7 @@ ThemeData buildAppTheme() {
       style: TextButton.styleFrom(
         foregroundColor: AppColors.text,
         minimumSize: const Size(kMinTouchTarget, kMinTouchTarget),
+        shape: buttonShape,
       ),
     ),
     checkboxTheme: CheckboxThemeData(
@@ -112,26 +117,24 @@ ThemeData buildAppTheme() {
       color: AppColors.surface,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(16)),
-      ),
+      shape: buttonShape,
     ),
-    // Text fields of the charter: white, rounded, grey border, dark when
-    // focused.
+    // Text fields of the charter: white, 4 px corners, grey border, dark
+    // when focused.
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: corners,
         borderSide: const BorderSide(color: AppColors.border),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: corners,
         borderSide: const BorderSide(color: AppColors.border),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: corners,
         borderSide: const BorderSide(color: AppColors.text, width: 2),
       ),
     ),
