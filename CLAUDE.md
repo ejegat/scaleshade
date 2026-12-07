@@ -142,7 +142,8 @@ mon choix), `PaintCard` (`trailing`, `swatchIcon`, `dense`), `NuancierTile` (lig
 jetons `NuancierStyle` / `NuancierMetrics` (`lib/core/theme/nuancier_style.dart`). Règle : **une seule `SwatchButton` par
 écran ou panneau**, le reste en `UnderlineButton`. Thème Material aligné (lot 0) : `FilledButton` en encre, angles 4 px
 partout sauf les dialogues (16 px). Migration par lots (1 Catalogue et ajout au stock, 2 Maquettes, 3 Préparation,
-4 Établi), apparence seulement. Anciens widgets : `PillButton` (angles 4 px) reste pour les interrupteurs et choix
+4 Établi), apparence seulement, **terminée le 07/12/2026** (charte : `docs/screens.md`) ; une sélection se marque en
+encre, plus en orange. Anciens widgets : `PillButton` (angles 4 px) reste pour les interrupteurs et choix
 dans une ligne, remplacé ailleurs par `FilterTabs` ou `UnderlineButton` ; `SwatchDot` (pastille ronde numérotée) gardé ;
 `StatusChip` (angles 4 px) gardé pour la confiance des correspondances ; `CountStepper` jusqu'à la 8.3 ; `PaintTile`
 supprimé (remplacé par `PaintCard` / `PaintChoiceCard`).

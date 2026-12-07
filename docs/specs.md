@@ -1,6 +1,6 @@
 # ScaleShade — Spécifications des besoins
 
-Nov 29, 2026 · @Eric · mise à jour le 6 déc. 2026 (alignement avec le développement, briques 0 à 7c-1 ; parcours de préparation revu avec Eric)
+Nov 29, 2026 · @Eric · mise à jour le 7 déc. 2026 (alignement avec le développement, briques 0 à 7d ; parcours de préparation revu avec Eric ; style « Nuancier » pour toute l'appli)
 
 Specs détaillées à part : `docs/specs_lecture_auto.md` (brique 7, lecture automatique) et
 `docs/specs_variantes.md` (brique 9, variantes de schéma). Plan de développement en briques : `CLAUDE.md`.
@@ -281,17 +281,24 @@ Décidée avec Eric : la V1 couvre le trajet notice → palette → stock → li
 | Variantes de schéma (remplacer, scinder, comparer) | Indispensable | Brique 9, décidée le 05/12/2026 |
 | Suivi d'avancement | Indispensable | Simplifie la reprise d'une maquette |
 
-## État et reste à faire (06/12/2026)
+## État et reste à faire (07/12/2026)
 
 Validé par Eric : briques 0 à 6, 7a, 7b, parcours de préparation, **7c** (déclaration des pièces, onglet
-« Pièces ») et **8.1** (stock en pots fermés et ouverts, consommables). Les données de stock de la tablette sont
-des essais d'affichage : pas de reprise des anciens nombres de pots.
+« Pièces »), **7d-1** (poses à plusieurs couleurs, marques de couleur, migration, établi) et **8.1** (stock en pots
+fermés et ouverts, consommables). Les données de stock de la tablette sont des essais d'affichage : pas de reprise
+des anciens nombres de pots.
+
+**Style « Nuancier »** (07/12/2026) : choisi par Eric pour toute l'appli, l'écran Stock servant de référence
+(charte dans `docs/screens.md`). Passage fait en cinq lots, apparence seulement (ni comportement, ni données, ni
+navigation changés) : 0 thème et composants communs, 1 catalogue et ajout au stock, 2 maquettes, 3 préparation
+(notice, recadrage, étapes, tableau des couleurs, pièces, palette et ses dialogues, repères), 4 établi (reprise,
+étape, pièces peintes, arrivée sur une étape). Restent à faire dans ce style : la liste d'achats (en 8.3) et
+l'écran Pastilles (après la 7d-2).
 
 Reste à faire, dans l'ordre :
-1. **7d** pose guidée : 7d-1 (poses à plusieurs couleurs, marques de couleur, migration, établi), puis 7d-2
-   (outils Pastille et Pièce, « Étape vérifiée »). Retour d'Eric à traiter : les pastilles posées masquent trop la
-   page scannée ; elles doivent laisser voir les repères imprimés et pouvoir se masquer d'un geste
-   (`docs/specs_lecture_auto.md` §5.6).
+1. **7d-2** pose guidée (outils Pastille et Pièce, « Étape vérifiée », page lisible avec pastilles masquables,
+   `docs/specs_lecture_auto.md` §5.6) : faite, **à valider** par Eric ; puis l'écran Pastilles et ses dialogues
+   passent au style « Nuancier ».
 2. **7e** export d'entraînement adapté aux saisies de la 7d.
 3. **Brique 8** achats : 8.2 besoins par maquette, 8.3 liste d'achats calculée, 8.4 export.
 4. **Brique 9** variantes de schéma (9a, 9b, 9c).

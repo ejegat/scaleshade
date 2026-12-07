@@ -15,6 +15,27 @@ un navigateur) : s'en servir pour la disposition, les textes et les couleurs, pa
 - Pastille = cercle numéroté de la teinte de la peinture. Pastille pré-placée à vérifier = contour pointillé orange.
 - Navigation principale : rail vertical sombre à gauche (Maquettes, Stock, Achats, Catalogue).
 
+### Style « Nuancier » (choisi par Eric le 07/12/2026)
+
+Appliqué à toute l'appli ; **l'écran Stock est l'écran de référence**. Les maquettes ci-dessous datent d'avant :
+garder leur disposition et leurs textes, mais leur apparence est remplacée par ce style.
+
+- **Une seule action principale par écran ou par panneau** : bloc encre `#1E2124`, texte blanc, bande orange à
+  gauche. Les autres actions sont du texte souligné (icône facultative) ; une suppression est soulignée en rouge.
+- **Orange** : seulement la bande de l'action principale (et les repères « à vérifier » de la lecture
+  automatique). Une sélection se marque en **encre** : cadre de 2 px ou onglet souligné.
+- **Choix unique** (filtres, outils, schéma, format) : onglets soulignés, l'onglet choisi en gras avec un trait de
+  3 px, un petit titre gris au-dessus de chaque groupe. Les petites pastilles arrondies restent pour les
+  interrupteurs (« En stock », « Mes notes ») et les choix sur une ligne (« Elle est peinte » / « À peindre »).
+- **État** (stock, équivalence, pièce peinte) : icône + libellé + trait de couleur dessous, jamais un fond coloré
+  seul. Couleurs des traits : celles des états ci-dessus (texte foncé).
+- **Cartes et lignes à choisir** : fond blanc, bordure de 1 px, sélection en cadre encre de 2 px. Carte de
+  peinture : bande de la teinte à gauche, code en gras, marque · nom, état ; version serrée dans les listes.
+- **Compteurs** : − valeur + (pots fermés, pots ouverts).
+- **Angles** : 4 px partout, 16 px pour les dialogues. Cibles tactiles ≥ 44 px, action principale ≥ 52 px de haut.
+- Hors de ce passage, refaits plus tard directement dans ce style : la liste d'achats (brique 8.3) et l'écran
+  Pastilles avec ses dialogues (après la validation de la 7d-2).
+
 ## Écrans
 
 | # | Fichier | Écran | Contenu clé |
@@ -28,18 +49,19 @@ un navigateur) : s'en servir pour la disposition, les textes et les couleurs, pa
 | 6 | ArriveeEtape | Arrivée sur une étape | dialogue : couleurs non marquées peintes, « Elle est peinte » / « À peindre » |
 | 7 | Etape | Étape en cours | page avec pastilles (peintes estompées + coche), cases par couleur de pièce, Pot ouvert / Pot terminé, Étape terminée |
 | 8 | PiecesPeintes | Pièces peintes et grappes | vue par grappe (états colorés), bascule Par couleur / Liste, filtre par pastille |
-| 9 | Stock | Stock de peintures | recherche, filtres par marque et habituelles, liste (teinte, marque, code, nom, pots, habituelle), bouton Ajouter |
-| 10 | AjoutStock | Ajouter un pot | marque, gamme, recherche de la référence, nombre de pots, état, habituelle, Terminé / Suivant |
+| 9 | Stock | Stock de peintures et consommables (**écran de référence du style Nuancier**) | recherche, filtres en onglets (peintures ou consommables, marque, pots), cartes (teinte, code, marque · nom, état), pots fermés et ouverts avec − / +, total (« vide » à 0), Ajouter |
+| 10 | AjoutStock | Ajouter au stock | marque et gamme en onglets, recherche de la référence (ou « Autre marque », ou un consommable nommé), pots fermés et ouverts (− valeur +), Terminé / Suivant |
 | 11 | Achats | Liste d'achats (tablette) | lignes par marque avec origine, Partager PDF/Markdown, panneau « Je ne trouve pas » |
 | 12 | AchatsTelephone | Liste reçue sur le téléphone | PDF 390 × 844 : cases à cocher, « Si introuvable : » avec équivalents |
 
 ## Écrans ajoutés pendant le développement (sans maquette)
 
-Construits selon la charte ci-dessus, validés avec Eric sur la tablette en même temps que leur brique.
+Construits selon la charte ci-dessus, validés avec Eric sur la tablette en même temps que leur brique, puis
+passés au style « Nuancier » (07/12/2026).
 
 | Écran | Brique | Contenu clé |
 | --- | --- | --- |
-| Maquettes | 2 | liste des maquettes avec filtres par statut (En cours, Stock de boîtes, Terminées ; « En préparation » à ajouter, décidé le 06/12/2026), « + Maquette » ; toucher une maquette ouvre sa notice |
+| Maquettes | 2 | liste des maquettes avec filtres par statut en onglets (Toutes, En cours, En préparation, Stock de boîtes, Terminées, avec leur nombre), statut de chaque maquette en étiquette (icône + trait), « + Maquette » ; toucher une maquette ouvre sa notice, ou sa Reprise si elle est en cours |
 | Marques de maquettes | 2 | liste modifiable des fabricants de boîtes (« Gérer les marques ») |
 | Catalogue | 1, 5 | références par marque et gamme, correspondances perso (colonne « Corresp. ») |
 | Gérer le catalogue | 1 | ajout, modification, suppression de marques, gammes et références |
