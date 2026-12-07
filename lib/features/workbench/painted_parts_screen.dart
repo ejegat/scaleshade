@@ -585,8 +585,8 @@ class _PartChip extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(left: 3),
                       child: _ColourMark(
-                        color: reviews[p.placement.swatchId]?.color,
-                        painted: p.placement.isPainted,
+                        color: reviews[p.swatchId]?.color,
+                        painted: p.isPainted,
                       ),
                     ),
                 ],
@@ -647,7 +647,7 @@ class _PartsTable extends StatelessWidget {
             child: Row(
               children: [
                 for (final p in part.placements) ...[
-                  if (reviews[p.placement.swatchId] case final r?) ...[
+                  if (reviews[p.swatchId] case final r?) ...[
                     SwatchDot(
                       number: r.swatch.number,
                       color: r.color,
@@ -657,10 +657,10 @@ class _PartsTable extends StatelessWidget {
                     Text(
                       r.swatch.manualCode,
                       style: TextStyle(
-                        decoration: p.placement.isPainted
+                        decoration: p.isPainted
                             ? TextDecoration.lineThrough
                             : null,
-                        color: p.placement.isPainted
+                        color: p.isPainted
                             ? AppColors.textSecondary
                             : AppColors.text,
                       ),
@@ -702,7 +702,7 @@ Future<void> showPartColours(
     context: context,
     builder: (context) => _PartColoursDialog(
       reference: part.reference,
-      placementIds: [for (final p in part.placements) p.placement.id],
+      colourIds: [for (final p in part.placements) p.id],
       reviews: reviews,
       kitId: data.progress.steps.firstOrNull?.step.kitId,
       stepNumber: data.progress.numberOf,
@@ -713,14 +713,14 @@ Future<void> showPartColours(
 class _PartColoursDialog extends ConsumerWidget {
   const _PartColoursDialog({
     required this.reference,
-    required this.placementIds,
+    required this.colourIds,
     required this.reviews,
     required this.kitId,
     required this.stepNumber,
   });
 
   final String reference;
-  final List<int> placementIds;
+  final List<int> colourIds;
   final Map<int, SwatchReview> reviews;
   final int? kitId;
   final int Function(int stepId) stepNumber;
@@ -734,7 +734,7 @@ class _PartColoursDialog extends ConsumerWidget {
     final placements =
         [
           for (final p in all)
-            if (placementIds.contains(p.placement.id)) p,
+            if (colourIds.contains(p.id)) p,
         ]..sort(
           (a, b) =>
               stepNumber(a.placement.stepId)
@@ -749,12 +749,11 @@ class _PartColoursDialog extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final p in placements)
-              if (reviews[p.placement.swatchId] case final r?)
+              if (reviews[p.swatchId] case final r?)
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
-                  value: p.placement.isPainted,
-                  onChanged: (v) =>
-                      repo.setPainted([p.placement.id], v ?? false),
+                  value: p.isPainted,
+                  onChanged: (v) => repo.setPainted([p.id], v ?? false),
                   fillColor: WidgetStateProperty.resolveWith(
                     (states) => states.contains(WidgetState.selected)
                         ? AppColors.inStockText

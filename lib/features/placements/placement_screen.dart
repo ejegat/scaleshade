@@ -70,7 +70,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     StepWithZones step,
     StepZone zone,
     List<PaletteSwatch> swatches,
-    List<PlacedSwatch> stepPlacements,
+    List<PlacedPart> stepPlacements,
   ) async {
     if (_moving case final moving?) {
       setState(() => _moving = null);
@@ -92,8 +92,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
       lastSprue: _lastSprue,
       marked: {
         for (final p in stepPlacements)
-          if (p.placement.swatchId == swatch.id)
-            if (p.part case final part?) part.reference,
+          if (p.colours.any((c) => c.swatchId == swatch.id)) p.partLabel,
       },
     );
     if (picked == null) return;
@@ -118,24 +117,20 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
       setState(() => _moving = null);
       return;
     }
-    final swatch = swatches
-        .where((s) => s.id == placed.placement.swatchId)
-        .firstOrNull;
-    final noPart = placed.part == null;
+    final swatch = swatches.where((s) => s.id == placed.swatchId).firstOrNull;
     final action = await showDialog<String>(
       context: context,
       builder: (context) => SimpleDialog(
         title: Text(
-          '${noPart ? 'Sans pièce' : placed.partLabel} · '
+          '${placed.partLabel} · '
           '${swatch == null ? 'couleur' : _swatchTitle(swatch)}',
         ),
         children: [
           for (final (value, icon, label) in [
-            if (noPart) ('part', Icons.tag, 'Choisir la pièce'),
-            if (!noPart) ('part', Icons.tag, 'Changer la pièce'),
+            ('part', Icons.tag, 'Changer la pièce'),
             ('swatch', Icons.palette_outlined, 'Changer la couleur'),
-            ('move', Icons.open_with, 'Déplacer la pastille'),
-            ('delete', Icons.delete_outline, 'Retirer la pastille'),
+            ('move', Icons.open_with, 'Déplacer la pièce'),
+            ('delete', Icons.delete_outline, 'Retirer cette couleur'),
           ])
             SimpleDialogOption(
               onPressed: () => Navigator.pop(context, value),
@@ -163,47 +158,41 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
           title:
               'Pièce en ${swatch == null ? 'couleur' : _swatchTitle(swatch)}',
           sprues: ref.read(spruesProvider(widget.kitId)).value ?? const [],
-          initialReference: placed.part?.reference,
-          initialSprueId: placed.part?.sprueId,
+          initialReference: placed.part.reference,
+          initialSprueId: placed.part.sprueId,
         );
         if (picked != null) {
-          await _repo.updatePlacement(
+          await _repo.changePart(
             widget.kitId,
-            placed,
-            partReference: picked.reference,
+            placed.placement,
+            picked.reference,
             sprue: picked.sprue,
           );
         }
       case 'swatch':
-        final id = await _chooseSwatch(swatches, placed.placement.swatchId);
-        if (id != null) {
-          await _repo.updatePlacement(widget.kitId, placed, swatchId: id);
-        }
+        final id = await _chooseSwatch(swatches, placed.swatchId);
+        if (id != null) await _repo.changeColour(placed, id);
       case 'move':
         setState(() => _moving = placed);
       case 'delete':
-        await _repo.deletePlacement(placed);
+        await _repo.removeColour(placed);
         if (!mounted) return;
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
             SnackBar(
-              content: Text(
-                noPart
-                    ? 'Pastille sans pièce retirée'
-                    : 'Pastille retirée de ${placed.partLabel}',
-              ),
+              content: Text('Couleur retirée de ${placed.partLabel}'),
               action: SnackBarAction(
                 label: 'Annuler',
                 onPressed: () => _repo.addPlacement(
                   kitId: widget.kitId,
                   stepId: placed.placement.stepId,
                   pageId: placed.placement.pageId,
-                  swatchId: placed.placement.swatchId,
-                  partReference: placed.part?.reference,
+                  swatchId: placed.swatchId,
+                  partReference: placed.partLabel,
                   x: placed.placement.x,
                   y: placed.placement.y,
-                  painted: placed.placement.isPainted,
+                  painted: placed.isPainted,
                 ),
               ),
             ),
@@ -283,7 +272,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     final allSwatches =
         ref.watch(swatchesProvider(widget.kitId)).value ?? const [];
     final placements =
-        ref.watch(placementsProvider(widget.kitId)).value ?? const [];
+        ref.watch(placedPartsProvider(widget.kitId)).value ?? const [];
     final store = ref.watch(photoStoreProvider).value;
     // Kept up to date for the part picker.
     ref.watch(partsProvider(widget.kitId));
@@ -313,6 +302,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
       for (final p in placements)
         if (p.placement.stepId == step?.step.id) p,
     ];
+    final stepColours = [for (final p in stepPlacements) ...p.swatches];
 
     return Scaffold(
       body: SafeArea(
@@ -382,7 +372,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 12),
-                                _banner(stepPlacements, swatchById),
+                                _banner(stepColours, swatchById),
                               ],
                             ),
                     ),
@@ -392,8 +382,8 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                     child: _palettePanel(
                       swatches,
                       looks,
-                      stepPlacements.length,
-                      placements.length,
+                      stepColours.length,
+                      placements.fold(0, (n, p) => n + p.colours.length),
                     ),
                   ),
                 ],
@@ -492,10 +482,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
   ) {
     if (_moving != null) {
       return _bannerBox(
-        _moving!.part == null
-            ? 'Touchez le nouvel emplacement de la pastille.'
-            : 'Touchez le nouvel emplacement de la pastille '
-                  '${_moving!.partLabel}.',
+        'Touchez le nouvel emplacement de la pièce ${_moving!.partLabel}.',
         AppColors.toCheck,
         AppColors.toCheckText,
         Icons.open_with,
@@ -507,7 +494,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
       return _bannerBox(
         mine.isEmpty
             ? 'Aucune couleur posée sur cette étape.'
-            : '${plural(mine.length, 'pastille')} sur cette '
+            : '${plural(mine.length, 'couleur')} sur cette '
                   'étape, déjà peintes.',
         AppColors.background,
         AppColors.textSecondary,
@@ -595,8 +582,10 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                 const SizedBox(height: 16),
                 const Text(
                   'Choisissez une couleur, puis touchez la pièce sur la page. '
-                  'Touchez une pastille posée pour la changer, la déplacer '
-                  'ou la retirer. Deux doigts : zoomer.',
+                  'Une pièce en plusieurs couleurs : refaites-le avec chaque '
+                  'couleur, elles se rangent côte à côte. Touchez une '
+                  'pastille posée pour la changer, déplacer la pièce ou '
+                  'retirer la couleur. Deux doigts : zoomer.',
                   style: TextStyle(
                     fontSize: 13,
                     color: AppColors.textSecondary,
@@ -606,7 +595,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                 const Divider(),
                 const SizedBox(height: 12),
                 Text(
-                  '${plural(onStep, 'pastille')} sur cette étape · '
+                  '${plural(onStep, 'couleur')} sur cette étape · '
                   '$total sur la notice',
                   style: const TextStyle(fontSize: 14),
                 ),

@@ -19,8 +19,8 @@ String? toPaintBefore(
 ) {
   final bySwatch = <PaletteSwatch, Set<String>>{};
   for (final placed in stepPlacements) {
-    if (placed.placement.isPainted) continue;
-    final swatch = swatches[placed.placement.swatchId];
+    if (placed.isPainted) continue;
+    final swatch = swatches[placed.swatchId];
     if (swatch == null) continue;
     bySwatch.putIfAbsent(swatch, () => {}).add(placed.partLabel);
   }

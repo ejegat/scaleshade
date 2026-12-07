@@ -2,7 +2,7 @@
 /// placements (spec: "Reprise à l'établi"). Nothing here is stored.
 library;
 
-import '../../core/database/app_database.dart' show PaletteSwatch;
+import '../../core/database/app_database.dart' show ColourMark, PaletteSwatch;
 import '../placements/placement_repository.dart';
 import '../steps/step_repository.dart';
 
@@ -13,14 +13,10 @@ class ColourGroup {
   final PaletteSwatch swatch;
   final List<PlacedSwatch> placements;
 
-  /// Part references in reading order, once each (« sans pièce » last).
-  List<String> get parts => [
-    ...{
-      for (final p in placements)
-        if (p.part case final part?) part.reference,
-    }.toList()..sort(comparePartReferences),
-    if (placements.any((p) => p.part == null)) 'sans pièce',
-  ];
+  /// Part references in reading order, once each.
+  List<String> get parts =>
+      {for (final p in placements) p.partLabel}.toList()
+        ..sort(comparePartReferences);
 }
 
 /// Painted and placed colours of one swatch.
@@ -31,10 +27,15 @@ class KitProgress {
     required this.steps,
     required this._placements,
     required List<PaletteSwatch> swatches,
+    this._marks = const [],
   }) : _swatches = {for (final s in swatches) s.id: s};
 
   final List<StepWithZones> steps;
   final List<PlacedSwatch> _placements;
+
+  /// Colour markers boxed on the manual: they count in a step's colours,
+  /// with or without a part.
+  final List<ColourMark> _marks;
   final Map<int, PaletteSwatch> _swatches;
 
   late final Map<int, int> _stepNumbers = {
@@ -56,26 +57,31 @@ class KitProgress {
     return steps.sublist(index, (index + 2).clamp(0, steps.length));
   }
 
-  /// Number of the first step where colour [swatchId] is placed; null when
-  /// it is placed nowhere yet.
+  /// Number of the first step where colour [swatchId] is placed or marked;
+  /// null when it is used nowhere yet.
   int? firstStepOf(int swatchId) {
     int? first;
-    for (final p in _placements) {
-      if (p.placement.swatchId != swatchId) continue;
-      final number = numberOf(p.placement.stepId);
+    for (final (stepId, id) in _uses) {
+      if (id != swatchId) continue;
+      final number = numberOf(stepId);
       if (first == null || number < first) first = number;
     }
     return first;
   }
 
-  /// Swatch ids placed on [stepId].
+  /// Steps and swatches of the placed colours and of the colour marks.
+  Iterable<(int, int)> get _uses => [
+    for (final p in _placements) (p.stepId, p.swatchId),
+    for (final m in _marks) (m.stepId, m.swatchId),
+  ];
+
+  /// Swatch ids placed or marked on [stepId].
   Set<int> swatchesOn(int stepId) => {
-    for (final p in _placements)
-      if (p.placement.stepId == stepId) p.placement.swatchId,
+    for (final (step, swatchId) in _uses)
+      if (step == stepId) swatchId,
   };
 
-  int get paintedCount =>
-      _placements.where((p) => p.placement.isPainted).length;
+  int get paintedCount => _placements.where((p) => p.isPainted).length;
   int get placedCount => _placements.length;
 
   /// Placements of a step, by swatch number then part.
@@ -85,19 +91,10 @@ class KitProgress {
         if (p.placement.stepId == stepId) p,
     ];
     list.sort((a, b) {
-      // A colour with no part comes after the parts.
-      final byPart = switch ((a.part, b.part)) {
-        (final pa?, final pb?) => comparePartReferences(
-          pa.reference,
-          pb.reference,
-        ),
-        (null, null) => 0,
-        (null, _) => 1,
-        (_, null) => -1,
-      };
+      final byPart = comparePartReferences(a.partLabel, b.partLabel);
       if (byPart != 0) return byPart;
-      return (_swatches[a.placement.swatchId]?.number ?? 0).compareTo(
-        _swatches[b.placement.swatchId]?.number ?? 0,
+      return (_swatches[a.swatchId]?.number ?? 0).compareTo(
+        _swatches[b.swatchId]?.number ?? 0,
       );
     });
     return list;
@@ -106,14 +103,11 @@ class KitProgress {
   /// "2e couleur" when the part has several colours at this step and this
   /// is not the first one; null otherwise.
   String? colourRank(PlacedSwatch placed) {
-    if (placed.part == null) return null;
     final samePart = [
-      for (final p in placementsOf(placed.placement.stepId))
-        if (p.part?.id == placed.part!.id) p,
+      for (final p in placementsOf(placed.stepId))
+        if (p.part.id == placed.part.id) p,
     ];
-    final index = samePart.indexWhere(
-      (p) => p.placement.id == placed.placement.id,
-    );
+    final index = samePart.indexWhere((p) => p.id == placed.id);
     return index > 0 ? '${index + 1}e couleur' : null;
   }
 
@@ -121,9 +115,9 @@ class KitProgress {
   List<SwatchCount> get perSwatch {
     final counts = <int, ({int painted, int total})>{};
     for (final p in _placements) {
-      final c = counts[p.placement.swatchId] ?? (painted: 0, total: 0);
-      counts[p.placement.swatchId] = (
-        painted: c.painted + (p.placement.isPainted ? 1 : 0),
+      final c = counts[p.swatchId] ?? (painted: 0, total: 0);
+      counts[p.swatchId] = (
+        painted: c.painted + (p.isPainted ? 1 : 0),
         total: c.total + 1,
       );
     }
@@ -141,8 +135,7 @@ class KitProgress {
     if (now == null) return 0;
     return {
       for (final p in _placements)
-        if (p.placement.isPainted && numberOf(p.placement.stepId) > now)
-          if (p.part case final part?) part.id,
+        if (p.isPainted && numberOf(p.placement.stepId) > now) p.part.id,
     }.length;
   }
 
@@ -152,7 +145,7 @@ class KitProgress {
     if (step == null) return const [];
     return _group(
       _placements.where(
-        (p) => p.placement.stepId == step.step.id && !p.placement.isPainted,
+        (p) => p.placement.stepId == step.step.id && !p.isPainted,
       ),
     );
   }
@@ -166,8 +159,8 @@ class KitProgress {
     return _group(
       _placements.where(
         (p) =>
-            colours.contains(p.placement.swatchId) &&
-            !p.placement.isPainted &&
+            colours.contains(p.swatchId) &&
+            !p.isPainted &&
             numberOf(p.placement.stepId) > now,
       ),
     );
@@ -181,7 +174,7 @@ class KitProgress {
     return _group(
       _placements.where((p) {
         final n = numberOf(p.placement.stepId);
-        return !p.placement.isPainted && n > now && n <= now + count;
+        return !p.isPainted && n > now && n <= now + count;
       }),
     );
   }
@@ -198,7 +191,7 @@ class KitProgress {
   List<ColourGroup> _group(Iterable<PlacedSwatch> placements) {
     final groups = <int, List<PlacedSwatch>>{};
     for (final p in placements) {
-      groups.putIfAbsent(p.placement.swatchId, () => []).add(p);
+      groups.putIfAbsent(p.swatchId, () => []).add(p);
     }
     final list = [
       for (final MapEntry(:key, :value) in groups.entries)

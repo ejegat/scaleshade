@@ -460,7 +460,7 @@ class _ToDoCard extends ConsumerWidget {
 
     void tick(ColourGroup group) => ref
         .read(placementRepositoryProvider)
-        .setPainted([for (final p in group.placements) p.placement.id], true);
+        .setPainted([for (final p in group.placements) p.id], true);
 
     return Card(
       child: ListView(

@@ -34,15 +34,15 @@ class PartProgress {
   final List<PlacedSwatch> placements;
   final PartState state;
 
-  int get painted => placements.where((p) => p.placement.isPainted).length;
+  int get painted => placements.where((p) => p.isPainted).length;
   int get total => placements.length;
 
   static PartState _stateOf(List<PlacedSwatch> placements, int? currentId) {
     if (placements.isEmpty) return PartState.none;
-    final painted = placements.where((p) => p.placement.isPainted).length;
+    final painted = placements.where((p) => p.isPainted).length;
     if (painted == placements.length) return PartState.painted;
     if (placements.any(
-      (p) => !p.placement.isPainted && p.placement.stepId == currentId,
+      (p) => !p.isPainted && p.placement.stepId == currentId,
     )) {
       return PartState.blocking;
     }
@@ -85,7 +85,7 @@ class PaintedParts {
     this.swatchId,
   }) : _placements = [
          for (final p in placements)
-           if (swatchId == null || p.placement.swatchId == swatchId) p,
+           if (swatchId == null || p.swatchId == swatchId) p,
        ];
 
   final KitProgress progress;
@@ -110,11 +110,7 @@ class PaintedParts {
   List<PartProgress> _partsOf(Iterable<PlacedSwatch> placements) {
     final byPart = <String, List<PlacedSwatch>>{};
     for (final p in placements) {
-      // Colours with no part: one line per step.
-      final key =
-          p.part?.reference ??
-          'Sans pièce · étape ${progress.numberOf(p.placement.stepId)}';
-      byPart.putIfAbsent(key, () => []).add(p);
+      byPart.putIfAbsent(p.partLabel, () => []).add(p);
     }
     final list = [
       for (final MapEntry(:key, :value) in byPart.entries)
@@ -125,8 +121,7 @@ class PaintedParts {
   }
 
   /// Declared sprues with their parts (those without a colour too, unless
-  /// a colour filter is set), then parts with no sprue, then colours with
-  /// no part.
+  /// a colour filter is set), then parts with no sprue.
   List<PartGroup> get bySprue {
     final placed = {for (final p in parts) p.reference: p};
     final groups = <PartGroup>[];
@@ -156,12 +151,10 @@ class PaintedParts {
         );
       }
     }
-    final rest = <PartProgress>[];
-    final free = <PartProgress>[];
-    for (final p in parts) {
-      if (used.contains(p.reference)) continue;
-      (p.placements.firstOrNull?.part == null ? free : rest).add(p);
-    }
+    final rest = [
+      for (final p in parts)
+        if (!used.contains(p.reference)) p,
+    ];
     if (swatchId == null) {
       for (final d in declared) {
         if (d.sprueId == null && !placed.containsKey(d.reference)) {
@@ -180,23 +173,18 @@ class PaintedParts {
         ),
       );
     }
-    if (free.isNotEmpty) {
-      groups.add(PartGroup(title: 'Sans pièce', parts: free));
-    }
     return groups;
   }
 
   /// The sprue of a placed part.
   static int? _sprueOf(PartProgress part) =>
-      part.placements.firstOrNull?.part?.sprueId;
+      part.placements.firstOrNull?.part.sprueId;
 
   /// Each colour in use with its parts (state for that colour only).
   List<ColourParts> get byColour => [
     for (final swatch in swatches)
       if (swatchId == null || swatch.id == swatchId)
-        if (_partsOf(
-              _placements.where((p) => p.placement.swatchId == swatch.id),
-            )
+        if (_partsOf(_placements.where((p) => p.swatchId == swatch.id))
             case final list when list.isNotEmpty)
           ColourParts(swatch, list),
   ];

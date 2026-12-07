@@ -3591,6 +3591,21 @@ class $StepZonesTable extends StepZones
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _isVerifiedMeta = const VerificationMeta(
+    'isVerified',
+  );
+  @override
+  late final GeneratedColumn<bool> isVerified = GeneratedColumn<bool>(
+    'is_verified',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_verified" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3601,6 +3616,7 @@ class $StepZonesTable extends StepZones
     width,
     height,
     isProposed,
+    isVerified,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3671,6 +3687,12 @@ class $StepZonesTable extends StepZones
         isProposed.isAcceptableOrUnknown(data['is_proposed']!, _isProposedMeta),
       );
     }
+    if (data.containsKey('is_verified')) {
+      context.handle(
+        _isVerifiedMeta,
+        isVerified.isAcceptableOrUnknown(data['is_verified']!, _isVerifiedMeta),
+      );
+    }
     return context;
   }
 
@@ -3712,6 +3734,10 @@ class $StepZonesTable extends StepZones
         DriftSqlType.bool,
         data['${effectivePrefix}is_proposed'],
       )!,
+      isVerified: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_verified'],
+      )!,
     );
   }
 
@@ -3733,6 +3759,10 @@ class StepZone extends DataClass implements Insertable<StepZone> {
   /// Proposed by the automatic reading (brick 7) and not checked by Eric
   /// yet. Any change by Eric makes it his own (false).
   final bool isProposed;
+
+  /// Eric checked the step on this page: every colour mark and part is
+  /// placed (brick 7d). Set on all the zones of a step at once.
+  final bool isVerified;
   const StepZone({
     required this.id,
     required this.stepId,
@@ -3742,6 +3772,7 @@ class StepZone extends DataClass implements Insertable<StepZone> {
     required this.width,
     required this.height,
     required this.isProposed,
+    required this.isVerified,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3754,6 +3785,7 @@ class StepZone extends DataClass implements Insertable<StepZone> {
     map['width'] = Variable<double>(width);
     map['height'] = Variable<double>(height);
     map['is_proposed'] = Variable<bool>(isProposed);
+    map['is_verified'] = Variable<bool>(isVerified);
     return map;
   }
 
@@ -3767,6 +3799,7 @@ class StepZone extends DataClass implements Insertable<StepZone> {
       width: Value(width),
       height: Value(height),
       isProposed: Value(isProposed),
+      isVerified: Value(isVerified),
     );
   }
 
@@ -3784,6 +3817,7 @@ class StepZone extends DataClass implements Insertable<StepZone> {
       width: serializer.fromJson<double>(json['width']),
       height: serializer.fromJson<double>(json['height']),
       isProposed: serializer.fromJson<bool>(json['isProposed']),
+      isVerified: serializer.fromJson<bool>(json['isVerified']),
     );
   }
   @override
@@ -3798,6 +3832,7 @@ class StepZone extends DataClass implements Insertable<StepZone> {
       'width': serializer.toJson<double>(width),
       'height': serializer.toJson<double>(height),
       'isProposed': serializer.toJson<bool>(isProposed),
+      'isVerified': serializer.toJson<bool>(isVerified),
     };
   }
 
@@ -3810,6 +3845,7 @@ class StepZone extends DataClass implements Insertable<StepZone> {
     double? width,
     double? height,
     bool? isProposed,
+    bool? isVerified,
   }) => StepZone(
     id: id ?? this.id,
     stepId: stepId ?? this.stepId,
@@ -3819,6 +3855,7 @@ class StepZone extends DataClass implements Insertable<StepZone> {
     width: width ?? this.width,
     height: height ?? this.height,
     isProposed: isProposed ?? this.isProposed,
+    isVerified: isVerified ?? this.isVerified,
   );
   StepZone copyWithCompanion(StepZonesCompanion data) {
     return StepZone(
@@ -3832,6 +3869,9 @@ class StepZone extends DataClass implements Insertable<StepZone> {
       isProposed: data.isProposed.present
           ? data.isProposed.value
           : this.isProposed,
+      isVerified: data.isVerified.present
+          ? data.isVerified.value
+          : this.isVerified,
     );
   }
 
@@ -3845,14 +3885,24 @@ class StepZone extends DataClass implements Insertable<StepZone> {
           ..write('top: $top, ')
           ..write('width: $width, ')
           ..write('height: $height, ')
-          ..write('isProposed: $isProposed')
+          ..write('isProposed: $isProposed, ')
+          ..write('isVerified: $isVerified')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, stepId, pageId, left, top, width, height, isProposed);
+  int get hashCode => Object.hash(
+    id,
+    stepId,
+    pageId,
+    left,
+    top,
+    width,
+    height,
+    isProposed,
+    isVerified,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3864,7 +3914,8 @@ class StepZone extends DataClass implements Insertable<StepZone> {
           other.top == this.top &&
           other.width == this.width &&
           other.height == this.height &&
-          other.isProposed == this.isProposed);
+          other.isProposed == this.isProposed &&
+          other.isVerified == this.isVerified);
 }
 
 class StepZonesCompanion extends UpdateCompanion<StepZone> {
@@ -3876,6 +3927,7 @@ class StepZonesCompanion extends UpdateCompanion<StepZone> {
   final Value<double> width;
   final Value<double> height;
   final Value<bool> isProposed;
+  final Value<bool> isVerified;
   const StepZonesCompanion({
     this.id = const Value.absent(),
     this.stepId = const Value.absent(),
@@ -3885,6 +3937,7 @@ class StepZonesCompanion extends UpdateCompanion<StepZone> {
     this.width = const Value.absent(),
     this.height = const Value.absent(),
     this.isProposed = const Value.absent(),
+    this.isVerified = const Value.absent(),
   });
   StepZonesCompanion.insert({
     this.id = const Value.absent(),
@@ -3895,6 +3948,7 @@ class StepZonesCompanion extends UpdateCompanion<StepZone> {
     required double width,
     required double height,
     this.isProposed = const Value.absent(),
+    this.isVerified = const Value.absent(),
   }) : stepId = Value(stepId),
        pageId = Value(pageId),
        left = Value(left),
@@ -3910,6 +3964,7 @@ class StepZonesCompanion extends UpdateCompanion<StepZone> {
     Expression<double>? width,
     Expression<double>? height,
     Expression<bool>? isProposed,
+    Expression<bool>? isVerified,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -3920,6 +3975,7 @@ class StepZonesCompanion extends UpdateCompanion<StepZone> {
       if (width != null) 'width': width,
       if (height != null) 'height': height,
       if (isProposed != null) 'is_proposed': isProposed,
+      if (isVerified != null) 'is_verified': isVerified,
     });
   }
 
@@ -3932,6 +3988,7 @@ class StepZonesCompanion extends UpdateCompanion<StepZone> {
     Value<double>? width,
     Value<double>? height,
     Value<bool>? isProposed,
+    Value<bool>? isVerified,
   }) {
     return StepZonesCompanion(
       id: id ?? this.id,
@@ -3942,6 +3999,7 @@ class StepZonesCompanion extends UpdateCompanion<StepZone> {
       width: width ?? this.width,
       height: height ?? this.height,
       isProposed: isProposed ?? this.isProposed,
+      isVerified: isVerified ?? this.isVerified,
     );
   }
 
@@ -3972,6 +4030,9 @@ class StepZonesCompanion extends UpdateCompanion<StepZone> {
     if (isProposed.present) {
       map['is_proposed'] = Variable<bool>(isProposed.value);
     }
+    if (isVerified.present) {
+      map['is_verified'] = Variable<bool>(isVerified.value);
+    }
     return map;
   }
 
@@ -3985,7 +4046,8 @@ class StepZonesCompanion extends UpdateCompanion<StepZone> {
           ..write('top: $top, ')
           ..write('width: $width, ')
           ..write('height: $height, ')
-          ..write('isProposed: $isProposed')
+          ..write('isProposed: $isProposed, ')
+          ..write('isVerified: $isVerified')
           ..write(')'))
         .toString();
   }
@@ -5327,25 +5389,11 @@ class $PlacementsTable extends Placements
   late final GeneratedColumn<int> partId = GeneratedColumn<int>(
     'part_id',
     aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES parts (id) ON DELETE CASCADE',
-    ),
-  );
-  static const VerificationMeta _swatchIdMeta = const VerificationMeta(
-    'swatchId',
-  );
-  @override
-  late final GeneratedColumn<int> swatchId = GeneratedColumn<int>(
-    'swatch_id',
-    aliasedName,
     false,
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES palette_swatches (id) ON DELETE CASCADE',
+      'REFERENCES parts (id) ON DELETE CASCADE',
     ),
   );
   static const VerificationMeta _pageIdMeta = const VerificationMeta('pageId');
@@ -5378,64 +5426,8 @@ class $PlacementsTable extends Placements
     type: DriftSqlType.double,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _isPaintedMeta = const VerificationMeta(
-    'isPainted',
-  );
   @override
-  late final GeneratedColumn<bool> isPainted = GeneratedColumn<bool>(
-    'is_painted',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("is_painted" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
-  );
-  static const VerificationMeta _isProposedMeta = const VerificationMeta(
-    'isProposed',
-  );
-  @override
-  late final GeneratedColumn<bool> isProposed = GeneratedColumn<bool>(
-    'is_proposed',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("is_proposed" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
-  );
-  static const VerificationMeta _isUncertainMeta = const VerificationMeta(
-    'isUncertain',
-  );
-  @override
-  late final GeneratedColumn<bool> isUncertain = GeneratedColumn<bool>(
-    'is_uncertain',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("is_uncertain" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    stepId,
-    partId,
-    swatchId,
-    pageId,
-    x,
-    y,
-    isPainted,
-    isProposed,
-    isUncertain,
-  ];
+  List<GeneratedColumn> get $columns => [id, stepId, partId, pageId, x, y];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -5464,14 +5456,8 @@ class $PlacementsTable extends Placements
         _partIdMeta,
         partId.isAcceptableOrUnknown(data['part_id']!, _partIdMeta),
       );
-    }
-    if (data.containsKey('swatch_id')) {
-      context.handle(
-        _swatchIdMeta,
-        swatchId.isAcceptableOrUnknown(data['swatch_id']!, _swatchIdMeta),
-      );
     } else if (isInserting) {
-      context.missing(_swatchIdMeta);
+      context.missing(_partIdMeta);
     }
     if (data.containsKey('page_id')) {
       context.handle(
@@ -5490,27 +5476,6 @@ class $PlacementsTable extends Placements
       context.handle(_yMeta, y.isAcceptableOrUnknown(data['y']!, _yMeta));
     } else if (isInserting) {
       context.missing(_yMeta);
-    }
-    if (data.containsKey('is_painted')) {
-      context.handle(
-        _isPaintedMeta,
-        isPainted.isAcceptableOrUnknown(data['is_painted']!, _isPaintedMeta),
-      );
-    }
-    if (data.containsKey('is_proposed')) {
-      context.handle(
-        _isProposedMeta,
-        isProposed.isAcceptableOrUnknown(data['is_proposed']!, _isProposedMeta),
-      );
-    }
-    if (data.containsKey('is_uncertain')) {
-      context.handle(
-        _isUncertainMeta,
-        isUncertain.isAcceptableOrUnknown(
-          data['is_uncertain']!,
-          _isUncertainMeta,
-        ),
-      );
     }
     return context;
   }
@@ -5532,10 +5497,6 @@ class $PlacementsTable extends Placements
       partId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}part_id'],
-      ),
-      swatchId: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}swatch_id'],
       )!,
       pageId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
@@ -5549,18 +5510,6 @@ class $PlacementsTable extends Placements
         DriftSqlType.double,
         data['${effectivePrefix}y'],
       )!,
-      isPainted: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}is_painted'],
-      )!,
-      isProposed: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}is_proposed'],
-      )!,
-      isUncertain: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}is_uncertain'],
-      )!,
     );
   }
 
@@ -5572,53 +5521,35 @@ class $PlacementsTable extends Placements
 
 class Placement extends DataClass implements Insertable<Placement> {
   final int id;
+
+  /// Tied to the step and the page, not to the zone: a zone is recreated
+  /// when the page is cropped again.
   final int stepId;
+  final int partId;
 
-  /// The part painted; null for a colour tied to the drawing with no part
-  /// named (a "free" placement).
-  final int? partId;
-  final int swatchId;
-
-  /// Page where the swatch is drawn (a step may span two pages).
+  /// Page where the part is drawn (a step may span two pages).
   final int pageId;
+
+  /// Point of the part's reference on the page.
   final double x;
   final double y;
-  final bool isPainted;
-
-  /// Proposed by the reading of the manual, not checked by Eric yet: only
-  /// shown on the placement screen, until he validates or changes it.
-  final bool isProposed;
-
-  /// A proposal the reading is unsure of (no part, an unknown or unused
-  /// part, two parts as close): never validated in bulk.
-  final bool isUncertain;
   const Placement({
     required this.id,
     required this.stepId,
-    this.partId,
-    required this.swatchId,
+    required this.partId,
     required this.pageId,
     required this.x,
     required this.y,
-    required this.isPainted,
-    required this.isProposed,
-    required this.isUncertain,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['step_id'] = Variable<int>(stepId);
-    if (!nullToAbsent || partId != null) {
-      map['part_id'] = Variable<int>(partId);
-    }
-    map['swatch_id'] = Variable<int>(swatchId);
+    map['part_id'] = Variable<int>(partId);
     map['page_id'] = Variable<int>(pageId);
     map['x'] = Variable<double>(x);
     map['y'] = Variable<double>(y);
-    map['is_painted'] = Variable<bool>(isPainted);
-    map['is_proposed'] = Variable<bool>(isProposed);
-    map['is_uncertain'] = Variable<bool>(isUncertain);
     return map;
   }
 
@@ -5626,16 +5557,10 @@ class Placement extends DataClass implements Insertable<Placement> {
     return PlacementsCompanion(
       id: Value(id),
       stepId: Value(stepId),
-      partId: partId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(partId),
-      swatchId: Value(swatchId),
+      partId: Value(partId),
       pageId: Value(pageId),
       x: Value(x),
       y: Value(y),
-      isPainted: Value(isPainted),
-      isProposed: Value(isProposed),
-      isUncertain: Value(isUncertain),
     );
   }
 
@@ -5647,14 +5572,10 @@ class Placement extends DataClass implements Insertable<Placement> {
     return Placement(
       id: serializer.fromJson<int>(json['id']),
       stepId: serializer.fromJson<int>(json['stepId']),
-      partId: serializer.fromJson<int?>(json['partId']),
-      swatchId: serializer.fromJson<int>(json['swatchId']),
+      partId: serializer.fromJson<int>(json['partId']),
       pageId: serializer.fromJson<int>(json['pageId']),
       x: serializer.fromJson<double>(json['x']),
       y: serializer.fromJson<double>(json['y']),
-      isPainted: serializer.fromJson<bool>(json['isPainted']),
-      isProposed: serializer.fromJson<bool>(json['isProposed']),
-      isUncertain: serializer.fromJson<bool>(json['isUncertain']),
     );
   }
   @override
@@ -5663,56 +5584,36 @@ class Placement extends DataClass implements Insertable<Placement> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'stepId': serializer.toJson<int>(stepId),
-      'partId': serializer.toJson<int?>(partId),
-      'swatchId': serializer.toJson<int>(swatchId),
+      'partId': serializer.toJson<int>(partId),
       'pageId': serializer.toJson<int>(pageId),
       'x': serializer.toJson<double>(x),
       'y': serializer.toJson<double>(y),
-      'isPainted': serializer.toJson<bool>(isPainted),
-      'isProposed': serializer.toJson<bool>(isProposed),
-      'isUncertain': serializer.toJson<bool>(isUncertain),
     };
   }
 
   Placement copyWith({
     int? id,
     int? stepId,
-    Value<int?> partId = const Value.absent(),
-    int? swatchId,
+    int? partId,
     int? pageId,
     double? x,
     double? y,
-    bool? isPainted,
-    bool? isProposed,
-    bool? isUncertain,
   }) => Placement(
     id: id ?? this.id,
     stepId: stepId ?? this.stepId,
-    partId: partId.present ? partId.value : this.partId,
-    swatchId: swatchId ?? this.swatchId,
+    partId: partId ?? this.partId,
     pageId: pageId ?? this.pageId,
     x: x ?? this.x,
     y: y ?? this.y,
-    isPainted: isPainted ?? this.isPainted,
-    isProposed: isProposed ?? this.isProposed,
-    isUncertain: isUncertain ?? this.isUncertain,
   );
   Placement copyWithCompanion(PlacementsCompanion data) {
     return Placement(
       id: data.id.present ? data.id.value : this.id,
       stepId: data.stepId.present ? data.stepId.value : this.stepId,
       partId: data.partId.present ? data.partId.value : this.partId,
-      swatchId: data.swatchId.present ? data.swatchId.value : this.swatchId,
       pageId: data.pageId.present ? data.pageId.value : this.pageId,
       x: data.x.present ? data.x.value : this.x,
       y: data.y.present ? data.y.value : this.y,
-      isPainted: data.isPainted.present ? data.isPainted.value : this.isPainted,
-      isProposed: data.isProposed.present
-          ? data.isProposed.value
-          : this.isProposed,
-      isUncertain: data.isUncertain.present
-          ? data.isUncertain.value
-          : this.isUncertain,
     );
   }
 
@@ -5722,30 +5623,15 @@ class Placement extends DataClass implements Insertable<Placement> {
           ..write('id: $id, ')
           ..write('stepId: $stepId, ')
           ..write('partId: $partId, ')
-          ..write('swatchId: $swatchId, ')
           ..write('pageId: $pageId, ')
           ..write('x: $x, ')
-          ..write('y: $y, ')
-          ..write('isPainted: $isPainted, ')
-          ..write('isProposed: $isProposed, ')
-          ..write('isUncertain: $isUncertain')
+          ..write('y: $y')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    stepId,
-    partId,
-    swatchId,
-    pageId,
-    x,
-    y,
-    isPainted,
-    isProposed,
-    isUncertain,
-  );
+  int get hashCode => Object.hash(id, stepId, partId, pageId, x, y);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -5753,51 +5639,35 @@ class Placement extends DataClass implements Insertable<Placement> {
           other.id == this.id &&
           other.stepId == this.stepId &&
           other.partId == this.partId &&
-          other.swatchId == this.swatchId &&
           other.pageId == this.pageId &&
           other.x == this.x &&
-          other.y == this.y &&
-          other.isPainted == this.isPainted &&
-          other.isProposed == this.isProposed &&
-          other.isUncertain == this.isUncertain);
+          other.y == this.y);
 }
 
 class PlacementsCompanion extends UpdateCompanion<Placement> {
   final Value<int> id;
   final Value<int> stepId;
-  final Value<int?> partId;
-  final Value<int> swatchId;
+  final Value<int> partId;
   final Value<int> pageId;
   final Value<double> x;
   final Value<double> y;
-  final Value<bool> isPainted;
-  final Value<bool> isProposed;
-  final Value<bool> isUncertain;
   const PlacementsCompanion({
     this.id = const Value.absent(),
     this.stepId = const Value.absent(),
     this.partId = const Value.absent(),
-    this.swatchId = const Value.absent(),
     this.pageId = const Value.absent(),
     this.x = const Value.absent(),
     this.y = const Value.absent(),
-    this.isPainted = const Value.absent(),
-    this.isProposed = const Value.absent(),
-    this.isUncertain = const Value.absent(),
   });
   PlacementsCompanion.insert({
     this.id = const Value.absent(),
     required int stepId,
-    this.partId = const Value.absent(),
-    required int swatchId,
+    required int partId,
     required int pageId,
     required double x,
     required double y,
-    this.isPainted = const Value.absent(),
-    this.isProposed = const Value.absent(),
-    this.isUncertain = const Value.absent(),
   }) : stepId = Value(stepId),
-       swatchId = Value(swatchId),
+       partId = Value(partId),
        pageId = Value(pageId),
        x = Value(x),
        y = Value(y);
@@ -5805,51 +5675,35 @@ class PlacementsCompanion extends UpdateCompanion<Placement> {
     Expression<int>? id,
     Expression<int>? stepId,
     Expression<int>? partId,
-    Expression<int>? swatchId,
     Expression<int>? pageId,
     Expression<double>? x,
     Expression<double>? y,
-    Expression<bool>? isPainted,
-    Expression<bool>? isProposed,
-    Expression<bool>? isUncertain,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (stepId != null) 'step_id': stepId,
       if (partId != null) 'part_id': partId,
-      if (swatchId != null) 'swatch_id': swatchId,
       if (pageId != null) 'page_id': pageId,
       if (x != null) 'x': x,
       if (y != null) 'y': y,
-      if (isPainted != null) 'is_painted': isPainted,
-      if (isProposed != null) 'is_proposed': isProposed,
-      if (isUncertain != null) 'is_uncertain': isUncertain,
     });
   }
 
   PlacementsCompanion copyWith({
     Value<int>? id,
     Value<int>? stepId,
-    Value<int?>? partId,
-    Value<int>? swatchId,
+    Value<int>? partId,
     Value<int>? pageId,
     Value<double>? x,
     Value<double>? y,
-    Value<bool>? isPainted,
-    Value<bool>? isProposed,
-    Value<bool>? isUncertain,
   }) {
     return PlacementsCompanion(
       id: id ?? this.id,
       stepId: stepId ?? this.stepId,
       partId: partId ?? this.partId,
-      swatchId: swatchId ?? this.swatchId,
       pageId: pageId ?? this.pageId,
       x: x ?? this.x,
       y: y ?? this.y,
-      isPainted: isPainted ?? this.isPainted,
-      isProposed: isProposed ?? this.isProposed,
-      isUncertain: isUncertain ?? this.isUncertain,
     );
   }
 
@@ -5865,9 +5719,6 @@ class PlacementsCompanion extends UpdateCompanion<Placement> {
     if (partId.present) {
       map['part_id'] = Variable<int>(partId.value);
     }
-    if (swatchId.present) {
-      map['swatch_id'] = Variable<int>(swatchId.value);
-    }
     if (pageId.present) {
       map['page_id'] = Variable<int>(pageId.value);
     }
@@ -5876,15 +5727,6 @@ class PlacementsCompanion extends UpdateCompanion<Placement> {
     }
     if (y.present) {
       map['y'] = Variable<double>(y.value);
-    }
-    if (isPainted.present) {
-      map['is_painted'] = Variable<bool>(isPainted.value);
-    }
-    if (isProposed.present) {
-      map['is_proposed'] = Variable<bool>(isProposed.value);
-    }
-    if (isUncertain.present) {
-      map['is_uncertain'] = Variable<bool>(isUncertain.value);
     }
     return map;
   }
@@ -5895,13 +5737,872 @@ class PlacementsCompanion extends UpdateCompanion<Placement> {
           ..write('id: $id, ')
           ..write('stepId: $stepId, ')
           ..write('partId: $partId, ')
-          ..write('swatchId: $swatchId, ')
           ..write('pageId: $pageId, ')
           ..write('x: $x, ')
-          ..write('y: $y, ')
-          ..write('isPainted: $isPainted, ')
-          ..write('isProposed: $isProposed, ')
-          ..write('isUncertain: $isUncertain')
+          ..write('y: $y')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PlacementColoursTable extends PlacementColours
+    with TableInfo<$PlacementColoursTable, PlacementColour> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlacementColoursTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _placementIdMeta = const VerificationMeta(
+    'placementId',
+  );
+  @override
+  late final GeneratedColumn<int> placementId = GeneratedColumn<int>(
+    'placement_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES placements (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _swatchIdMeta = const VerificationMeta(
+    'swatchId',
+  );
+  @override
+  late final GeneratedColumn<int> swatchId = GeneratedColumn<int>(
+    'swatch_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES palette_swatches (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _isPaintedMeta = const VerificationMeta(
+    'isPainted',
+  );
+  @override
+  late final GeneratedColumn<bool> isPainted = GeneratedColumn<bool>(
+    'is_painted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_painted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, placementId, swatchId, isPainted];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'placement_colours';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlacementColour> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('placement_id')) {
+      context.handle(
+        _placementIdMeta,
+        placementId.isAcceptableOrUnknown(
+          data['placement_id']!,
+          _placementIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_placementIdMeta);
+    }
+    if (data.containsKey('swatch_id')) {
+      context.handle(
+        _swatchIdMeta,
+        swatchId.isAcceptableOrUnknown(data['swatch_id']!, _swatchIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_swatchIdMeta);
+    }
+    if (data.containsKey('is_painted')) {
+      context.handle(
+        _isPaintedMeta,
+        isPainted.isAcceptableOrUnknown(data['is_painted']!, _isPaintedMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {placementId, swatchId},
+  ];
+  @override
+  PlacementColour map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlacementColour(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      placementId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}placement_id'],
+      )!,
+      swatchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}swatch_id'],
+      )!,
+      isPainted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_painted'],
+      )!,
+    );
+  }
+
+  @override
+  $PlacementColoursTable createAlias(String alias) {
+    return $PlacementColoursTable(attachedDatabase, alias);
+  }
+}
+
+class PlacementColour extends DataClass implements Insertable<PlacementColour> {
+  final int id;
+  final int placementId;
+  final int swatchId;
+  final bool isPainted;
+  const PlacementColour({
+    required this.id,
+    required this.placementId,
+    required this.swatchId,
+    required this.isPainted,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['placement_id'] = Variable<int>(placementId);
+    map['swatch_id'] = Variable<int>(swatchId);
+    map['is_painted'] = Variable<bool>(isPainted);
+    return map;
+  }
+
+  PlacementColoursCompanion toCompanion(bool nullToAbsent) {
+    return PlacementColoursCompanion(
+      id: Value(id),
+      placementId: Value(placementId),
+      swatchId: Value(swatchId),
+      isPainted: Value(isPainted),
+    );
+  }
+
+  factory PlacementColour.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlacementColour(
+      id: serializer.fromJson<int>(json['id']),
+      placementId: serializer.fromJson<int>(json['placementId']),
+      swatchId: serializer.fromJson<int>(json['swatchId']),
+      isPainted: serializer.fromJson<bool>(json['isPainted']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'placementId': serializer.toJson<int>(placementId),
+      'swatchId': serializer.toJson<int>(swatchId),
+      'isPainted': serializer.toJson<bool>(isPainted),
+    };
+  }
+
+  PlacementColour copyWith({
+    int? id,
+    int? placementId,
+    int? swatchId,
+    bool? isPainted,
+  }) => PlacementColour(
+    id: id ?? this.id,
+    placementId: placementId ?? this.placementId,
+    swatchId: swatchId ?? this.swatchId,
+    isPainted: isPainted ?? this.isPainted,
+  );
+  PlacementColour copyWithCompanion(PlacementColoursCompanion data) {
+    return PlacementColour(
+      id: data.id.present ? data.id.value : this.id,
+      placementId: data.placementId.present
+          ? data.placementId.value
+          : this.placementId,
+      swatchId: data.swatchId.present ? data.swatchId.value : this.swatchId,
+      isPainted: data.isPainted.present ? data.isPainted.value : this.isPainted,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlacementColour(')
+          ..write('id: $id, ')
+          ..write('placementId: $placementId, ')
+          ..write('swatchId: $swatchId, ')
+          ..write('isPainted: $isPainted')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, placementId, swatchId, isPainted);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlacementColour &&
+          other.id == this.id &&
+          other.placementId == this.placementId &&
+          other.swatchId == this.swatchId &&
+          other.isPainted == this.isPainted);
+}
+
+class PlacementColoursCompanion extends UpdateCompanion<PlacementColour> {
+  final Value<int> id;
+  final Value<int> placementId;
+  final Value<int> swatchId;
+  final Value<bool> isPainted;
+  const PlacementColoursCompanion({
+    this.id = const Value.absent(),
+    this.placementId = const Value.absent(),
+    this.swatchId = const Value.absent(),
+    this.isPainted = const Value.absent(),
+  });
+  PlacementColoursCompanion.insert({
+    this.id = const Value.absent(),
+    required int placementId,
+    required int swatchId,
+    this.isPainted = const Value.absent(),
+  }) : placementId = Value(placementId),
+       swatchId = Value(swatchId);
+  static Insertable<PlacementColour> custom({
+    Expression<int>? id,
+    Expression<int>? placementId,
+    Expression<int>? swatchId,
+    Expression<bool>? isPainted,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (placementId != null) 'placement_id': placementId,
+      if (swatchId != null) 'swatch_id': swatchId,
+      if (isPainted != null) 'is_painted': isPainted,
+    });
+  }
+
+  PlacementColoursCompanion copyWith({
+    Value<int>? id,
+    Value<int>? placementId,
+    Value<int>? swatchId,
+    Value<bool>? isPainted,
+  }) {
+    return PlacementColoursCompanion(
+      id: id ?? this.id,
+      placementId: placementId ?? this.placementId,
+      swatchId: swatchId ?? this.swatchId,
+      isPainted: isPainted ?? this.isPainted,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (placementId.present) {
+      map['placement_id'] = Variable<int>(placementId.value);
+    }
+    if (swatchId.present) {
+      map['swatch_id'] = Variable<int>(swatchId.value);
+    }
+    if (isPainted.present) {
+      map['is_painted'] = Variable<bool>(isPainted.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlacementColoursCompanion(')
+          ..write('id: $id, ')
+          ..write('placementId: $placementId, ')
+          ..write('swatchId: $swatchId, ')
+          ..write('isPainted: $isPainted')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ColourMarksTable extends ColourMarks
+    with TableInfo<$ColourMarksTable, ColourMark> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ColourMarksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _stepIdMeta = const VerificationMeta('stepId');
+  @override
+  late final GeneratedColumn<int> stepId = GeneratedColumn<int>(
+    'step_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES build_steps (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _pageIdMeta = const VerificationMeta('pageId');
+  @override
+  late final GeneratedColumn<int> pageId = GeneratedColumn<int>(
+    'page_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES manual_pages (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _swatchIdMeta = const VerificationMeta(
+    'swatchId',
+  );
+  @override
+  late final GeneratedColumn<int> swatchId = GeneratedColumn<int>(
+    'swatch_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES palette_swatches (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _leftMeta = const VerificationMeta('left');
+  @override
+  late final GeneratedColumn<double> left = GeneratedColumn<double>(
+    'left',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _topMeta = const VerificationMeta('top');
+  @override
+  late final GeneratedColumn<double> top = GeneratedColumn<double>(
+    'top',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _widthMeta = const VerificationMeta('width');
+  @override
+  late final GeneratedColumn<double> width = GeneratedColumn<double>(
+    'width',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _heightMeta = const VerificationMeta('height');
+  @override
+  late final GeneratedColumn<double> height = GeneratedColumn<double>(
+    'height',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    stepId,
+    pageId,
+    swatchId,
+    left,
+    top,
+    width,
+    height,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'colour_marks';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ColourMark> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('step_id')) {
+      context.handle(
+        _stepIdMeta,
+        stepId.isAcceptableOrUnknown(data['step_id']!, _stepIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stepIdMeta);
+    }
+    if (data.containsKey('page_id')) {
+      context.handle(
+        _pageIdMeta,
+        pageId.isAcceptableOrUnknown(data['page_id']!, _pageIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pageIdMeta);
+    }
+    if (data.containsKey('swatch_id')) {
+      context.handle(
+        _swatchIdMeta,
+        swatchId.isAcceptableOrUnknown(data['swatch_id']!, _swatchIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_swatchIdMeta);
+    }
+    if (data.containsKey('left')) {
+      context.handle(
+        _leftMeta,
+        left.isAcceptableOrUnknown(data['left']!, _leftMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_leftMeta);
+    }
+    if (data.containsKey('top')) {
+      context.handle(
+        _topMeta,
+        top.isAcceptableOrUnknown(data['top']!, _topMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_topMeta);
+    }
+    if (data.containsKey('width')) {
+      context.handle(
+        _widthMeta,
+        width.isAcceptableOrUnknown(data['width']!, _widthMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_widthMeta);
+    }
+    if (data.containsKey('height')) {
+      context.handle(
+        _heightMeta,
+        height.isAcceptableOrUnknown(data['height']!, _heightMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_heightMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ColourMark map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ColourMark(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      stepId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}step_id'],
+      )!,
+      pageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}page_id'],
+      )!,
+      swatchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}swatch_id'],
+      )!,
+      left: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}left'],
+      )!,
+      top: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}top'],
+      )!,
+      width: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}width'],
+      )!,
+      height: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}height'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ColourMarksTable createAlias(String alias) {
+    return $ColourMarksTable(attachedDatabase, alias);
+  }
+}
+
+class ColourMark extends DataClass implements Insertable<ColourMark> {
+  final int id;
+  final int stepId;
+  final int pageId;
+  final int swatchId;
+
+  /// Box of the printed marker, in fractions of the page.
+  final double left;
+  final double top;
+  final double width;
+  final double height;
+  final DateTime createdAt;
+  const ColourMark({
+    required this.id,
+    required this.stepId,
+    required this.pageId,
+    required this.swatchId,
+    required this.left,
+    required this.top,
+    required this.width,
+    required this.height,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['step_id'] = Variable<int>(stepId);
+    map['page_id'] = Variable<int>(pageId);
+    map['swatch_id'] = Variable<int>(swatchId);
+    map['left'] = Variable<double>(left);
+    map['top'] = Variable<double>(top);
+    map['width'] = Variable<double>(width);
+    map['height'] = Variable<double>(height);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  ColourMarksCompanion toCompanion(bool nullToAbsent) {
+    return ColourMarksCompanion(
+      id: Value(id),
+      stepId: Value(stepId),
+      pageId: Value(pageId),
+      swatchId: Value(swatchId),
+      left: Value(left),
+      top: Value(top),
+      width: Value(width),
+      height: Value(height),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory ColourMark.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ColourMark(
+      id: serializer.fromJson<int>(json['id']),
+      stepId: serializer.fromJson<int>(json['stepId']),
+      pageId: serializer.fromJson<int>(json['pageId']),
+      swatchId: serializer.fromJson<int>(json['swatchId']),
+      left: serializer.fromJson<double>(json['left']),
+      top: serializer.fromJson<double>(json['top']),
+      width: serializer.fromJson<double>(json['width']),
+      height: serializer.fromJson<double>(json['height']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'stepId': serializer.toJson<int>(stepId),
+      'pageId': serializer.toJson<int>(pageId),
+      'swatchId': serializer.toJson<int>(swatchId),
+      'left': serializer.toJson<double>(left),
+      'top': serializer.toJson<double>(top),
+      'width': serializer.toJson<double>(width),
+      'height': serializer.toJson<double>(height),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  ColourMark copyWith({
+    int? id,
+    int? stepId,
+    int? pageId,
+    int? swatchId,
+    double? left,
+    double? top,
+    double? width,
+    double? height,
+    DateTime? createdAt,
+  }) => ColourMark(
+    id: id ?? this.id,
+    stepId: stepId ?? this.stepId,
+    pageId: pageId ?? this.pageId,
+    swatchId: swatchId ?? this.swatchId,
+    left: left ?? this.left,
+    top: top ?? this.top,
+    width: width ?? this.width,
+    height: height ?? this.height,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  ColourMark copyWithCompanion(ColourMarksCompanion data) {
+    return ColourMark(
+      id: data.id.present ? data.id.value : this.id,
+      stepId: data.stepId.present ? data.stepId.value : this.stepId,
+      pageId: data.pageId.present ? data.pageId.value : this.pageId,
+      swatchId: data.swatchId.present ? data.swatchId.value : this.swatchId,
+      left: data.left.present ? data.left.value : this.left,
+      top: data.top.present ? data.top.value : this.top,
+      width: data.width.present ? data.width.value : this.width,
+      height: data.height.present ? data.height.value : this.height,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ColourMark(')
+          ..write('id: $id, ')
+          ..write('stepId: $stepId, ')
+          ..write('pageId: $pageId, ')
+          ..write('swatchId: $swatchId, ')
+          ..write('left: $left, ')
+          ..write('top: $top, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    stepId,
+    pageId,
+    swatchId,
+    left,
+    top,
+    width,
+    height,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ColourMark &&
+          other.id == this.id &&
+          other.stepId == this.stepId &&
+          other.pageId == this.pageId &&
+          other.swatchId == this.swatchId &&
+          other.left == this.left &&
+          other.top == this.top &&
+          other.width == this.width &&
+          other.height == this.height &&
+          other.createdAt == this.createdAt);
+}
+
+class ColourMarksCompanion extends UpdateCompanion<ColourMark> {
+  final Value<int> id;
+  final Value<int> stepId;
+  final Value<int> pageId;
+  final Value<int> swatchId;
+  final Value<double> left;
+  final Value<double> top;
+  final Value<double> width;
+  final Value<double> height;
+  final Value<DateTime> createdAt;
+  const ColourMarksCompanion({
+    this.id = const Value.absent(),
+    this.stepId = const Value.absent(),
+    this.pageId = const Value.absent(),
+    this.swatchId = const Value.absent(),
+    this.left = const Value.absent(),
+    this.top = const Value.absent(),
+    this.width = const Value.absent(),
+    this.height = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  ColourMarksCompanion.insert({
+    this.id = const Value.absent(),
+    required int stepId,
+    required int pageId,
+    required int swatchId,
+    required double left,
+    required double top,
+    required double width,
+    required double height,
+    this.createdAt = const Value.absent(),
+  }) : stepId = Value(stepId),
+       pageId = Value(pageId),
+       swatchId = Value(swatchId),
+       left = Value(left),
+       top = Value(top),
+       width = Value(width),
+       height = Value(height);
+  static Insertable<ColourMark> custom({
+    Expression<int>? id,
+    Expression<int>? stepId,
+    Expression<int>? pageId,
+    Expression<int>? swatchId,
+    Expression<double>? left,
+    Expression<double>? top,
+    Expression<double>? width,
+    Expression<double>? height,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (stepId != null) 'step_id': stepId,
+      if (pageId != null) 'page_id': pageId,
+      if (swatchId != null) 'swatch_id': swatchId,
+      if (left != null) 'left': left,
+      if (top != null) 'top': top,
+      if (width != null) 'width': width,
+      if (height != null) 'height': height,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  ColourMarksCompanion copyWith({
+    Value<int>? id,
+    Value<int>? stepId,
+    Value<int>? pageId,
+    Value<int>? swatchId,
+    Value<double>? left,
+    Value<double>? top,
+    Value<double>? width,
+    Value<double>? height,
+    Value<DateTime>? createdAt,
+  }) {
+    return ColourMarksCompanion(
+      id: id ?? this.id,
+      stepId: stepId ?? this.stepId,
+      pageId: pageId ?? this.pageId,
+      swatchId: swatchId ?? this.swatchId,
+      left: left ?? this.left,
+      top: top ?? this.top,
+      width: width ?? this.width,
+      height: height ?? this.height,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (stepId.present) {
+      map['step_id'] = Variable<int>(stepId.value);
+    }
+    if (pageId.present) {
+      map['page_id'] = Variable<int>(pageId.value);
+    }
+    if (swatchId.present) {
+      map['swatch_id'] = Variable<int>(swatchId.value);
+    }
+    if (left.present) {
+      map['left'] = Variable<double>(left.value);
+    }
+    if (top.present) {
+      map['top'] = Variable<double>(top.value);
+    }
+    if (width.present) {
+      map['width'] = Variable<double>(width.value);
+    }
+    if (height.present) {
+      map['height'] = Variable<double>(height.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ColourMarksCompanion(')
+          ..write('id: $id, ')
+          ..write('stepId: $stepId, ')
+          ..write('pageId: $pageId, ')
+          ..write('swatchId: $swatchId, ')
+          ..write('left: $left, ')
+          ..write('top: $top, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
@@ -7430,6 +8131,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $PlacementsTable placements = $PlacementsTable(this);
+  late final $PlacementColoursTable placementColours = $PlacementColoursTable(
+    this,
+  );
+  late final $ColourMarksTable colourMarks = $ColourMarksTable(this);
   late final $PageReadingsTable pageReadings = $PageReadingsTable(this);
   late final $ColourTableRowsTable colourTableRows = $ColourTableRowsTable(
     this,
@@ -7454,6 +8159,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     parts,
     paletteSwatches,
     placements,
+    placementColours,
+    colourMarks,
     pageReadings,
     colourTableRows,
     pageMarkers,
@@ -7560,17 +8267,45 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
-        'palette_swatches',
+        'manual_pages',
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('placements', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
+        'placements',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('placement_colours', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'palette_swatches',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('placement_colours', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'build_steps',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('colour_marks', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
         'manual_pages',
         limitUpdateKind: UpdateKind.delete,
       ),
-      result: [TableUpdate('placements', kind: UpdateKind.delete)],
+      result: [TableUpdate('colour_marks', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'palette_swatches',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('colour_marks', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -11041,6 +11776,24 @@ final class $$ManualPagesTableReferences
     );
   }
 
+  static MultiTypedResultKey<$ColourMarksTable, List<ColourMark>>
+  _colourMarksRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.colourMarks,
+    aliasName: 'manual_pages__id__colour_marks__page_id',
+  );
+
+  $$ColourMarksTableProcessedTableManager get colourMarksRefs {
+    final manager = $$ColourMarksTableTableManager(
+      $_db,
+      $_db.colourMarks,
+    ).filter((f) => f.pageId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_colourMarksRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$PageReadingsTable, List<PageReading>>
   _pageReadingsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.pageReadings,
@@ -11206,6 +11959,31 @@ class $$ManualPagesTableFilterComposer
           }) => $$PlacementsTableFilterComposer(
             $db: $db,
             $table: $db.placements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> colourMarksRefs(
+    Expression<bool> Function($$ColourMarksTableFilterComposer f) f,
+  ) {
+    final $$ColourMarksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.colourMarks,
+      getReferencedColumn: (t) => t.pageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ColourMarksTableFilterComposer(
+            $db: $db,
+            $table: $db.colourMarks,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -11472,6 +12250,31 @@ class $$ManualPagesTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> colourMarksRefs<T extends Object>(
+    Expression<T> Function($$ColourMarksTableAnnotationComposer a) f,
+  ) {
+    final $$ColourMarksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.colourMarks,
+      getReferencedColumn: (t) => t.pageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ColourMarksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.colourMarks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> pageReadingsRefs<T extends Object>(
     Expression<T> Function($$PageReadingsTableAnnotationComposer a) f,
   ) {
@@ -11565,6 +12368,7 @@ class $$ManualPagesTableTableManager
             bool kitId,
             bool stepZonesRefs,
             bool placementsRefs,
+            bool colourMarksRefs,
             bool pageReadingsRefs,
             bool colourTableRowsRefs,
             bool pageMarkersRefs,
@@ -11634,6 +12438,7 @@ class $$ManualPagesTableTableManager
                 kitId = false,
                 stepZonesRefs = false,
                 placementsRefs = false,
+                colourMarksRefs = false,
                 pageReadingsRefs = false,
                 colourTableRowsRefs = false,
                 pageMarkersRefs = false,
@@ -11643,6 +12448,7 @@ class $$ManualPagesTableTableManager
                   explicitlyWatchedTables: [
                     if (stepZonesRefs) db.stepZones,
                     if (placementsRefs) db.placements,
+                    if (colourMarksRefs) db.colourMarks,
                     if (pageReadingsRefs) db.pageReadings,
                     if (colourTableRowsRefs) db.colourTableRows,
                     if (pageMarkersRefs) db.pageMarkers,
@@ -11715,6 +12521,26 @@ class $$ManualPagesTableTableManager
                                 table,
                                 p0,
                               ).placementsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'page_id',
+                          typedResults: items,
+                        ),
+                      if (colourMarksRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ManualPage,
+                          $ManualPagesTable,
+                          ColourMark,
+                          $ColourMarksTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ManualPagesTableReferences
+                              ._colourMarksRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ManualPagesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).colourMarksRefs,
                           currentColumn: 'id',
                           referencedColumn: 'page_id',
                           typedResults: items,
@@ -11803,6 +12629,7 @@ typedef $$ManualPagesTableProcessedTableManager =
         bool kitId,
         bool stepZonesRefs,
         bool placementsRefs,
+        bool colourMarksRefs,
         bool pageReadingsRefs,
         bool colourTableRowsRefs,
         bool pageMarkersRefs,
@@ -11873,6 +12700,24 @@ final class $$BuildStepsTableReferences
     ).filter((f) => f.stepId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_placementsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ColourMarksTable, List<ColourMark>>
+  _colourMarksRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.colourMarks,
+    aliasName: 'build_steps__id__colour_marks__step_id',
+  );
+
+  $$ColourMarksTableProcessedTableManager get colourMarksRefs {
+    final manager = $$ColourMarksTableTableManager(
+      $_db,
+      $_db.colourMarks,
+    ).filter((f) => f.stepId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_colourMarksRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -11967,6 +12812,31 @@ class $$BuildStepsTableFilterComposer
           }) => $$PlacementsTableFilterComposer(
             $db: $db,
             $table: $db.placements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> colourMarksRefs(
+    Expression<bool> Function($$ColourMarksTableFilterComposer f) f,
+  ) {
+    final $$ColourMarksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.colourMarks,
+      getReferencedColumn: (t) => t.stepId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ColourMarksTableFilterComposer(
+            $db: $db,
+            $table: $db.colourMarks,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -12115,6 +12985,31 @@ class $$BuildStepsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> colourMarksRefs<T extends Object>(
+    Expression<T> Function($$ColourMarksTableAnnotationComposer a) f,
+  ) {
+    final $$ColourMarksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.colourMarks,
+      getReferencedColumn: (t) => t.stepId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ColourMarksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.colourMarks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$BuildStepsTableTableManager
@@ -12134,6 +13029,7 @@ class $$BuildStepsTableTableManager
             bool kitId,
             bool stepZonesRefs,
             bool placementsRefs,
+            bool colourMarksRefs,
           })
         > {
   $$BuildStepsTableTableManager(_$AppDatabase db, $BuildStepsTable table)
@@ -12180,12 +13076,18 @@ class $$BuildStepsTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({kitId = false, stepZonesRefs = false, placementsRefs = false}) {
+              ({
+                kitId = false,
+                stepZonesRefs = false,
+                placementsRefs = false,
+                colourMarksRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (stepZonesRefs) db.stepZones,
                     if (placementsRefs) db.placements,
+                    if (colourMarksRefs) db.colourMarks,
                   ],
                   addJoins:
                       <
@@ -12259,6 +13161,26 @@ class $$BuildStepsTableTableManager
                           referencedColumn: 'step_id',
                           typedResults: items,
                         ),
+                      if (colourMarksRefs)
+                        await $_getPrefetchedDataByColumns<
+                          BuildStep,
+                          $BuildStepsTable,
+                          ColourMark,
+                          $ColourMarksTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$BuildStepsTableReferences
+                              ._colourMarksRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$BuildStepsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).colourMarksRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'step_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -12283,6 +13205,7 @@ typedef $$BuildStepsTableProcessedTableManager =
         bool kitId,
         bool stepZonesRefs,
         bool placementsRefs,
+        bool colourMarksRefs,
       })
     >;
 typedef $$StepZonesTableCreateCompanionBuilder = StepZonesCompanion Function({
@@ -12294,6 +13217,7 @@ typedef $$StepZonesTableCreateCompanionBuilder = StepZonesCompanion Function({
   required double width,
   required double height,
   Value<bool> isProposed,
+  Value<bool> isVerified,
 });
 typedef $$StepZonesTableUpdateCompanionBuilder = StepZonesCompanion Function({
   Value<int> id,
@@ -12304,6 +13228,7 @@ typedef $$StepZonesTableUpdateCompanionBuilder = StepZonesCompanion Function({
   Value<double> width,
   Value<double> height,
   Value<bool> isProposed,
+  Value<bool> isVerified,
 });
 
 final class $$StepZonesTableReferences
@@ -12381,6 +13306,11 @@ class $$StepZonesTableFilterComposer
 
   ColumnFilters<bool> get isProposed => $composableBuilder(
     column: $table.isProposed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isVerified => $composableBuilder(
+    column: $table.isVerified,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12470,6 +13400,11 @@ class $$StepZonesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isVerified => $composableBuilder(
+    column: $table.isVerified,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$BuildStepsTableOrderingComposer get stepId {
     final $$BuildStepsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -12543,6 +13478,11 @@ class $$StepZonesTableAnnotationComposer
 
   GeneratedColumn<bool> get isProposed => $composableBuilder(
     column: $table.isProposed,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isVerified => $composableBuilder(
+    column: $table.isVerified,
     builder: (column) => column,
   );
 
@@ -12629,6 +13569,7 @@ class $$StepZonesTableTableManager
                 Value<double> width = const Value.absent(),
                 Value<double> height = const Value.absent(),
                 Value<bool> isProposed = const Value.absent(),
+                Value<bool> isVerified = const Value.absent(),
               }) => StepZonesCompanion(
                 id: id,
                 stepId: stepId,
@@ -12638,6 +13579,7 @@ class $$StepZonesTableTableManager
                 width: width,
                 height: height,
                 isProposed: isProposed,
+                isVerified: isVerified,
               ),
           createCompanionCallback:
               ({
@@ -12649,6 +13591,7 @@ class $$StepZonesTableTableManager
                 required double width,
                 required double height,
                 Value<bool> isProposed = const Value.absent(),
+                Value<bool> isVerified = const Value.absent(),
               }) => StepZonesCompanion.insert(
                 id: id,
                 stepId: stepId,
@@ -12658,6 +13601,7 @@ class $$StepZonesTableTableManager
                 width: width,
                 height: height,
                 isProposed: isProposed,
+                isVerified: isVerified,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -13734,19 +14678,39 @@ final class $$PaletteSwatchesTableReferences
     );
   }
 
-  static MultiTypedResultKey<$PlacementsTable, List<Placement>>
-  _placementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.placements,
-    aliasName: 'palette_swatches__id__placements__swatch_id',
+  static MultiTypedResultKey<$PlacementColoursTable, List<PlacementColour>>
+  _placementColoursRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.placementColours,
+    aliasName: 'palette_swatches__id__placement_colours__swatch_id',
   );
 
-  $$PlacementsTableProcessedTableManager get placementsRefs {
-    final manager = $$PlacementsTableTableManager(
+  $$PlacementColoursTableProcessedTableManager get placementColoursRefs {
+    final manager = $$PlacementColoursTableTableManager(
       $_db,
-      $_db.placements,
+      $_db.placementColours,
     ).filter((f) => f.swatchId.id.sqlEquals($_itemColumn<int>('id')!));
 
-    final cache = $_typedResult.readTableOrNull(_placementsRefsTable($_db));
+    final cache = $_typedResult.readTableOrNull(
+      _placementColoursRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ColourMarksTable, List<ColourMark>>
+  _colourMarksRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.colourMarks,
+    aliasName: 'palette_swatches__id__colour_marks__swatch_id',
+  );
+
+  $$ColourMarksTableProcessedTableManager get colourMarksRefs {
+    final manager = $$ColourMarksTableTableManager(
+      $_db,
+      $_db.colourMarks,
+    ).filter((f) => f.swatchId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_colourMarksRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -13871,22 +14835,47 @@ class $$PaletteSwatchesTableFilterComposer
     return composer;
   }
 
-  Expression<bool> placementsRefs(
-    Expression<bool> Function($$PlacementsTableFilterComposer f) f,
+  Expression<bool> placementColoursRefs(
+    Expression<bool> Function($$PlacementColoursTableFilterComposer f) f,
   ) {
-    final $$PlacementsTableFilterComposer composer = $composerBuilder(
+    final $$PlacementColoursTableFilterComposer composer = $composerBuilder(
       composer: this,
       getCurrentColumn: (t) => t.id,
-      referencedTable: $db.placements,
+      referencedTable: $db.placementColours,
       getReferencedColumn: (t) => t.swatchId,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$PlacementsTableFilterComposer(
+          }) => $$PlacementColoursTableFilterComposer(
             $db: $db,
-            $table: $db.placements,
+            $table: $db.placementColours,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> colourMarksRefs(
+    Expression<bool> Function($$ColourMarksTableFilterComposer f) f,
+  ) {
+    final $$ColourMarksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.colourMarks,
+      getReferencedColumn: (t) => t.swatchId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ColourMarksTableFilterComposer(
+            $db: $db,
+            $table: $db.colourMarks,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -14113,22 +15102,47 @@ class $$PaletteSwatchesTableAnnotationComposer
     return composer;
   }
 
-  Expression<T> placementsRefs<T extends Object>(
-    Expression<T> Function($$PlacementsTableAnnotationComposer a) f,
+  Expression<T> placementColoursRefs<T extends Object>(
+    Expression<T> Function($$PlacementColoursTableAnnotationComposer a) f,
   ) {
-    final $$PlacementsTableAnnotationComposer composer = $composerBuilder(
+    final $$PlacementColoursTableAnnotationComposer composer = $composerBuilder(
       composer: this,
       getCurrentColumn: (t) => t.id,
-      referencedTable: $db.placements,
+      referencedTable: $db.placementColours,
       getReferencedColumn: (t) => t.swatchId,
       builder:
           (
             joinBuilder, {
             $addJoinBuilderToRootComposer,
             $removeJoinBuilderFromRootComposer,
-          }) => $$PlacementsTableAnnotationComposer(
+          }) => $$PlacementColoursTableAnnotationComposer(
             $db: $db,
-            $table: $db.placements,
+            $table: $db.placementColours,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> colourMarksRefs<T extends Object>(
+    Expression<T> Function($$ColourMarksTableAnnotationComposer a) f,
+  ) {
+    final $$ColourMarksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.colourMarks,
+      getReferencedColumn: (t) => t.swatchId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ColourMarksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.colourMarks,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -14181,7 +15195,8 @@ class $$PaletteSwatchesTableTableManager
             bool kitId,
             bool manualPaintId,
             bool paintId,
-            bool placementsRefs,
+            bool placementColoursRefs,
+            bool colourMarksRefs,
             bool colourTableRowsRefs,
           })
         > {
@@ -14247,13 +15262,15 @@ class $$PaletteSwatchesTableTableManager
                 kitId = false,
                 manualPaintId = false,
                 paintId = false,
-                placementsRefs = false,
+                placementColoursRefs = false,
+                colourMarksRefs = false,
                 colourTableRowsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
-                    if (placementsRefs) db.placements,
+                    if (placementColoursRefs) db.placementColours,
+                    if (colourMarksRefs) db.colourMarks,
                     if (colourTableRowsRefs) db.colourTableRows,
                   ],
                   addJoins:
@@ -14310,22 +15327,42 @@ class $$PaletteSwatchesTableTableManager
                       },
                   getPrefetchedDataCallback: (items) async {
                     return [
-                      if (placementsRefs)
+                      if (placementColoursRefs)
                         await $_getPrefetchedDataByColumns<
                           PaletteSwatch,
                           $PaletteSwatchesTable,
-                          Placement,
-                          $PlacementsTable
+                          PlacementColour,
+                          $PlacementColoursTable
                         >(
                           currentTable: table,
                           referencedTable: $$PaletteSwatchesTableReferences
-                              ._placementsRefsTable(db),
+                              ._placementColoursRefsTable(db),
                           managerFromTypedResult: (p0) =>
                               $$PaletteSwatchesTableReferences(
                                 db,
                                 table,
                                 p0,
-                              ).placementsRefs,
+                              ).placementColoursRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'swatch_id',
+                          typedResults: items,
+                        ),
+                      if (colourMarksRefs)
+                        await $_getPrefetchedDataByColumns<
+                          PaletteSwatch,
+                          $PaletteSwatchesTable,
+                          ColourMark,
+                          $ColourMarksTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PaletteSwatchesTableReferences
+                              ._colourMarksRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PaletteSwatchesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).colourMarksRefs,
                           currentColumn: 'id',
                           referencedColumn: 'swatch_id',
                           typedResults: items,
@@ -14374,33 +15411,26 @@ typedef $$PaletteSwatchesTableProcessedTableManager =
         bool kitId,
         bool manualPaintId,
         bool paintId,
-        bool placementsRefs,
+        bool placementColoursRefs,
+        bool colourMarksRefs,
         bool colourTableRowsRefs,
       })
     >;
 typedef $$PlacementsTableCreateCompanionBuilder = PlacementsCompanion Function({
   Value<int> id,
   required int stepId,
-  Value<int?> partId,
-  required int swatchId,
+  required int partId,
   required int pageId,
   required double x,
   required double y,
-  Value<bool> isPainted,
-  Value<bool> isProposed,
-  Value<bool> isUncertain,
 });
 typedef $$PlacementsTableUpdateCompanionBuilder = PlacementsCompanion Function({
   Value<int> id,
   Value<int> stepId,
-  Value<int?> partId,
-  Value<int> swatchId,
+  Value<int> partId,
   Value<int> pageId,
   Value<double> x,
   Value<double> y,
-  Value<bool> isPainted,
-  Value<bool> isProposed,
-  Value<bool> isUncertain,
 });
 
 final class $$PlacementsTableReferences
@@ -14427,32 +15457,14 @@ final class $$PlacementsTableReferences
   static $PartsTable _partIdTable(_$AppDatabase db) =>
       db.parts.createAlias('placements__part_id__parts__id');
 
-  $$PartsTableProcessedTableManager? get partId {
-    final $_column = $_itemColumn<int>('part_id');
-    if ($_column == null) return null;
+  $$PartsTableProcessedTableManager get partId {
+    final $_column = $_itemColumn<int>('part_id')!;
+
     final manager = $$PartsTableTableManager(
       $_db,
       $_db.parts,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_partIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-
-  static $PaletteSwatchesTable _swatchIdTable(_$AppDatabase db) => db
-      .paletteSwatches
-      .createAlias('placements__swatch_id__palette_swatches__id');
-
-  $$PaletteSwatchesTableProcessedTableManager get swatchId {
-    final $_column = $_itemColumn<int>('swatch_id')!;
-
-    final manager = $$PaletteSwatchesTableTableManager(
-      $_db,
-      $_db.paletteSwatches,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_swatchIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -14473,6 +15485,26 @@ final class $$PlacementsTableReferences
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$PlacementColoursTable, List<PlacementColour>>
+  _placementColoursRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.placementColours,
+    aliasName: 'placements__id__placement_colours__placement_id',
+  );
+
+  $$PlacementColoursTableProcessedTableManager get placementColoursRefs {
+    final manager = $$PlacementColoursTableTableManager(
+      $_db,
+      $_db.placementColours,
+    ).filter((f) => f.placementId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _placementColoursRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
     );
   }
 }
@@ -14498,21 +15530,6 @@ class $$PlacementsTableFilterComposer
 
   ColumnFilters<double> get y => $composableBuilder(
     column: $table.y,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get isPainted => $composableBuilder(
-    column: $table.isPainted,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get isProposed => $composableBuilder(
-    column: $table.isProposed,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get isUncertain => $composableBuilder(
-    column: $table.isUncertain,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -14562,29 +15579,6 @@ class $$PlacementsTableFilterComposer
     return composer;
   }
 
-  $$PaletteSwatchesTableFilterComposer get swatchId {
-    final $$PaletteSwatchesTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.swatchId,
-      referencedTable: $db.paletteSwatches,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$PaletteSwatchesTableFilterComposer(
-            $db: $db,
-            $table: $db.paletteSwatches,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
   $$ManualPagesTableFilterComposer get pageId {
     final $$ManualPagesTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -14606,6 +15600,31 @@ class $$PlacementsTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> placementColoursRefs(
+    Expression<bool> Function($$PlacementColoursTableFilterComposer f) f,
+  ) {
+    final $$PlacementColoursTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.placementColours,
+      getReferencedColumn: (t) => t.placementId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlacementColoursTableFilterComposer(
+            $db: $db,
+            $table: $db.placementColours,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 }
 
@@ -14630,21 +15649,6 @@ class $$PlacementsTableOrderingComposer
 
   ColumnOrderings<double> get y => $composableBuilder(
     column: $table.y,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get isPainted => $composableBuilder(
-    column: $table.isPainted,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get isProposed => $composableBuilder(
-    column: $table.isProposed,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get isUncertain => $composableBuilder(
-    column: $table.isUncertain,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -14685,29 +15689,6 @@ class $$PlacementsTableOrderingComposer
           }) => $$PartsTableOrderingComposer(
             $db: $db,
             $table: $db.parts,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  $$PaletteSwatchesTableOrderingComposer get swatchId {
-    final $$PaletteSwatchesTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.swatchId,
-      referencedTable: $db.paletteSwatches,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$PaletteSwatchesTableOrderingComposer(
-            $db: $db,
-            $table: $db.paletteSwatches,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -14759,19 +15740,6 @@ class $$PlacementsTableAnnotationComposer
   GeneratedColumn<double> get y =>
       $composableBuilder(column: $table.y, builder: (column) => column);
 
-  GeneratedColumn<bool> get isPainted =>
-      $composableBuilder(column: $table.isPainted, builder: (column) => column);
-
-  GeneratedColumn<bool> get isProposed => $composableBuilder(
-    column: $table.isProposed,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<bool> get isUncertain => $composableBuilder(
-    column: $table.isUncertain,
-    builder: (column) => column,
-  );
-
   $$BuildStepsTableAnnotationComposer get stepId {
     final $$BuildStepsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -14818,29 +15786,6 @@ class $$PlacementsTableAnnotationComposer
     return composer;
   }
 
-  $$PaletteSwatchesTableAnnotationComposer get swatchId {
-    final $$PaletteSwatchesTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.swatchId,
-      referencedTable: $db.paletteSwatches,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$PaletteSwatchesTableAnnotationComposer(
-            $db: $db,
-            $table: $db.paletteSwatches,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
   $$ManualPagesTableAnnotationComposer get pageId {
     final $$ManualPagesTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -14863,6 +15808,31 @@ class $$PlacementsTableAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> placementColoursRefs<T extends Object>(
+    Expression<T> Function($$PlacementColoursTableAnnotationComposer a) f,
+  ) {
+    final $$PlacementColoursTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.placementColours,
+      getReferencedColumn: (t) => t.placementId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlacementColoursTableAnnotationComposer(
+            $db: $db,
+            $table: $db.placementColours,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$PlacementsTableTableManager
@@ -14881,8 +15851,8 @@ class $$PlacementsTableTableManager
           PrefetchHooks Function({
             bool stepId,
             bool partId,
-            bool swatchId,
             bool pageId,
+            bool placementColoursRefs,
           })
         > {
   $$PlacementsTableTableManager(_$AppDatabase db, $PlacementsTable table)
@@ -14900,49 +15870,33 @@ class $$PlacementsTableTableManager
               ({
                 Value<int> id = const Value.absent(),
                 Value<int> stepId = const Value.absent(),
-                Value<int?> partId = const Value.absent(),
-                Value<int> swatchId = const Value.absent(),
+                Value<int> partId = const Value.absent(),
                 Value<int> pageId = const Value.absent(),
                 Value<double> x = const Value.absent(),
                 Value<double> y = const Value.absent(),
-                Value<bool> isPainted = const Value.absent(),
-                Value<bool> isProposed = const Value.absent(),
-                Value<bool> isUncertain = const Value.absent(),
               }) => PlacementsCompanion(
                 id: id,
                 stepId: stepId,
                 partId: partId,
-                swatchId: swatchId,
                 pageId: pageId,
                 x: x,
                 y: y,
-                isPainted: isPainted,
-                isProposed: isProposed,
-                isUncertain: isUncertain,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
                 required int stepId,
-                Value<int?> partId = const Value.absent(),
-                required int swatchId,
+                required int partId,
                 required int pageId,
                 required double x,
                 required double y,
-                Value<bool> isPainted = const Value.absent(),
-                Value<bool> isProposed = const Value.absent(),
-                Value<bool> isUncertain = const Value.absent(),
               }) => PlacementsCompanion.insert(
                 id: id,
                 stepId: stepId,
                 partId: partId,
-                swatchId: swatchId,
                 pageId: pageId,
                 x: x,
                 y: y,
-                isPainted: isPainted,
-                isProposed: isProposed,
-                isUncertain: isUncertain,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -14956,12 +15910,14 @@ class $$PlacementsTableTableManager
               ({
                 stepId = false,
                 partId = false,
-                swatchId = false,
                 pageId = false,
+                placementColoursRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
-                  explicitlyWatchedTables: [],
+                  explicitlyWatchedTables: [
+                    if (placementColoursRefs) db.placementColours,
+                  ],
                   addJoins:
                       <
                         T extends TableManagerState<
@@ -15000,17 +15956,6 @@ class $$PlacementsTableTableManager
                                 .id,
                           ) as T;
                         }
-                        if (swatchId) {
-                          state = state.withJoin(
-                            currentTable: table,
-                            currentColumn: table.swatchId,
-                            referencedTable: $$PlacementsTableReferences
-                                ._swatchIdTable(db),
-                            referencedColumn: $$PlacementsTableReferences
-                                ._swatchIdTable(db)
-                                .id,
-                          ) as T;
-                        }
                         if (pageId) {
                           state = state.withJoin(
                             currentTable: table,
@@ -15026,7 +15971,28 @@ class $$PlacementsTableTableManager
                         return state;
                       },
                   getPrefetchedDataCallback: (items) async {
-                    return [];
+                    return [
+                      if (placementColoursRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Placement,
+                          $PlacementsTable,
+                          PlacementColour,
+                          $PlacementColoursTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PlacementsTableReferences
+                              ._placementColoursRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PlacementsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).placementColoursRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'placement_id',
+                          typedResults: items,
+                        ),
+                    ];
                   },
                 );
               },
@@ -15049,9 +16015,946 @@ typedef $$PlacementsTableProcessedTableManager =
       PrefetchHooks Function({
         bool stepId,
         bool partId,
-        bool swatchId,
         bool pageId,
+        bool placementColoursRefs,
       })
+    >;
+typedef $$PlacementColoursTableCreateCompanionBuilder =
+    PlacementColoursCompanion Function({
+      Value<int> id,
+      required int placementId,
+      required int swatchId,
+      Value<bool> isPainted,
+    });
+typedef $$PlacementColoursTableUpdateCompanionBuilder =
+    PlacementColoursCompanion Function({
+      Value<int> id,
+      Value<int> placementId,
+      Value<int> swatchId,
+      Value<bool> isPainted,
+    });
+
+final class $$PlacementColoursTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $PlacementColoursTable, PlacementColour> {
+  $$PlacementColoursTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $PlacementsTable _placementIdTable(_$AppDatabase db) => db.placements
+      .createAlias('placement_colours__placement_id__placements__id');
+
+  $$PlacementsTableProcessedTableManager get placementId {
+    final $_column = $_itemColumn<int>('placement_id')!;
+
+    final manager = $$PlacementsTableTableManager(
+      $_db,
+      $_db.placements,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_placementIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PaletteSwatchesTable _swatchIdTable(_$AppDatabase db) => db
+      .paletteSwatches
+      .createAlias('placement_colours__swatch_id__palette_swatches__id');
+
+  $$PaletteSwatchesTableProcessedTableManager get swatchId {
+    final $_column = $_itemColumn<int>('swatch_id')!;
+
+    final manager = $$PaletteSwatchesTableTableManager(
+      $_db,
+      $_db.paletteSwatches,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_swatchIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PlacementColoursTableFilterComposer
+    extends Composer<_$AppDatabase, $PlacementColoursTable> {
+  $$PlacementColoursTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isPainted => $composableBuilder(
+    column: $table.isPainted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PlacementsTableFilterComposer get placementId {
+    final $$PlacementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.placementId,
+      referencedTable: $db.placements,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlacementsTableFilterComposer(
+            $db: $db,
+            $table: $db.placements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaletteSwatchesTableFilterComposer get swatchId {
+    final $$PaletteSwatchesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.swatchId,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableFilterComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlacementColoursTableOrderingComposer
+    extends Composer<_$AppDatabase, $PlacementColoursTable> {
+  $$PlacementColoursTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isPainted => $composableBuilder(
+    column: $table.isPainted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PlacementsTableOrderingComposer get placementId {
+    final $$PlacementsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.placementId,
+      referencedTable: $db.placements,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlacementsTableOrderingComposer(
+            $db: $db,
+            $table: $db.placements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaletteSwatchesTableOrderingComposer get swatchId {
+    final $$PaletteSwatchesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.swatchId,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableOrderingComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlacementColoursTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PlacementColoursTable> {
+  $$PlacementColoursTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get isPainted =>
+      $composableBuilder(column: $table.isPainted, builder: (column) => column);
+
+  $$PlacementsTableAnnotationComposer get placementId {
+    final $$PlacementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.placementId,
+      referencedTable: $db.placements,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlacementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.placements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaletteSwatchesTableAnnotationComposer get swatchId {
+    final $$PaletteSwatchesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.swatchId,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlacementColoursTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PlacementColoursTable,
+          PlacementColour,
+          $$PlacementColoursTableFilterComposer,
+          $$PlacementColoursTableOrderingComposer,
+          $$PlacementColoursTableAnnotationComposer,
+          $$PlacementColoursTableCreateCompanionBuilder,
+          $$PlacementColoursTableUpdateCompanionBuilder,
+          (PlacementColour, $$PlacementColoursTableReferences),
+          PlacementColour,
+          PrefetchHooks Function({bool placementId, bool swatchId})
+        > {
+  $$PlacementColoursTableTableManager(
+    _$AppDatabase db,
+    $PlacementColoursTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlacementColoursTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlacementColoursTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlacementColoursTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> placementId = const Value.absent(),
+                Value<int> swatchId = const Value.absent(),
+                Value<bool> isPainted = const Value.absent(),
+              }) => PlacementColoursCompanion(
+                id: id,
+                placementId: placementId,
+                swatchId: swatchId,
+                isPainted: isPainted,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int placementId,
+                required int swatchId,
+                Value<bool> isPainted = const Value.absent(),
+              }) => PlacementColoursCompanion.insert(
+                id: id,
+                placementId: placementId,
+                swatchId: swatchId,
+                isPainted: isPainted,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PlacementColoursTable, PlacementColour>(table),
+                  $$PlacementColoursTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({placementId = false, swatchId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (placementId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.placementId,
+                        referencedTable: $$PlacementColoursTableReferences
+                            ._placementIdTable(db),
+                        referencedColumn: $$PlacementColoursTableReferences
+                            ._placementIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (swatchId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.swatchId,
+                        referencedTable: $$PlacementColoursTableReferences
+                            ._swatchIdTable(db),
+                        referencedColumn: $$PlacementColoursTableReferences
+                            ._swatchIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PlacementColoursTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PlacementColoursTable,
+      PlacementColour,
+      $$PlacementColoursTableFilterComposer,
+      $$PlacementColoursTableOrderingComposer,
+      $$PlacementColoursTableAnnotationComposer,
+      $$PlacementColoursTableCreateCompanionBuilder,
+      $$PlacementColoursTableUpdateCompanionBuilder,
+      (PlacementColour, $$PlacementColoursTableReferences),
+      PlacementColour,
+      PrefetchHooks Function({bool placementId, bool swatchId})
+    >;
+typedef $$ColourMarksTableCreateCompanionBuilder =
+    ColourMarksCompanion Function({
+      Value<int> id,
+      required int stepId,
+      required int pageId,
+      required int swatchId,
+      required double left,
+      required double top,
+      required double width,
+      required double height,
+      Value<DateTime> createdAt,
+    });
+typedef $$ColourMarksTableUpdateCompanionBuilder =
+    ColourMarksCompanion Function({
+      Value<int> id,
+      Value<int> stepId,
+      Value<int> pageId,
+      Value<int> swatchId,
+      Value<double> left,
+      Value<double> top,
+      Value<double> width,
+      Value<double> height,
+      Value<DateTime> createdAt,
+    });
+
+final class $$ColourMarksTableReferences
+    extends BaseReferences<_$AppDatabase, $ColourMarksTable, ColourMark> {
+  $$ColourMarksTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $BuildStepsTable _stepIdTable(_$AppDatabase db) =>
+      db.buildSteps.createAlias('colour_marks__step_id__build_steps__id');
+
+  $$BuildStepsTableProcessedTableManager get stepId {
+    final $_column = $_itemColumn<int>('step_id')!;
+
+    final manager = $$BuildStepsTableTableManager(
+      $_db,
+      $_db.buildSteps,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_stepIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ManualPagesTable _pageIdTable(_$AppDatabase db) =>
+      db.manualPages.createAlias('colour_marks__page_id__manual_pages__id');
+
+  $$ManualPagesTableProcessedTableManager get pageId {
+    final $_column = $_itemColumn<int>('page_id')!;
+
+    final manager = $$ManualPagesTableTableManager(
+      $_db,
+      $_db.manualPages,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_pageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PaletteSwatchesTable _swatchIdTable(_$AppDatabase db) => db
+      .paletteSwatches
+      .createAlias('colour_marks__swatch_id__palette_swatches__id');
+
+  $$PaletteSwatchesTableProcessedTableManager get swatchId {
+    final $_column = $_itemColumn<int>('swatch_id')!;
+
+    final manager = $$PaletteSwatchesTableTableManager(
+      $_db,
+      $_db.paletteSwatches,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_swatchIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ColourMarksTableFilterComposer
+    extends Composer<_$AppDatabase, $ColourMarksTable> {
+  $$ColourMarksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get left => $composableBuilder(
+    column: $table.left,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get top => $composableBuilder(
+    column: $table.top,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get width => $composableBuilder(
+    column: $table.width,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get height => $composableBuilder(
+    column: $table.height,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$BuildStepsTableFilterComposer get stepId {
+    final $$BuildStepsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.stepId,
+      referencedTable: $db.buildSteps,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BuildStepsTableFilterComposer(
+            $db: $db,
+            $table: $db.buildSteps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ManualPagesTableFilterComposer get pageId {
+    final $$ManualPagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pageId,
+      referencedTable: $db.manualPages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ManualPagesTableFilterComposer(
+            $db: $db,
+            $table: $db.manualPages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaletteSwatchesTableFilterComposer get swatchId {
+    final $$PaletteSwatchesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.swatchId,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableFilterComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ColourMarksTableOrderingComposer
+    extends Composer<_$AppDatabase, $ColourMarksTable> {
+  $$ColourMarksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get left => $composableBuilder(
+    column: $table.left,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get top => $composableBuilder(
+    column: $table.top,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get width => $composableBuilder(
+    column: $table.width,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get height => $composableBuilder(
+    column: $table.height,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$BuildStepsTableOrderingComposer get stepId {
+    final $$BuildStepsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.stepId,
+      referencedTable: $db.buildSteps,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BuildStepsTableOrderingComposer(
+            $db: $db,
+            $table: $db.buildSteps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ManualPagesTableOrderingComposer get pageId {
+    final $$ManualPagesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pageId,
+      referencedTable: $db.manualPages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ManualPagesTableOrderingComposer(
+            $db: $db,
+            $table: $db.manualPages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaletteSwatchesTableOrderingComposer get swatchId {
+    final $$PaletteSwatchesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.swatchId,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableOrderingComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ColourMarksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ColourMarksTable> {
+  $$ColourMarksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<double> get left =>
+      $composableBuilder(column: $table.left, builder: (column) => column);
+
+  GeneratedColumn<double> get top =>
+      $composableBuilder(column: $table.top, builder: (column) => column);
+
+  GeneratedColumn<double> get width =>
+      $composableBuilder(column: $table.width, builder: (column) => column);
+
+  GeneratedColumn<double> get height =>
+      $composableBuilder(column: $table.height, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$BuildStepsTableAnnotationComposer get stepId {
+    final $$BuildStepsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.stepId,
+      referencedTable: $db.buildSteps,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BuildStepsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.buildSteps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ManualPagesTableAnnotationComposer get pageId {
+    final $$ManualPagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pageId,
+      referencedTable: $db.manualPages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ManualPagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.manualPages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaletteSwatchesTableAnnotationComposer get swatchId {
+    final $$PaletteSwatchesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.swatchId,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ColourMarksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ColourMarksTable,
+          ColourMark,
+          $$ColourMarksTableFilterComposer,
+          $$ColourMarksTableOrderingComposer,
+          $$ColourMarksTableAnnotationComposer,
+          $$ColourMarksTableCreateCompanionBuilder,
+          $$ColourMarksTableUpdateCompanionBuilder,
+          (ColourMark, $$ColourMarksTableReferences),
+          ColourMark,
+          PrefetchHooks Function({bool stepId, bool pageId, bool swatchId})
+        > {
+  $$ColourMarksTableTableManager(_$AppDatabase db, $ColourMarksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ColourMarksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ColourMarksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ColourMarksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> stepId = const Value.absent(),
+                Value<int> pageId = const Value.absent(),
+                Value<int> swatchId = const Value.absent(),
+                Value<double> left = const Value.absent(),
+                Value<double> top = const Value.absent(),
+                Value<double> width = const Value.absent(),
+                Value<double> height = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => ColourMarksCompanion(
+                id: id,
+                stepId: stepId,
+                pageId: pageId,
+                swatchId: swatchId,
+                left: left,
+                top: top,
+                width: width,
+                height: height,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int stepId,
+                required int pageId,
+                required int swatchId,
+                required double left,
+                required double top,
+                required double width,
+                required double height,
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => ColourMarksCompanion.insert(
+                id: id,
+                stepId: stepId,
+                pageId: pageId,
+                swatchId: swatchId,
+                left: left,
+                top: top,
+                width: width,
+                height: height,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ColourMarksTable, ColourMark>(table),
+                  $$ColourMarksTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({stepId = false, pageId = false, swatchId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (stepId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.stepId,
+                            referencedTable: $$ColourMarksTableReferences
+                                ._stepIdTable(db),
+                            referencedColumn: $$ColourMarksTableReferences
+                                ._stepIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (pageId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.pageId,
+                            referencedTable: $$ColourMarksTableReferences
+                                ._pageIdTable(db),
+                            referencedColumn: $$ColourMarksTableReferences
+                                ._pageIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (swatchId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.swatchId,
+                            referencedTable: $$ColourMarksTableReferences
+                                ._swatchIdTable(db),
+                            referencedColumn: $$ColourMarksTableReferences
+                                ._swatchIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$ColourMarksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ColourMarksTable,
+      ColourMark,
+      $$ColourMarksTableFilterComposer,
+      $$ColourMarksTableOrderingComposer,
+      $$ColourMarksTableAnnotationComposer,
+      $$ColourMarksTableCreateCompanionBuilder,
+      $$ColourMarksTableUpdateCompanionBuilder,
+      (ColourMark, $$ColourMarksTableReferences),
+      ColourMark,
+      PrefetchHooks Function({bool stepId, bool pageId, bool swatchId})
     >;
 typedef $$PageReadingsTableCreateCompanionBuilder =
     PageReadingsCompanion Function({
@@ -16366,6 +18269,10 @@ class $AppDatabaseManager {
       $$PaletteSwatchesTableTableManager(_db, _db.paletteSwatches);
   $$PlacementsTableTableManager get placements =>
       $$PlacementsTableTableManager(_db, _db.placements);
+  $$PlacementColoursTableTableManager get placementColours =>
+      $$PlacementColoursTableTableManager(_db, _db.placementColours);
+  $$ColourMarksTableTableManager get colourMarks =>
+      $$ColourMarksTableTableManager(_db, _db.colourMarks);
   $$PageReadingsTableTableManager get pageReadings =>
       $$PageReadingsTableTableManager(_db, _db.pageReadings);
   $$ColourTableRowsTableTableManager get colourTableRows =>

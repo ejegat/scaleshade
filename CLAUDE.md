@@ -49,14 +49,17 @@ specs 7 et 9, `specs/SOURCES_catalogue_peintures.md`).
 | Grappe | `Sprue` | nom (lettre ou nom libre), nb de pièces, exemplaires, ordre | une maquette |
 | Pièce | `Part` | numéro, grappe (ou aucune), nom affiché (`B12`, `26`), inutilisée | une maquette |
 | Pastille | `PaletteSwatch` | numéro, code de la notice, schéma | une maquette, une peinture |
-| Pose | `Placement` | position sur la page, **peinte oui/non** | une étape, une pièce, une pastille |
+| Pose | `Placement` | position du repère de la pièce sur la page | une étape, une page, une pièce |
+| Couleur de pose | `PlacementColour` | **peinte oui/non** | une pose, une pastille (une pose peut n'en avoir aucune) |
+| Marque de couleur | `ColourMark` | boîte du repère couleur imprimé | une étape, une page, une pastille |
 
 Règles clés :
 - Catalogue séparé du stock (l'appli connaît des peintures non possédées, pour proposer des équivalents).
 - Le stock garde **une entrée par article** (peinture ou consommable) avec le nombre de pots, en sous-total
   fermés et ouverts (Eric, 06/12/2026). À 0 pot la ligne reste (« vide »). Besoins et liste d'achats se
   calculent (brique 8).
-- « Peinte » est porté par chaque pose ; une pièce est peinte quand toutes ses poses le sont.
+- « Peinte » est porté par chaque couleur de pose ; une pièce est peinte quand toutes ses couleurs le sont.
+- Couleurs d'une étape = couleurs de ses poses + pastilles de ses marques de couleur (une marque n'a rien à cocher).
 - Alertes, vue par couleur, pièces peintes et bilan sont **calculés** à partir des poses et du stock.
 
 ## Décisions prises (ne pas rediscuter sans Eric)
@@ -157,7 +160,7 @@ avec un trait vers la pièce ; code à côté des pastilles.
 | 7b | Tableau des couleurs Platz / Tamiya, puis Revell (drapeaux, repère ≠ code, mélanges) | validée |
 | Parcours | Statut en préparation, onglets dans l'ordre + « Prochaine étape » | validé |
 | 7c | Déclaration des pièces : onglet Pièces, par grappe ou numéro simple ; retrait de la lecture près des pièces et du plan | validée |
-| 7d | Pose guidée : 7d-1 modèle des poses à plusieurs couleurs, 7d-2 outils Pastille et Pièce | à faire |
+| 7d | Pose guidée : 7d-1 modèle des poses à plusieurs couleurs, 7d-2 outils Pastille et Pièce | 7d-1 faite (à valider) |
 | 7e | Pages vérifiées et export YOLO : fait avec l'écran Repères ; à adapter aux saisies de la 7d | à adapter |
 | 8 | Achats refondus : 8.1 stock (pots fermés / ouverts) et consommables, 8.2 besoins, 8.3 liste calculée, 8.4 export | 8.1 validée |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire |
@@ -185,7 +188,7 @@ pages 6 à 10).
 
 **Base**
 - Après une modification de `lib/core/database/tables.dart` : `dart run build_runner build`, monter
-  `schemaVersion` (20 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
+  `schemaVersion` (21 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
   coupées pendant `onUpgrade`. Tester une migration sur une copie de la vraie base avant la tablette
   (`test/migration_test.dart`).
 - `KitStatus` est stocké par son nom (ajouter une valeur ne demande pas de migration).
@@ -223,9 +226,17 @@ pages 6 à 10).
   `crop_screen.dart`, `page_images.dart` (`findSheetCorners`, `rectifyPage`).
 - `steps/` : numéros toujours continus, une zone par page et par étape ; supprimer ou recadrer une page efface
   ses zones. `zone_editor.dart` est générique (`EditorZone`, `EditorMark`), partagé avec l'écran Repères.
-- `placements/` : `PlacementRepository` (poses : `addPlacement` crée la pièce tapée si elle n'est pas déclarée,
-  `updatePlacement`, `movePlacement`, `setPainted`, `deletePlacement` ; une pièce reste déclarée sans pose),
-  `placementsProvider` ; `part_picker_dialog.dart` (grappes puis grille des pièces déclarées, ou référence
+- `placements/` (7d-1) : `PlacementRepository`. Une pose = une pièce dans une étape, sur une page ; une seule par
+  (étape, page, pièce) : `addPlacement` crée la pièce tapée si elle n'est pas déclarée et ajoute la couleur à la
+  pose existante ; `addColour`, `setColours` (garde « peinte » des couleurs gardées), `changePart` (fusionne avec
+  la pose de l'autre pièce), `changeColour`, `setPainted` (ids des **couleurs**), `movePlacement`,
+  `removeColour` (la pose part avec sa dernière couleur), `deletePlacement`, `addColourMark`/`deleteColourMark` ;
+  une pièce reste déclarée sans pose. `placedPartsProvider` (`PlacedPart` : pose + couleurs),
+  `placementsProvider` (`PlacedSwatch` : une entrée par couleur, ce que l'établi compte), `colourMarksProvider`,
+  `placedPartsOf` ; `StepRepository.setStepVerified` (toutes les zones de l'étape ; couper ou fusionner une
+  étape la remet à vérifier). Migration 20 → 21 : couleurs d'une même pièce fusionnées sur la 1re pose, doublon
+  de couleur peint seulement si tous l'étaient, couleur sans pièce → marque de couleur. `step_page_view.dart` :
+  une ancre par pose, ses pastilles côte à côte puis le nom de la pièce ; `part_picker_dialog.dart` (grappes puis grille des pièces déclarées, ou référence
   tapée) ; écran Pastilles `placement_screen.dart` (bouton « Pièces » vers l'onglet). Grappes : `Sprues.name` =
   lettre imprimée (`isLetterSprue`, pièces `B12`) ou nom libre (« Roues 3 »).
 - `parts/` (7c) : `PartsRepository` (`addSprue` crée les pièces 1 à N par grappe, `updateSprue` en ajoute ou

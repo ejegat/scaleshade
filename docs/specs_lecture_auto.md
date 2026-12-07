@@ -144,7 +144,10 @@ Une pose porte maintenant plusieurs couleurs. Dans `docs/specs_variantes.md`, «
 - **7d — Pose guidée**, en deux temps (plan validé le 06/12/2026) :
   - **7d-1** : nouveau modèle des poses (une pose = une pièce dans une étape, plusieurs couleurs
     `PlacementColours` avec « peinte » par couleur, marques `ColourMarks`, `StepZones.isVerified`), migration
-    des anciennes poses sans perte, établi adapté ;
+    des anciennes poses sans perte, établi adapté ; **faite le 07/12/2026** (à valider). Écarts avec le §6, suivant
+    les décisions du 06/12/2026 : poses et marques rattachées à `stepId` + `pageId` (pas à la zone) ; une pose
+    garde un point (`x`, `y`), la boîte du repère viendra avec la 7d-2 ; une pose ne peut plus être sans pièce
+    (une ancienne couleur sans pièce devient une marque de couleur) ;
   - **7d-2** : outils Pastille et Pièce (pavé numérique), sélecteur de couleurs avec pré-sélection, marques sans
     pièce « à vérifier », « Étape vérifiée » (un seul bouton pour une étape sur deux pages), page lisible (§5.6).
 - **7e — Export d'entraînement** adapté aux saisies de la 7d (l'écran Repères reste tel quel d'ici là).

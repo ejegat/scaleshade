@@ -253,9 +253,12 @@ class PartsRepository {
 
   /// How many colours are placed on these parts.
   Future<int> placementCount(Iterable<int> partIds) async {
-    final rows = await (_db.select(
-      _db.placements,
-    )..where((p) => p.partId.isIn(partIds.toList()))).get();
+    final rows = await (_db.select(_db.placementColours).join([
+      innerJoin(
+        _db.placements,
+        _db.placements.id.equalsExp(_db.placementColours.placementId),
+      ),
+    ])..where(_db.placements.partId.isIn(partIds.toList()))).get();
     return rows.length;
   }
 
@@ -337,10 +340,14 @@ class PartsRepository {
     await relabelParts(_db, kitId);
   }
 
-  /// Deletes these parts except those with a colour placed on them.
+  /// Deletes these parts except those placed at a step (with a colour or
+  /// fitted unpainted).
   Future<void> _deleteUnplaced(List<Part> parts) async {
     for (final p in parts) {
-      if (await placementCount([p.id]) == 0) await deletePart(p.id);
+      final placed = await (_db.select(
+        _db.placements,
+      )..where((pl) => pl.partId.equals(p.id))).get();
+      if (placed.isEmpty) await deletePart(p.id);
     }
   }
 

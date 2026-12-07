@@ -57,6 +57,7 @@ void main() {
     steps: await steps.watchSteps(kitId).first,
     placements: await placements.watchPlacements(kitId).first,
     swatches: await palette.watchSwatches(kitId).first,
+    marks: await placements.watchColourMarks(kitId).first,
   );
 
   Future<int> stepId(int number) async => (await steps.watchSteps(kitId).first)
@@ -81,7 +82,12 @@ void main() {
       x: 0.5,
       y: 0.5,
     );
-    if (painted) await placements.setPainted([id], true);
+    if (painted) {
+      final colour = (await placements.watchPlacements(kitId).first).firstWhere(
+        (c) => c.placement.id == id && c.swatchId == swatch,
+      );
+      await placements.setPainted([colour.id], true);
+    }
     return id;
   }
 
@@ -119,14 +125,10 @@ void main() {
 
       final c8Black = p
           .placementsOf(await stepId(2))
-          .firstWhere(
-            (x) => x.partLabel == 'C8' && x.placement.swatchId == black,
-          );
+          .firstWhere((x) => x.partLabel == 'C8' && x.swatchId == black);
       final c8Olive = p
           .placementsOf(await stepId(2))
-          .firstWhere(
-            (x) => x.partLabel == 'C8' && x.placement.swatchId == olive,
-          );
+          .firstWhere((x) => x.partLabel == 'C8' && x.swatchId == olive);
       expect(p.colourRank(c8Black), isNull);
       expect(p.colourRank(c8Olive), '2e couleur');
     },
@@ -281,5 +283,27 @@ void main() {
       const KitsCompanion(status: Value(KitStatus.notStarted)),
     );
     expect(await stock.isNeededByActiveKit(xf62.id), isFalse);
+  });
+
+  test('colour marks count in the colours of a step', () async {
+    final black = await palette.addSwatch(kitId: kitId, manualCode: 'XF-1');
+    final olive = await palette.addSwatch(kitId: kitId, manualCode: 'XF-62');
+    await place(3, olive, 'D4');
+    await placements.addColourMark(
+      stepId: await stepId(2),
+      pageId: pageId,
+      swatchId: black,
+      left: 0.1,
+      top: 0.4,
+      width: 0.02,
+      height: 0.02,
+    );
+
+    final p = await progress();
+    expect(p.swatchesOn(await stepId(2)), {black});
+    expect(p.firstStepOf(black), 2);
+    expect(p.firstStepOf(olive), 3);
+    // A mark has nothing to tick: only placed colours are counted.
+    expect(p.placedCount, 1);
   });
 }

@@ -15,20 +15,58 @@ export '../parts/parts_repository.dart'
         sprueTitle,
         spruesProvider;
 
-/// A colour placed on a part, with the part; [part] is null for a colour
-/// tied to the drawing with no part named.
-class PlacedSwatch {
-  const PlacedSwatch(this.placement, this.part);
+/// A part placed at a step, with its colours (none: fitted unpainted).
+class PlacedPart {
+  const PlacedPart(this.placement, this.part, this.colours);
 
   final Placement placement;
-  final Part? part;
+  final Part part;
 
-  /// The part's name, or « sans pièce ».
-  String get partLabel => part?.reference ?? 'sans pièce';
+  /// In the order they were given.
+  final List<PlacementColour> colours;
+
+  String get partLabel => part.reference;
+
+  /// One entry per colour, as the workbench counts them.
+  List<PlacedSwatch> get swatches => [
+    for (final c in colours) PlacedSwatch(placement, part, c),
+  ];
 }
 
-/// Reads and writes a kit's placements (a palette colour placed on a part
-/// at a step). Sprues and parts: PartsRepository.
+/// The colours of [colours] gathered by placed part, in order.
+List<PlacedPart> placedPartsOf(Iterable<PlacedSwatch> colours) {
+  final byId = <int, List<PlacedSwatch>>{};
+  for (final c in colours) {
+    byId.putIfAbsent(c.placement.id, () => []).add(c);
+  }
+  return [
+    for (final list in byId.values)
+      PlacedPart(list.first.placement, list.first.part, [
+        for (final c in list) c.colour,
+      ]),
+  ];
+}
+
+/// One colour of a placed part: what the workbench ticks as painted.
+class PlacedSwatch {
+  const PlacedSwatch(this.placement, this.part, this.colour);
+
+  final Placement placement;
+  final Part part;
+  final PlacementColour colour;
+
+  /// Id of the colour row ([PlacementRepository.setPainted]).
+  int get id => colour.id;
+  int get swatchId => colour.swatchId;
+  bool get isPainted => colour.isPainted;
+  int get stepId => placement.stepId;
+  int get pageId => placement.pageId;
+
+  String get partLabel => part.reference;
+}
+
+/// Reads and writes a kit's placements (a part placed at a step, with its
+/// colours) and colour marks. Sprues and parts: PartsRepository.
 class PlacementRepository {
   const PlacementRepository(this._db);
 
@@ -36,114 +74,286 @@ class PlacementRepository {
 
   PartsRepository get _parts => PartsRepository(_db);
 
-  /// The placements of the kit, every step, with their part.
-  Stream<List<PlacedSwatch>> watchPlacements(int kitId) {
+  /// The placed parts of the kit, every step, with their colours.
+  Stream<List<PlacedPart>> watchPlacedParts(int kitId) {
     final query =
         _db.select(_db.placements).join([
             innerJoin(
               _db.buildSteps,
               _db.buildSteps.id.equalsExp(_db.placements.stepId),
             ),
+            innerJoin(_db.parts, _db.parts.id.equalsExp(_db.placements.partId)),
             leftOuterJoin(
-              _db.parts,
-              _db.parts.id.equalsExp(_db.placements.partId),
+              _db.placementColours,
+              _db.placementColours.placementId.equalsExp(_db.placements.id),
             ),
           ])
           ..where(_db.buildSteps.kitId.equals(kitId))
-          ..orderBy([OrderingTerm.asc(_db.placements.id)]);
+          ..orderBy([
+            OrderingTerm.asc(_db.placements.id),
+            OrderingTerm.asc(_db.placementColours.id),
+          ]);
+    return query.watch().map((rows) {
+      final placements = <int, Placement>{};
+      final parts = <int, Part>{};
+      final colours = <int, List<PlacementColour>>{};
+      for (final row in rows) {
+        final placement = row.readTable(_db.placements);
+        placements[placement.id] = placement;
+        parts[placement.id] = row.readTable(_db.parts);
+        final list = colours.putIfAbsent(placement.id, () => []);
+        if (row.readTableOrNull(_db.placementColours) case final colour?) {
+          list.add(colour);
+        }
+      }
+      return [
+        for (final MapEntry(:key, :value) in placements.entries)
+          PlacedPart(value, parts[key]!, colours[key]!),
+      ];
+    });
+  }
+
+  /// Every colour placed on the kit's parts, every step.
+  Stream<List<PlacedSwatch>> watchPlacements(int kitId) =>
+      watchPlacedParts(kitId)
+          .map((parts) => [for (final p in parts) ...p.swatches]);
+
+  /// The colour marks of the kit, every step.
+  Stream<List<ColourMark>> watchColourMarks(int kitId) {
+    final query =
+        _db.select(_db.colourMarks).join([
+            innerJoin(
+              _db.buildSteps,
+              _db.buildSteps.id.equalsExp(_db.colourMarks.stepId),
+            ),
+          ])
+          ..where(_db.buildSteps.kitId.equals(kitId))
+          ..orderBy([OrderingTerm.asc(_db.colourMarks.id)]);
     return query.watch().map(
-      (rows) => [
-        for (final row in rows)
-          PlacedSwatch(
-            row.readTable(_db.placements),
-            row.readTableOrNull(_db.parts),
-          ),
-      ],
+      (rows) => [for (final row in rows) row.readTable(_db.colourMarks)],
     );
   }
 
-  /// Places a colour on a part, at a point of a page (fractions 0 to 1).
-  /// A part not declared yet is added ([sprue] names its sprue when the
-  /// reference has no letter, "26"). No [partReference]: a colour with no
-  /// part.
+  /// Places part [partReference] at a point of a page (fractions 0 to 1)
+  /// with colour [swatchId], if any. A part already placed on that page of
+  /// the step gets the colour instead. A part not declared yet is added
+  /// ([sprue] names its sprue when the reference has no letter, "26").
+  /// Returns the placement's id.
   Future<int> addPlacement({
     required int kitId,
     required int stepId,
     required int pageId,
-    required int swatchId,
-    required String? partReference,
+    required String partReference,
+    int? swatchId,
     String? sprue,
     required double x,
     required double y,
     bool painted = false,
   }) {
     return _db.transaction(() async {
-      final partId = partReference == null
-          ? null
-          : await _parts.ensurePart(kitId, partReference, sprueName: sprue);
-      return _db
-          .into(_db.placements)
-          .insert(
-            PlacementsCompanion.insert(
-              stepId: stepId,
-              partId: Value(partId),
-              swatchId: swatchId,
-              pageId: pageId,
-              x: x,
-              y: y,
-              isPainted: Value(painted),
-            ),
-          );
+      final partId = await _parts.ensurePart(
+        kitId,
+        partReference,
+        sprueName: sprue,
+      );
+      final existing = await _placementOf(stepId, pageId, partId);
+      final placementId =
+          existing?.id ??
+          await _db
+              .into(_db.placements)
+              .insert(
+                PlacementsCompanion.insert(
+                  stepId: stepId,
+                  partId: partId,
+                  pageId: pageId,
+                  x: x,
+                  y: y,
+                ),
+              );
+      if (swatchId != null) {
+        await addColour(placementId, swatchId, painted: painted);
+      }
+      return placementId;
     });
   }
 
-  /// Changes the part or the colour of a placement.
-  Future<void> updatePlacement(
+  Future<Placement?> _placementOf(int stepId, int pageId, int partId) =>
+      (_db.select(_db.placements)
+            ..where(
+              (p) =>
+                  p.stepId.equals(stepId) &
+                  p.pageId.equals(pageId) &
+                  p.partId.equals(partId),
+            )
+            ..limit(1))
+          .getSingleOrNull();
+
+  /// Gives a placed part one more colour (nothing if it has it already).
+  Future<void> addColour(
+    int placementId,
+    int swatchId, {
+    bool painted = false,
+  }) {
+    return _db
+        .into(_db.placementColours)
+        .insert(
+          PlacementColoursCompanion.insert(
+            placementId: placementId,
+            swatchId: swatchId,
+            isPainted: Value(painted),
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+  }
+
+  /// Sets the colours of a placed part: colours kept keep their painted
+  /// state, new ones are unpainted.
+  Future<void> setColours(int placementId, Set<int> swatchIds) {
+    return _db.transaction(() async {
+      await (_db.delete(_db.placementColours)..where(
+            (c) =>
+                c.placementId.equals(placementId) &
+                c.swatchId.isNotIn(swatchIds.toList()),
+          ))
+          .go();
+      for (final id in swatchIds) {
+        await addColour(placementId, id);
+      }
+    });
+  }
+
+  /// Puts a placed part on another part. When that part is already placed
+  /// on the same page of the step, the colours join it.
+  Future<void> changePart(
     int kitId,
-    PlacedSwatch placed, {
-    String? partReference,
+    Placement placement,
+    String partReference, {
     String? sprue,
-    int? swatchId,
   }) {
     return _db.transaction(() async {
-      final partId = partReference == null
-          ? null
-          : await _parts.ensurePart(kitId, partReference, sprueName: sprue);
-      await (_db.update(
-        _db.placements,
-      )..where((p) => p.id.equals(placed.placement.id))).write(
-        PlacementsCompanion(
-          partId: Value.absentIfNull(partId),
-          swatchId: Value.absentIfNull(swatchId),
-        ),
+      final partId = await _parts.ensurePart(
+        kitId,
+        partReference,
+        sprueName: sprue,
       );
+      if (partId == placement.partId) return;
+      final other = await _placementOf(
+        placement.stepId,
+        placement.pageId,
+        partId,
+      );
+      if (other == null) {
+        await (_db.update(_db.placements)
+              ..where((p) => p.id.equals(placement.id)))
+            .write(PlacementsCompanion(partId: Value(partId)));
+        return;
+      }
+      for (final c in await _coloursOf(placement.id)) {
+        await addColour(other.id, c.swatchId, painted: c.isPainted);
+      }
+      await deletePlacement(placement.id);
     });
   }
 
-  /// Ticks (or unticks) colours as painted.
-  Future<void> setPainted(Iterable<int> placementIds, bool painted) {
-    return (_db.update(_db.placements)
-          ..where((p) => p.id.isIn(placementIds.toList())))
-        .write(PlacementsCompanion(isPainted: Value(painted)));
+  Future<List<PlacementColour>> _coloursOf(int placementId) => (_db.select(
+    _db.placementColours,
+  )..where((c) => c.placementId.equals(placementId))).get();
+
+  /// Changes one colour of a placed part; a colour it has already is not
+  /// doubled (this one goes).
+  Future<void> changeColour(PlacedSwatch placed, int swatchId) {
+    return _db.transaction(() async {
+      if (swatchId == placed.swatchId) return;
+      final same = (await _coloursOf(placed.placement.id))
+          .where((c) => c.swatchId == swatchId);
+      if (same.isNotEmpty) {
+        await _deleteColour(placed.id);
+      } else {
+        await (_db.update(_db.placementColours)
+              ..where((c) => c.id.equals(placed.id)))
+            .write(PlacementColoursCompanion(swatchId: Value(swatchId)));
+      }
+    });
   }
 
-  /// Moves a placement on its page.
+  /// Ticks (or unticks) colours as painted ([PlacedSwatch.id]).
+  Future<void> setPainted(Iterable<int> colourIds, bool painted) {
+    return (_db.update(_db.placementColours)
+          ..where((c) => c.id.isIn(colourIds.toList())))
+        .write(PlacementColoursCompanion(isPainted: Value(painted)));
+  }
+
+  /// Moves a placed part on its page.
   Future<void> movePlacement(int placementId, double x, double y) {
     return (_db.update(_db.placements)..where((p) => p.id.equals(placementId)))
         .write(PlacementsCompanion(x: Value(x), y: Value(y)));
   }
 
-  /// Removes a placement; its part stays declared.
-  Future<void> deletePlacement(PlacedSwatch placed) => (_db.delete(
-    _db.placements,
-  )..where((p) => p.id.equals(placed.placement.id))).go();
+  /// Removes one colour of a placed part; the placement goes with its last
+  /// colour. The part stays declared.
+  Future<void> removeColour(PlacedSwatch placed) {
+    return _db.transaction(() async {
+      await _deleteColour(placed.id);
+      if ((await _coloursOf(placed.placement.id)).isEmpty) {
+        await deletePlacement(placed.placement.id);
+      }
+    });
+  }
+
+  Future<void> _deleteColour(int colourId) => (_db.delete(
+    _db.placementColours,
+  )..where((c) => c.id.equals(colourId))).go();
+
+  /// Removes a placed part and its colours; the part stays declared.
+  Future<void> deletePlacement(int placementId) =>
+      (_db.delete(_db.placements)..where((p) => p.id.equals(placementId))).go();
+
+  /// Boxes a colour marker printed on a page of a step (fractions 0 to 1).
+  Future<int> addColourMark({
+    required int stepId,
+    required int pageId,
+    required int swatchId,
+    required double left,
+    required double top,
+    required double width,
+    required double height,
+  }) {
+    return _db
+        .into(_db.colourMarks)
+        .insert(
+          ColourMarksCompanion.insert(
+            stepId: stepId,
+            pageId: pageId,
+            swatchId: swatchId,
+            left: left,
+            top: top,
+            width: width,
+            height: height,
+          ),
+        );
+  }
+
+  Future<void> deleteColourMark(int markId) =>
+      (_db.delete(_db.colourMarks)..where((m) => m.id.equals(markId))).go();
 }
 
 final placementRepositoryProvider = Provider<PlacementRepository>(
   (ref) => PlacementRepository(ref.watch(databaseProvider)),
 );
 
-/// The placements of a kit.
+/// The placed parts of a kit, with their colours.
+final placedPartsProvider = StreamProvider.family<List<PlacedPart>, int>(
+  (ref, kitId) =>
+      ref.watch(placementRepositoryProvider).watchPlacedParts(kitId),
+);
+
+/// Every colour placed on a kit's parts (one entry per colour).
 final placementsProvider = StreamProvider.family<List<PlacedSwatch>, int>(
   (ref, kitId) => ref.watch(placementRepositoryProvider).watchPlacements(kitId),
+);
+
+/// The colour marks of a kit.
+final colourMarksProvider = StreamProvider.family<List<ColourMark>, int>(
+  (ref, kitId) =>
+      ref.watch(placementRepositoryProvider).watchColourMarks(kitId),
 );

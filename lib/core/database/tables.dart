@@ -229,6 +229,10 @@ class StepZones extends Table {
   /// Proposed by the automatic reading (brick 7) and not checked by Eric
   /// yet. Any change by Eric makes it his own (false).
   BoolColumn get isProposed => boolean().withDefault(const Constant(false))();
+
+  /// Eric checked the step on this page: every colour mark and part is
+  /// placed (brick 7d). Set on all the zones of a step at once.
+  BoolColumn get isVerified => boolean().withDefault(const Constant(false))();
 }
 
 /// What the automatic reading found on a page (brick 7): raw marks with
@@ -368,34 +372,60 @@ class PaletteSwatches extends Table {
   IntColumn get paintId => integer().nullable().references(Paints, #id)();
 }
 
-/// A colour placed on a part at a given step. Carries the "painted" state.
+/// A part placed at a step (brick 7d): the printed reference of the part
+/// on a page of the step. Its colours are in [PlacementColours]; a placement
+/// with no colour is a part fitted unpainted.
 class Placements extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// Tied to the step and the page, not to the zone: a zone is recreated
+  /// when the page is cropped again.
+  IntColumn get stepId =>
+      integer().references(BuildSteps, #id, onDelete: KeyAction.cascade)();
+  IntColumn get partId =>
+      integer().references(Parts, #id, onDelete: KeyAction.cascade)();
+
+  /// Page where the part is drawn (a step may span two pages).
+  IntColumn get pageId =>
+      integer().references(ManualPages, #id, onDelete: KeyAction.cascade)();
+
+  /// Point of the part's reference on the page.
+  RealColumn get x => real()();
+  RealColumn get y => real()();
+}
+
+/// A colour of a placed part at its step. Carries the "painted" state: a
+/// part in two colours may have one painted and not the other.
+class PlacementColours extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get placementId =>
+      integer().references(Placements, #id, onDelete: KeyAction.cascade)();
+  IntColumn get swatchId =>
+      integer().references(PaletteSwatches, #id, onDelete: KeyAction.cascade)();
+  BoolColumn get isPainted => boolean().withDefault(const Constant(false))();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {placementId, swatchId},
+  ];
+}
+
+/// A colour marker printed on the manual (■28, a Revell flag) and boxed by
+/// Eric at a step (brick 7d). It counts in the step's colours, with or
+/// without a part near it.
+class ColourMarks extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get stepId =>
       integer().references(BuildSteps, #id, onDelete: KeyAction.cascade)();
-
-  /// The part painted; null for a colour tied to the drawing with no part
-  /// named (a "free" placement).
-  IntColumn get partId => integer().nullable().references(
-    Parts,
-    #id,
-    onDelete: KeyAction.cascade,
-  )();
+  IntColumn get pageId =>
+      integer().references(ManualPages, #id, onDelete: KeyAction.cascade)();
   IntColumn get swatchId =>
       integer().references(PaletteSwatches, #id, onDelete: KeyAction.cascade)();
 
-  /// Page where the swatch is drawn (a step may span two pages).
-  IntColumn get pageId =>
-      integer().references(ManualPages, #id, onDelete: KeyAction.cascade)();
-  RealColumn get x => real()();
-  RealColumn get y => real()();
-  BoolColumn get isPainted => boolean().withDefault(const Constant(false))();
-
-  /// Proposed by the reading of the manual, not checked by Eric yet: only
-  /// shown on the placement screen, until he validates or changes it.
-  BoolColumn get isProposed => boolean().withDefault(const Constant(false))();
-
-  /// A proposal the reading is unsure of (no part, an unknown or unused
-  /// part, two parts as close): never validated in bulk.
-  BoolColumn get isUncertain => boolean().withDefault(const Constant(false))();
+  /// Box of the printed marker, in fractions of the page.
+  RealColumn get left => real()();
+  RealColumn get top => real()();
+  RealColumn get width => real()();
+  RealColumn get height => real()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }

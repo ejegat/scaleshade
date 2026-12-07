@@ -8,12 +8,14 @@ import '../placements/placement_repository.dart';
 import '../steps/step_repository.dart';
 import 'kit_progress.dart';
 
-/// Progress of a kit: steps, placements and palette, kept up to date.
+/// Progress of a kit: steps, placements, colour marks and palette, kept up
+/// to date.
 final kitProgressProvider = Provider.family<KitProgress, int>((ref, kitId) {
   return KitProgress(
     steps: ref.watch(stepsProvider(kitId)).value ?? const [],
     placements: ref.watch(placementsProvider(kitId)).value ?? const [],
     swatches: ref.watch(swatchesProvider(kitId)).value ?? const [],
+    marks: ref.watch(colourMarksProvider(kitId)).value ?? const [],
   );
 });
 

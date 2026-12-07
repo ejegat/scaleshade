@@ -46,7 +46,7 @@ class _ArrivalDialog extends StatefulWidget {
 }
 
 class _ArrivalDialogState extends State<_ArrivalDialog> {
-  /// Answer per placement: true "Elle est peinte", false "À peindre".
+  /// Answer per colour: true "Elle est peinte", false "À peindre".
   final _answers = <int, bool>{};
 
   @override
@@ -111,8 +111,8 @@ class _ArrivalDialogState extends State<_ArrivalDialog> {
   }
 
   Widget _row(PlacedSwatch placed) {
-    final id = placed.placement.id;
-    final review = widget.reviews[placed.placement.swatchId];
+    final id = placed.id;
+    final review = widget.reviews[placed.swatchId];
     final rank = widget.progress.colourRank(placed);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),

@@ -6,12 +6,41 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:scaleshade/core/database/app_database.dart';
 import 'package:scaleshade/features/kits/kit_repository.dart';
 import 'package:scaleshade/features/palette/palette_repository.dart';
+import 'package:scaleshade/features/parts/parts_repository.dart';
 import 'package:scaleshade/features/placements/placement_repository.dart';
 import 'package:scaleshade/features/steps/step_repository.dart';
+
+/// Back to the placements of version 20: one colour per placement, maybe
+/// without a part; no colour marks, no checked zones.
+Future<void> _undo21(AppDatabase db) async {
+  for (final statement in [
+    'PRAGMA foreign_keys = OFF',
+    'CREATE TABLE placements_v20 (id INTEGER NOT NULL PRIMARY KEY '
+        'AUTOINCREMENT, step_id INTEGER NOT NULL REFERENCES build_steps (id) '
+        'ON DELETE CASCADE, part_id INTEGER NULL REFERENCES parts (id) ON '
+        'DELETE CASCADE, swatch_id INTEGER NOT NULL REFERENCES '
+        'palette_swatches (id) ON DELETE CASCADE, page_id INTEGER NOT NULL '
+        'REFERENCES manual_pages (id) ON DELETE CASCADE, x REAL NOT NULL, y '
+        'REAL NOT NULL, is_painted INTEGER NOT NULL DEFAULT 0, is_proposed '
+        'INTEGER NOT NULL DEFAULT 0, is_uncertain INTEGER NOT NULL DEFAULT 0)',
+    'INSERT INTO placements_v20 (step_id, part_id, swatch_id, page_id, x, y, '
+        'is_painted) SELECT p.step_id, p.part_id, c.swatch_id, p.page_id, '
+        'p.x, p.y, c.is_painted FROM placements p JOIN placement_colours c ON '
+        'c.placement_id = p.id',
+    'DROP TABLE placement_colours',
+    'DROP TABLE colour_marks',
+    'DROP TABLE placements',
+    'ALTER TABLE placements_v20 RENAME TO placements',
+    'ALTER TABLE step_zones DROP COLUMN is_verified',
+  ]) {
+    await db.customStatement(statement);
+  }
+}
 
 /// Back to the kits, sprues and parts of version 19: zones on the parts
 /// plan, a part's sprue by name, parts from the plan (tables rebuilt).
 Future<void> _undo20(AppDatabase db) async {
+  await _undo21(db);
   for (final statement in [
     'PRAGMA foreign_keys = OFF',
     'CREATE TABLE kits_v19 ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, '
@@ -283,17 +312,6 @@ void main() {
       db,
     ).watchPlacements(kitId).first).single;
     expect(placed.partLabel, '26');
-    // A colour with no part can now be placed.
-    await PlacementRepository(db).addPlacement(
-      kitId: kitId,
-      stepId: stepId,
-      pageId: pageId,
-      swatchId: swatch,
-      partReference: null,
-      x: 0.2,
-      y: 0.2,
-    );
-    expect(await db.select(db.placements).get(), hasLength(2));
     await db.close();
   });
 
@@ -519,9 +537,92 @@ void main() {
     final placed = (await PlacementRepository(
       db,
     ).watchPlacements(nunu).first).single;
-    expect((placed.partLabel, placed.placement.isPainted), ('B2', true));
+    expect((placed.partLabel, placed.isPainted), ('B2', true));
     final sprue = (await db.select(db.sprues).get()).first;
     expect((sprue.name, sprue.partCount, sprue.sortOrder), ('B', 3, 0));
     await db.close();
   });
+
+  test(
+    '20 → 21: colours of a part gathered, free colours become marks',
+    () async {
+      final file = File('${dir.path}/db.sqlite');
+      var db = AppDatabase(NativeDatabase(file));
+      final kitId = await KitRepository(db).addKit(
+        name: 'Audi R8',
+        manufacturer: 'Nunu Model',
+        reference: 'PN24001',
+        scale: '1/24',
+        status: KitStatus.preparing,
+      );
+      final pageId = await db
+          .into(db.manualPages)
+          .insert(
+            ManualPagesCompanion.insert(
+              kitId: kitId,
+              pageNumber: 1,
+              imagePath: 'p1.jpg',
+            ),
+          );
+      final steps = StepRepository(db);
+      await steps.addStep(kitId, pageId, (
+        left: 0,
+        top: 0,
+        width: 1,
+        height: 1,
+      ));
+      final stepId = (await db.select(db.buildSteps).getSingle()).id;
+      final palette = PaletteRepository(db);
+      final black = await palette.addSwatch(kitId: kitId, manualCode: 'XF-1');
+      final grey = await palette.addSwatch(kitId: kitId, manualCode: 'XF-63');
+      final parts = PartsRepository(db);
+      final b2 = await parts.ensurePart(kitId, 'B2');
+      final b3 = await parts.ensurePart(kitId, 'B3');
+      await _undo21(db);
+      for (final statement in [
+        // B2 in black (painted) and grey, black twice (one painted only), B3
+        // in grey, a free black colour.
+        'INSERT INTO placements (step_id, part_id, swatch_id, page_id, x, y, '
+            'is_painted) VALUES '
+            '($stepId, $b2, $black, $pageId, 0.2, 0.3, 1), '
+            '($stepId, $b2, $grey, $pageId, 0.25, 0.3, 0), '
+            '($stepId, $b2, $black, $pageId, 0.3, 0.3, 0), '
+            '($stepId, $b3, $grey, $pageId, 0.5, 0.5, 1), '
+            '($stepId, NULL, $black, $pageId, 0.7, 0.005, 0)',
+        'PRAGMA user_version = 20',
+      ]) {
+        await db.customStatement(statement);
+      }
+      await db.close();
+
+      db = AppDatabase(NativeDatabase(file));
+      final placed = await PlacementRepository(db)
+          .watchPlacedParts(kitId)
+          .first;
+      expect(
+        {
+          for (final p in placed)
+            p.partLabel: {for (final c in p.colours) c.swatchId: c.isPainted},
+        },
+        {
+          'B2': {black: false, grey: false},
+          'B3': {grey: true},
+        },
+      );
+      // The first placement of B2 is kept, with its point.
+      final b2Placed = placed.firstWhere((p) => p.partLabel == 'B2');
+      expect((b2Placed.placement.x, b2Placed.placement.y), (0.2, 0.3));
+      final mark = (await PlacementRepository(
+        db,
+      ).watchColourMarks(kitId).first).single;
+      expect(
+        (mark.swatchId, mark.stepId, mark.pageId),
+        (black, stepId, pageId),
+      );
+      expect(mark.left, closeTo(0.69, 1e-9));
+      expect((mark.top, mark.width), (0, 0.02));
+      expect((await db.select(db.stepZones).getSingle()).isVerified, isFalse);
+      await db.close();
+    },
+  );
 }

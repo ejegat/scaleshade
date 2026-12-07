@@ -241,8 +241,8 @@ class StockRepository {
             .get();
     for (final swatch in swatches) {
       final placements = await (_db.select(
-        _db.placements,
-      )..where((p) => p.swatchId.equals(swatch.id))).get();
+        _db.placementColours,
+      )..where((c) => c.swatchId.equals(swatch.id))).get();
       // A colour not placed yet will be needed too.
       if (placements.isEmpty || placements.any((p) => !p.isPainted)) {
         return true;

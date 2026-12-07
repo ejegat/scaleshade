@@ -30,6 +30,8 @@ part 'app_database.g.dart';
     Parts,
     PaletteSwatches,
     Placements,
+    PlacementColours,
+    ColourMarks,
     PageReadings,
     ColourTableRows,
     PageMarkers,
@@ -64,8 +66,10 @@ class AppDatabase extends _$AppDatabase {
   /// 19. Pots counted again: closed and opened.
   /// 20. Brick 7c: parts declared per sprue or plain numbers; sprue zones,
   ///     the parts plan and the reading's proposed placements go.
+  /// 21. Brick 7d-1: a placement is a part at a step with several colours,
+  ///     each painted or not; colour marks; checked step zones.
   @override
-  int get schemaVersion => 20;
+  int get schemaVersion => 21;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -161,12 +165,25 @@ class AppDatabase extends _$AppDatabase {
         );
       }
       if (from < 15) {
-        await m.alterTable(
-          TableMigration(
-            placements,
-            newColumns: [placements.isProposed, placements.isUncertain],
-          ),
-        );
+        // Placements of version 15, in SQL: reshaped again in 21.
+        for (final statement in [
+          'CREATE TABLE placements_v15 (id INTEGER NOT NULL PRIMARY KEY '
+              'AUTOINCREMENT, step_id INTEGER NOT NULL REFERENCES '
+              'build_steps (id) ON DELETE CASCADE, part_id INTEGER NULL '
+              'REFERENCES parts (id) ON DELETE CASCADE, swatch_id INTEGER NOT '
+              'NULL REFERENCES palette_swatches (id) ON DELETE CASCADE, '
+              'page_id INTEGER NOT NULL REFERENCES manual_pages (id) ON '
+              'DELETE CASCADE, x REAL NOT NULL, y REAL NOT NULL, is_painted '
+              'INTEGER NOT NULL DEFAULT 0, is_proposed INTEGER NOT NULL '
+              'DEFAULT 0, is_uncertain INTEGER NOT NULL DEFAULT 0)',
+          'INSERT INTO placements_v15 (id, step_id, part_id, swatch_id, '
+              'page_id, x, y, is_painted) SELECT id, step_id, part_id, '
+              'swatch_id, page_id, x, y, is_painted FROM placements',
+          'DROP TABLE placements',
+          'ALTER TABLE placements_v15 RENAME TO placements',
+        ]) {
+          await customStatement(statement);
+        }
       }
       if (from < 16) {
         await m.createTable(pageMarkers);
@@ -214,6 +231,7 @@ class AppDatabase extends _$AppDatabase {
         );
       }
       if (from < 20) await _declaredParts(m);
+      if (from < 21) await _placedParts(m);
     },
     beforeOpen: (details) async {
       // SQLite ignores foreign keys unless asked to enforce them.
@@ -277,5 +295,33 @@ class AppDatabase extends _$AppDatabase {
       }
       await relabelParts(this, kit.id);
     }
+  }
+
+  /// Version 21 (brick 7d-1): one placement per part, step and page, with
+  /// its colours. The colours of a part placed several times on a page join
+  /// the first placement (a colour placed twice is painted when both were);
+  /// a colour placed with no part becomes a colour mark at its point.
+  Future<void> _placedParts(Migrator m) async {
+    await m.createTable(placementColours);
+    await m.createTable(colourMarks);
+    await m.addColumn(stepZones, stepZones.isVerified);
+    // A mark box of 2 % of the page around the point.
+    const half = 0.01;
+    for (final statement in [
+      'INSERT INTO placement_colours (placement_id, swatch_id, is_painted) '
+          'SELECT (SELECT MIN(q.id) FROM placements q WHERE q.step_id = '
+          'p.step_id AND q.part_id = p.part_id AND q.page_id = p.page_id), '
+          'p.swatch_id, MIN(p.is_painted) FROM placements p WHERE p.part_id '
+          'IS NOT NULL GROUP BY p.step_id, p.part_id, p.page_id, p.swatch_id',
+      'INSERT INTO colour_marks (step_id, page_id, swatch_id, "left", "top", '
+          'width, height) SELECT step_id, page_id, swatch_id, MAX(x - $half, '
+          '0), MAX(y - $half, 0), ${2 * half}, ${2 * half} FROM placements '
+          'WHERE part_id IS NULL',
+      'DELETE FROM placements WHERE part_id IS NULL OR id NOT IN (SELECT '
+          'placement_id FROM placement_colours)',
+    ]) {
+      await customStatement(statement);
+    }
+    await m.alterTable(TableMigration(placements));
   }
 }

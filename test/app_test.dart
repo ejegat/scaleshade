@@ -355,16 +355,23 @@ void main() {
               reference: part,
             ),
           );
-      await db
+      final placementId = await db
           .into(db.placements)
           .insert(
             PlacementsCompanion.insert(
               stepId: stepIds[step],
-              partId: Value(partId),
-              swatchId: swatchId,
+              partId: partId,
               pageId: pageId,
               x: 0.5,
               y: 0.2 + step / 2,
+            ),
+          );
+      await db
+          .into(db.placementColours)
+          .insert(
+            PlacementColoursCompanion.insert(
+              placementId: placementId,
+              swatchId: swatchId,
             ),
           );
     }
@@ -425,7 +432,7 @@ void main() {
     await tester.tap(find.text('Fermer'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    final painted = await db.select(db.placements).get();
+    final painted = await db.select(db.placementColours).get();
     expect(painted.every((p) => p.isPainted), isTrue);
 
     await tester.tap(find.text('Retour à l’étape'));

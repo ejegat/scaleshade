@@ -59,7 +59,7 @@ void main() {
     );
   }
 
-  test('placements share parts, which stay declared', () async {
+  test('the colours of a part join one placement per step', () async {
     await steps.addStep(kitId, pageId, (
       left: 0,
       top: 0,
@@ -69,45 +69,140 @@ void main() {
     final step = await stepNumber(1);
     final grey = await palette.addSwatch(kitId: kitId, manualCode: 'XF-63');
     final black = await palette.addSwatch(kitId: kitId, manualCode: 'XF-1');
-    await place(step.step.id, grey, 'b12', 0.2, 0.2);
-    await place(step.step.id, black, 'B12', 0.3, 0.2);
+    final first = await place(step.step.id, grey, 'b12', 0.2, 0.2);
+    final second = await place(step.step.id, black, 'B12', 0.3, 0.2);
+    expect(second, first);
     expect(await db.select(db.parts).get(), hasLength(1));
 
-    var placed = await repo.watchPlacements(kitId).first;
-    expect(placed, hasLength(2));
-    await repo.updatePlacement(kitId, placed.first, partReference: 'C3');
+    var parts = await repo.watchPlacedParts(kitId).first;
+    expect(parts.single.colours.map((c) => c.swatchId), [grey, black]);
+    // The point of the first tap is kept.
+    expect(parts.single.placement.x, 0.2);
+    var colours = await repo.watchPlacements(kitId).first;
+    expect(colours, hasLength(2));
+
+    // Another part with the same colour: a second placement, merged back
+    // when it becomes B12 again.
+    await place(step.step.id, grey, 'C3', 0.5, 0.2);
+    parts = await repo.watchPlacedParts(kitId).first;
+    expect(parts, hasLength(2));
+    await repo.changePart(kitId, parts.last.placement, 'B12');
+    parts = await repo.watchPlacedParts(kitId).first;
+    expect(parts.single.colours, hasLength(2));
     expect((await db.select(db.parts).get()).map((p) => p.reference).toSet(), {
       'B12',
       'C3',
     });
 
-    placed = await repo.watchPlacements(kitId).first;
-    for (final p in placed) {
-      await repo.deletePlacement(p);
-    }
+    // A colour changed to one the part has already is not doubled.
+    colours = await repo.watchPlacements(kitId).first;
+    await repo.changeColour(colours.last, grey);
+    expect((await repo.watchPlacements(kitId).first).single.swatchId, grey);
+
+    // The placement goes with its last colour; parts stay declared.
+    await repo.removeColour((await repo.watchPlacements(kitId).first).single);
+    expect(await repo.watchPlacedParts(kitId).first, isEmpty);
     expect(await db.select(db.parts).get(), hasLength(2));
   });
 
-  test('cutting or merging steps keeps the placed colours', () async {
+  test('colours are painted one by one and kept when re-chosen', () async {
+    await steps.addStep(kitId, pageId, (left: 0, top: 0, width: 1, height: 1));
+    final step = await stepNumber(1);
+    final grey = await palette.addSwatch(kitId: kitId, manualCode: 'XF-63');
+    final black = await palette.addSwatch(kitId: kitId, manualCode: 'XF-1');
+    final red = await palette.addSwatch(kitId: kitId, manualCode: 'XF-7');
+    final id = await place(step.step.id, grey, 'A1', 0.2, 0.2);
+    await place(step.step.id, black, 'A1', 0.2, 0.2);
+    final greyColour = (await repo.watchPlacements(kitId).first).firstWhere(
+      (c) => c.swatchId == grey,
+    );
+    await repo.setPainted([greyColour.id], true);
+
+    await repo.setColours(id, {grey, red});
+    final colours = await repo.watchPlacements(kitId).first;
+    expect(
+      {for (final c in colours) c.swatchId: c.isPainted},
+      {grey: true, red: false},
+    );
+
+    // No colour: a part fitted unpainted stays placed.
+    await repo.setColours(id, {});
+    final parts = await repo.watchPlacedParts(kitId).first;
+    expect(parts.single.colours, isEmpty);
+    expect(await repo.watchPlacements(kitId).first, isEmpty);
+  });
+
+  test('a swatch or a step deleted takes its colours and marks', () async {
+    await steps.addStep(kitId, pageId, (left: 0, top: 0, width: 1, height: 1));
+    final step = await stepNumber(1);
+    final grey = await palette.addSwatch(kitId: kitId, manualCode: 'XF-63');
+    final black = await palette.addSwatch(kitId: kitId, manualCode: 'XF-1');
+    await place(step.step.id, grey, 'A1', 0.2, 0.2);
+    await place(step.step.id, black, 'A1', 0.2, 0.2);
+    for (final swatch in [grey, black]) {
+      await repo.addColourMark(
+        stepId: step.step.id,
+        pageId: pageId,
+        swatchId: swatch,
+        left: 0.1,
+        top: 0.1,
+        width: 0.02,
+        height: 0.02,
+      );
+    }
+
+    final swatches = await palette.watchSwatches(kitId).first;
+    await palette.deleteSwatch(swatches.firstWhere((s) => s.id == grey));
+    expect((await repo.watchPlacements(kitId).first).single.swatchId, black);
+    expect((await repo.watchColourMarks(kitId).first).single.swatchId, black);
+
+    await steps.deleteStep(step.step);
+    expect(await db.select(db.placements).get(), isEmpty);
+    expect(await db.select(db.placementColours).get(), isEmpty);
+    expect(await db.select(db.colourMarks).get(), isEmpty);
+  });
+
+  test('cutting or merging steps keeps placed parts and marks', () async {
     await steps.addStep(kitId, pageId, (left: 0, top: 0, width: 1, height: 1));
     final step = await stepNumber(1);
     final swatch = await palette.addSwatch(kitId: kitId, manualCode: 'XF-1');
     await place(step.step.id, swatch, 'A1', 0.5, 0.2);
     await place(step.step.id, swatch, 'A2', 0.5, 0.8);
+    await repo.addColourMark(
+      stepId: step.step.id,
+      pageId: pageId,
+      swatchId: swatch,
+      left: 0.4,
+      top: 0.7,
+      width: 0.02,
+      height: 0.02,
+    );
+    await steps.setStepVerified(step.step.id, true);
+    expect((await stepNumber(1)).zones.single.isVerified, isTrue);
 
     await steps.splitZone(step.zones.single, horizontal: true, at: 0.5);
     final first = await stepNumber(1);
     final second = await stepNumber(2);
     var placed = await repo.watchPlacements(kitId).first;
     expect(
-      {for (final p in placed) p.partLabel: p.placement.stepId},
+      {for (final p in placed) p.partLabel: p.stepId},
       {'A1': first.step.id, 'A2': second.step.id},
     );
+    expect(
+      (await repo.watchColourMarks(kitId).first).single.stepId,
+      second.step.id,
+    );
+    // The cut step is to be checked again.
+    expect(first.zones.single.isVerified, isFalse);
 
     await steps.mergeSteps(first.step, second.step);
     placed = await repo.watchPlacements(kitId).first;
     expect(placed, hasLength(2));
-    expect(placed.map((p) => p.placement.stepId).toSet(), {first.step.id});
+    expect(placed.map((p) => p.stepId).toSet(), {first.step.id});
+    expect(
+      (await repo.watchColourMarks(kitId).first).single.stepId,
+      first.step.id,
+    );
   });
 
   test('"to paint before" lists unpainted parts by colour', () async {
@@ -118,10 +213,11 @@ void main() {
     await place(step.step.id, olive, 'B14', 0.1, 0.1);
     await place(step.step.id, olive, 'B12', 0.2, 0.1);
     await place(step.step.id, black, 'C3', 0.3, 0.1);
-    final painted = await place(step.step.id, black, 'A7', 0.4, 0.1);
-    await (db.update(db.placements)..where((p) => p.id.equals(painted))).write(
-      const PlacementsCompanion(isPainted: Value(true)),
+    await place(step.step.id, black, 'A7', 0.4, 0.1);
+    final a7 = (await repo.watchPlacements(kitId).first).firstWhere(
+      (c) => c.partLabel == 'A7',
     );
+    await repo.setPainted([a7.id], true);
 
     final swatches = {
       for (final s in await palette.watchSwatches(kitId).first) s.id: s,

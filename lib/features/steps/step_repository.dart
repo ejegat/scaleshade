@@ -296,16 +296,27 @@ class StepRepository {
           await updateZone(same.first.id, unionOf(same.first, zone));
         }
       }
-      // The colours placed on the merged step follow it.
+      // The parts placed and colours marked on the merged step follow it,
+      // which is to be checked again.
       await (_db.update(_db.placements)
             ..where((p) => p.stepId.equals(other.id)))
           .write(PlacementsCompanion(stepId: Value(keep.id)));
+      await (_db.update(_db.colourMarks)
+            ..where((m) => m.stepId.equals(other.id)))
+          .write(ColourMarksCompanion(stepId: Value(keep.id)));
+      await setStepVerified(keep.id, false);
       await (_db.delete(
         _db.buildSteps,
       )..where((s) => s.id.equals(other.id))).go();
       await acceptProposed(keep.kitId, stepId: keep.id);
       await _renumber(keep.kitId, await _orderedStepIds(keep.kitId));
     });
+  }
+
+  /// Marks every zone of a step as checked by Eric (brick 7d), or not.
+  Future<void> setStepVerified(int stepId, bool verified) {
+    return (_db.update(_db.stepZones)..where((z) => z.stepId.equals(stepId)))
+        .write(StepZonesCompanion(isVerified: Value(verified)));
   }
 
   /// Cuts a zone in two: [horizontal] cuts at the height [at] (top part
@@ -368,6 +379,18 @@ class StepRepository {
                     : p.x.isBiggerOrEqualValue(at)),
           ))
           .write(PlacementsCompanion(stepId: Value(newId)));
+      // Colour marks too, by the centre of their box.
+      final centre = horizontal
+          ? _db.colourMarks.top + _db.colourMarks.height / const Constant(2.0)
+          : _db.colourMarks.left + _db.colourMarks.width / const Constant(2.0);
+      await (_db.update(_db.colourMarks)..where(
+            (m) =>
+                m.stepId.equals(step.id) &
+                m.pageId.equals(zone.pageId) &
+                centre.isBiggerOrEqualValue(at),
+          ))
+          .write(ColourMarksCompanion(stepId: Value(newId)));
+      await setStepVerified(step.id, false);
       ids.insert(ids.indexOf(step.id) + 1, newId);
       await _renumber(step.kitId, ids);
     });

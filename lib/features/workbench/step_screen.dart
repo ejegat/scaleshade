@@ -37,7 +37,7 @@ Future<bool> arriveAtStep(
   final progress = ref.read(kitProgressProvider(kitId));
   final unpainted = [
     for (final p in progress.placementsOf(stepId))
-      if (!p.placement.isPainted) p,
+      if (!p.isPainted) p,
   ];
   if (unpainted.isEmpty) return true;
   final painted = await showArrivalDialog(
@@ -101,8 +101,8 @@ class _StepScreenState extends ConsumerState<StepScreen> {
   });
 
   void _toggle(PlacedSwatch placed) {
-    _placements.setPainted([placed.placement.id], !placed.placement.isPainted);
-    setState(() => _potSwatchId = placed.placement.swatchId);
+    _placements.setPainted([placed.id], !placed.isPainted);
+    setState(() => _potSwatchId = placed.swatchId);
   }
 
   /// "Étape terminée": next step, with the arrival question. No question
@@ -176,10 +176,10 @@ class _StepScreenState extends ConsumerState<StepScreen> {
                                   page: page,
                                   zone: zone,
                                   store: store,
-                                  placements: [
+                                  placements: placedPartsOf([
                                     for (final p in placements)
-                                      if (p.placement.pageId == zone.pageId) p,
-                                  ],
+                                      if (p.pageId == zone.pageId) p,
+                                  ]),
                                   looks: looks,
                                   strokes: _showNotes
                                       ? decodeStrokes(page.annotations)
@@ -319,13 +319,13 @@ class _StepScreenState extends ConsumerState<StepScreen> {
     List<PlacedSwatch> placements,
     Map<int, SwatchReview> reviews,
   ) {
-    final painted = placements.where((p) => p.placement.isPainted).length;
+    final painted = placements.where((p) => p.isPainted).length;
     // Colours of the step, once each, for the pot actions.
     final colours =
-        {
-            for (final p in placements)
-              p.placement.swatchId: reviews[p.placement.swatchId],
-          }.values.nonNulls.toList()
+        {for (final p in placements) p.swatchId: reviews[p.swatchId]}
+            .values
+            .nonNulls
+            .toList()
           ..sort((a, b) => a.swatch.number.compareTo(b.swatch.number));
     final potColour =
         colours.where((r) => r.swatch.id == _potSwatchId).firstOrNull ??
@@ -357,7 +357,7 @@ class _StepScreenState extends ConsumerState<StepScreen> {
                 for (final placed in placements)
                   _ColourRow(
                     placed: placed,
-                    review: reviews[placed.placement.swatchId],
+                    review: reviews[placed.swatchId],
                     rank: progress.colourRank(placed),
                     onChanged: () => _toggle(placed),
                   ),
@@ -531,7 +531,7 @@ class _ColourRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final painted = placed.placement.isPainted;
+    final painted = placed.isPainted;
     return InkWell(
       onTap: onChanged,
       borderRadius: BorderRadius.circular(8),
