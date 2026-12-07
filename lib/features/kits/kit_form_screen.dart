@@ -4,7 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/database/app_database.dart';
 import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/nuancier_style.dart';
 import '../../core/widgets/confirm_dialog.dart';
+import '../../core/widgets/filter_tabs.dart';
+import '../../core/widgets/nuancier_buttons.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/screen_header.dart';
 import '../../core/widgets/text_input_dialog.dart';
@@ -259,38 +262,34 @@ class _KitFormScreenState extends ConsumerState<KitFormScreen> {
       children: [
         Expanded(
           child: Material(
-            color: const Color(0xFFEBE8E2),
+            color: AppColors.background,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: const BorderSide(color: AppColors.border, width: 2),
+              borderRadius: BorderRadius.circular(NuancierMetrics.radius),
+              side: const BorderSide(color: AppColors.border),
             ),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: _pickPhoto,
               child: _photo == null
-                  ? const Column(
+                  ? Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.photo_camera_outlined,
                           size: 40,
                           color: AppColors.textSecondary,
                         ),
-                        SizedBox(height: 12),
+                        const SizedBox(height: NuancierMetrics.gapM),
                         Text(
                           'Photo de la boîte',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                          ),
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w500),
                         ),
-                        SizedBox(height: 4),
+                        const SizedBox(height: NuancierMetrics.gapXs),
                         Text(
                           'Touchez pour prendre la photo',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: AppColors.textSecondary,
-                          ),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: AppColors.textSecondary),
                         ),
                       ],
                     )
@@ -299,23 +298,21 @@ class _KitFormScreenState extends ConsumerState<KitFormScreen> {
           ),
         ),
         if (_photo != null) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: NuancierMetrics.gapS),
           Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _pickPhoto,
-                  icon: const Icon(Icons.photo_camera_outlined),
-                  label: const Text('Changer'),
-                ),
+              UnderlineButton(
+                label: 'Changer',
+                icon: Icons.photo_camera_outlined,
+                onPressed: _pickPhoto,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _removePhoto,
-                  icon: const Icon(Icons.delete_outline),
-                  label: const Text('Retirer'),
-                ),
+              const SizedBox(width: NuancierMetrics.gapL),
+              UnderlineButton(
+                label: 'Retirer',
+                icon: Icons.delete_outline,
+                destructive: true,
+                onPressed: _removePhoto,
               ),
             ],
           ),
@@ -349,7 +346,9 @@ class _KitFormScreenState extends ConsumerState<KitFormScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: AppColors.toCheck,
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(
+                            NuancierMetrics.radius,
+                          ),
                         ),
                         child: Row(
                           children: [
@@ -426,10 +425,10 @@ class _KitFormScreenState extends ConsumerState<KitFormScreen> {
                             selected: true,
                             onTap: _chooseOtherScale,
                           ),
-                        PillButton(
+                        UnderlineButton(
                           label: 'Autre',
-                          dashed: true,
-                          onTap: _chooseOtherScale,
+                          icon: Icons.add,
+                          onPressed: _chooseOtherScale,
                         ),
                       ],
                     ),
@@ -439,43 +438,24 @@ class _KitFormScreenState extends ConsumerState<KitFormScreen> {
                         children: [
                           const Text('Statut', style: labelStyle),
                           const SizedBox(width: 10),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE6E3DC),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: const Text(
-                              'Pas commencée · stock de boîtes',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                                color: Color(0xFF3A3F44),
-                              ),
-                            ),
+                          const KitStatusChip(
+                            KitStatus.notStarted,
+                            label: 'Pas commencée · stock de boîtes',
                           ),
                         ],
                       )
-                    else ...[
-                      const Text('Statut', style: labelStyle),
-                      const SizedBox(height: 8),
-                      SegmentedButton<KitStatus>(
-                        showSelectedIcon: false,
-                        segments: [
-                          for (final status in KitStatus.values)
-                            ButtonSegment(
-                              value: status,
-                              label: Text(status.label),
-                            ),
-                        ],
-                        selected: {_status},
-                        onSelectionChanged: (s) =>
-                            setState(() => _status = s.first),
+                    else
+                      FilterGroup(
+                        title: 'Statut',
+                        child: FilterTabs<KitStatus>(
+                          options: [
+                            for (final status in KitStatus.values)
+                              FilterOption(status, status.label),
+                          ],
+                          selected: _status,
+                          onSelected: (s) => setState(() => _status = s),
+                        ),
                       ),
-                    ],
                   ],
                 ),
               ),
@@ -484,41 +464,30 @@ class _KitFormScreenState extends ConsumerState<KitFormScreen> {
             Row(
               children: [
                 if (kit != null)
-                  TextButton(
+                  UnderlineButton(
+                    label: 'Supprimer',
+                    destructive: true,
                     onPressed: () => _delete(kit),
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.missingText,
-                    ),
-                    child: const Text('Supprimer'),
                   ),
                 const Spacer(),
                 if (kit == null) ...[
                   // Flexible: the labels shorten with "…" rather than
                   // overflow on a narrow screen.
                   Flexible(
-                    child: OutlinedButton(
+                    child: UnderlineButton(
+                      label: 'Enregistrer',
                       onPressed: _save,
-                      child: const Text(
-                        'Enregistrer',
-                        overflow: TextOverflow.ellipsis,
-                      ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: NuancierMetrics.gapL),
                   Flexible(
-                    child: FilledButton(
+                    child: SwatchButton(
+                      label: 'Enregistrer et ouvrir la boîte',
                       onPressed: () => _save(openBox: true),
-                      child: const Text(
-                        'Enregistrer et ouvrir la boîte',
-                        overflow: TextOverflow.ellipsis,
-                      ),
                     ),
                   ),
                 ] else
-                  FilledButton(
-                    onPressed: _save,
-                    child: const Text('Enregistrer'),
-                  ),
+                  SwatchButton(label: 'Enregistrer', onPressed: _save),
               ],
             ),
           ],

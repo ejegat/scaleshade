@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/plural.dart';
+import '../../core/widgets/nuancier_buttons.dart';
 import '../../core/widgets/swatch_dot.dart';
 import '../palette/palette_repository.dart';
 import '../palette/palette_review.dart';
@@ -125,27 +126,25 @@ class _LaunchDialogState extends ConsumerState<_LaunchDialog> {
               ),
       ),
       actions: [
-        TextButton(
+        UnderlineButton(
+          label: 'Annuler',
           onPressed: _busy ? null : () => Navigator.pop(context, false),
-          child: const Text('Annuler'),
         ),
         if (toAdd.isEmpty)
-          FilledButton(
+          SwatchButton(
+            label: 'Lancer la maquette',
             onPressed: _busy ? null : () => Navigator.pop(context, true),
-            child: const Text('Lancer la maquette'),
           )
         else ...[
-          OutlinedButton(
+          UnderlineButton(
+            label: 'Lancer sans les ajouter',
             onPressed: _busy ? null : () => Navigator.pop(context, true),
-            child: const Text('Lancer sans les ajouter'),
           ),
-          FilledButton(
+          SwatchButton(
+            label: toAdd.length == 1
+                ? 'Ajouter à la liste d’achats et lancer'
+                : 'Ajouter les ${toAdd.length} à la liste et lancer',
             onPressed: _busy ? null : () => _addAndLaunch(toAdd),
-            child: Text(
-              toAdd.length == 1
-                  ? 'Ajouter à la liste d’achats et lancer'
-                  : 'Ajouter les ${toAdd.length} à la liste et lancer',
-            ),
           ),
         ],
       ],

@@ -4,39 +4,65 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/database/app_database.dart';
 import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/nuancier_style.dart';
 import 'kit_repository.dart';
 
-/// Coloured label of a kit's status.
+/// A kit's status as a Nuancier tag: icon and label above a coloured bar
+/// (never colour alone), like [StatusTag] for the stock.
 class KitStatusChip extends StatelessWidget {
-  const KitStatusChip(this.status, {super.key});
+  const KitStatusChip(this.status, {super.key, this.label});
 
   final KitStatus status;
 
+  /// Text shown instead of the status name.
+  final String? label;
+
   @override
   Widget build(BuildContext context) {
-    final (background, foreground) = switch (status) {
-      KitStatus.inProgress => (AppColors.toCheck, AppColors.toCheckText),
-      KitStatus.preparing => (AppColors.closeMatch, AppColors.closeMatchText),
+    final (color, icon) = switch (status) {
+      KitStatus.inProgress => (AppColors.toCheckText, Icons.construction),
+      KitStatus.preparing => (AppColors.closeMatchText, Icons.checklist),
       KitStatus.notStarted => (
-        const Color(0xFFE6E3DC),
-        const Color(0xFF3A3F44),
+        AppColors.textSecondary,
+        Icons.inventory_2_outlined,
       ),
-      KitStatus.finished => (AppColors.inStock, AppColors.inStockText),
+      KitStatus.finished => (AppColors.inStockText, Icons.check),
     };
+    final text =
+        label ??
+        (status == KitStatus.notStarted ? 'Stock de boîtes' : status.label);
     return Align(
       alignment: Alignment.centerLeft,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Text(
-          status == KitStatus.notStarted ? 'Stock de boîtes' : status.label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-            color: foreground,
+      child: Semantics(
+        label: text,
+        excludeSemantics: true,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: color,
+                width: NuancierMetrics.underlineWidth,
+              ),
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: NuancierMetrics.gapXs - 1),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 16, color: color),
+                const SizedBox(width: NuancierMetrics.gapXs),
+                Flexible(
+                  child: Text(
+                    text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelMedium
+                        ?.copyWith(fontWeight: FontWeight.w500),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -74,11 +100,11 @@ class KitPhoto extends ConsumerWidget {
       );
     }
     return ClipRRect(
-      borderRadius: BorderRadius.circular(size == null ? 16 : 8),
+      borderRadius: BorderRadius.circular(NuancierMetrics.radius),
       child: Container(
         width: size,
         height: size,
-        color: const Color(0xFFEBE8E2),
+        color: AppColors.background,
         child: child,
       ),
     );

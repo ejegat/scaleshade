@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/app_database.dart';
+import '../../core/theme/nuancier_style.dart';
 import '../../core/utils/text_search.dart';
+import '../../core/widgets/filter_tabs.dart';
 import '../../core/widgets/list_table.dart';
-import '../../core/widgets/pill_button.dart';
+import '../../core/widgets/nuancier_buttons.dart';
 import '../../core/widgets/section_page.dart';
 import 'kit_brands_screen.dart';
 import 'kit_form_screen.dart';
@@ -66,11 +68,8 @@ class _KitsScreenState extends ConsumerState<KitsScreen> {
         )
         .toList();
 
-    Widget filter(String label, KitStatus? status, int n) => PillButton(
-      label: status == null ? label : '$label ($n)',
-      selected: _status == status,
-      onTap: () => setState(() => _status = status),
-    );
+    FilterOption<KitStatus?> filter(String label, KitStatus? status, int n) =>
+        FilterOption(status, status == null ? label : '$label ($n)');
 
     return SectionPage(
       title: 'Maquettes',
@@ -82,21 +81,21 @@ class _KitsScreenState extends ConsumerState<KitsScreen> {
       action: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          OutlinedButton.icon(
+          UnderlineButton(
+            label: 'Gérer les marques',
+            icon: Icons.tune,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 fullscreenDialog: true,
                 builder: (_) => const KitBrandsScreen(),
               ),
             ),
-            icon: const Icon(Icons.tune),
-            label: const Text('Gérer les marques'),
           ),
-          const SizedBox(width: 12),
-          FilledButton.icon(
+          const SizedBox(width: NuancierMetrics.gapL),
+          SwatchButton(
+            label: 'Maquette',
+            icon: Icons.add,
             onPressed: _openForm,
-            icon: const Icon(Icons.add),
-            label: const Text('Maquette'),
           ),
         ],
       ),
@@ -110,20 +109,23 @@ class _KitsScreenState extends ConsumerState<KitsScreen> {
               hintText: 'Nom, marque ou référence',
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: NuancierMetrics.gapM),
           // Five filters do not fit beside the search field on the tablet.
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              filter('Toutes', null, all.length),
-              filter('En cours', KitStatus.inProgress, inProgress),
-              filter('En préparation', KitStatus.preparing, preparing),
-              filter('Stock de boîtes', KitStatus.notStarted, stash),
-              filter('Terminées', KitStatus.finished, finished),
-            ],
+          FilterGroup(
+            title: 'Statut',
+            child: FilterTabs<KitStatus?>(
+              options: [
+                filter('Toutes', null, all.length),
+                filter('En cours', KitStatus.inProgress, inProgress),
+                filter('En préparation', KitStatus.preparing, preparing),
+                filter('Stock de boîtes', KitStatus.notStarted, stash),
+                filter('Terminées', KitStatus.finished, finished),
+              ],
+              selected: _status,
+              onSelected: (status) => setState(() => _status = status),
+            ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: NuancierMetrics.gapL),
           Expanded(
             child: switch (kits) {
               AsyncValue(hasValue: false) => const Center(

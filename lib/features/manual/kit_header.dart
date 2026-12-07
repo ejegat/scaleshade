@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/database/app_database.dart' show Kit, KitStatus;
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/nuancier_style.dart';
+import '../../core/widgets/nuancier_buttons.dart';
 import '../kits/kit_form_screen.dart';
 import '../kits/kit_repository.dart';
 import '../kits/launch_dialog.dart';
@@ -68,48 +70,58 @@ class KitHeader extends ConsumerWidget {
       kit.scale,
     ].where((s) => s.isNotEmpty).join(' · ');
 
+    // Underlined tabs, as FilterTabs: the current one in ink, weight 600,
+    // with a 3 px bar; the others muted. A ✓ marks the steps done.
     Widget tab(PrepStep step) {
       final isCurrent = step == current;
       final done = progress?.done.contains(step) ?? false;
-      final foreground = isCurrent
-          ? AppColors.railTextSelected
-          : const Color(0xFF3A3F44);
+      final style = context.nuancier;
       return Padding(
-        padding: const EdgeInsets.only(left: 6),
-        child: Material(
-          color: isCurrent ? AppColors.text : const Color(0xFFE6E3DC),
-          shape: const StadiumBorder(),
+        padding: const EdgeInsets.only(left: NuancierMetrics.gapS),
+        child: Semantics(
+          button: true,
+          selected: isCurrent,
           child: InkWell(
-            customBorder: const StadiumBorder(),
+            borderRadius: BorderRadius.circular(NuancierMetrics.radius),
             onTap: isCurrent
                 ? null
                 : () => openKitTab(context, kit.id, step, kit: kit),
-            child: Container(
+            child: SizedBox(
               height: kMinTouchTarget,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              alignment: Alignment.center,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '${step.number} ${step.label}',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: isCurrent ? FontWeight.w500 : FontWeight.w400,
-                      color: foreground,
+              child: Center(
+                widthFactor: 1,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(
+                        color: isCurrent ? style.ink : Colors.transparent,
+                        width: NuancierMetrics.underlineWidth,
+                      ),
                     ),
                   ),
-                  if (done) ...[
-                    const SizedBox(width: 4),
-                    Icon(
-                      Icons.check,
-                      size: 16,
-                      color: isCurrent
-                          ? AppColors.railTextSelected
-                          : AppColors.inStockText,
+                  child: Padding(
+                    padding: const EdgeInsets.all(NuancierMetrics.gapXs),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '${step.number} ${step.label}',
+                          style: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(
+                                color: isCurrent ? style.ink : style.mutedText,
+                                fontWeight: isCurrent
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                              ),
+                        ),
+                        if (done) ...[
+                          const SizedBox(width: NuancierMetrics.gapXs),
+                          Icon(Icons.check, size: 16, color: style.inStock),
+                        ],
+                      ],
                     ),
-                  ],
-                ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -234,11 +246,11 @@ class _PrepareBar extends ConsumerWidget {
         style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
       ),
       actions: [
-        FilledButton(
+        SwatchButton(
+          label: 'Préparer la maquette',
           onPressed: () => ref
               .read(kitRepositoryProvider)
               .setStatus(kitId, KitStatus.preparing),
-          child: const Text('Préparer la maquette'),
         ),
       ],
     );
@@ -307,26 +319,25 @@ class _NextStepBar extends ConsumerWidget {
       ),
       actions: [
         if (allDone && current != PrepStep.palette)
-          OutlinedButton(
+          UnderlineButton(
+            label: 'Palette et bilan',
             onPressed: () =>
                 openKitTab(context, kit.id, PrepStep.palette, kit: kit),
-            child: const Text('Palette et bilan'),
           ),
         if (allDone)
-          FilledButton(
+          SwatchButton(
+            label: 'Lancer la maquette',
             onPressed: () => _launch(context, ref),
-            child: const Text('Lancer la maquette'),
           )
         else ...[
-          TextButton(
+          UnderlineButton(
+            label: 'Lancer la maquette',
             onPressed: () => _launch(context, ref),
-            style: TextButton.styleFrom(foregroundColor: AppColors.text),
-            child: const Text('Lancer la maquette'),
           ),
           if (next != current)
-            FilledButton(
+            SwatchButton(
+              label: 'Continuer',
               onPressed: () => openKitTab(context, kit.id, next, kit: kit),
-              child: const Text('Continuer'),
             ),
         ],
       ],

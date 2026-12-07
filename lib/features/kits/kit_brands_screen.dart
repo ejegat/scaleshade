@@ -5,6 +5,7 @@ import '../../core/database/app_database.dart';
 import '../../core/utils/plural.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/manage_list.dart';
+import '../../core/widgets/nuancier_buttons.dart';
 import '../../core/widgets/screen_header.dart';
 import '../../core/widgets/text_input_dialog.dart';
 import 'kit_repository.dart';
@@ -88,10 +89,10 @@ class KitBrandsScreen extends ConsumerWidget {
                       title: plural(brands.length, 'marque'),
                       footer: Align(
                         alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
+                        child: SwatchButton(
+                          label: 'Ajouter une marque',
+                          icon: Icons.add,
                           onPressed: add,
-                          icon: const Icon(Icons.add),
-                          label: const Text('Ajouter une marque'),
                         ),
                       ),
                       children: [
