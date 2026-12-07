@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/nuancier_style.dart';
+import '../../core/widgets/nuancier_buttons.dart';
+
 import '../../core/database/app_database.dart'
     show ManualPage, ShoppingOrigin, StepZone;
 import '../../core/files/photo_store.dart';
@@ -276,18 +279,15 @@ class _StepScreenState extends ConsumerState<StepScreen> {
               ),
               const SizedBox(width: 8),
             ],
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(kMinTouchTarget, kMinTouchTarget),
-            ),
+          UnderlineButton(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) =>
                     PaintedPartsScreen(kitId: widget.kitId, fromStep: true),
               ),
             ),
-            icon: const Icon(Icons.view_module_outlined),
-            label: const Text('Pièces peintes'),
+            icon: Icons.view_module_outlined,
+            label: 'Pièces peintes',
           ),
           const SizedBox(width: 8),
           PillButton(
@@ -373,19 +373,19 @@ class _StepScreenState extends ConsumerState<StepScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
             child: step.step.isDone
-                ? OutlinedButton.icon(
-                    onPressed: () => ref
-                        .read(stepRepositoryProvider)
-                        .setDone(step.step.id, false),
-                    icon: const Icon(
-                      Icons.check_circle,
-                      color: AppColors.inStockText,
+                ? Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: UnderlineButton(
+                      onPressed: () => ref
+                          .read(stepRepositoryProvider)
+                          .setDone(step.step.id, false),
+                      icon: Icons.check_circle,
+                      label: 'Terminée · rouvrir l’étape',
                     ),
-                    label: const Text('Terminée · rouvrir l’étape'),
                   )
-                : FilledButton(
+                : SwatchButton(
                     onPressed: () => _finish(progress),
-                    child: const Text('Étape terminée'),
+                    label: 'Étape terminée',
                   ),
           ),
         ],
@@ -423,10 +423,13 @@ class _StepScreenState extends ConsumerState<StepScreen> {
                     c.swatch.manualCode,
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  selectedColor: AppColors.background,
+                  selectedColor: AppColors.surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(NuancierMetrics.radius),
+                  ),
                   side: BorderSide(
                     color: c.swatch.id == colour.swatch.id
-                        ? AppColors.accent
+                        ? AppColors.text
                         : AppColors.border,
                     width: c.swatch.id == colour.swatch.id ? 2 : 1,
                   ),
@@ -453,18 +456,16 @@ class _StepScreenState extends ConsumerState<StepScreen> {
         if (owned)
           Row(
             children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => openPot(context, ref, paint!),
-                  child: const Text('Pot ouvert'),
-                ),
+              UnderlineButton(
+                onPressed: () => openPot(context, ref, paint!),
+                icon: Icons.water_drop_outlined,
+                label: 'Pot ouvert',
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => finishPot(context, ref, paint!),
-                  child: const Text('Pot terminé'),
-                ),
+              const SizedBox(width: NuancierMetrics.gapL),
+              UnderlineButton(
+                onPressed: () => finishPot(context, ref, paint!),
+                icon: Icons.check,
+                label: 'Pot terminé',
               ),
             ],
           )
@@ -491,26 +492,29 @@ class _StepScreenState extends ConsumerState<StepScreen> {
         ],
       );
     }
-    return OutlinedButton.icon(
-      onPressed: () async {
-        await ref
-            .read(shoppingRepositoryProvider)
-            .addAll(
-              [paint.paint.id],
-              ShoppingOrigin.review,
-              kitId: widget.kitId,
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: UnderlineButton(
+        onPressed: () async {
+          await ref
+              .read(shoppingRepositoryProvider)
+              .addAll(
+                [paint.paint.id],
+                ShoppingOrigin.review,
+                kitId: widget.kitId,
+              );
+          if (!mounted) return;
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text('${paint.label} ajoutée à la liste d’achats.'),
+              ),
             );
-        if (!mounted) return;
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text('${paint.label} ajoutée à la liste d’achats.'),
-            ),
-          );
-      },
-      icon: const Icon(Icons.add_shopping_cart),
-      label: const Text('Ajouter à la liste d’achats'),
+        },
+        icon: Icons.add_shopping_cart,
+        label: 'Ajouter à la liste d’achats',
+      ),
     );
   }
 }
@@ -534,7 +538,7 @@ class _ColourRow extends StatelessWidget {
     final painted = placed.isPainted;
     return InkWell(
       onTap: onChanged,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(NuancierMetrics.radius),
       child: SizedBox(
         height: 52,
         child: Row(

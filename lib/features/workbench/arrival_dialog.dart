@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/nuancier_buttons.dart';
+
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/swatch_dot.dart';
@@ -99,12 +101,12 @@ class _ArrivalDialogState extends State<_ArrivalDialog> {
           style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
         ),
         const SizedBox(width: 8),
-        FilledButton(
+        SwatchButton(
           onPressed: () => Navigator.pop(context, {
             for (final MapEntry(:key, :value) in _answers.entries)
               if (value) key,
           }),
-          child: const Text('Continuer'),
+          label: 'Continuer',
         ),
       ],
     );

@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/nuancier_style.dart';
+import '../../core/widgets/nuancier_buttons.dart';
+
 import '../../core/database/app_database.dart'
     show Kit, KitStatus, ShoppingOrigin;
 import '../../core/theme/app_colors.dart';
@@ -148,35 +151,35 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
-          OutlinedButton.icon(
+          UnderlineButton(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 fullscreenDialog: true,
                 builder: (_) => KitFormScreen(kit: kit),
               ),
             ),
-            icon: const Icon(Icons.edit_outlined),
-            label: const Text('Fiche'),
+            icon: Icons.edit_outlined,
+            label: 'Fiche',
           ),
           const SizedBox(width: 12),
-          OutlinedButton.icon(
+          UnderlineButton(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => PaletteScreen(kitId: kit.id),
               ),
             ),
-            icon: const Icon(Icons.palette_outlined),
-            label: const Text('Palette'),
+            icon: Icons.palette_outlined,
+            label: 'Palette',
           ),
           const SizedBox(width: 12),
-          OutlinedButton.icon(
+          UnderlineButton(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => ManualScreen(kitId: kit.id),
               ),
             ),
-            icon: const Icon(Icons.menu_book_outlined),
-            label: const Text('Préparation'),
+            icon: Icons.menu_book_outlined,
+            label: 'Préparation',
           ),
         ],
       ),
@@ -202,13 +205,13 @@ class _NoSteps extends StatelessWidget {
             style: TextStyle(color: AppColors.textSecondary),
           ),
           const SizedBox(height: 16),
-          FilledButton(
+          SwatchButton(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => ManualScreen(kitId: kitId),
               ),
             ),
-            child: const Text('Ouvrir la notice'),
+            label: 'Ouvrir la notice',
           ),
         ],
       ),
@@ -283,25 +286,32 @@ class _AssemblyCard extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             if (current != null)
-              FilledButton.icon(
+              SwatchButton(
                 onPressed: () =>
                     openStep(context, ref, kit.id, current.step.id),
-                icon: const Icon(Icons.arrow_forward),
-                label: Text('Ouvrir l’étape ${current.step.number}'),
+                icon: Icons.arrow_forward,
+                label: 'Ouvrir l’étape ${current.step.number}',
               )
             else if (kit.status != KitStatus.finished)
-              FilledButton.icon(
+              SwatchButton(
                 onPressed: () => ref
                     .read(kitRepositoryProvider)
                     .setStatus(kit.id, KitStatus.finished),
-                icon: const Icon(Icons.emoji_events_outlined),
-                label: const Text('Marquer la maquette terminée'),
+                icon: Icons.emoji_events_outlined,
+                label: 'Marquer la maquette terminée',
               )
             else
-              OutlinedButton(
-                onPressed: () =>
-                    openStep(context, ref, kit.id, progress.steps.last.step.id),
-                child: const Text('Revoir les étapes'),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: UnderlineButton(
+                  onPressed: () => openStep(
+                    context,
+                    ref,
+                    kit.id,
+                    progress.steps.last.step.id,
+                  ),
+                  label: 'Revoir les étapes',
+                ),
               ),
           ],
         ),
@@ -383,7 +393,9 @@ class _PaintingCard extends StatelessWidget {
                           color: c.painted == c.total
                               ? AppColors.inStock
                               : AppColors.background,
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(
+                            NuancierMetrics.radius,
+                          ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -423,14 +435,17 @@ class _PaintingCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => PaintedPartsScreen(kitId: kitId),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: UnderlineButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => PaintedPartsScreen(kitId: kitId),
+                  ),
                 ),
+                icon: Icons.view_module_outlined,
+                label: 'Pièces peintes et grappes',
               ),
-              icon: const Icon(Icons.view_module_outlined),
-              label: const Text('Pièces peintes et grappes'),
             ),
           ],
         ),
@@ -573,7 +588,7 @@ class _MissingColours extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
               decoration: BoxDecoration(
                 color: AppColors.missing,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(NuancierMetrics.radius),
               ),
               child: Row(
                 children: [
@@ -589,14 +604,7 @@ class _MissingColours extends ConsumerWidget {
                   const SizedBox(width: 8),
                   if (review.paint case final paint?
                       when !onList.contains(paint.paint.id))
-                    OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(
-                          kMinTouchTarget,
-                          kMinTouchTarget,
-                        ),
-                        backgroundColor: AppColors.surface,
-                      ),
+                    UnderlineButton(
                       onPressed: () => ref
                           .read(shoppingRepositoryProvider)
                           .addAll(
@@ -604,7 +612,7 @@ class _MissingColours extends ConsumerWidget {
                             ShoppingOrigin.review,
                             kitId: kitId,
                           ),
-                      child: const Text('Ajouter à la liste'),
+                      label: 'Ajouter à la liste',
                     )
                   else if (review.paint == null)
                     const Padding(
@@ -615,9 +623,9 @@ class _MissingColours extends ConsumerWidget {
                       ),
                     )
                   else
-                    TextButton(
+                    UnderlineButton(
                       onPressed: () => openShoppingList(context),
-                      child: const Text('Voir la liste d’achats'),
+                      label: 'Voir la liste d’achats',
                     ),
                 ],
               ),
@@ -685,7 +693,7 @@ class _GroupRow extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(NuancierMetrics.radius),
       ),
       child: Row(
         children: [
@@ -693,13 +701,10 @@ class _GroupRow extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(child: Text(text, style: const TextStyle(fontSize: 15))),
           const SizedBox(width: 8),
-          OutlinedButton(
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(kMinTouchTarget, kMinTouchTarget),
-              backgroundColor: AppColors.surface,
-            ),
+          UnderlineButton(
             onPressed: onTick,
-            child: Text(many ? 'Cocher peintes' : 'Cocher peinte'),
+            icon: Icons.check,
+            label: many ? 'Cocher peintes' : 'Cocher peinte',
           ),
         ],
       ),

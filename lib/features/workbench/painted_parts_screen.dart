@@ -1,6 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/status_tag.dart';
+
+import '../../core/theme/nuancier_style.dart';
+import '../../core/widgets/filter_tabs.dart';
+import '../../core/widgets/nuancier_buttons.dart';
+
 import '../../core/database/app_database.dart' show PaletteSwatch;
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
@@ -189,20 +195,14 @@ class _PaintedPartsScreenState extends ConsumerState<PaintedPartsScreen> {
               ],
             ),
           ),
-          SegmentedButton<_View>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: _View.bySprue, label: Text('Par grappe')),
-              ButtonSegment(value: _View.byColour, label: Text('Par couleur')),
-              ButtonSegment(value: _View.list, label: Text('Liste')),
+          FilterTabs<_View>(
+            options: const [
+              FilterOption(_View.bySprue, 'Par grappe'),
+              FilterOption(_View.byColour, 'Par couleur'),
+              FilterOption(_View.list, 'Liste'),
             ],
-            selected: {_view},
-            onSelectionChanged: (s) => setState(() => _view = s.first),
-            style: SegmentedButton.styleFrom(
-              minimumSize: const Size(0, kMinTouchTarget),
-              selectedBackgroundColor: AppColors.text,
-              selectedForegroundColor: AppColors.surface,
-            ),
+            selected: _view,
+            onSelected: (v) => setState(() => _view = v),
           ),
         ],
       ),
@@ -293,7 +293,7 @@ class _PaintedPartsScreenState extends ConsumerState<PaintedPartsScreen> {
                                   shape: BoxShape.circle,
                                   border: Border.all(
                                     color: s.id == _swatchId
-                                        ? AppColors.accent
+                                        ? AppColors.text
                                         : Colors.transparent,
                                     width: 3,
                                   ),
@@ -335,15 +335,13 @@ class _PaintedPartsScreenState extends ConsumerState<PaintedPartsScreen> {
             ),
             if (current != null) ...[
               const SizedBox(height: 12),
-              FilledButton(
+              SwatchButton(
                 onPressed: () => widget.fromStep
                     ? Navigator.pop(context)
                     : openStep(context, ref, widget.kitId, current.step.id),
-                child: Text(
-                  widget.fromStep
-                      ? 'Retour à l’étape'
-                      : 'Ouvrir l’étape ${current.step.number}',
-                ),
+                label: widget.fromStep
+                    ? 'Retour à l’étape'
+                    : 'Ouvrir l’étape ${current.step.number}',
               ),
             ],
           ],
@@ -552,7 +550,7 @@ class _PartChip extends StatelessWidget {
           : null,
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(NuancierMetrics.radius),
         border: state == PartState.none
             ? Border.all(color: AppColors.borderLight)
             : null,
@@ -601,7 +599,7 @@ class _PartChip extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(NuancierMetrics.radius),
           onTap: onTap,
           child: box,
         ),
@@ -679,10 +677,16 @@ class _PartsTable extends StatelessWidget {
           ),
           Align(
             alignment: Alignment.centerLeft,
-            child: StatusChip(
+            child: StatusTag.custom(
               label: _PaintedPartsScreenState._legend(part.state),
-              background: _PartChip.colorsOf(part.state).$1,
-              foreground: _PartChip.colorsOf(part.state).$2,
+              color: _PartChip.colorsOf(part.state).$2,
+              icon: switch (part.state) {
+                PartState.painted => Icons.check,
+                PartState.blocking => Icons.priority_high,
+                PartState.partial => Icons.timelapse,
+                PartState.later => Icons.schedule,
+                PartState.none => Icons.remove,
+              },
             ),
           ),
         ];
@@ -773,10 +777,7 @@ class _PartColoursDialog extends ConsumerWidget {
         ),
       ),
       actions: [
-        OutlinedButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Fermer'),
-        ),
+        SwatchButton(onPressed: () => Navigator.pop(context), label: 'Fermer'),
       ],
     );
   }
