@@ -5,11 +5,11 @@ import '../../core/database/app_database.dart' show Brand;
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/nuancier_style.dart';
 import '../../core/utils/plural.dart';
-import '../../core/widgets/count_stepper.dart';
+import '../../core/widgets/filter_tabs.dart';
 import '../../core/widgets/list_table.dart' show TableHint;
 import '../../core/widgets/nuancier_buttons.dart';
+import '../../core/widgets/nuancier_counter.dart';
 import '../../core/widgets/paint_card.dart';
-import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/section_page.dart';
 import '../../core/widgets/status_tag.dart';
 import '../../core/widgets/text_input_dialog.dart';
@@ -31,6 +31,12 @@ class StockScreen extends ConsumerStatefulWidget {
   @override
   ConsumerState<StockScreen> createState() => _StockScreenState();
 }
+
+/// Space between two filter groups, clearly wider than between two tabs.
+const double _groupGap = 32;
+
+/// Most pots of one state, as before with the old stepper.
+const int _maxPots = 99;
 
 class _StockScreenState extends ConsumerState<StockScreen> {
   String _query = '';
@@ -131,72 +137,63 @@ class _StockScreenState extends ConsumerState<StockScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  onChanged: (text) => setState(() => _query = text),
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search),
-                    hintText: 'Code ou nom (XF-62, olive, apprêt…)',
-                  ),
-                ),
-              ),
-              for (final (kind, label) in [
-                (_Kind.all, 'Tout'),
-                (_Kind.paints, 'Peintures'),
-                (_Kind.consumables, 'Consommables'),
-              ]) ...[
-                const SizedBox(width: 10),
-                PillButton(
-                  label: label,
-                  selected: _kind == kind,
-                  onTap: () => setState(() => _kind = kind),
-                ),
-              ],
-            ],
+          TextField(
+            onChanged: (text) => setState(() => _query = text),
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.search),
+              hintText: 'Code ou nom (XF-62, olive, apprêt…)',
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: NuancierMetrics.gapM),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Wrap(
-                  spacing: 10,
-                  runSpacing: 8,
-                  children: [
-                    if (_kind != _Kind.consumables) ...[
-                      PillButton(
-                        label: 'Toutes marques',
-                        selected: _brandId == null,
-                        onTap: () => setState(() => _brandId = null),
-                      ),
-                      for (final brand in brands.values)
-                        PillButton(
-                          label: brand.name,
-                          selected: _brandId == brand.id,
-                          onTap: () => setState(() => _brandId = brand.id),
-                        ),
-                    ],
+              _FilterGroup(
+                title: 'Type',
+                child: FilterTabs<_Kind>(
+                  options: const [
+                    FilterOption(_Kind.all, 'Tout'),
+                    FilterOption(_Kind.paints, 'Peintures'),
+                    FilterOption(_Kind.consumables, 'Consommables'),
                   ],
+                  selected: _kind,
+                  onSelected: (kind) => setState(() => _kind = kind),
                 ),
               ),
-              const SizedBox(width: 16),
-              for (final (pots, label) in [
-                (_Pots.all, 'Tous'),
-                (_Pots.closed, 'Fermés'),
-                (_Pots.opened, 'Ouverts'),
-                (_Pots.empty, 'Vides'),
-              ]) ...[
-                const SizedBox(width: 10),
-                PillButton(
-                  label: label,
-                  selected: _pots == pots,
-                  onTap: () => setState(() => _pots = pots),
+              const SizedBox(width: _groupGap),
+              Expanded(
+                child: _kind == _Kind.consumables
+                    ? const SizedBox.shrink()
+                    : _FilterGroup(
+                        title: 'Marque',
+                        child: FilterTabs<int?>(
+                          options: [
+                            const FilterOption(null, 'Toutes'),
+                            for (final brand in brands.values)
+                              FilterOption(brand.id, brand.name),
+                          ],
+                          selected: _brandId,
+                          onSelected: (id) => setState(() => _brandId = id),
+                        ),
+                      ),
+              ),
+              const SizedBox(width: _groupGap),
+              _FilterGroup(
+                title: 'État',
+                child: FilterTabs<_Pots>(
+                  options: const [
+                    FilterOption(_Pots.all, 'Tous'),
+                    FilterOption(_Pots.closed, 'Fermés'),
+                    FilterOption(_Pots.opened, 'Ouverts'),
+                    FilterOption(_Pots.empty, 'Vides'),
+                  ],
+                  selected: _pots,
+                  onSelected: (pots) => setState(() => _pots = pots),
                 ),
-              ],
+              ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: NuancierMetrics.gapL),
           Expanded(
             child: switch (stock) {
               AsyncValue(hasValue: false) => const Center(
@@ -283,53 +280,87 @@ class _StockList extends StatelessWidget {
           statusTone: _tone(line),
           statusLabel: stockText(item),
           onTap: paint == null ? () => onRename(line) : null,
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _Counter(
-                label: 'Fermés',
-                child: CountStepper(
-                  value: item.closedCount,
-                  onChanged: (v) => onCounts(line, v, item.openedCount),
-                  decreaseLabel: 'Un pot fermé de moins',
-                  increaseLabel: 'Un pot fermé de plus',
+          dense: true,
+          trailing: Padding(
+            padding: const EdgeInsets.symmetric(
+              vertical: NuancierMetrics.gapXs,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _Counter(
+                  label: 'Fermés',
+                  child: NuancierCounter(
+                    value: item.closedCount,
+                    onDecrement: item.closedCount > 0
+                        ? () => onCounts(
+                            line,
+                            item.closedCount - 1,
+                            item.openedCount,
+                          )
+                        : null,
+                    onIncrement: item.closedCount < _maxPots
+                        ? () => onCounts(
+                            line,
+                            item.closedCount + 1,
+                            item.openedCount,
+                          )
+                        : null,
+                    decrementLabel: 'Retirer un pot fermé',
+                    incrementLabel: 'Ajouter un pot fermé',
+                  ),
                 ),
-              ),
-              const SizedBox(width: NuancierMetrics.gapL),
-              _Counter(
-                label: 'Ouverts',
-                child: CountStepper(
-                  value: item.openedCount,
-                  onChanged: (v) => onCounts(line, item.closedCount, v),
-                  decreaseLabel: 'Un pot ouvert de moins',
-                  increaseLabel: 'Un pot ouvert de plus',
+                const SizedBox(width: NuancierMetrics.gapL),
+                _Counter(
+                  label: 'Ouverts',
+                  child: NuancierCounter(
+                    value: item.openedCount,
+                    onDecrement: item.openedCount > 0
+                        ? () => onCounts(
+                            line,
+                            item.closedCount,
+                            item.openedCount - 1,
+                          )
+                        : null,
+                    onIncrement: item.openedCount < _maxPots
+                        ? () => onCounts(
+                            line,
+                            item.closedCount,
+                            item.openedCount + 1,
+                          )
+                        : null,
+                    decrementLabel: 'Retirer un pot ouvert',
+                    incrementLabel: 'Ajouter un pot ouvert',
+                  ),
                 ),
-              ),
-              const SizedBox(width: NuancierMetrics.gapL),
-              _Counter(
-                label: 'Total',
-                child: SizedBox(
-                  width: 48,
-                  height: 52,
-                  child: Center(
-                    child: Text(
-                      '${item.total}',
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: [FontFeature.tabularFigures()],
+                const SizedBox(width: NuancierMetrics.gapL),
+                _Counter(
+                  label: 'Total',
+                  child: SizedBox(
+                    width: 40,
+                    height: NuancierMetrics.minTouchTarget,
+                    child: Center(
+                      child: Text(
+                        '${item.total}',
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: NuancierMetrics.gapS),
-              UnderlineButton(
-                label: 'Retirer',
-                icon: Icons.delete_outline,
-                onPressed: () => onRemove(line),
-              ),
-            ],
+                const SizedBox(width: NuancierMetrics.gapS),
+                UnderlineButton(
+                  label: 'Retirer',
+                  icon: Icons.delete_outline,
+                  onPressed: () => onRemove(line),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -351,9 +382,34 @@ class _Counter extends StatelessWidget {
       children: [
         Text(
           label,
-          style: TextStyle(fontSize: 12, color: context.nuancier.mutedText),
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(color: context.nuancier.mutedText),
         ),
         const SizedBox(height: 2),
+        child,
+      ],
+    );
+  }
+}
+
+/// A group of filter tabs under a small grey title.
+class _FilterGroup extends StatelessWidget {
+  const _FilterGroup({required this.title, required this.child});
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          title,
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(color: context.nuancier.mutedText),
+        ),
         child,
       ],
     );

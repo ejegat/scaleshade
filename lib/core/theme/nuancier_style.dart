@@ -122,6 +122,7 @@ abstract final class NuancierMetrics {
   /// Charter minimum (44 px), shared with the rest of the app.
   static const double minTouchTarget = kMinTouchTarget;
   static const double cardMinHeight = 72;
+  static const double denseCardMinHeight = 60;
 
   static const double gapXs = 4;
   static const double gapS = 8;

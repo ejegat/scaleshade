@@ -21,6 +21,7 @@ class PaintCard extends StatelessWidget {
     this.onTap,
     this.swatchIcon,
     this.trailing,
+    this.dense = false,
   });
 
   final Color paintColor;
@@ -44,6 +45,10 @@ class PaintCard extends StatelessWidget {
   /// out of the card's own semantic label so each stays reachable.
   final Widget? trailing;
 
+  /// Lower card for long lists: the status sits on the code line and the
+  /// padding is tighter. The colour strip still spans the full height.
+  final bool dense;
+
   @override
   Widget build(BuildContext context) {
     final style = context.nuancier;
@@ -56,6 +61,49 @@ class PaintCard extends StatelessWidget {
     final subStyle = text.bodySmall?.copyWith(color: style.mutedText);
 
     final semantics = [brand, code, name, statusLabel, ?typeLabel].join(', ');
+
+    final tags = [
+      StatusTag(tone: statusTone, label: statusLabel),
+      if (typeLabel != null) _TypeBadge(label: typeLabel!),
+    ];
+    final subtitle = Text(
+      '$brand · $name',
+      style: subStyle,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+    final lines = dense
+        ? [
+            Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    code,
+                    style: codeStyle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                for (final tag in tags) ...[
+                  const SizedBox(width: NuancierMetrics.gapM),
+                  tag,
+                ],
+              ],
+            ),
+            const SizedBox(height: 2),
+            subtitle,
+          ]
+        : [
+            Text(code, style: codeStyle),
+            subtitle,
+            const SizedBox(height: NuancierMetrics.gapS),
+            Wrap(
+              spacing: NuancierMetrics.gapS,
+              runSpacing: NuancierMetrics.gapXs,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: tags,
+            ),
+          ];
 
     final description = Semantics(
       label: semantics,
@@ -79,32 +127,16 @@ class PaintCard extends StatelessWidget {
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(
+              padding: EdgeInsets.symmetric(
                 horizontal: NuancierMetrics.gapM,
-                vertical: NuancierMetrics.gapS + 2,
+                vertical: dense
+                    ? NuancierMetrics.gapS
+                    : NuancierMetrics.gapS + 2,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(code, style: codeStyle),
-                  Text(
-                    '$brand · $name',
-                    style: subStyle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: NuancierMetrics.gapS),
-                  Wrap(
-                    spacing: NuancierMetrics.gapS,
-                    runSpacing: NuancierMetrics.gapXs,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      StatusTag(tone: statusTone, label: statusLabel),
-                      if (typeLabel != null) _TypeBadge(label: typeLabel!),
-                    ],
-                  ),
-                ],
+                children: lines,
               ),
             ),
           ),
@@ -125,8 +157,10 @@ class PaintCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            minHeight: NuancierMetrics.cardMinHeight,
+          constraints: BoxConstraints(
+            minHeight: dense
+                ? NuancierMetrics.denseCardMinHeight
+                : NuancierMetrics.cardMinHeight,
           ),
           child: IntrinsicHeight(
             child: Row(
