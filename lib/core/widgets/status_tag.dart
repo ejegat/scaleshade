@@ -1,0 +1,68 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/nuancier_style.dart';
+
+/// Visual tone of a status tag. Map the domain state (pot closed / opened /
+/// empty, paint missing, to buy) to one of these in the calling screen.
+enum StatusTone { inStock, opened, missing, toBuy }
+
+/// Status tag: icon + label above a coloured underline bar.
+///
+/// Status is never carried by colour alone: the icon and [label] always show.
+/// [label] must come from the localization files.
+class StatusTag extends StatelessWidget {
+  const StatusTag({super.key, required this.tone, required this.label});
+
+  final StatusTone tone;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = context.nuancier;
+    final barColor = _color(style);
+    final textStyle = Theme.of(context).textTheme.labelMedium?.copyWith(
+      color: Theme.of(context).colorScheme.onSurface,
+      fontWeight: FontWeight.w500,
+    );
+
+    return Semantics(
+      label: label,
+      excludeSemantics: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: barColor,
+              width: NuancierMetrics.underlineWidth,
+            ),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: NuancierMetrics.gapXs - 1),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(_icon, size: 16, color: barColor),
+              const SizedBox(width: NuancierMetrics.gapXs),
+              Text(label, style: textStyle),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Color _color(NuancierStyle style) => switch (tone) {
+    StatusTone.inStock => style.inStock,
+    StatusTone.opened => style.opened,
+    StatusTone.missing => style.missing,
+    StatusTone.toBuy => style.toBuy,
+  };
+
+  IconData get _icon => switch (tone) {
+    StatusTone.inStock => Icons.check,
+    StatusTone.opened => Icons.water_drop_outlined,
+    StatusTone.missing => Icons.close,
+    StatusTone.toBuy => Icons.shopping_cart_outlined,
+  };
+}

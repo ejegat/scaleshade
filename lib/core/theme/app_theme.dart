@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
+import 'nuancier_style.dart';
 
 /// Font families bundled in assets/fonts (see pubspec.yaml).
 abstract final class AppFonts {
@@ -46,6 +47,7 @@ ThemeData buildAppTheme() {
   );
 
   return base.copyWith(
+    extensions: const [NuancierStyle.light],
     textTheme: base.textTheme.copyWith(
       headlineLarge: titleStyle.copyWith(fontSize: 32),
       headlineMedium: titleStyle.copyWith(fontSize: 24),
