@@ -174,7 +174,7 @@ supprimé (remplacé par `PaintCard` / `PaintChoiceCard`).
 | Parcours | Statut en préparation, onglets dans l'ordre + « Prochaine étape » | validé |
 | 7c | Déclaration des pièces : onglet Pièces, par grappe ou numéro simple ; retrait de la lecture près des pièces et du plan | validée |
 | 7d | Pose guidée : 7d-1 modèle des poses à plusieurs couleurs, 7d-2 outils Pastille et Pièce | validée (ergonomie à revoir plus tard) |
-| 7e | Pages vérifiées et export YOLO ; adapté à la saisie guidée (boîtes tirées de la saisie, repère de pièce trouvé à la pose) | faite (à valider) |
+| 7e | Pages vérifiées et export YOLO ; adapté à la saisie guidée (boîtes tirées de la saisie, repère de pièce trouvé à la pose) | validée |
 | 8 | Achats refondus : 8.1 stock (pots fermés / ouverts) et consommables, 8.2 besoins, 8.3 liste calculée, 8.4 export | 8.1 validée |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire |
 
@@ -188,7 +188,7 @@ Ordre décidé avec Eric le 06/12/2026 (brique 7 révisée) :
    page scannée et l'empêchent de repérer toutes les couleurs ; à régler dans la 7d (pastilles plus petites ou
    translucides, masquables). `placement_screen` et ses dialogues passent au style « Nuancier » après la 7d-2
    (hors migration par lots).
-3. **7e** export d'entraînement adapté aux saisies : fait le 08/12/2026 (à valider).
+3. **7e** export d'entraînement adapté aux saisies : validée le 08/12/2026.
 4. **Brique 8** achats (prompt séparé d'Eric ; 8.1 stock validée) : 8.2 onglet Besoins
    (`KitExtraNeeds`), 8.3 liste calculée (`PurchaseMarks`, suppression de `ShoppingItems`), 8.4 export générique.
    `shopping_screen` est refait en 8.3 directement dans le style « Nuancier » (hors migration par lots).5. **Brique 9** : variantes (9a, 9b, 9c).

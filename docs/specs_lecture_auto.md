@@ -153,7 +153,7 @@ Une pose porte maintenant plusieurs couleurs. Dans `docs/specs_variantes.md`, «
     **Faite le 07/12/2026, validée le 08/12/2026** (ergonomie jugée « un peu bizarre », à revoir plus tard). Choix : la pré-sélection prend les marques à moins de 8 % de la largeur
     de la page ; une marque est « sans pièce » si aucune pièce de l'étape n'a sa couleur ; « Étape vérifiée »
     passe à l'étape suivante ; une marque touchée se change de couleur, s'agrandit, se réduit ou se retire.
-- **7e — Export d'entraînement** adapté aux saisies de la 7d. **Faite le 08/12/2026** (à valider). Choix
+- **7e — Export d'entraînement** adapté aux saisies de la 7d. **Faite et validée le 08/12/2026.** Choix
   validés par Eric : boîte du repère de pièce trouvée automatiquement autour du point touché (rien si le point est
   sur une case couleur ; les poses d'avant n'en ont pas, « Déplacer » la recalcule) ; page prête quand ses étapes
   sont vérifiées et tout y est encadré, ou vérifiée à la main dans l'écran Repères (toujours le cas d'une page de
