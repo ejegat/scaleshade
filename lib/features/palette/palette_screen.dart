@@ -18,6 +18,7 @@ import '../kits/kit_repository.dart';
 import '../manual/kit_header.dart';
 import '../catalog/match_repository.dart';
 import '../placements/placement_screen.dart';
+import '../shopping/shopping_screen.dart' show openShoppingList;
 import 'paint_picker_dialog.dart';
 import 'palette_repository.dart';
 import 'palette_review.dart';
@@ -48,7 +49,6 @@ class PaletteScreen extends ConsumerWidget {
     }
     if (kit == null) return const Scaffold();
 
-    final onList = ref.watch(shoppingPaintIdsProvider).value ?? const {};
     // The colours shown go through resolveScheme, like every screen.
     final resolved = ref.watch(resolvedSchemeProvider(kitId));
     final schemes = resolved?.schemes ?? const <String>[];
@@ -78,11 +78,7 @@ class PaletteScreen extends ConsumerWidget {
                     const SizedBox(width: 24),
                     SizedBox(
                       width: 320,
-                      child: _ReviewPanel(
-                        kitId: kitId,
-                        summary: summary,
-                        onList: onList,
-                      ),
+                      child: _ReviewPanel(kitId: kitId, summary: summary),
                     ),
                   ],
                 ),
@@ -373,48 +369,18 @@ Widget _statusChip(SwatchReview r) {
   };
 }
 
-/// Right panel: counts by status and "Ajouter à la liste d'achats".
+/// Right panel: counts by status and the way to the shopping list, where
+/// the missing paints go by themselves (computed).
 class _ReviewPanel extends ConsumerWidget {
-  const _ReviewPanel({
-    required this.kitId,
-    required this.summary,
-    required this.onList,
-  });
+  const _ReviewPanel({required this.kitId, required this.summary});
 
   final int kitId;
   final PaletteSummary summary;
 
-  /// Paints already on the shopping list.
-  final Set<int> onList;
-
-  Future<void> _addToList(
-    BuildContext context,
-    WidgetRef ref,
-    List<int> ids,
-  ) async {
-    final added = await ref
-        .read(paletteRepositoryProvider)
-        .addToShoppingList(ids, kitId: kitId);
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          added == 1
-              ? '1 couleur ajoutée à la liste d’achats.'
-              : '$added couleurs ajoutées à la liste d’achats.',
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final missing = summary.count(SwatchStatus.missing);
-    final toBuy = [for (final e in summary.toBuy) e.paint.id];
-    final notYetOnList = [
-      for (final id in toBuy)
-        if (!onList.contains(id)) id,
-    ];
+    final toBuy = summary.toBuy.length;
 
     Widget line(String label, int count, {Color? color}) {
       return Padding(
@@ -474,26 +440,13 @@ class _ReviewPanel extends ConsumerWidget {
               color: missing > 0 ? AppColors.missingText : null,
             ),
             const SizedBox(height: 6),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: UnderlineButton(
-                onPressed: notYetOnList.isEmpty
-                    ? null
-                    : () => _addToList(context, ref, notYetOnList),
-                icon: Icons.shopping_cart_outlined,
-                label: toBuy.isNotEmpty && notYetOnList.isEmpty
-                    ? 'Déjà dans la liste d’achats'
-                    : 'Ajouter à la liste d’achats',
-              ),
-            ),
-            if (notYetOnList.isNotEmpty &&
-                notYetOnList.length < toBuy.length) ...[
-              const SizedBox(height: 8),
-              Text(
-                '${toBuy.length - notYetOnList.length} déjà dans la liste.',
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
+            if (toBuy > 0) ...[
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: UnderlineButton(
+                  onPressed: () => openShoppingList(context),
+                  icon: Icons.shopping_cart_outlined,
+                  label: 'Voir la liste d’achats',
                 ),
               ),
             ],

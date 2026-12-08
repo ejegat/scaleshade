@@ -20,7 +20,7 @@ part 'app_database.g.dart';
     Paints,
     PaintMatches,
     StockItems,
-    ShoppingItems,
+    PurchaseMarks,
     KitBrands,
     Kits,
     ManualPages,
@@ -70,8 +70,13 @@ class AppDatabase extends _$AppDatabase {
   ///     the parts plan and the reading's proposed placements go.
   /// 21. Brick 7d-1: a placement is a part at a step with several colours,
   ///     each painted or not; colour marks; checked step zones.
+  /// 22. Brick 7e: box of a placed part's printed reference.
+  /// 23. Other prints of a placed part's reference.
+  /// 24. Brick 8.2: needs added by hand.
+  /// 25. Brick 8.3: the shopping list is computed; shopping lines give way
+  ///     to purchase marks (ordered, free articles).
   @override
-  int get schemaVersion => 24;
+  int get schemaVersion => 25;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -191,10 +196,8 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(pageMarkers);
         await m.addColumn(manualPages, manualPages.verifiedAt);
       }
-      if (from < 17) {
-        await m.addColumn(shoppingItems, shoppingItems.kitId);
-        await m.addColumn(shoppingItems, shoppingItems.replacesPaintId);
-      }
+      // 17 gave shopping lines their kit and the paint replaced: the table
+      // goes at 25.
       if (from < 18) {
         // Pots counted as closed and opened (2026-12-06); usual colours go.
         await m.alterTable(
@@ -240,6 +243,10 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 23) await m.createTable(placementLabels);
       if (from < 24) await m.createTable(kitExtraNeeds);
+      if (from < 25) {
+        await customStatement('DROP TABLE IF EXISTS shopping_items');
+        await m.createTable(purchaseMarks);
+      }
     },
     beforeOpen: (details) async {
       // SQLite ignores foreign keys unless asked to enforce them.

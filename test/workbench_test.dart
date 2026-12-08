@@ -6,7 +6,7 @@ import 'package:scaleshade/features/kits/kit_repository.dart';
 import 'package:scaleshade/features/palette/palette_repository.dart';
 import 'package:scaleshade/features/parts/parts_repository.dart';
 import 'package:scaleshade/features/placements/placement_repository.dart';
-import 'package:scaleshade/features/shopping/shopping_repository.dart';
+import 'package:scaleshade/features/shopping/purchase_repository.dart';
 import 'package:scaleshade/features/stock/stock_repository.dart';
 import 'package:scaleshade/features/steps/step_repository.dart';
 import 'package:scaleshade/features/workbench/kit_progress.dart';
@@ -168,18 +168,19 @@ void main() {
     expect((await progress()).currentAndNext, isEmpty);
   });
 
-  test('shopping lines can be removed and put back', () async {
-    final shopping = ShoppingRepository(db);
+  test('free articles can be removed and put back', () async {
+    final purchases = PurchaseRepository(db);
     final xf1 = await (db.select(
       db.paints,
     )..where((p) => p.code.equals('XF-1'))).getSingle();
-    await shopping.addAll([xf1.id], ShoppingOrigin.restock);
-    final item = (await shopping.watchItems().first).single;
-    expect(item.paintId, xf1.id);
-    await shopping.remove(item.id);
-    expect(await shopping.watchItems().first, isEmpty);
-    await shopping.restore(item);
-    expect((await shopping.watchItems().first).single.id, item.id);
+    expect(await purchases.addFree(paintId: xf1.id), isNotNull);
+    expect(await purchases.addFree(paintId: xf1.id), isNull);
+    final mark = (await purchases.watchMarks().first).single;
+    expect((mark.paintId, mark.addedByHand), (xf1.id, true));
+    await purchases.remove(mark.id);
+    expect(await purchases.watchMarks().first, isEmpty);
+    await purchases.restore(mark);
+    expect((await purchases.watchMarks().first).single.id, mark.id);
   });
 
   test('painted parts by sprue, by colour and filtered', () async {

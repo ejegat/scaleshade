@@ -1329,6 +1329,723 @@ class StockItemsCompanion extends UpdateCompanion<StockItem> {
   }
 }
 
+class $PurchaseMarksTable extends PurchaseMarks
+    with TableInfo<$PurchaseMarksTable, PurchaseMark> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PurchaseMarksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _paintIdMeta = const VerificationMeta(
+    'paintId',
+  );
+  @override
+  late final GeneratedColumn<int> paintId = GeneratedColumn<int>(
+    'paint_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES paints (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _insteadOfPaintIdMeta = const VerificationMeta(
+    'insteadOfPaintId',
+  );
+  @override
+  late final GeneratedColumn<int> insteadOfPaintId = GeneratedColumn<int>(
+    'instead_of_paint_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES paints (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _addedByHandMeta = const VerificationMeta(
+    'addedByHand',
+  );
+  @override
+  late final GeneratedColumn<bool> addedByHand = GeneratedColumn<bool>(
+    'added_by_hand',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("added_by_hand" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _orderedAtMeta = const VerificationMeta(
+    'orderedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> orderedAt = GeneratedColumn<DateTime>(
+    'ordered_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    paintId,
+    label,
+    insteadOfPaintId,
+    addedByHand,
+    orderedAt,
+    note,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'purchase_marks';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PurchaseMark> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('paint_id')) {
+      context.handle(
+        _paintIdMeta,
+        paintId.isAcceptableOrUnknown(data['paint_id']!, _paintIdMeta),
+      );
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    }
+    if (data.containsKey('instead_of_paint_id')) {
+      context.handle(
+        _insteadOfPaintIdMeta,
+        insteadOfPaintId.isAcceptableOrUnknown(
+          data['instead_of_paint_id']!,
+          _insteadOfPaintIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('added_by_hand')) {
+      context.handle(
+        _addedByHandMeta,
+        addedByHand.isAcceptableOrUnknown(
+          data['added_by_hand']!,
+          _addedByHandMeta,
+        ),
+      );
+    }
+    if (data.containsKey('ordered_at')) {
+      context.handle(
+        _orderedAtMeta,
+        orderedAt.isAcceptableOrUnknown(data['ordered_at']!, _orderedAtMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PurchaseMark map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PurchaseMark(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      paintId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}paint_id'],
+      ),
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      ),
+      insteadOfPaintId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}instead_of_paint_id'],
+      ),
+      addedByHand: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}added_by_hand'],
+      )!,
+      orderedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}ordered_at'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PurchaseMarksTable createAlias(String alias) {
+    return $PurchaseMarksTable(attachedDatabase, alias);
+  }
+}
+
+class PurchaseMark extends DataClass implements Insertable<PurchaseMark> {
+  final int id;
+  final int? paintId;
+
+  /// Name of a consumable, matched with the stock by name (case, accents
+  /// ignored); null for a paint.
+  final String? label;
+
+  /// The paint asked for, when "Je ne trouve pas" ordered [paintId] in its
+  /// place. At "Reçu", [paintId] becomes the chosen paint of its colours.
+  final int? insteadOfPaintId;
+
+  /// Put on the list by hand (a free article), not needed by a kit.
+  final bool addedByHand;
+
+  /// When it was ordered; null while it is still to buy.
+  final DateTime? orderedAt;
+  final String? note;
+  final DateTime createdAt;
+  const PurchaseMark({
+    required this.id,
+    this.paintId,
+    this.label,
+    this.insteadOfPaintId,
+    required this.addedByHand,
+    this.orderedAt,
+    this.note,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || paintId != null) {
+      map['paint_id'] = Variable<int>(paintId);
+    }
+    if (!nullToAbsent || label != null) {
+      map['label'] = Variable<String>(label);
+    }
+    if (!nullToAbsent || insteadOfPaintId != null) {
+      map['instead_of_paint_id'] = Variable<int>(insteadOfPaintId);
+    }
+    map['added_by_hand'] = Variable<bool>(addedByHand);
+    if (!nullToAbsent || orderedAt != null) {
+      map['ordered_at'] = Variable<DateTime>(orderedAt);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  PurchaseMarksCompanion toCompanion(bool nullToAbsent) {
+    return PurchaseMarksCompanion(
+      id: Value(id),
+      paintId: paintId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paintId),
+      label: label == null && nullToAbsent
+          ? const Value.absent()
+          : Value(label),
+      insteadOfPaintId: insteadOfPaintId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(insteadOfPaintId),
+      addedByHand: Value(addedByHand),
+      orderedAt: orderedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(orderedAt),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory PurchaseMark.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PurchaseMark(
+      id: serializer.fromJson<int>(json['id']),
+      paintId: serializer.fromJson<int?>(json['paintId']),
+      label: serializer.fromJson<String?>(json['label']),
+      insteadOfPaintId: serializer.fromJson<int?>(json['insteadOfPaintId']),
+      addedByHand: serializer.fromJson<bool>(json['addedByHand']),
+      orderedAt: serializer.fromJson<DateTime?>(json['orderedAt']),
+      note: serializer.fromJson<String?>(json['note']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'paintId': serializer.toJson<int?>(paintId),
+      'label': serializer.toJson<String?>(label),
+      'insteadOfPaintId': serializer.toJson<int?>(insteadOfPaintId),
+      'addedByHand': serializer.toJson<bool>(addedByHand),
+      'orderedAt': serializer.toJson<DateTime?>(orderedAt),
+      'note': serializer.toJson<String?>(note),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  PurchaseMark copyWith({
+    int? id,
+    Value<int?> paintId = const Value.absent(),
+    Value<String?> label = const Value.absent(),
+    Value<int?> insteadOfPaintId = const Value.absent(),
+    bool? addedByHand,
+    Value<DateTime?> orderedAt = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+    DateTime? createdAt,
+  }) => PurchaseMark(
+    id: id ?? this.id,
+    paintId: paintId.present ? paintId.value : this.paintId,
+    label: label.present ? label.value : this.label,
+    insteadOfPaintId: insteadOfPaintId.present
+        ? insteadOfPaintId.value
+        : this.insteadOfPaintId,
+    addedByHand: addedByHand ?? this.addedByHand,
+    orderedAt: orderedAt.present ? orderedAt.value : this.orderedAt,
+    note: note.present ? note.value : this.note,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  PurchaseMark copyWithCompanion(PurchaseMarksCompanion data) {
+    return PurchaseMark(
+      id: data.id.present ? data.id.value : this.id,
+      paintId: data.paintId.present ? data.paintId.value : this.paintId,
+      label: data.label.present ? data.label.value : this.label,
+      insteadOfPaintId: data.insteadOfPaintId.present
+          ? data.insteadOfPaintId.value
+          : this.insteadOfPaintId,
+      addedByHand: data.addedByHand.present
+          ? data.addedByHand.value
+          : this.addedByHand,
+      orderedAt: data.orderedAt.present ? data.orderedAt.value : this.orderedAt,
+      note: data.note.present ? data.note.value : this.note,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchaseMark(')
+          ..write('id: $id, ')
+          ..write('paintId: $paintId, ')
+          ..write('label: $label, ')
+          ..write('insteadOfPaintId: $insteadOfPaintId, ')
+          ..write('addedByHand: $addedByHand, ')
+          ..write('orderedAt: $orderedAt, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    paintId,
+    label,
+    insteadOfPaintId,
+    addedByHand,
+    orderedAt,
+    note,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PurchaseMark &&
+          other.id == this.id &&
+          other.paintId == this.paintId &&
+          other.label == this.label &&
+          other.insteadOfPaintId == this.insteadOfPaintId &&
+          other.addedByHand == this.addedByHand &&
+          other.orderedAt == this.orderedAt &&
+          other.note == this.note &&
+          other.createdAt == this.createdAt);
+}
+
+class PurchaseMarksCompanion extends UpdateCompanion<PurchaseMark> {
+  final Value<int> id;
+  final Value<int?> paintId;
+  final Value<String?> label;
+  final Value<int?> insteadOfPaintId;
+  final Value<bool> addedByHand;
+  final Value<DateTime?> orderedAt;
+  final Value<String?> note;
+  final Value<DateTime> createdAt;
+  const PurchaseMarksCompanion({
+    this.id = const Value.absent(),
+    this.paintId = const Value.absent(),
+    this.label = const Value.absent(),
+    this.insteadOfPaintId = const Value.absent(),
+    this.addedByHand = const Value.absent(),
+    this.orderedAt = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  PurchaseMarksCompanion.insert({
+    this.id = const Value.absent(),
+    this.paintId = const Value.absent(),
+    this.label = const Value.absent(),
+    this.insteadOfPaintId = const Value.absent(),
+    this.addedByHand = const Value.absent(),
+    this.orderedAt = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  static Insertable<PurchaseMark> custom({
+    Expression<int>? id,
+    Expression<int>? paintId,
+    Expression<String>? label,
+    Expression<int>? insteadOfPaintId,
+    Expression<bool>? addedByHand,
+    Expression<DateTime>? orderedAt,
+    Expression<String>? note,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (paintId != null) 'paint_id': paintId,
+      if (label != null) 'label': label,
+      if (insteadOfPaintId != null) 'instead_of_paint_id': insteadOfPaintId,
+      if (addedByHand != null) 'added_by_hand': addedByHand,
+      if (orderedAt != null) 'ordered_at': orderedAt,
+      if (note != null) 'note': note,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  PurchaseMarksCompanion copyWith({
+    Value<int>? id,
+    Value<int?>? paintId,
+    Value<String?>? label,
+    Value<int?>? insteadOfPaintId,
+    Value<bool>? addedByHand,
+    Value<DateTime?>? orderedAt,
+    Value<String?>? note,
+    Value<DateTime>? createdAt,
+  }) {
+    return PurchaseMarksCompanion(
+      id: id ?? this.id,
+      paintId: paintId ?? this.paintId,
+      label: label ?? this.label,
+      insteadOfPaintId: insteadOfPaintId ?? this.insteadOfPaintId,
+      addedByHand: addedByHand ?? this.addedByHand,
+      orderedAt: orderedAt ?? this.orderedAt,
+      note: note ?? this.note,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (paintId.present) {
+      map['paint_id'] = Variable<int>(paintId.value);
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (insteadOfPaintId.present) {
+      map['instead_of_paint_id'] = Variable<int>(insteadOfPaintId.value);
+    }
+    if (addedByHand.present) {
+      map['added_by_hand'] = Variable<bool>(addedByHand.value);
+    }
+    if (orderedAt.present) {
+      map['ordered_at'] = Variable<DateTime>(orderedAt.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchaseMarksCompanion(')
+          ..write('id: $id, ')
+          ..write('paintId: $paintId, ')
+          ..write('label: $label, ')
+          ..write('insteadOfPaintId: $insteadOfPaintId, ')
+          ..write('addedByHand: $addedByHand, ')
+          ..write('orderedAt: $orderedAt, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $KitBrandsTable extends KitBrands
+    with TableInfo<$KitBrandsTable, KitBrand> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $KitBrandsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'kit_brands';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<KitBrand> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  KitBrand map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return KitBrand(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+    );
+  }
+
+  @override
+  $KitBrandsTable createAlias(String alias) {
+    return $KitBrandsTable(attachedDatabase, alias);
+  }
+}
+
+class KitBrand extends DataClass implements Insertable<KitBrand> {
+  final int id;
+  final String name;
+  const KitBrand({required this.id, required this.name});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    return map;
+  }
+
+  KitBrandsCompanion toCompanion(bool nullToAbsent) {
+    return KitBrandsCompanion(id: Value(id), name: Value(name));
+  }
+
+  factory KitBrand.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return KitBrand(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+    };
+  }
+
+  KitBrand copyWith({int? id, String? name}) =>
+      KitBrand(id: id ?? this.id, name: name ?? this.name);
+  KitBrand copyWithCompanion(KitBrandsCompanion data) {
+    return KitBrand(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KitBrand(')
+          ..write('id: $id, ')
+          ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is KitBrand && other.id == this.id && other.name == this.name);
+}
+
+class KitBrandsCompanion extends UpdateCompanion<KitBrand> {
+  final Value<int> id;
+  final Value<String> name;
+  const KitBrandsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+  });
+  KitBrandsCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+  }) : name = Value(name);
+  static Insertable<KitBrand> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+    });
+  }
+
+  KitBrandsCompanion copyWith({Value<int>? id, Value<String>? name}) {
+    return KitBrandsCompanion(id: id ?? this.id, name: name ?? this.name);
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KitBrandsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $KitsTable extends Kits with TableInfo<$KitsTable, Kit> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -1996,671 +2713,6 @@ class KitsCompanion extends UpdateCompanion<Kit> {
           ..write('scheme: $scheme, ')
           ..write('partNumbering: $partNumbering, ')
           ..write('createdAt: $createdAt')
-          ..write(')'))
-        .toString();
-  }
-}
-
-class $ShoppingItemsTable extends ShoppingItems
-    with TableInfo<$ShoppingItemsTable, ShoppingItem> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $ShoppingItemsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
-    'id',
-    aliasedName,
-    false,
-    hasAutoIncrement: true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'PRIMARY KEY AUTOINCREMENT',
-    ),
-  );
-  static const VerificationMeta _paintIdMeta = const VerificationMeta(
-    'paintId',
-  );
-  @override
-  late final GeneratedColumn<int> paintId = GeneratedColumn<int>(
-    'paint_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES paints (id)',
-    ),
-  );
-  static const VerificationMeta _potCountMeta = const VerificationMeta(
-    'potCount',
-  );
-  @override
-  late final GeneratedColumn<int> potCount = GeneratedColumn<int>(
-    'pot_count',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(1),
-  );
-  @override
-  late final GeneratedColumnWithTypeConverter<ShoppingOrigin, String> origin =
-      GeneratedColumn<String>(
-        'origin',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: true,
-      ).withConverter<ShoppingOrigin>($ShoppingItemsTable.$converterorigin);
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
-  @override
-  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
-    'created_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-    defaultValue: currentDateAndTime,
-  );
-  static const VerificationMeta _kitIdMeta = const VerificationMeta('kitId');
-  @override
-  late final GeneratedColumn<int> kitId = GeneratedColumn<int>(
-    'kit_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES kits (id) ON DELETE SET NULL',
-    ),
-  );
-  static const VerificationMeta _replacesPaintIdMeta = const VerificationMeta(
-    'replacesPaintId',
-  );
-  @override
-  late final GeneratedColumn<int> replacesPaintId = GeneratedColumn<int>(
-    'replaces_paint_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES paints (id) ON DELETE SET NULL',
-    ),
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    paintId,
-    potCount,
-    origin,
-    createdAt,
-    kitId,
-    replacesPaintId,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'shopping_items';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<ShoppingItem> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('paint_id')) {
-      context.handle(
-        _paintIdMeta,
-        paintId.isAcceptableOrUnknown(data['paint_id']!, _paintIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_paintIdMeta);
-    }
-    if (data.containsKey('pot_count')) {
-      context.handle(
-        _potCountMeta,
-        potCount.isAcceptableOrUnknown(data['pot_count']!, _potCountMeta),
-      );
-    }
-    if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
-    }
-    if (data.containsKey('kit_id')) {
-      context.handle(
-        _kitIdMeta,
-        kitId.isAcceptableOrUnknown(data['kit_id']!, _kitIdMeta),
-      );
-    }
-    if (data.containsKey('replaces_paint_id')) {
-      context.handle(
-        _replacesPaintIdMeta,
-        replacesPaintId.isAcceptableOrUnknown(
-          data['replaces_paint_id']!,
-          _replacesPaintIdMeta,
-        ),
-      );
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  ShoppingItem map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return ShoppingItem(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}id'],
-      )!,
-      paintId: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}paint_id'],
-      )!,
-      potCount: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}pot_count'],
-      )!,
-      origin: $ShoppingItemsTable.$converterorigin.fromSql(
-        attachedDatabase.typeMapping.read(
-          DriftSqlType.string,
-          data['${effectivePrefix}origin'],
-        )!,
-      ),
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
-      )!,
-      kitId: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}kit_id'],
-      ),
-      replacesPaintId: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}replaces_paint_id'],
-      ),
-    );
-  }
-
-  @override
-  $ShoppingItemsTable createAlias(String alias) {
-    return $ShoppingItemsTable(attachedDatabase, alias);
-  }
-
-  static JsonTypeConverter2<ShoppingOrigin, String, String> $converterorigin =
-      const EnumNameConverter<ShoppingOrigin>(ShoppingOrigin.values);
-}
-
-class ShoppingItem extends DataClass implements Insertable<ShoppingItem> {
-  final int id;
-  final int paintId;
-  final int potCount;
-  final ShoppingOrigin origin;
-  final DateTime createdAt;
-
-  /// The kit whose review asked for it ("Bilan · Audi R8"); null for a line
-  /// added by hand or after a "Racheter ?".
-  final int? kitId;
-
-  /// The paint first asked for, when "Je ne trouve pas" replaced it by
-  /// [paintId].
-  final int? replacesPaintId;
-  const ShoppingItem({
-    required this.id,
-    required this.paintId,
-    required this.potCount,
-    required this.origin,
-    required this.createdAt,
-    this.kitId,
-    this.replacesPaintId,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<int>(id);
-    map['paint_id'] = Variable<int>(paintId);
-    map['pot_count'] = Variable<int>(potCount);
-    {
-      map['origin'] = Variable<String>(
-        $ShoppingItemsTable.$converterorigin.toSql(origin),
-      );
-    }
-    map['created_at'] = Variable<DateTime>(createdAt);
-    if (!nullToAbsent || kitId != null) {
-      map['kit_id'] = Variable<int>(kitId);
-    }
-    if (!nullToAbsent || replacesPaintId != null) {
-      map['replaces_paint_id'] = Variable<int>(replacesPaintId);
-    }
-    return map;
-  }
-
-  ShoppingItemsCompanion toCompanion(bool nullToAbsent) {
-    return ShoppingItemsCompanion(
-      id: Value(id),
-      paintId: Value(paintId),
-      potCount: Value(potCount),
-      origin: Value(origin),
-      createdAt: Value(createdAt),
-      kitId: kitId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(kitId),
-      replacesPaintId: replacesPaintId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(replacesPaintId),
-    );
-  }
-
-  factory ShoppingItem.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return ShoppingItem(
-      id: serializer.fromJson<int>(json['id']),
-      paintId: serializer.fromJson<int>(json['paintId']),
-      potCount: serializer.fromJson<int>(json['potCount']),
-      origin: $ShoppingItemsTable.$converterorigin.fromJson(
-        serializer.fromJson<String>(json['origin']),
-      ),
-      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
-      kitId: serializer.fromJson<int?>(json['kitId']),
-      replacesPaintId: serializer.fromJson<int?>(json['replacesPaintId']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<int>(id),
-      'paintId': serializer.toJson<int>(paintId),
-      'potCount': serializer.toJson<int>(potCount),
-      'origin': serializer.toJson<String>(
-        $ShoppingItemsTable.$converterorigin.toJson(origin),
-      ),
-      'createdAt': serializer.toJson<DateTime>(createdAt),
-      'kitId': serializer.toJson<int?>(kitId),
-      'replacesPaintId': serializer.toJson<int?>(replacesPaintId),
-    };
-  }
-
-  ShoppingItem copyWith({
-    int? id,
-    int? paintId,
-    int? potCount,
-    ShoppingOrigin? origin,
-    DateTime? createdAt,
-    Value<int?> kitId = const Value.absent(),
-    Value<int?> replacesPaintId = const Value.absent(),
-  }) => ShoppingItem(
-    id: id ?? this.id,
-    paintId: paintId ?? this.paintId,
-    potCount: potCount ?? this.potCount,
-    origin: origin ?? this.origin,
-    createdAt: createdAt ?? this.createdAt,
-    kitId: kitId.present ? kitId.value : this.kitId,
-    replacesPaintId: replacesPaintId.present
-        ? replacesPaintId.value
-        : this.replacesPaintId,
-  );
-  ShoppingItem copyWithCompanion(ShoppingItemsCompanion data) {
-    return ShoppingItem(
-      id: data.id.present ? data.id.value : this.id,
-      paintId: data.paintId.present ? data.paintId.value : this.paintId,
-      potCount: data.potCount.present ? data.potCount.value : this.potCount,
-      origin: data.origin.present ? data.origin.value : this.origin,
-      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
-      kitId: data.kitId.present ? data.kitId.value : this.kitId,
-      replacesPaintId: data.replacesPaintId.present
-          ? data.replacesPaintId.value
-          : this.replacesPaintId,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('ShoppingItem(')
-          ..write('id: $id, ')
-          ..write('paintId: $paintId, ')
-          ..write('potCount: $potCount, ')
-          ..write('origin: $origin, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('kitId: $kitId, ')
-          ..write('replacesPaintId: $replacesPaintId')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    paintId,
-    potCount,
-    origin,
-    createdAt,
-    kitId,
-    replacesPaintId,
-  );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is ShoppingItem &&
-          other.id == this.id &&
-          other.paintId == this.paintId &&
-          other.potCount == this.potCount &&
-          other.origin == this.origin &&
-          other.createdAt == this.createdAt &&
-          other.kitId == this.kitId &&
-          other.replacesPaintId == this.replacesPaintId);
-}
-
-class ShoppingItemsCompanion extends UpdateCompanion<ShoppingItem> {
-  final Value<int> id;
-  final Value<int> paintId;
-  final Value<int> potCount;
-  final Value<ShoppingOrigin> origin;
-  final Value<DateTime> createdAt;
-  final Value<int?> kitId;
-  final Value<int?> replacesPaintId;
-  const ShoppingItemsCompanion({
-    this.id = const Value.absent(),
-    this.paintId = const Value.absent(),
-    this.potCount = const Value.absent(),
-    this.origin = const Value.absent(),
-    this.createdAt = const Value.absent(),
-    this.kitId = const Value.absent(),
-    this.replacesPaintId = const Value.absent(),
-  });
-  ShoppingItemsCompanion.insert({
-    this.id = const Value.absent(),
-    required int paintId,
-    this.potCount = const Value.absent(),
-    required ShoppingOrigin origin,
-    this.createdAt = const Value.absent(),
-    this.kitId = const Value.absent(),
-    this.replacesPaintId = const Value.absent(),
-  }) : paintId = Value(paintId),
-       origin = Value(origin);
-  static Insertable<ShoppingItem> custom({
-    Expression<int>? id,
-    Expression<int>? paintId,
-    Expression<int>? potCount,
-    Expression<String>? origin,
-    Expression<DateTime>? createdAt,
-    Expression<int>? kitId,
-    Expression<int>? replacesPaintId,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (paintId != null) 'paint_id': paintId,
-      if (potCount != null) 'pot_count': potCount,
-      if (origin != null) 'origin': origin,
-      if (createdAt != null) 'created_at': createdAt,
-      if (kitId != null) 'kit_id': kitId,
-      if (replacesPaintId != null) 'replaces_paint_id': replacesPaintId,
-    });
-  }
-
-  ShoppingItemsCompanion copyWith({
-    Value<int>? id,
-    Value<int>? paintId,
-    Value<int>? potCount,
-    Value<ShoppingOrigin>? origin,
-    Value<DateTime>? createdAt,
-    Value<int?>? kitId,
-    Value<int?>? replacesPaintId,
-  }) {
-    return ShoppingItemsCompanion(
-      id: id ?? this.id,
-      paintId: paintId ?? this.paintId,
-      potCount: potCount ?? this.potCount,
-      origin: origin ?? this.origin,
-      createdAt: createdAt ?? this.createdAt,
-      kitId: kitId ?? this.kitId,
-      replacesPaintId: replacesPaintId ?? this.replacesPaintId,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<int>(id.value);
-    }
-    if (paintId.present) {
-      map['paint_id'] = Variable<int>(paintId.value);
-    }
-    if (potCount.present) {
-      map['pot_count'] = Variable<int>(potCount.value);
-    }
-    if (origin.present) {
-      map['origin'] = Variable<String>(
-        $ShoppingItemsTable.$converterorigin.toSql(origin.value),
-      );
-    }
-    if (createdAt.present) {
-      map['created_at'] = Variable<DateTime>(createdAt.value);
-    }
-    if (kitId.present) {
-      map['kit_id'] = Variable<int>(kitId.value);
-    }
-    if (replacesPaintId.present) {
-      map['replaces_paint_id'] = Variable<int>(replacesPaintId.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('ShoppingItemsCompanion(')
-          ..write('id: $id, ')
-          ..write('paintId: $paintId, ')
-          ..write('potCount: $potCount, ')
-          ..write('origin: $origin, ')
-          ..write('createdAt: $createdAt, ')
-          ..write('kitId: $kitId, ')
-          ..write('replacesPaintId: $replacesPaintId')
-          ..write(')'))
-        .toString();
-  }
-}
-
-class $KitBrandsTable extends KitBrands
-    with TableInfo<$KitBrandsTable, KitBrand> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $KitBrandsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
-    'id',
-    aliasedName,
-    false,
-    hasAutoIncrement: true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'PRIMARY KEY AUTOINCREMENT',
-    ),
-  );
-  static const VerificationMeta _nameMeta = const VerificationMeta('name');
-  @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-    'name',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
-  );
-  @override
-  List<GeneratedColumn> get $columns => [id, name];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'kit_brands';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<KitBrand> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('name')) {
-      context.handle(
-        _nameMeta,
-        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_nameMeta);
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  KitBrand map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return KitBrand(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}id'],
-      )!,
-      name: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name'],
-      )!,
-    );
-  }
-
-  @override
-  $KitBrandsTable createAlias(String alias) {
-    return $KitBrandsTable(attachedDatabase, alias);
-  }
-}
-
-class KitBrand extends DataClass implements Insertable<KitBrand> {
-  final int id;
-  final String name;
-  const KitBrand({required this.id, required this.name});
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<int>(id);
-    map['name'] = Variable<String>(name);
-    return map;
-  }
-
-  KitBrandsCompanion toCompanion(bool nullToAbsent) {
-    return KitBrandsCompanion(id: Value(id), name: Value(name));
-  }
-
-  factory KitBrand.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return KitBrand(
-      id: serializer.fromJson<int>(json['id']),
-      name: serializer.fromJson<String>(json['name']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<int>(id),
-      'name': serializer.toJson<String>(name),
-    };
-  }
-
-  KitBrand copyWith({int? id, String? name}) =>
-      KitBrand(id: id ?? this.id, name: name ?? this.name);
-  KitBrand copyWithCompanion(KitBrandsCompanion data) {
-    return KitBrand(
-      id: data.id.present ? data.id.value : this.id,
-      name: data.name.present ? data.name.value : this.name,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('KitBrand(')
-          ..write('id: $id, ')
-          ..write('name: $name')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(id, name);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is KitBrand && other.id == this.id && other.name == this.name);
-}
-
-class KitBrandsCompanion extends UpdateCompanion<KitBrand> {
-  final Value<int> id;
-  final Value<String> name;
-  const KitBrandsCompanion({
-    this.id = const Value.absent(),
-    this.name = const Value.absent(),
-  });
-  KitBrandsCompanion.insert({
-    this.id = const Value.absent(),
-    required String name,
-  }) : name = Value(name);
-  static Insertable<KitBrand> custom({
-    Expression<int>? id,
-    Expression<String>? name,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (name != null) 'name': name,
-    });
-  }
-
-  KitBrandsCompanion copyWith({Value<int>? id, Value<String>? name}) {
-    return KitBrandsCompanion(id: id ?? this.id, name: name ?? this.name);
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<int>(id.value);
-    }
-    if (name.present) {
-      map['name'] = Variable<String>(name.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('KitBrandsCompanion(')
-          ..write('id: $id, ')
-          ..write('name: $name')
           ..write(')'))
         .toString();
   }
@@ -9262,9 +9314,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PaintsTable paints = $PaintsTable(this);
   late final $PaintMatchesTable paintMatches = $PaintMatchesTable(this);
   late final $StockItemsTable stockItems = $StockItemsTable(this);
-  late final $KitsTable kits = $KitsTable(this);
-  late final $ShoppingItemsTable shoppingItems = $ShoppingItemsTable(this);
+  late final $PurchaseMarksTable purchaseMarks = $PurchaseMarksTable(this);
   late final $KitBrandsTable kitBrands = $KitBrandsTable(this);
+  late final $KitsTable kits = $KitsTable(this);
   late final $ManualPagesTable manualPages = $ManualPagesTable(this);
   late final $BuildStepsTable buildSteps = $BuildStepsTable(this);
   late final $StepZonesTable stepZones = $StepZonesTable(this);
@@ -9296,9 +9348,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     paints,
     paintMatches,
     stockItems,
-    kits,
-    shoppingItems,
+    purchaseMarks,
     kitBrands,
+    kits,
     manualPages,
     buildSteps,
     stepZones,
@@ -9332,17 +9384,17 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
-        'kits',
+        'paints',
         limitUpdateKind: UpdateKind.delete,
       ),
-      result: [TableUpdate('shopping_items', kind: UpdateKind.update)],
+      result: [TableUpdate('purchase_marks', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
         'paints',
         limitUpdateKind: UpdateKind.delete,
       ),
-      result: [TableUpdate('shopping_items', kind: UpdateKind.update)],
+      result: [TableUpdate('purchase_marks', kind: UpdateKind.update)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -11329,6 +11381,592 @@ typedef $$StockItemsTableProcessedTableManager =
       StockItem,
       PrefetchHooks Function({bool paintId})
     >;
+typedef $$PurchaseMarksTableCreateCompanionBuilder =
+    PurchaseMarksCompanion Function({
+      Value<int> id,
+      Value<int?> paintId,
+      Value<String?> label,
+      Value<int?> insteadOfPaintId,
+      Value<bool> addedByHand,
+      Value<DateTime?> orderedAt,
+      Value<String?> note,
+      Value<DateTime> createdAt,
+    });
+typedef $$PurchaseMarksTableUpdateCompanionBuilder =
+    PurchaseMarksCompanion Function({
+      Value<int> id,
+      Value<int?> paintId,
+      Value<String?> label,
+      Value<int?> insteadOfPaintId,
+      Value<bool> addedByHand,
+      Value<DateTime?> orderedAt,
+      Value<String?> note,
+      Value<DateTime> createdAt,
+    });
+
+final class $$PurchaseMarksTableReferences
+    extends BaseReferences<_$AppDatabase, $PurchaseMarksTable, PurchaseMark> {
+  $$PurchaseMarksTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $PaintsTable _paintIdTable(_$AppDatabase db) =>
+      db.paints.createAlias('purchase_marks__paint_id__paints__id');
+
+  $$PaintsTableProcessedTableManager? get paintId {
+    final $_column = $_itemColumn<int>('paint_id');
+    if ($_column == null) return null;
+    final manager = $$PaintsTableTableManager(
+      $_db,
+      $_db.paints,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_paintIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PaintsTable _insteadOfPaintIdTable(_$AppDatabase db) =>
+      db.paints.createAlias('purchase_marks__instead_of_paint_id__paints__id');
+
+  $$PaintsTableProcessedTableManager? get insteadOfPaintId {
+    final $_column = $_itemColumn<int>('instead_of_paint_id');
+    if ($_column == null) return null;
+    final manager = $$PaintsTableTableManager(
+      $_db,
+      $_db.paints,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_insteadOfPaintIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PurchaseMarksTableFilterComposer
+    extends Composer<_$AppDatabase, $PurchaseMarksTable> {
+  $$PurchaseMarksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get addedByHand => $composableBuilder(
+    column: $table.addedByHand,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get orderedAt => $composableBuilder(
+    column: $table.orderedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PaintsTableFilterComposer get paintId {
+    final $$PaintsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.paintId,
+      referencedTable: $db.paints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaintsTableFilterComposer(
+            $db: $db,
+            $table: $db.paints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaintsTableFilterComposer get insteadOfPaintId {
+    final $$PaintsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.insteadOfPaintId,
+      referencedTable: $db.paints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaintsTableFilterComposer(
+            $db: $db,
+            $table: $db.paints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PurchaseMarksTableOrderingComposer
+    extends Composer<_$AppDatabase, $PurchaseMarksTable> {
+  $$PurchaseMarksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get addedByHand => $composableBuilder(
+    column: $table.addedByHand,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get orderedAt => $composableBuilder(
+    column: $table.orderedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PaintsTableOrderingComposer get paintId {
+    final $$PaintsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.paintId,
+      referencedTable: $db.paints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaintsTableOrderingComposer(
+            $db: $db,
+            $table: $db.paints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaintsTableOrderingComposer get insteadOfPaintId {
+    final $$PaintsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.insteadOfPaintId,
+      referencedTable: $db.paints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaintsTableOrderingComposer(
+            $db: $db,
+            $table: $db.paints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PurchaseMarksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PurchaseMarksTable> {
+  $$PurchaseMarksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<bool> get addedByHand => $composableBuilder(
+    column: $table.addedByHand,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get orderedAt =>
+      $composableBuilder(column: $table.orderedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$PaintsTableAnnotationComposer get paintId {
+    final $$PaintsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.paintId,
+      referencedTable: $db.paints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaintsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.paints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaintsTableAnnotationComposer get insteadOfPaintId {
+    final $$PaintsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.insteadOfPaintId,
+      referencedTable: $db.paints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaintsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.paints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PurchaseMarksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PurchaseMarksTable,
+          PurchaseMark,
+          $$PurchaseMarksTableFilterComposer,
+          $$PurchaseMarksTableOrderingComposer,
+          $$PurchaseMarksTableAnnotationComposer,
+          $$PurchaseMarksTableCreateCompanionBuilder,
+          $$PurchaseMarksTableUpdateCompanionBuilder,
+          (PurchaseMark, $$PurchaseMarksTableReferences),
+          PurchaseMark,
+          PrefetchHooks Function({bool paintId, bool insteadOfPaintId})
+        > {
+  $$PurchaseMarksTableTableManager(_$AppDatabase db, $PurchaseMarksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PurchaseMarksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PurchaseMarksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PurchaseMarksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> paintId = const Value.absent(),
+                Value<String?> label = const Value.absent(),
+                Value<int?> insteadOfPaintId = const Value.absent(),
+                Value<bool> addedByHand = const Value.absent(),
+                Value<DateTime?> orderedAt = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => PurchaseMarksCompanion(
+                id: id,
+                paintId: paintId,
+                label: label,
+                insteadOfPaintId: insteadOfPaintId,
+                addedByHand: addedByHand,
+                orderedAt: orderedAt,
+                note: note,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> paintId = const Value.absent(),
+                Value<String?> label = const Value.absent(),
+                Value<int?> insteadOfPaintId = const Value.absent(),
+                Value<bool> addedByHand = const Value.absent(),
+                Value<DateTime?> orderedAt = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => PurchaseMarksCompanion.insert(
+                id: id,
+                paintId: paintId,
+                label: label,
+                insteadOfPaintId: insteadOfPaintId,
+                addedByHand: addedByHand,
+                orderedAt: orderedAt,
+                note: note,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PurchaseMarksTable, PurchaseMark>(table),
+                  $$PurchaseMarksTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({paintId = false, insteadOfPaintId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (paintId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.paintId,
+                        referencedTable: $$PurchaseMarksTableReferences
+                            ._paintIdTable(db),
+                        referencedColumn: $$PurchaseMarksTableReferences
+                            ._paintIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (insteadOfPaintId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.insteadOfPaintId,
+                        referencedTable: $$PurchaseMarksTableReferences
+                            ._insteadOfPaintIdTable(db),
+                        referencedColumn: $$PurchaseMarksTableReferences
+                            ._insteadOfPaintIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PurchaseMarksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PurchaseMarksTable,
+      PurchaseMark,
+      $$PurchaseMarksTableFilterComposer,
+      $$PurchaseMarksTableOrderingComposer,
+      $$PurchaseMarksTableAnnotationComposer,
+      $$PurchaseMarksTableCreateCompanionBuilder,
+      $$PurchaseMarksTableUpdateCompanionBuilder,
+      (PurchaseMark, $$PurchaseMarksTableReferences),
+      PurchaseMark,
+      PrefetchHooks Function({bool paintId, bool insteadOfPaintId})
+    >;
+typedef $$KitBrandsTableCreateCompanionBuilder = KitBrandsCompanion Function({
+  Value<int> id,
+  required String name,
+});
+typedef $$KitBrandsTableUpdateCompanionBuilder = KitBrandsCompanion Function({
+  Value<int> id,
+  Value<String> name,
+});
+
+class $$KitBrandsTableFilterComposer
+    extends Composer<_$AppDatabase, $KitBrandsTable> {
+  $$KitBrandsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$KitBrandsTableOrderingComposer
+    extends Composer<_$AppDatabase, $KitBrandsTable> {
+  $$KitBrandsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$KitBrandsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $KitBrandsTable> {
+  $$KitBrandsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+}
+
+class $$KitBrandsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $KitBrandsTable,
+          KitBrand,
+          $$KitBrandsTableFilterComposer,
+          $$KitBrandsTableOrderingComposer,
+          $$KitBrandsTableAnnotationComposer,
+          $$KitBrandsTableCreateCompanionBuilder,
+          $$KitBrandsTableUpdateCompanionBuilder,
+          (KitBrand, BaseReferences<_$AppDatabase, $KitBrandsTable, KitBrand>),
+          KitBrand,
+          PrefetchHooks Function()
+        > {
+  $$KitBrandsTableTableManager(_$AppDatabase db, $KitBrandsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$KitBrandsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$KitBrandsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$KitBrandsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<String> name = const Value.absent(),
+          }) => KitBrandsCompanion(id: id, name: name),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required String name,
+          }) => KitBrandsCompanion.insert(id: id, name: name),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$KitBrandsTable, KitBrand>(table),
+                  BaseReferences<_$AppDatabase, $KitBrandsTable, KitBrand>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$KitBrandsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $KitBrandsTable,
+      KitBrand,
+      $$KitBrandsTableFilterComposer,
+      $$KitBrandsTableOrderingComposer,
+      $$KitBrandsTableAnnotationComposer,
+      $$KitBrandsTableCreateCompanionBuilder,
+      $$KitBrandsTableUpdateCompanionBuilder,
+      (KitBrand, BaseReferences<_$AppDatabase, $KitBrandsTable, KitBrand>),
+      KitBrand,
+      PrefetchHooks Function()
+    >;
 typedef $$KitsTableCreateCompanionBuilder = KitsCompanion Function({
   Value<int> id,
   required String name,
@@ -11359,24 +11997,6 @@ typedef $$KitsTableUpdateCompanionBuilder = KitsCompanion Function({
 final class $$KitsTableReferences
     extends BaseReferences<_$AppDatabase, $KitsTable, Kit> {
   $$KitsTableReferences(super.$_db, super.$_table, super.$_typedResult);
-
-  static MultiTypedResultKey<$ShoppingItemsTable, List<ShoppingItem>>
-  _shoppingItemsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
-    db.shoppingItems,
-    aliasName: 'kits__id__shopping_items__kit_id',
-  );
-
-  $$ShoppingItemsTableProcessedTableManager get shoppingItemsRefs {
-    final manager = $$ShoppingItemsTableTableManager(
-      $_db,
-      $_db.shoppingItems,
-    ).filter((f) => f.kitId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(_shoppingItemsRefsTable($_db));
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
 
   static MultiTypedResultKey<$ManualPagesTable, List<ManualPage>>
   _manualPagesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
@@ -11575,31 +12195,6 @@ class $$KitsTableFilterComposer extends Composer<_$AppDatabase, $KitsTable> {
     column: $table.createdAt,
     builder: (column) => ColumnFilters(column),
   );
-
-  Expression<bool> shoppingItemsRefs(
-    Expression<bool> Function($$ShoppingItemsTableFilterComposer f) f,
-  ) {
-    final $$ShoppingItemsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.shoppingItems,
-      getReferencedColumn: (t) => t.kitId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$ShoppingItemsTableFilterComposer(
-            $db: $db,
-            $table: $db.shoppingItems,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
 
   Expression<bool> manualPagesRefs(
     Expression<bool> Function($$ManualPagesTableFilterComposer f) f,
@@ -11888,31 +12483,6 @@ class $$KitsTableAnnotationComposer
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
-  Expression<T> shoppingItemsRefs<T extends Object>(
-    Expression<T> Function($$ShoppingItemsTableAnnotationComposer a) f,
-  ) {
-    final $$ShoppingItemsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.shoppingItems,
-      getReferencedColumn: (t) => t.kitId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$ShoppingItemsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.shoppingItems,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
-
   Expression<T> manualPagesRefs<T extends Object>(
     Expression<T> Function($$ManualPagesTableAnnotationComposer a) f,
   ) {
@@ -12103,7 +12673,6 @@ class $$KitsTableTableManager
           (Kit, $$KitsTableReferences),
           Kit,
           PrefetchHooks Function({
-            bool shoppingItemsRefs,
             bool manualPagesRefs,
             bool buildStepsRefs,
             bool spruesRefs,
@@ -12186,7 +12755,6 @@ class $$KitsTableTableManager
               .toList(),
           prefetchHooksCallback:
               ({
-                shoppingItemsRefs = false,
                 manualPagesRefs = false,
                 buildStepsRefs = false,
                 spruesRefs = false,
@@ -12198,7 +12766,6 @@ class $$KitsTableTableManager
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
-                    if (shoppingItemsRefs) db.shoppingItems,
                     if (manualPagesRefs) db.manualPages,
                     if (buildStepsRefs) db.buildSteps,
                     if (spruesRefs) db.sprues,
@@ -12210,25 +12777,6 @@ class $$KitsTableTableManager
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
                     return [
-                      if (shoppingItemsRefs)
-                        await $_getPrefetchedDataByColumns<
-                          Kit,
-                          $KitsTable,
-                          ShoppingItem,
-                          $ShoppingItemsTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$KitsTableReferences
-                              ._shoppingItemsRefsTable(db),
-                          managerFromTypedResult: (p0) => $$KitsTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).shoppingItemsRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'kit_id',
-                          typedResults: items,
-                        ),
                       if (manualPagesRefs)
                         await $_getPrefetchedDataByColumns<
                           Kit,
@@ -12377,7 +12925,6 @@ typedef $$KitsTableProcessedTableManager =
       (Kit, $$KitsTableReferences),
       Kit,
       PrefetchHooks Function({
-        bool shoppingItemsRefs,
         bool manualPagesRefs,
         bool buildStepsRefs,
         bool spruesRefs,
@@ -12386,661 +12933,6 @@ typedef $$KitsTableProcessedTableManager =
         bool kitExtraNeedsRefs,
         bool colourTableRowsRefs,
       })
-    >;
-typedef $$ShoppingItemsTableCreateCompanionBuilder =
-    ShoppingItemsCompanion Function({
-      Value<int> id,
-      required int paintId,
-      Value<int> potCount,
-      required ShoppingOrigin origin,
-      Value<DateTime> createdAt,
-      Value<int?> kitId,
-      Value<int?> replacesPaintId,
-    });
-typedef $$ShoppingItemsTableUpdateCompanionBuilder =
-    ShoppingItemsCompanion Function({
-      Value<int> id,
-      Value<int> paintId,
-      Value<int> potCount,
-      Value<ShoppingOrigin> origin,
-      Value<DateTime> createdAt,
-      Value<int?> kitId,
-      Value<int?> replacesPaintId,
-    });
-
-final class $$ShoppingItemsTableReferences
-    extends BaseReferences<_$AppDatabase, $ShoppingItemsTable, ShoppingItem> {
-  $$ShoppingItemsTableReferences(
-    super.$_db,
-    super.$_table,
-    super.$_typedResult,
-  );
-
-  static $PaintsTable _paintIdTable(_$AppDatabase db) =>
-      db.paints.createAlias('shopping_items__paint_id__paints__id');
-
-  $$PaintsTableProcessedTableManager get paintId {
-    final $_column = $_itemColumn<int>('paint_id')!;
-
-    final manager = $$PaintsTableTableManager(
-      $_db,
-      $_db.paints,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_paintIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-
-  static $KitsTable _kitIdTable(_$AppDatabase db) =>
-      db.kits.createAlias('shopping_items__kit_id__kits__id');
-
-  $$KitsTableProcessedTableManager? get kitId {
-    final $_column = $_itemColumn<int>('kit_id');
-    if ($_column == null) return null;
-    final manager = $$KitsTableTableManager(
-      $_db,
-      $_db.kits,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_kitIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-
-  static $PaintsTable _replacesPaintIdTable(_$AppDatabase db) =>
-      db.paints.createAlias('shopping_items__replaces_paint_id__paints__id');
-
-  $$PaintsTableProcessedTableManager? get replacesPaintId {
-    final $_column = $_itemColumn<int>('replaces_paint_id');
-    if ($_column == null) return null;
-    final manager = $$PaintsTableTableManager(
-      $_db,
-      $_db.paints,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_replacesPaintIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-}
-
-class $$ShoppingItemsTableFilterComposer
-    extends Composer<_$AppDatabase, $ShoppingItemsTable> {
-  $$ShoppingItemsTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get potCount => $composableBuilder(
-    column: $table.potCount,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnWithTypeConverterFilters<ShoppingOrigin, ShoppingOrigin, String>
-  get origin => $composableBuilder(
-    column: $table.origin,
-    builder: (column) => ColumnWithTypeConverterFilters(column),
-  );
-
-  ColumnFilters<DateTime> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  $$PaintsTableFilterComposer get paintId {
-    final $$PaintsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.paintId,
-      referencedTable: $db.paints,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$PaintsTableFilterComposer(
-            $db: $db,
-            $table: $db.paints,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  $$KitsTableFilterComposer get kitId {
-    final $$KitsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.kitId,
-      referencedTable: $db.kits,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$KitsTableFilterComposer(
-            $db: $db,
-            $table: $db.kits,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  $$PaintsTableFilterComposer get replacesPaintId {
-    final $$PaintsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.replacesPaintId,
-      referencedTable: $db.paints,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$PaintsTableFilterComposer(
-            $db: $db,
-            $table: $db.paints,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$ShoppingItemsTableOrderingComposer
-    extends Composer<_$AppDatabase, $ShoppingItemsTable> {
-  $$ShoppingItemsTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get potCount => $composableBuilder(
-    column: $table.potCount,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get origin => $composableBuilder(
-    column: $table.origin,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
-    column: $table.createdAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  $$PaintsTableOrderingComposer get paintId {
-    final $$PaintsTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.paintId,
-      referencedTable: $db.paints,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$PaintsTableOrderingComposer(
-            $db: $db,
-            $table: $db.paints,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  $$KitsTableOrderingComposer get kitId {
-    final $$KitsTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.kitId,
-      referencedTable: $db.kits,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$KitsTableOrderingComposer(
-            $db: $db,
-            $table: $db.kits,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  $$PaintsTableOrderingComposer get replacesPaintId {
-    final $$PaintsTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.replacesPaintId,
-      referencedTable: $db.paints,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$PaintsTableOrderingComposer(
-            $db: $db,
-            $table: $db.paints,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$ShoppingItemsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $ShoppingItemsTable> {
-  $$ShoppingItemsTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<int> get potCount =>
-      $composableBuilder(column: $table.potCount, builder: (column) => column);
-
-  GeneratedColumnWithTypeConverter<ShoppingOrigin, String> get origin =>
-      $composableBuilder(column: $table.origin, builder: (column) => column);
-
-  GeneratedColumn<DateTime> get createdAt =>
-      $composableBuilder(column: $table.createdAt, builder: (column) => column);
-
-  $$PaintsTableAnnotationComposer get paintId {
-    final $$PaintsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.paintId,
-      referencedTable: $db.paints,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$PaintsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.paints,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  $$KitsTableAnnotationComposer get kitId {
-    final $$KitsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.kitId,
-      referencedTable: $db.kits,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$KitsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.kits,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-
-  $$PaintsTableAnnotationComposer get replacesPaintId {
-    final $$PaintsTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.replacesPaintId,
-      referencedTable: $db.paints,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$PaintsTableAnnotationComposer(
-            $db: $db,
-            $table: $db.paints,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$ShoppingItemsTableTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          $ShoppingItemsTable,
-          ShoppingItem,
-          $$ShoppingItemsTableFilterComposer,
-          $$ShoppingItemsTableOrderingComposer,
-          $$ShoppingItemsTableAnnotationComposer,
-          $$ShoppingItemsTableCreateCompanionBuilder,
-          $$ShoppingItemsTableUpdateCompanionBuilder,
-          (ShoppingItem, $$ShoppingItemsTableReferences),
-          ShoppingItem,
-          PrefetchHooks Function({
-            bool paintId,
-            bool kitId,
-            bool replacesPaintId,
-          })
-        > {
-  $$ShoppingItemsTableTableManager(_$AppDatabase db, $ShoppingItemsTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$ShoppingItemsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$ShoppingItemsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$ShoppingItemsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                Value<int> paintId = const Value.absent(),
-                Value<int> potCount = const Value.absent(),
-                Value<ShoppingOrigin> origin = const Value.absent(),
-                Value<DateTime> createdAt = const Value.absent(),
-                Value<int?> kitId = const Value.absent(),
-                Value<int?> replacesPaintId = const Value.absent(),
-              }) => ShoppingItemsCompanion(
-                id: id,
-                paintId: paintId,
-                potCount: potCount,
-                origin: origin,
-                createdAt: createdAt,
-                kitId: kitId,
-                replacesPaintId: replacesPaintId,
-              ),
-          createCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                required int paintId,
-                Value<int> potCount = const Value.absent(),
-                required ShoppingOrigin origin,
-                Value<DateTime> createdAt = const Value.absent(),
-                Value<int?> kitId = const Value.absent(),
-                Value<int?> replacesPaintId = const Value.absent(),
-              }) => ShoppingItemsCompanion.insert(
-                id: id,
-                paintId: paintId,
-                potCount: potCount,
-                origin: origin,
-                createdAt: createdAt,
-                kitId: kitId,
-                replacesPaintId: replacesPaintId,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$ShoppingItemsTable, ShoppingItem>(table),
-                  $$ShoppingItemsTableReferences(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback:
-              ({paintId = false, kitId = false, replacesPaintId = false}) {
-                return PrefetchHooks(
-                  db: db,
-                  explicitlyWatchedTables: [],
-                  addJoins:
-                      <
-                        T extends TableManagerState<
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic,
-                          dynamic
-                        >
-                      >(state) {
-                        if (paintId) {
-                          state = state.withJoin(
-                            currentTable: table,
-                            currentColumn: table.paintId,
-                            referencedTable: $$ShoppingItemsTableReferences
-                                ._paintIdTable(db),
-                            referencedColumn: $$ShoppingItemsTableReferences
-                                ._paintIdTable(db)
-                                .id,
-                          ) as T;
-                        }
-                        if (kitId) {
-                          state = state.withJoin(
-                            currentTable: table,
-                            currentColumn: table.kitId,
-                            referencedTable: $$ShoppingItemsTableReferences
-                                ._kitIdTable(db),
-                            referencedColumn: $$ShoppingItemsTableReferences
-                                ._kitIdTable(db)
-                                .id,
-                          ) as T;
-                        }
-                        if (replacesPaintId) {
-                          state = state.withJoin(
-                            currentTable: table,
-                            currentColumn: table.replacesPaintId,
-                            referencedTable: $$ShoppingItemsTableReferences
-                                ._replacesPaintIdTable(db),
-                            referencedColumn: $$ShoppingItemsTableReferences
-                                ._replacesPaintIdTable(db)
-                                .id,
-                          ) as T;
-                        }
-
-                        return state;
-                      },
-                  getPrefetchedDataCallback: (items) async {
-                    return [];
-                  },
-                );
-              },
-        ),
-      );
-}
-
-typedef $$ShoppingItemsTableProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      $ShoppingItemsTable,
-      ShoppingItem,
-      $$ShoppingItemsTableFilterComposer,
-      $$ShoppingItemsTableOrderingComposer,
-      $$ShoppingItemsTableAnnotationComposer,
-      $$ShoppingItemsTableCreateCompanionBuilder,
-      $$ShoppingItemsTableUpdateCompanionBuilder,
-      (ShoppingItem, $$ShoppingItemsTableReferences),
-      ShoppingItem,
-      PrefetchHooks Function({bool paintId, bool kitId, bool replacesPaintId})
-    >;
-typedef $$KitBrandsTableCreateCompanionBuilder = KitBrandsCompanion Function({
-  Value<int> id,
-  required String name,
-});
-typedef $$KitBrandsTableUpdateCompanionBuilder = KitBrandsCompanion Function({
-  Value<int> id,
-  Value<String> name,
-});
-
-class $$KitBrandsTableFilterComposer
-    extends Composer<_$AppDatabase, $KitBrandsTable> {
-  $$KitBrandsTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnFilters(column),
-  );
-}
-
-class $$KitBrandsTableOrderingComposer
-    extends Composer<_$AppDatabase, $KitBrandsTable> {
-  $$KitBrandsTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get name => $composableBuilder(
-    column: $table.name,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $$KitBrandsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $KitBrandsTable> {
-  $$KitBrandsTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get name =>
-      $composableBuilder(column: $table.name, builder: (column) => column);
-}
-
-class $$KitBrandsTableTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          $KitBrandsTable,
-          KitBrand,
-          $$KitBrandsTableFilterComposer,
-          $$KitBrandsTableOrderingComposer,
-          $$KitBrandsTableAnnotationComposer,
-          $$KitBrandsTableCreateCompanionBuilder,
-          $$KitBrandsTableUpdateCompanionBuilder,
-          (KitBrand, BaseReferences<_$AppDatabase, $KitBrandsTable, KitBrand>),
-          KitBrand,
-          PrefetchHooks Function()
-        > {
-  $$KitBrandsTableTableManager(_$AppDatabase db, $KitBrandsTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$KitBrandsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$KitBrandsTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$KitBrandsTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            Value<String> name = const Value.absent(),
-          }) => KitBrandsCompanion(id: id, name: name),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            required String name,
-          }) => KitBrandsCompanion.insert(id: id, name: name),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$KitBrandsTable, KitBrand>(table),
-                  BaseReferences<_$AppDatabase, $KitBrandsTable, KitBrand>(
-                    db,
-                    table,
-                    e,
-                  ),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $$KitBrandsTableProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      $KitBrandsTable,
-      KitBrand,
-      $$KitBrandsTableFilterComposer,
-      $$KitBrandsTableOrderingComposer,
-      $$KitBrandsTableAnnotationComposer,
-      $$KitBrandsTableCreateCompanionBuilder,
-      $$KitBrandsTableUpdateCompanionBuilder,
-      (KitBrand, BaseReferences<_$AppDatabase, $KitBrandsTable, KitBrand>),
-      KitBrand,
-      PrefetchHooks Function()
     >;
 typedef $$ManualPagesTableCreateCompanionBuilder =
     ManualPagesCompanion Function({
@@ -20563,11 +20455,11 @@ class $AppDatabaseManager {
       $$PaintMatchesTableTableManager(_db, _db.paintMatches);
   $$StockItemsTableTableManager get stockItems =>
       $$StockItemsTableTableManager(_db, _db.stockItems);
-  $$KitsTableTableManager get kits => $$KitsTableTableManager(_db, _db.kits);
-  $$ShoppingItemsTableTableManager get shoppingItems =>
-      $$ShoppingItemsTableTableManager(_db, _db.shoppingItems);
+  $$PurchaseMarksTableTableManager get purchaseMarks =>
+      $$PurchaseMarksTableTableManager(_db, _db.purchaseMarks);
   $$KitBrandsTableTableManager get kitBrands =>
       $$KitBrandsTableTableManager(_db, _db.kitBrands);
+  $$KitsTableTableManager get kits => $$KitsTableTableManager(_db, _db.kits);
   $$ManualPagesTableTableManager get manualPages =>
       $$ManualPagesTableTableManager(_db, _db.manualPages);
   $$BuildStepsTableTableManager get buildSteps =>

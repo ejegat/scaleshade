@@ -120,7 +120,33 @@ class StockRepository {
           item.openedCount + opened,
         );
       }
-      if (closed + opened > 0) await _bought(paintId);
+      if (closed + opened > 0) await _bought(paintId: paintId);
+    });
+  }
+
+  /// Adds pots of a consumable ("Reçu"): to its entry when one has the same
+  /// name (case and accents ignored), or a new entry.
+  Future<void> addConsumablePots(String label, {int closed = 0}) {
+    final name = label.trim();
+    return _db.transaction(() async {
+      final key = searchKey(name);
+      final items = await (_db.select(
+        _db.stockItems,
+      )..where((s) => s.label.isNotNull())).get();
+      final item = items.where((i) => searchKey(i.label!) == key).firstOrNull;
+      if (item == null) {
+        await _db
+            .into(_db.stockItems)
+            .insert(
+              StockItemsCompanion.insert(
+                label: Value(name),
+                closedCount: Value(closed),
+              ),
+            );
+        if (closed > 0) await _bought(label: name);
+      } else {
+        await _write(item, item.closedCount + closed, item.openedCount);
+      }
     });
   }
 
@@ -138,7 +164,7 @@ class StockRepository {
           throw DuplicateConsumableException(item);
         }
       }
-      return _db
+      final id = await _db
           .into(_db.stockItems)
           .insert(
             StockItemsCompanion.insert(
@@ -147,6 +173,8 @@ class StockRepository {
               openedCount: Value(opened),
             ),
           );
+      if (closed + opened > 0) await _bought(label: name);
+      return id;
     });
   }
 
@@ -170,7 +198,7 @@ class StockRepository {
     )..where((s) => s.id.equals(item.id))).write(
       StockItemsCompanion(closedCount: Value(c), openedCount: Value(o)),
     );
-    if (c + o > 0 && item.paintId != null) await _bought(item.paintId!);
+    if (c + o > 0) await _bought(paintId: item.paintId, label: item.label);
   }
 
   /// "Pot ouvert": a closed pot of this paint becomes an opened one. With no
@@ -214,10 +242,27 @@ class StockRepository {
   /// Puts back an item just removed (undo).
   Future<void> restore(StockItem item) => _db.into(_db.stockItems).insert(item);
 
-  /// A paint now in stock leaves the shopping list.
-  Future<void> _bought(int paintId) => (_db.delete(
-    _db.shoppingItems,
-  )..where((s) => s.paintId.equals(paintId))).go();
+  /// An article now in stock leaves the shopping list: its purchase marks
+  /// (ordered, free article) go.
+  Future<void> _bought({int? paintId, String? label}) async {
+    if (paintId != null) {
+      await (_db.delete(
+        _db.purchaseMarks,
+      )..where((m) => m.paintId.equals(paintId))).go();
+    }
+    if (label != null) {
+      final key = searchKey(label);
+      final marks = await (_db.select(
+        _db.purchaseMarks,
+      )..where((m) => m.label.isNotNull())).get();
+      for (final mark in marks) {
+        if (searchKey(mark.label!) != key) continue;
+        await (_db.delete(
+          _db.purchaseMarks,
+        )..where((m) => m.id.equals(mark.id))).go();
+      }
+    }
+  }
 
   /// True when a kit being prepared or in progress still needs this paint:
   /// one of its palette colours uses it (chosen, or called for by the

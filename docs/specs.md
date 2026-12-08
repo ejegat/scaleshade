@@ -270,7 +270,8 @@ Objets ajoutés pendant le développement :
 | Repère de pièce | Boîte du repère imprimé d'une pièce posée (celui de la pose, plus un par autre impression dans l'étape), pour l'export d'entraînement | brique 7e |
 | Repère de page | Boîte tracée à la main dans l'écran Repères (ce que la saisie ne couvre pas) | brique 7e |
 
-À venir : marques d'achat (brique 8.3), variantes de schéma (brique 9, voir `docs/specs_variantes.md`).
+Marques d'achat : faites en 8.3 (la liste d'achats se calcule, l'ancienne table des lignes d'achat est supprimée).
+À venir : variantes de schéma (brique 9, voir `docs/specs_variantes.md`).
 
 ## Priorisation
 
@@ -302,13 +303,13 @@ d'entraînement tiré de la saisie guidée, repère de pièce trouvé à la pose
 tablette sont des essais d'affichage : pas de reprise des anciens nombres de pots.
 
 **Style « Nuancier »** (07/12/2026) : choisi par Eric pour toute l'appli, l'écran Stock servant de référence
-(charte dans `docs/screens.md`). Passage fait en cinq lots, apparence seulement. Restent à faire dans ce style :
-la liste d'achats (en 8.3) et l'écran Pastilles (`placement_screen` et ses dialogues).
+(charte dans `docs/screens.md`). Passage fait en cinq lots, apparence seulement. La liste d'achats y est passée en 8.3. Reste à faire dans ce style :
+l'écran Pastilles (`placement_screen` et ses dialogues).
 
 Reste à faire, dans l'ordre :
-1. **Brique 8** achats : **8.3** liste d'achats calculée (écran Achats : « À acheter », « Commandé », articles
-   libres, « Reçu », « Je ne trouve pas » ; marques d'achat ; fin des lignes d'achat enregistrées), puis **8.4**
-   export PDF / Markdown.
+1. **Brique 8** achats : **8.3** liste d'achats calculée faite le 08/12/2026, à valider par Eric (écran Achats :
+   « À acheter », « Commandé », articles libres, « Reçu », « Je ne trouve pas », filtre par maquette, codes sans
+   peinture regroupés par maquette), puis **8.4** export PDF / Markdown (l'export actuel reste en attendant).
 2. **Brique 9** variantes de schéma (9a, 9b, 9c).
 3. **Détecteur de repères**, dès 10 à 20 notices vérifiées.
 4. **Reconstruction du catalogue** avec Revell, quand Eric le décide.

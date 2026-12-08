@@ -42,7 +42,7 @@ specs 7 et 9, `specs/SOURCES_catalogue_peintures.md`).
 | Peinture (catalogue) | `Paint` | gamme, code, nom, teinte | une marque |
 | Correspondance | `PaintMatch` | confiance (exacte / proche / approchante), source (fabricant / communauté / perso) | deux peintures |
 | Stock | `StockItem` | pots fermés et ouverts (`closedCount`, `openedCount`), libellé si consommable | une peinture ou rien |
-| Ligne d'achat | `ShoppingItem` | nb de pots, origine (bilan / racheter / manuel) | une peinture |
+| Marque d'achat | `PurchaseMark` | commandé (`orderedAt`, à la place de `insteadOfPaintId`), article libre (`addedByHand`), note | une peinture ou un libellé |
 | Maquette | `Kit` | nom, marque, référence, échelle, statut, numérotation des pièces (`partNumbering`) | pages, étapes, grappes, pièces, pastilles |
 | Page de notice | `ManualPage` | numéro, image, calque d'annotations | une maquette |
 | Étape | `BuildStep` | numéro, terminée | zones `StepZones` (une par page) |
@@ -145,7 +145,7 @@ partout sauf les dialogues (16 px). Migration par lots (1 Catalogue et ajout au 
 4 Établi), apparence seulement, **terminée le 07/12/2026** (charte : `docs/screens.md`) ; une sélection se marque en
 encre, plus en orange. Anciens widgets : `PillButton` (angles 4 px) reste pour les interrupteurs et choix
 dans une ligne, remplacé ailleurs par `FilterTabs` ou `UnderlineButton` ; `SwatchDot` (pastille ronde numérotée) gardé ;
-`StatusChip` (angles 4 px) gardé pour la confiance des correspondances ; `CountStepper` jusqu'à la 8.3 ; `PaintTile`
+`StatusChip` (angles 4 px) gardé pour la confiance des correspondances ; `CountStepper` supprimé (8.3) ; `PaintTile`
 supprimé (remplacé par `PaintCard` / `PaintChoiceCard`).
 
 ## Choix techniques
@@ -175,7 +175,7 @@ supprimé (remplacé par `PaintCard` / `PaintChoiceCard`).
 | 7c | Déclaration des pièces : onglet Pièces, par grappe ou numéro simple ; retrait de la lecture près des pièces et du plan | validée |
 | 7d | Pose guidée : 7d-1 modèle des poses à plusieurs couleurs, 7d-2 outils Pastille et Pièce | validée (ergonomie à revoir plus tard) |
 | 7e | Pages vérifiées et export YOLO ; adapté à la saisie guidée (boîtes tirées de la saisie, repère de pièce trouvé à la pose) | validée |
-| 8 | Achats refondus : 8.1 stock (pots fermés / ouverts) et consommables, 8.2 besoins, 8.3 liste calculée, 8.4 export | 8.1 et 8.2 validées |
+| 8 | Achats refondus : 8.1 stock (pots fermés / ouverts) et consommables, 8.2 besoins, 8.3 liste calculée, 8.4 export | 8.1 et 8.2 validées, 8.3 faite |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire |
 
 ## Reste à faire (dans l'ordre convenu)
@@ -190,8 +190,9 @@ Ordre décidé avec Eric le 06/12/2026 (brique 7 révisée) :
    (hors migration par lots).
 3. **7e** export d'entraînement adapté aux saisies : validée le 08/12/2026.
 4. **Brique 8** achats (prompt séparé d'Eric ; 8.1 stock validée) : 8.2 onglet Besoins
-   (`KitExtraNeeds`, validée le 08/12/2026), 8.3 liste calculée (`PurchaseMarks`, suppression de `ShoppingItems`), 8.4 export générique.
-   `shopping_screen` est refait en 8.3 directement dans le style « Nuancier » (hors migration par lots).5. **Brique 9** : variantes (9a, 9b, 9c).
+   (`KitExtraNeeds`, validée le 08/12/2026), 8.3 liste calculée (`PurchaseMarks`, `ShoppingItems` supprimée ; faite le 08/12/2026, à valider), 8.4 export
+   générique.
+5. **Brique 9** : variantes (9a, 9b, 9c).
 6. **Détecteur de repères** (§7 de la spec) dès 10 à 20 notices vérifiées : il **propose** marques et pièces
    dans l'écran de pose.
 7. **Reconstruction du catalogue** avec Revell Email Color (quand Eric le décide).
@@ -203,7 +204,7 @@ pages 6 à 10).
 
 **Base**
 - Après une modification de `lib/core/database/tables.dart` : `dart run build_runner build`, monter
-  `schemaVersion` (24 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
+  `schemaVersion` (25 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
   coupées pendant `onUpgrade`. Tester une migration sur une copie de la vraie base avant la tablette
   (`test/migration_test.dart`).
 - `KitStatus` est stocké par son nom (ajouter une valeur ne demande pas de migration).
@@ -239,9 +240,18 @@ pages 6 à 10).
   `pot_count.dart` (`total`, `hasPot` = au moins un pot, `stockText` : « 3 pots dont 1 ouvert », « vide »).
   Migrations : 17 → 19 garde les nombres (fermés = pots − ouverts) ; 18 (un état, livrée un soir) → 19 : un pot
   par état, vide = 0.
-- `shopping/` (à refaire en 8.3) : `ShoppingItems.kitId`, `replacesPaintId` ; `ShoppingRepository` ; une peinture
-  remise en stock (fermé ou ouvert) retire sa ligne. `shopping_list.dart`
-  (lignes, `byBrand`, `alternativesFor`, Markdown), `shopping_pdf.dart` (page de téléphone, police Inter).
+- `shopping/` (8.3) : liste **calculée** par `purchase_list.dart` (`purchaseList`, `purchaseListProvider`) : besoins
+  (`kitNeedsProvider`) des maquettes en préparation ou en cours (`isActiveKit`) sans pot, une ligne par article
+  (`PurchaseLine`, clé `articleKey` : `p:id` ou `c:` + `searchKey`, `uses` par maquette), plus les `PurchaseMarks`
+  (`purchase_repository.dart`) : `addFree` (article libre, `addedByHand`), `order` (`orderedAt`), `orderInstead`
+  (« Je ne trouve pas » → « Choisir » : `insteadOfPaintId`, la ligne demandée passe dans la commande),
+  `cancelOrder` (un article libre revient à acheter), `receive` (pots fermés ; l'équivalent devient la peinture
+  choisie des pastilles `swatchesToSwitch`). Toute entrée en stock (`StockRepository._bought`, peinture ou
+  consommable par son nom, `addConsumablePots`) efface les marques de l'article. Codes sans peinture regroupés par
+  maquette. Palette, « Lancer la maquette », Reprise et étape ne font plus qu'y renvoyer (`openShoppingList`).
+  `shopping_screen.dart` en style « Nuancier » (`StatusTone.ordered`). `shopping_list.dart` (`byBrand` avec
+  « Consommables », `alternativesFor`, Markdown), `shopping_pdf.dart` (page de téléphone, police Inter) : export
+  provisoire jusqu'à la 8.4.
   Module réutilisable `core/export/` : `markdown.dart` (`markdownTable`), `share_file.dart` (`shareFile`).
 - `catalog/` : `CatalogRepository`, `match_repository.dart` (`MatchIndex`, deux sens), `paint_tile.dart`.
   Recherche : `lib/core/utils/text_search.dart` (ignore casse, accents, tirets, points).

@@ -4,6 +4,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../core/utils/plural.dart';
+import 'purchase_list.dart';
 import 'shopping_list.dart';
 
 /// The list sent to the phone as a PDF (screen 12): a page the size of a
@@ -12,20 +13,17 @@ import 'shopping_list.dart';
 /// are the app's Inter font (accents and typographic apostrophes).
 Future<Uint8List> shoppingPdf({
   required List<BrandLines> groups,
-  required List<Alternative> Function(ShoppingLine) alternatives,
+  required List<Alternative> Function(PurchaseLine) alternatives,
   required DateTime date,
   required pw.Font regular,
   required pw.Font bold,
 }) {
   const grey = PdfColor.fromInt(0xFF5F6368);
   const line = PdfColor.fromInt(0xFFE3DED6);
-  final pots = [
-    for (final g in groups)
-      for (final l in g.lines) l.item.potCount,
-  ].fold(0, (a, b) => a + b);
+  final count = [for (final g in groups) ...g.lines].length;
 
-  pw.Widget paintRow(ShoppingLine l) {
-    final paint = l.entry.paint;
+  pw.Widget paintRow(PurchaseLine l) {
+    final paint = l.paint?.paint;
     final instead = alternatives(l);
     return pw.Container(
       padding: const pw.EdgeInsets.symmetric(vertical: 8),
@@ -49,7 +47,7 @@ Future<Uint8List> shoppingPdf({
             height: 14,
             margin: const pw.EdgeInsets.only(top: 1, right: 10),
             decoration: pw.BoxDecoration(
-              color: PdfColor.fromInt(paint.color),
+              color: paint == null ? null : PdfColor.fromInt(paint.color),
               border: pw.Border.all(color: line, width: 0.5),
               borderRadius: pw.BorderRadius.circular(3),
             ),
@@ -62,15 +60,14 @@ Future<Uint8List> shoppingPdf({
                   text: pw.TextSpan(
                     children: [
                       pw.TextSpan(
-                        text: paint.code,
+                        text: paint?.code ?? l.title,
                         style: pw.TextStyle(font: bold, fontSize: 13),
                       ),
-                      pw.TextSpan(
-                        text:
-                            '  ${paint.name} · '
-                            '${plural(l.item.potCount, 'pot')}',
-                        style: const pw.TextStyle(fontSize: 12),
-                      ),
+                      if (paint != null)
+                        pw.TextSpan(
+                          text: '  ${paint.name}',
+                          style: const pw.TextStyle(fontSize: 12),
+                        ),
                     ],
                   ),
                 ),
@@ -102,13 +99,13 @@ Future<Uint8List> shoppingPdf({
         ),
         pw.SizedBox(height: 2),
         pw.Text(
-          'ScaleShade · ${frenchDate(date)} · ${plural(pots, 'pot')}',
+          'ScaleShade · ${frenchDate(date)} · ${plural(count, 'article')}',
           style: const pw.TextStyle(fontSize: 11, color: grey),
         ),
         for (final g in groups) ...[
           pw.SizedBox(height: 16),
           pw.Text(
-            g.brand.name.toUpperCase(),
+            g.name.toUpperCase(),
             style: pw.TextStyle(
               font: bold,
               fontSize: 11,

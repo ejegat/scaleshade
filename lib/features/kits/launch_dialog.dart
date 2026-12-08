@@ -5,15 +5,14 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/plural.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 import '../../core/widgets/swatch_dot.dart';
-import '../palette/palette_repository.dart';
 import '../palette/palette_review.dart';
 import '../palette/scheme.dart';
 import '../workbench/kit_progress.dart';
 import '../workbench/workbench_providers.dart';
 
 /// "Lancer la maquette" (preparation, step 11): the missing colours of the
-/// active scheme, each with the first step where it is used, and the offer
-/// to put them on the shopping list. It never blocks: a kit is built over
+/// active scheme, each with the first step where it is used; they are on
+/// the shopping list already (it is computed). It never blocks: a kit is built over
 /// time and paints can be bought on the way. Returns true to launch.
 Future<bool> showLaunchDialog(BuildContext context, int kitId) async {
   final launch = await showDialog<bool>(
@@ -36,8 +35,6 @@ class _LaunchDialog extends ConsumerStatefulWidget {
 }
 
 class _LaunchDialogState extends ConsumerState<_LaunchDialog> {
-  bool _busy = false;
-
   static List<_Missing> _missing(ResolvedScheme scheme, KitProgress progress) {
     final list = [
       for (final r in scheme.missing)
@@ -54,20 +51,11 @@ class _LaunchDialogState extends ConsumerState<_LaunchDialog> {
     return list;
   }
 
-  Future<void> _addAndLaunch(List<int> paintIds) async {
-    setState(() => _busy = true);
-    await ref
-        .read(paletteRepositoryProvider)
-        .addToShoppingList(paintIds, kitId: widget.kitId);
-    if (mounted) Navigator.pop(context, true);
-  }
-
   @override
   Widget build(BuildContext context) {
     final scheme = ref.watch(resolvedSchemeProvider(widget.kitId));
     final progress = ref.watch(kitProgressProvider(widget.kitId));
-    final onList = ref.watch(shoppingPaintIdsProvider).value;
-    if (scheme == null || onList == null) {
+    if (scheme == null) {
       return const AlertDialog(
         content: SizedBox(
           height: 80,
@@ -76,11 +64,6 @@ class _LaunchDialogState extends ConsumerState<_LaunchDialog> {
       );
     }
     final missing = _missing(scheme, progress);
-    final toAdd = {
-      for (final m in missing)
-        if (m.review.paint case final paint?)
-          if (!onList.contains(paint.paint.id)) paint.paint.id,
-    }.toList();
     final schemeName = scheme.scheme == null
         ? ''
         : ' du schéma ${scheme.scheme}';
@@ -104,21 +87,15 @@ class _LaunchDialogState extends ConsumerState<_LaunchDialog> {
                   Text(
                     '${plural(missing.length, 'couleur')}$schemeName '
                     '${missing.length > 1 ? 'manquent' : 'manque'} dans le '
-                    'stock. Vous pouvez lancer quand même et les acheter en '
-                    'cours de route.',
+                    'stock. Elles sont dans la liste d’achats : vous pouvez '
+                    'lancer quand même et les acheter en cours de route.',
                   ),
                   const SizedBox(height: 12),
                   Flexible(
                     child: ListView(
                       shrinkWrap: true,
                       children: [
-                        for (final m in missing)
-                          _MissingRow(
-                            missing: m,
-                            onList:
-                                m.review.paint != null &&
-                                onList.contains(m.review.paint!.paint.id),
-                          ),
+                        for (final m in missing) _MissingRow(missing: m),
                       ],
                     ),
                   ),
@@ -128,35 +105,21 @@ class _LaunchDialogState extends ConsumerState<_LaunchDialog> {
       actions: [
         UnderlineButton(
           label: 'Annuler',
-          onPressed: _busy ? null : () => Navigator.pop(context, false),
+          onPressed: () => Navigator.pop(context, false),
         ),
-        if (toAdd.isEmpty)
-          SwatchButton(
-            label: 'Lancer la maquette',
-            onPressed: _busy ? null : () => Navigator.pop(context, true),
-          )
-        else ...[
-          UnderlineButton(
-            label: 'Lancer sans les ajouter',
-            onPressed: _busy ? null : () => Navigator.pop(context, true),
-          ),
-          SwatchButton(
-            label: toAdd.length == 1
-                ? 'Ajouter à la liste d’achats et lancer'
-                : 'Ajouter les ${toAdd.length} à la liste et lancer',
-            onPressed: _busy ? null : () => _addAndLaunch(toAdd),
-          ),
-        ],
+        SwatchButton(
+          label: 'Lancer la maquette',
+          onPressed: () => Navigator.pop(context, true),
+        ),
       ],
     );
   }
 }
 
 class _MissingRow extends StatelessWidget {
-  const _MissingRow({required this.missing, required this.onList});
+  const _MissingRow({required this.missing});
 
   final _Missing missing;
-  final bool onList;
 
   @override
   Widget build(BuildContext context) {
@@ -167,8 +130,6 @@ class _MissingRow extends StatelessWidget {
         : 'sert dès l’étape ${missing.firstStep}';
     final note = paint == null
         ? 'pas dans le catalogue : à trouver vous-même'
-        : onList
-        ? 'déjà dans la liste d’achats'
         : null;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),

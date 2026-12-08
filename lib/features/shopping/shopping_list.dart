@@ -1,6 +1,5 @@
-/// The shopping list as shown and shared (screens 11 and 12): lines with
-/// their paint and origin, grouped by brand, and the equivalents to buy
-/// instead. Pure Dart: nothing here is stored.
+/// The shopping list as shared (screen 12): lines grouped by brand, and the
+/// equivalents to buy instead. Pure Dart: nothing here is stored.
 library;
 
 import '../../core/database/app_database.dart';
@@ -9,76 +8,38 @@ import '../../core/utils/color_distance.dart';
 import '../../core/utils/plural.dart';
 import '../catalog/catalog_repository.dart';
 import '../catalog/match_repository.dart';
+import 'purchase_list.dart';
 
-/// A line of the list with what it refers to.
-class ShoppingLine {
-  const ShoppingLine({
-    required this.item,
-    required this.entry,
-    this.replaces,
-    this.kit,
-  });
+/// The lines of one brand, or the consumables.
+typedef BrandLines = ({String name, List<PurchaseLine> lines});
 
-  final ShoppingItem item;
-
-  /// The paint to buy, with its brand and stock.
-  final CatalogEntry entry;
-
-  /// The paint first asked for, replaced by "Je ne trouve pas".
-  final CatalogEntry? replaces;
-
-  /// The kit whose review asked for it.
-  final Kit? kit;
-
-  /// Why the line is there: "Bilan · Audi R8", "Racheter · stock à 0"…
-  String get origin {
-    final why = switch (item.origin) {
-      ShoppingOrigin.review =>
-        kit == null ? 'Bilan d’une maquette' : 'Bilan · ${kit!.name}',
-      ShoppingOrigin.restock => 'À racheter',
-      ShoppingOrigin.manual => 'Ajout manuel',
-    };
-    return replaces == null ? why : '$why · remplace ${replaces!.label}';
-  }
-}
-
-/// The lines of [items] whose paint is in the catalogue.
-List<ShoppingLine> shoppingLines(
-  List<ShoppingItem> items,
-  Map<int, CatalogEntry> catalog,
-  Map<int, Kit> kits,
-) => [
-  for (final item in items)
-    if (catalog[item.paintId] case final entry?)
-      ShoppingLine(
-        item: item,
-        entry: entry,
-        replaces: catalog[item.replacesPaintId],
-        kit: kits[item.kitId],
-      ),
-];
-
-/// The lines of one brand.
-typedef BrandLines = ({Brand brand, List<ShoppingLine> lines});
-
-/// Lines grouped by brand (brands by name, paints in catalogue order).
-List<BrandLines> byBrand(List<ShoppingLine> lines) {
-  final groups = <int, BrandLines>{};
+/// Lines grouped by brand (brands by name, paints in catalogue order),
+/// consumables last.
+List<BrandLines> byBrand(List<PurchaseLine> lines) {
+  final groups = <String, BrandLines>{};
+  final consumables = <PurchaseLine>[];
   for (final line in lines) {
-    groups
-        .putIfAbsent(
-          line.entry.brand.id,
-          () => (brand: line.entry.brand, lines: []),
-        )
-        .lines
-        .add(line);
+    if (line.paint case final paint?) {
+      groups
+          .putIfAbsent(
+            paint.brand.name,
+            () => (name: paint.brand.name, lines: []),
+          )
+          .lines
+          .add(line);
+    } else {
+      consumables.add(line);
+    }
   }
-  final list = groups.values.toList()
-    ..sort((a, b) => a.brand.name.compareTo(b.brand.name));
+  final list = groups.values.toList()..sort((a, b) => a.name.compareTo(b.name));
   for (final g in list) {
-    g.lines.sort((a, b) => compareEntries(a.entry, b.entry));
+    g.lines.sort(compareLines);
   }
-  return list;
+  return [
+    ...list,
+    if (consumables.isNotEmpty)
+      (name: 'Consommables', lines: consumables..sort(compareLines)),
+  ];
 }
 
 /// A paint to buy instead: a known match with its [confidence], or a paint
@@ -139,27 +100,25 @@ String frenchDate(DateTime d) =>
 /// brand, with the equivalents to look for when the shop does not have it.
 String shoppingMarkdown(
   List<BrandLines> groups,
-  List<Alternative> Function(ShoppingLine) alternatives,
+  List<Alternative> Function(PurchaseLine) alternatives,
   DateTime date,
 ) {
-  final pots = [
-    for (final g in groups)
-      for (final l in g.lines) l.item.potCount,
-  ].fold(0, (a, b) => a + b);
+  final count = [for (final g in groups) ...g.lines].length;
   final out = StringBuffer()
     ..writeln('# Liste d’achats')
     ..writeln()
-    ..writeln('ScaleShade · ${frenchDate(date)} · ${plural(pots, 'pot')}');
+    ..writeln('ScaleShade · ${frenchDate(date)} · ${plural(count, 'article')}');
   for (final g in groups) {
     out
       ..writeln()
-      ..writeln('## ${mdEscape(g.brand.name)}')
+      ..writeln('## ${mdEscape(g.name)}')
       ..writeln();
     for (final line in g.lines) {
-      final paint = line.entry.paint;
+      final paint = line.paint?.paint;
       out.writeln(
-        '- [ ] **${mdEscape(paint.code)}** ${mdEscape(paint.name)} · '
-        '${plural(line.item.potCount, 'pot')}',
+        paint == null
+            ? '- [ ] **${mdEscape(line.title)}**'
+            : '- [ ] **${mdEscape(paint.code)}** ${mdEscape(paint.name)}',
       );
       final instead = alternatives(line);
       if (instead.isNotEmpty) {

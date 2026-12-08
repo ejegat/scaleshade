@@ -10,9 +10,27 @@ import 'package:scaleshade/features/parts/parts_repository.dart';
 import 'package:scaleshade/features/placements/placement_repository.dart';
 import 'package:scaleshade/features/steps/step_repository.dart';
 
+/// Back to the shopping lines of version 24: purchase marks go, shopping
+/// lines come back.
+Future<void> _undo25(AppDatabase db) async {
+  for (final statement in [
+    'DROP TABLE purchase_marks',
+    'CREATE TABLE shopping_items (id INTEGER NOT NULL PRIMARY KEY '
+        'AUTOINCREMENT, paint_id INTEGER NOT NULL REFERENCES paints (id), '
+        'pot_count INTEGER NOT NULL DEFAULT 1, origin TEXT NOT NULL, '
+        'created_at INTEGER NOT NULL DEFAULT '
+        "(CAST(strftime('%s', CURRENT_TIMESTAMP) AS INTEGER)), kit_id INTEGER "
+        'NULL REFERENCES kits (id) ON DELETE SET NULL, replaces_paint_id '
+        'INTEGER NULL REFERENCES paints (id) ON DELETE SET NULL)',
+  ]) {
+    await db.customStatement(statement);
+  }
+}
+
 /// Back to the placements of version 20: one colour per placement, maybe
 /// without a part; no colour marks, no checked zones.
 Future<void> _undo21(AppDatabase db) async {
+  await _undo25(db);
   for (final statement in [
     'PRAGMA foreign_keys = OFF',
     'CREATE TABLE placements_v20 (id INTEGER NOT NULL PRIMARY KEY '
@@ -359,34 +377,6 @@ void main() {
     await db.close();
   });
 
-  test(
-    '16 → 17: shopping lines get their kit and the paint replaced',
-    () async {
-      final file = File('${dir.path}/db.sqlite');
-      var db = AppDatabase(NativeDatabase(file));
-      final paint = (await db.select(db.paints).get()).first;
-      await db
-          .into(db.shoppingItems)
-          .insert(
-            ShoppingItemsCompanion.insert(
-              paintId: paint.id,
-              origin: ShoppingOrigin.review,
-            ),
-          );
-      await _undo17(db);
-      await db.customStatement('PRAGMA user_version = 16');
-      await db.close();
-
-      db = AppDatabase(NativeDatabase(file));
-      final item = await db.select(db.shoppingItems).getSingle();
-      expect(
-        (item.paintId, item.kitId, item.replacesPaintId),
-        (paint.id, null, null),
-      );
-      await db.close();
-    },
-  );
-
   test('17 → 19: pots counted as closed and opened', () async {
     final file = File('${dir.path}/db.sqlite');
     var db = AppDatabase(NativeDatabase(file));
@@ -663,6 +653,7 @@ void main() {
         'ALTER TABLE placements DROP COLUMN label_$column',
       );
     }
+    await _undo25(db);
     await db.customStatement('DROP TABLE placement_labels');
     await db.customStatement('DROP TABLE kit_extra_needs');
     await db.customStatement('PRAGMA user_version = 21');
@@ -697,6 +688,33 @@ void main() {
         .into(db.kitExtraNeeds)
         .insert(KitExtraNeedsCompanion.insert(kitId: kitId));
     expect(await db.select(db.kitExtraNeeds).get(), hasLength(1));
+    await db.close();
+  });
+
+  test('24 → 25: shopping lines give way to purchase marks', () async {
+    final file = File('${dir.path}/db.sqlite');
+    var db = AppDatabase(NativeDatabase(file));
+    final paint = (await db.select(db.paints).get()).first;
+    await _undo25(db);
+    await db.customStatement(
+      'INSERT INTO shopping_items (paint_id, origin) VALUES '
+      "(${paint.id}, 'review')",
+    );
+    await db.customStatement('PRAGMA user_version = 24');
+    await db.close();
+
+    db = AppDatabase(NativeDatabase(file));
+    expect(await db.select(db.purchaseMarks).get(), isEmpty);
+    final tables = await db
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE name = 'shopping_items'",
+        )
+        .get();
+    expect(tables, isEmpty);
+    await db
+        .into(db.purchaseMarks)
+        .insert(PurchaseMarksCompanion.insert(paintId: Value(paint.id)));
+    expect(await db.select(db.purchaseMarks).get(), hasLength(1));
     await db.close();
   });
 }

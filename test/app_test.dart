@@ -209,11 +209,8 @@ void main() {
     expect(find.text('À acheter : Tamiya XF-64 Red Brown'), findsOneWidget);
     expect(find.text('Manquante'), findsWidgets);
 
-    await tester.tap(find.text('Ajouter à la liste d’achats'));
-    await tester.pumpAndSettle();
-    expect(find.text('Déjà dans la liste d’achats'), findsOneWidget);
-    final items = await db.select(db.shoppingItems).get();
-    expect(items.single.origin, ShoppingOrigin.review);
+    // The shopping list is computed: the palette only leads to it.
+    expect(find.text('Voir la liste d’achats'), findsOneWidget);
 
     // Back to the manual through the header tabs.
     await tester.ensureVisible(find.text('2 Notice'));

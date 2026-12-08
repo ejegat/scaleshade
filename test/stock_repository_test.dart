@@ -109,24 +109,37 @@ void main() {
   );
 
   test(
-    'a paint in stock leaves the shopping list, an empty one stays',
+    'an article in stock loses its purchase marks, an empty one keeps them',
     () async {
       final black = (await paint('XF-1')).paint.id;
       final red = (await paint('XF-7')).paint.id;
       for (final id in [black, red]) {
         await db
-            .into(db.shoppingItems)
-            .insert(
-              ShoppingItemsCompanion.insert(
-                paintId: id,
-                origin: ShoppingOrigin.manual,
-              ),
-            );
+            .into(db.purchaseMarks)
+            .insert(PurchaseMarksCompanion.insert(paintId: Value(id)));
+      }
+      for (final label in ['Apprêt gris', 'Colle']) {
+        await db
+            .into(db.purchaseMarks)
+            .insert(PurchaseMarksCompanion.insert(label: Value(label)));
       }
       await stock.addPaintPots(red);
       await stock.addPaintPots(black, closed: 1);
-      final left = await db.select(db.shoppingItems).get();
+      // Same name, case and accents ignored.
+      await stock.addConsumablePots('APPRET GRIS', closed: 2);
+      final colle = await stock.addConsumable('colle');
+      var left = await db.select(db.purchaseMarks).get();
+      expect([for (final m in left) m.paintId ?? m.label], [red, 'Colle']);
+      await stock.setCounts(colle, closed: 1, opened: 0);
+      left = await db.select(db.purchaseMarks).get();
       expect(left.single.paintId, red);
+      // "Reçu" again: pots added to the same consumable.
+      await stock.addConsumablePots('Apprêt gris', closed: 1);
+      final lines = await stock.watchStock().first;
+      expect(
+        lines.where((l) => l.isConsumable).map((l) => l.item.closedCount),
+        [3, 1],
+      );
     },
   );
 
@@ -205,13 +218,8 @@ void main() {
       final black = (await paint('XF-1')).paint.id;
       await stock.addPaintPots(black, closed: 1);
       await db
-          .into(db.shoppingItems)
-          .insert(
-            ShoppingItemsCompanion.insert(
-              paintId: black,
-              origin: ShoppingOrigin.restock,
-            ),
-          );
+          .into(db.purchaseMarks)
+          .insert(PurchaseMarksCompanion.insert(paintId: Value(black)));
 
       await catalog.deletePaint(black);
 
@@ -220,7 +228,7 @@ void main() {
       );
       expect(codes, isNot(contains('XF-1')));
       expect(await stock.watchStock().first, isEmpty);
-      expect(await db.select(db.shoppingItems).get(), isEmpty);
+      expect(await db.select(db.purchaseMarks).get(), isEmpty);
     },
   );
 

@@ -4,7 +4,15 @@ import '../theme/nuancier_style.dart';
 
 /// Visual tone of a status tag. Map the domain state (pot closed / opened /
 /// empty, paint missing, to buy) to one of these in the calling screen.
-enum StatusTone { inStock, opened, missing, toBuy }
+enum StatusTone {
+  inStock,
+  opened,
+  missing,
+  toBuy,
+
+  /// Ordered, on its way (shopping list): neutral ink.
+  ordered,
+}
 
 /// Status tag: icon + label above a coloured underline bar.
 ///
@@ -82,6 +90,7 @@ class StatusTag extends StatelessWidget {
     StatusTone.opened => style.opened,
     StatusTone.missing => style.missing,
     StatusTone.toBuy => style.toBuy,
+    StatusTone.ordered => style.ink,
   };
 
   IconData get _icon => switch (tone!) {
@@ -89,5 +98,6 @@ class StatusTag extends StatelessWidget {
     StatusTone.opened => Icons.water_drop_outlined,
     StatusTone.missing => Icons.close,
     StatusTone.toBuy => Icons.shopping_cart_outlined,
+    StatusTone.ordered => Icons.local_shipping_outlined,
   };
 }

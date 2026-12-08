@@ -4,8 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/nuancier_style.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 
-import '../../core/database/app_database.dart'
-    show ManualPage, ShoppingOrigin, StepZone;
+import '../../core/database/app_database.dart' show ManualPage, StepZone;
 import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
@@ -16,13 +15,13 @@ import '../catalog/paint_tile.dart';
 import '../kits/kit_repository.dart';
 import '../manual/annotations.dart';
 import '../manual/manual_repository.dart';
-import '../palette/palette_repository.dart';
 import '../palette/palette_review.dart';
 import '../placements/placement_repository.dart';
 import '../placements/step_page_view.dart';
 import '../steps/step_repository.dart';
 import 'arrival_dialog.dart';
-import '../shopping/shopping_repository.dart';
+import '../shopping/purchase_list.dart';
+import '../shopping/shopping_screen.dart' show openShoppingList;
 import 'kit_progress.dart';
 import 'painted_parts_screen.dart';
 import 'pot_actions.dart';
@@ -475,46 +474,34 @@ class _StepScreenState extends ConsumerState<StepScreen> {
     );
   }
 
-  /// A colour not in stock: offer to put it on the shopping list.
+  /// A colour not in stock: it is on the shopping list (computed), or
+  /// ordered.
   Widget _shoppingButton(CatalogEntry paint) {
-    final onList =
-        ref.watch(shoppingPaintIdsProvider).value?.contains(paint.paint.id) ??
+    final ordered =
+        ref
+            .watch(purchaseListProvider)
+            ?.lineOfPaint(paint.paint.id)
+            ?.isOrdered ??
         false;
-    if (onList) {
-      return const Row(
-        children: [
-          Icon(Icons.shopping_cart_outlined, color: AppColors.textSecondary),
-          SizedBox(width: 8),
-          Text(
-            'Déjà dans la liste d’achats',
-            style: TextStyle(color: AppColors.textSecondary),
-          ),
-        ],
-      );
-    }
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: UnderlineButton(
-        onPressed: () async {
-          await ref
-              .read(shoppingRepositoryProvider)
-              .addAll(
-                [paint.paint.id],
-                ShoppingOrigin.review,
-                kitId: widget.kitId,
-              );
-          if (!mounted) return;
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(
-                content: Text('${paint.label} ajoutée à la liste d’achats.'),
-              ),
-            );
-        },
-        icon: Icons.add_shopping_cart,
-        label: 'Ajouter à la liste d’achats',
-      ),
+    return Row(
+      children: [
+        Icon(
+          ordered
+              ? Icons.local_shipping_outlined
+              : Icons.shopping_cart_outlined,
+          color: AppColors.textSecondary,
+        ),
+        const SizedBox(width: 8),
+        Text(
+          ordered ? 'Commandée' : 'Dans la liste d’achats',
+          style: const TextStyle(color: AppColors.textSecondary),
+        ),
+        const SizedBox(width: 16),
+        UnderlineButton(
+          onPressed: () => openShoppingList(context),
+          label: 'Voir la liste',
+        ),
+      ],
     );
   }
 }

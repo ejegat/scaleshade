@@ -175,7 +175,7 @@ void main() {
     ]);
   });
 
-  test('summary and shopping list skip lines already on it', () async {
+  test('summary: counts by status and the paints to buy', () async {
     await own('XF-1');
     await addSwatch('XF-1');
     await addSwatch('XF-64');
@@ -188,12 +188,6 @@ void main() {
     expect(summary.count(SwatchStatus.missing), 3);
     expect(summary.missingWithoutPaint, 1);
     expect(summary.toBuy.map((e) => e.paint.code), ['XF-64', 'XF-63']);
-
-    final ids = [for (final e in summary.toBuy) e.paint.id];
-    expect(await palette.addToShoppingList(ids, kitId: kitId), 2);
-    expect(await palette.addToShoppingList(ids, kitId: kitId), 0);
-    final items = await db.select(db.shoppingItems).get();
-    expect(items.map((i) => i.origin), everyElement(ShoppingOrigin.review));
   });
 
   test('a paint used as the manual colour cannot be deleted', () async {

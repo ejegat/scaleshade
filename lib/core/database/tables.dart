@@ -107,26 +107,37 @@ class KitExtraNeeds extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
-/// A pot to buy.
-class ShoppingItems extends Table {
+/// What the shopping list cannot work out from the needs and the stock
+/// (brick 8.3): an article ordered, maybe instead of the paint asked for
+/// ("Je ne trouve pas"), or a free article to buy for no kit. A paint
+/// ([paintId]) or a consumable ([label]). Gone once the article is in stock.
+class PurchaseMarks extends Table {
   IntColumn get id => integer().autoIncrement()();
-  IntColumn get paintId => integer().references(Paints, #id)();
-  IntColumn get potCount => integer().withDefault(const Constant(1))();
-  TextColumn get origin => textEnum<ShoppingOrigin>()();
-  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  IntColumn get paintId => integer().nullable().references(
+    Paints,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
 
-  /// The kit whose review asked for it ("Bilan · Audi R8"); null for a line
-  /// added by hand or after a "Racheter ?".
-  IntColumn get kitId =>
-      integer().nullable().references(Kits, #id, onDelete: KeyAction.setNull)();
+  /// Name of a consumable, matched with the stock by name (case, accents
+  /// ignored); null for a paint.
+  TextColumn get label => text().nullable()();
 
-  /// The paint first asked for, when "Je ne trouve pas" replaced it by
-  /// [paintId].
-  IntColumn get replacesPaintId => integer().nullable().references(
+  /// The paint asked for, when "Je ne trouve pas" ordered [paintId] in its
+  /// place. At "Reçu", [paintId] becomes the chosen paint of its colours.
+  IntColumn get insteadOfPaintId => integer().nullable().references(
     Paints,
     #id,
     onDelete: KeyAction.setNull,
   )();
+
+  /// Put on the list by hand (a free article), not needed by a kit.
+  BoolColumn get addedByHand => boolean().withDefault(const Constant(false))();
+
+  /// When it was ordered; null while it is still to buy.
+  DateTimeColumn get orderedAt => dateTime().nullable()();
+  TextColumn get note => text().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
 // ---------------------------------------------------------------------------

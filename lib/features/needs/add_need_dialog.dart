@@ -15,16 +15,32 @@ typedef NewNeed = ({int? paintId, String? label, String? note});
 
 /// Asks what the kit needs besides its palette: a paint of the catalogue,
 /// or a consumable of the stock or named here, with a note. Null when
-/// cancelled.
-Future<NewNeed?> showAddNeedDialog(BuildContext context) => showDialog<NewNeed>(
+/// cancelled. The shopping list reuses it for a free article, with its own
+/// [title], [help] and [noteHint].
+Future<NewNeed?> showAddNeedDialog(
+  BuildContext context, {
+  String title = 'Ajouter un besoin',
+  String help =
+      'Ce que la notice ne donne pas : apprêt, vernis, mastic, une teinte '
+      'ajoutée…',
+  String noteHint = 'vernis final, 2 couches…',
+}) => showDialog<NewNeed>(
   context: context,
-  builder: (_) => const _AddNeedDialog(),
+  builder: (_) => _AddNeedDialog(title: title, help: help, noteHint: noteHint),
 );
 
 enum _Kind { paint, consumable }
 
 class _AddNeedDialog extends ConsumerStatefulWidget {
-  const _AddNeedDialog();
+  const _AddNeedDialog({
+    required this.title,
+    required this.help,
+    required this.noteHint,
+  });
+
+  final String title;
+  final String help;
+  final String noteHint;
 
   @override
   ConsumerState<_AddNeedDialog> createState() => _AddNeedDialogState();
@@ -80,7 +96,7 @@ class _AddNeedDialogState extends ConsumerState<_AddNeedDialog> {
     // Two columns, so the results keep room above the keyboard: the search
     // and its results on the left, the kind and the note on the right.
     return AlertDialog(
-      title: const Text('Ajouter un besoin'),
+      title: Text(widget.title),
       content: SizedBox(
         width: 880,
         height: 480,
@@ -115,15 +131,14 @@ class _AddNeedDialogState extends ConsumerState<_AddNeedDialog> {
                     TextField(
                       controller: _note,
                       maxLines: 2,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Note (facultative)',
-                        hintText: 'vernis final, 2 couches…',
+                        hintText: widget.noteHint,
                       ),
                     ),
                     const SizedBox(height: NuancierMetrics.gapL),
                     Text(
-                      'Ce que la notice ne donne pas : apprêt, vernis, '
-                      'mastic, une teinte ajoutée…',
+                      widget.help,
                       style: text.bodySmall?.copyWith(color: muted),
                     ),
                   ],

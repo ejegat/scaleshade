@@ -209,7 +209,7 @@ class CatalogRepository {
     });
   }
 
-  /// Deletes paints with their stock and shopping lines. Must run inside a
+  /// Deletes paints with their stock and purchase marks. Must run inside a
   /// transaction.
   Future<void> _deletePaints(List<int> ids) async {
     if (ids.isEmpty) return;
@@ -218,8 +218,8 @@ class CatalogRepository {
     )..where((s) => s.paintId.isIn(ids) | s.manualPaintId.isIn(ids))).get();
     if (swatches.isNotEmpty) throw const PaintInUseException();
     await (_db.delete(
-      _db.shoppingItems,
-    )..where((s) => s.paintId.isIn(ids))).go();
+      _db.purchaseMarks,
+    )..where((m) => m.paintId.isIn(ids))).go();
     await (_db.delete(_db.stockItems)..where((s) => s.paintId.isIn(ids))).go();
     // Matches are removed by the database (ON DELETE CASCADE).
     await (_db.delete(_db.paints)..where((p) => p.id.isIn(ids))).go();

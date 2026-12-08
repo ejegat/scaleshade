@@ -77,6 +77,7 @@ class PaintCard extends StatelessWidget {
             Row(
               children: [
                 Flexible(
+                  flex: 3,
                   child: Text(
                     code,
                     style: codeStyle,
@@ -84,9 +85,10 @@ class PaintCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                // A narrow card shortens the tags rather than overflowing.
                 for (final tag in tags) ...[
                   const SizedBox(width: NuancierMetrics.gapM),
-                  tag,
+                  Flexible(flex: 2, child: tag),
                 ],
               ],
             ),

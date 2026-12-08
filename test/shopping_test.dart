@@ -3,17 +3,21 @@ import 'dart:io';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scaleshade/core/database/app_database.dart';
+import 'package:scaleshade/core/database/database_provider.dart';
 import 'package:scaleshade/core/export/markdown.dart';
 import 'package:scaleshade/features/catalog/catalog_repository.dart';
 import 'package:scaleshade/features/catalog/match_repository.dart';
 import 'package:scaleshade/features/kits/kit_repository.dart';
+import 'package:scaleshade/features/needs/needs_repository.dart';
 import 'package:scaleshade/features/palette/palette_repository.dart';
 import 'package:scaleshade/features/palette/palette_review.dart';
 import 'package:scaleshade/features/palette/scheme.dart';
 import 'package:scaleshade/features/shopping/shopping_list.dart';
 import 'package:scaleshade/features/shopping/shopping_pdf.dart';
-import 'package:scaleshade/features/shopping/shopping_repository.dart';
+import 'package:scaleshade/features/shopping/purchase_list.dart';
+import 'package:scaleshade/features/shopping/purchase_repository.dart';
 import 'package:scaleshade/features/stock/stock_repository.dart';
 
 void main() {
@@ -22,7 +26,7 @@ void main() {
   late StockRepository stock;
   late MatchRepository matchRepo;
   late PaletteRepository palette;
-  late ShoppingRepository shopping;
+  late PurchaseRepository purchases;
   late KitRepository kits;
   late int kitId;
 
@@ -32,7 +36,7 @@ void main() {
     stock = StockRepository(db);
     matchRepo = MatchRepository(db);
     palette = PaletteRepository(db);
-    shopping = ShoppingRepository(db);
+    purchases = PurchaseRepository(db);
     kits = KitRepository(db);
     kitId = await kits.addKit(
       name: 'Audi R8',
@@ -51,11 +55,27 @@ void main() {
   Future<Kit> kit() async =>
       (await kits.watchKits().first).firstWhere((k) => k.id == kitId);
 
-  Future<List<ShoppingLine>> lines() async => shoppingLines(
-    await shopping.watchItems().first,
-    {for (final e in await entries()) e.paint.id: e},
-    {for (final k in await kits.watchKits().first) k.id: k},
+  Future<int> addSwatch(String code, {int? kit}) async => palette.addSwatch(
+    kitId: kit ?? kitId,
+    manualCode: code,
+    manualPaintId: await paintId(code),
   );
+
+  /// The shopping list as the screen gets it, once every stream answered.
+  Future<PurchaseList> purchaseNow() async {
+    final container = ProviderContainer(
+      overrides: [databaseProvider.overrideWithValue(db)],
+    );
+    final sub = container.listen(purchaseListProvider, (_, _) {});
+    try {
+      for (var i = 0; i < 200 && sub.read() == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
+      return sub.read()!;
+    } finally {
+      container.dispose();
+    }
+  }
 
   test(
     'resolveScheme: the kit scheme and the common colours, in order',
@@ -109,72 +129,134 @@ void main() {
     },
   );
 
-  test('lines: kit origin, pots by hand, gone once bought', () async {
-    final xf64 = await paintId('XF-64');
-    final white = await paintId('70.951');
-    expect(await palette.addToShoppingList([xf64], kitId: kitId), 1);
-    expect(await palette.addToShoppingList([xf64], kitId: kitId), 0);
-    await ShoppingRepository(db).addAll([white], ShoppingOrigin.restock);
-    await shopping.addByHand(white);
-    await shopping.addByHand(await paintId('33'));
+  test(
+    'the list: needs of active kits minus the stock, one line each',
+    () async {
+      final bmw = await kits.addKit(
+        name: 'BMW M8',
+        manufacturer: 'Platz',
+        reference: 'PN24007',
+        scale: '1/24',
+        status: KitStatus.inProgress,
+      );
+      final mcLaren = await kits.addKit(
+        name: 'McLaren 570S',
+        manufacturer: 'Tamiya',
+        reference: '24345',
+        scale: '1/24',
+        status: KitStatus.notStarted,
+      );
+      await addSwatch('XF-64');
+      await addSwatch('XF-1');
+      await stock.addPaintPots(await paintId('XF-1'), closed: 1);
+      await NeedsRepository(db).addConsumable(kitId, 'Apprêt gris');
+      await addSwatch('XF-64', kit: bmw);
+      await addSwatch('XF-7', kit: bmw);
+      await stock.addPaintPots(await paintId('XF-7')); // empty: to buy
+      await addSwatch('XF-62', kit: mcLaren); // not started: not counted
+      expect(
+        await purchases.addFree(paintId: await paintId('33'), note: 'stock'),
+        isNotNull,
+      );
 
-    var list = await lines();
-    expect(
-      {for (final l in list) l.entry.paint.code: (l.origin, l.item.potCount)},
-      {
-        'XF-64': ('Bilan · Audi R8', 1),
-        '70.951': ('À racheter', 2),
-        '33': ('Ajout manuel', 1),
-      },
-    );
-    expect(
-      [for (final g in byBrand(list)) g.brand.name],
-      ['Humbrol', 'Tamiya', 'Vallejo'],
-    );
+      var list = await purchaseNow();
+      expect(
+        [for (final l in list.toBuy) l.title],
+        ['Tamiya XF-7', 'Tamiya XF-64', 'Humbrol 33', 'Apprêt gris'],
+      );
+      expect(list.ordered, isEmpty);
+      final red = list.toBuy[1];
+      expect({for (final u in red.uses) u.kit.name}, {'Audi R8', 'BMW M8'});
+      expect(list.toBuy.first.stock, isNotNull);
+      expect(list.toBuy[2].isFree, isTrue);
+      expect(list.toBuy[2].uses, isEmpty);
+      expect(list.toBuy.last.isConsumable, isTrue);
 
-    // Its pot enters the stock: the line goes.
-    await stock.addPaintPots(white, opened: 1);
-    list = await lines();
-    expect(list.map((l) => l.entry.paint.code), isNot(contains('70.951')));
+      // A consumable in stock (same name, any case) leaves the list.
+      await stock.addConsumable('apprêt GRIS', closed: 1);
+      list = await purchaseNow();
+      expect(list.toBuy.map((l) => l.title), isNot(contains('Apprêt gris')));
+    },
+  );
 
-    // The kit deleted: the line stays, without its kit.
-    await kits.deleteKit(kitId);
-    list = await lines();
-    expect(
-      list.firstWhere((l) => l.entry.paint.code == 'XF-64').origin,
-      'Bilan d’une maquette',
-    );
+  test('"Commandé", "Annuler la commande", then "Reçu"', () async {
+    await addSwatch('XF-64');
+    var list = await purchaseNow();
+    await purchases.order(list.toBuy.single);
+    list = await purchaseNow();
+    expect(list.toBuy, isEmpty);
+    expect(list.ordered.single.title, 'Tamiya XF-64');
+    expect(list.ordered.single.uses.single.kit.name, 'Audi R8');
+
+    await purchases.cancelOrder(list.ordered.single.mark!);
+    list = await purchaseNow();
+    expect(list.toBuy.single.title, 'Tamiya XF-64');
+    expect(list.ordered, isEmpty);
+    expect(await purchases.watchMarks().first, isEmpty);
+
+    await purchases.order(list.toBuy.single);
+    list = await purchaseNow();
+    await purchases.receive(list.ordered.single.mark!, pots: 2);
+    list = await purchaseNow();
+    expect([...list.toBuy, ...list.ordered], isEmpty);
+    final entry = (await entries()).firstWhere((e) => e.paint.code == 'XF-64');
+    expect(entry.stock!.closedCount, 2);
+
+    // A free article ordered then cancelled stays on the list.
+    await purchases.addFree(label: 'Colle');
+    list = await purchaseNow();
+    await purchases.order(list.toBuy.single);
+    list = await purchaseNow();
+    await purchases.cancelOrder(list.ordered.single.mark!);
+    list = await purchaseNow();
+    expect(list.toBuy.single.title, 'Colle');
+    expect(list.toBuy.single.isFree, isTrue);
   });
 
-  test('"Je ne trouve pas": the line asks for the paint chosen', () async {
-    final xf64 = await paintId('XF-64');
-    final xf62 = await paintId('XF-62');
-    final h33 = await paintId('33');
-    await palette.addToShoppingList([xf64], kitId: kitId);
-    var item = (await shopping.watchItems().first).single;
-    await shopping.replacePaint(item, h33);
-    item = (await shopping.watchItems().first).single;
-    expect((item.paintId, item.replacesPaintId), (h33, xf64));
-    expect(
-      (await lines()).single.origin,
-      'Bilan · Audi R8 · remplace Tamiya XF-64',
-    );
-    // Replaced again: the first request is still the one remembered.
-    await shopping.replacePaint(item, xf62);
-    item = (await shopping.watchItems().first).single;
-    expect((item.paintId, item.replacesPaintId), (xf62, xf64));
+  test(
+    '"Je ne trouve pas": ordered instead, then the colour\'s paint',
+    () async {
+      final swatch = await addSwatch('XF-64');
+      final h33 = await paintId('33');
+      var list = await purchaseNow();
+      await purchases.orderInstead(list.toBuy.single, h33);
+      list = await purchaseNow();
+      expect(list.toBuy, isEmpty);
+      var line = list.ordered.single;
+      expect(
+        (line.title, line.insteadOf?.label),
+        ('Humbrol 33', 'Tamiya XF-64'),
+      );
+      expect(line.swatchesToSwitch, [swatch]);
+      expect(list.lineOfPaint(await paintId('XF-64')), same(line));
 
-    // Onto a paint already on the list: the pots join it.
-    await shopping.addByHand(h33);
-    await shopping.replacePaint(item, h33);
-    final items = await shopping.watchItems().first;
-    expect(items.single.paintId, h33);
-    expect(items.single.potCount, 2);
+      // Chosen again: the first request is still the one remembered.
+      await purchases.orderInstead(line, await paintId('70.951'));
+      list = await purchaseNow();
+      expect(list.ordered.single.insteadOf?.label, 'Tamiya XF-64');
 
-    // Bought: the line goes.
-    await stock.addPaintPots(h33, closed: 1);
-    expect(await shopping.watchItems().first, isEmpty);
-  });
+      // Cancelled: back to the paint asked for.
+      await purchases.cancelOrder(list.ordered.single.mark!);
+      list = await purchaseNow();
+      expect(list.toBuy.single.title, 'Tamiya XF-64');
+
+      await purchases.orderInstead(list.toBuy.single, h33);
+      list = await purchaseNow();
+      line = list.ordered.single;
+      await purchases.receive(
+        line.mark!,
+        pots: 1,
+        switchSwatches: line.swatchesToSwitch,
+      );
+      final chosen = (await palette.watchSwatches(kitId).first).single;
+      expect(
+        (chosen.paintId, chosen.manualPaintId),
+        (h33, await paintId('XF-64')),
+      );
+      list = await purchaseNow();
+      expect([...list.toBuy, ...list.ordered], isEmpty);
+    },
+  );
 
   test('alternatives: matches first, then close shades by brand', () async {
     final all = await entries();
@@ -212,25 +294,29 @@ void main() {
   });
 
   test('the list for the phone, in Markdown and PDF', () async {
-    await palette.addToShoppingList([await paintId('XF-64')], kitId: kitId);
-    await shopping.addByHand(await paintId('33'));
+    await addSwatch('XF-64');
+    await purchases.addFree(label: 'Apprêt gris');
     final all = await entries();
     final matches = await matchRepo.watchMatches().first;
-    final groups = byBrand(await lines());
-    List<Alternative> alternatives(ShoppingLine l) => alternativesFor(
-      l.entry,
-      catalog: all,
-      matches: matches,
-      nearPerBrand: 1,
-    ).take(4).toList();
+    final groups = byBrand((await purchaseNow()).toBuy);
+    expect([for (final g in groups) g.name], ['Tamiya', 'Consommables']);
+    List<Alternative> alternatives(PurchaseLine l) => l.paint == null
+        ? const []
+        : alternativesFor(
+            l.paint!,
+            catalog: all,
+            matches: matches,
+            nearPerBrand: 1,
+          ).take(4).toList();
 
     final md = shoppingMarkdown(groups, alternatives, DateTime(2026, 12, 6));
     expect(
       md,
-      startsWith('# Liste d’achats\n\nScaleShade · 06/12/2026 · 2 pots\n'),
+      startsWith('# Liste d’achats\n\nScaleShade · 06/12/2026 · 2 articles\n'),
     );
-    expect(md, contains('## Tamiya\n\n- [ ] **XF-64** Red Brown · 1 pot\n'));
+    expect(md, contains('## Tamiya\n\n- [ ] **XF-64** Red Brown\n'));
     expect(md, contains('  - Si introuvable : '));
+    expect(md, contains('## Consommables\n\n- [ ] **Apprêt gris**\n'));
 
     pw.Font font(String name) => pw.Font.ttf(
       File('assets/fonts/$name.ttf').readAsBytesSync().buffer.asByteData(),

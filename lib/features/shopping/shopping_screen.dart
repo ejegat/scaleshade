@@ -6,21 +6,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-import '../../core/database/app_database.dart' show Brand, Kit, ShoppingItem;
+import '../../core/database/app_database.dart' show Brand, Kit;
 import '../../core/export/share_file.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/nuancier_style.dart';
 import '../../core/utils/plural.dart';
-import '../../core/widgets/color_tile.dart';
-import '../../core/widgets/count_stepper.dart';
+import '../../core/widgets/filter_tabs.dart';
+import '../../core/widgets/nuancier_buttons.dart';
+import '../../core/widgets/nuancier_counter.dart';
+import '../../core/widgets/paint_card.dart';
 import '../../core/widgets/section_page.dart';
+import '../../core/widgets/status_tag.dart';
 import '../catalog/catalog_repository.dart';
 import '../catalog/match_repository.dart';
-import '../catalog/paint_tile.dart' show ConfidenceChip;
 import '../kits/kit_repository.dart';
+import '../kits/preparation.dart';
+import '../manual/kit_header.dart';
+import '../needs/add_need_dialog.dart';
+import '../stock/stock_repository.dart';
+import 'purchase_list.dart';
+import 'purchase_repository.dart';
 import 'shopping_list.dart';
-import '../stock/pot_count.dart';
 import 'shopping_pdf.dart';
-import 'shopping_repository.dart';
 
 /// Opens the shopping list over the current screen (from the Reprise).
 Future<void> openShoppingList(BuildContext context) {
@@ -32,8 +39,10 @@ Future<void> openShoppingList(BuildContext context) {
   );
 }
 
-/// Screen 11: the shopping list by brand, with where each line comes from,
-/// the number of pots, "Je ne trouve pas" and the sharing to the phone.
+/// The shopping list (brick 8.3): what the kits being prepared or in
+/// progress need and the stock lacks, worked out each time, in two
+/// sections, « À acheter » and « Commandé ». Free articles are added by
+/// hand; "Reçu" puts the pots in the stock.
 class ShoppingScreen extends ConsumerStatefulWidget {
   const ShoppingScreen({super.key, this.withBack = false});
 
@@ -45,48 +54,110 @@ class ShoppingScreen extends ConsumerStatefulWidget {
 }
 
 class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
-  /// The line whose "Je ne trouve pas" panel is open.
-  int? _notFoundId;
+  /// Only the lines of this kit; null for all.
+  int? _kitId;
 
-  ShoppingRepository get _repo => ref.read(shoppingRepositoryProvider);
+  /// The line whose "Je ne trouve pas" panel is open (its key).
+  String? _notFoundKey;
 
-  void _snack(String text, {SnackBarAction? action}) {
+  PurchaseRepository get _repo => ref.read(purchaseRepositoryProvider);
+
+  void _snack(String text, {VoidCallback? undo}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text), action: action));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text),
+          action: undo == null
+              ? null
+              : SnackBarAction(label: 'Annuler', onPressed: undo),
+        ),
+      );
   }
 
-  Future<void> _remove(ShoppingLine line) async {
-    if (_notFoundId == line.item.id) setState(() => _notFoundId = null);
-    await _repo.remove(line.item.id);
+  Future<void> _addFree() async {
+    final need = await showAddNeedDialog(
+      context,
+      title: 'Ajouter un article libre',
+      help:
+          'Un article à acheter pour aucune maquette : un pot à remplacer, '
+          'de la colle, un outil… Il quitte la liste quand il entre en stock.',
+      noteHint: 'pour le stock, à essayer…',
+    );
+    if (need == null) return;
+    final id = await _repo.addFree(
+      paintId: need.paintId,
+      label: need.label,
+      note: need.note,
+    );
+    if (id == null && mounted) _snack('Cet article est déjà dans la liste.');
+  }
+
+  Future<void> _order(PurchaseLine line) async {
+    final before = line.mark;
+    final id = await _repo.order(line);
+    if (!mounted) return;
+    if (_notFoundKey == line.key) setState(() => _notFoundKey = null);
     _snack(
-      '${line.entry.label} retirée de la liste.',
-      action: SnackBarAction(
-        label: 'Annuler',
-        onPressed: () => _repo.restore(line.item),
-      ),
+      '${line.title} passe dans « Commandé ».',
+      undo: () => before == null ? _repo.remove(id) : _repo.restore(before),
     );
   }
 
-  Future<void> _add(List<CatalogEntry> catalog) async {
-    final entry = await showDialog<CatalogEntry>(
-      context: context,
-      builder: (_) => _AddDialog(catalog: catalog),
+  Future<void> _cancelOrder(PurchaseLine line) async {
+    final mark = line.mark!;
+    await _repo.cancelOrder(mark);
+    if (!mounted) return;
+    _snack(
+      'Commande de ${line.title} annulée.',
+      undo: () => _repo.restore(mark),
     );
-    if (entry == null) return;
-    await _repo.addByHand(entry.paint.id);
-    _snack('${entry.label} ajoutée à la liste.');
+  }
+
+  Future<void> _removeFree(PurchaseLine line) async {
+    final mark = line.mark!;
+    await _repo.remove(mark.id);
+    if (!mounted) return;
+    _snack(
+      '${line.title} retiré de la liste.',
+      undo: () => _repo.restore(mark),
+    );
+  }
+
+  Future<void> _chooseInstead(PurchaseLine line, CatalogEntry entry) async {
+    setState(() => _notFoundKey = null);
+    await _repo.orderInstead(line, entry.paint.id);
+    if (!mounted) return;
+    _snack(
+      '${entry.label} commandée à la place de ${line.title}. « Annuler la '
+      'commande » remet ${line.title} à acheter.',
+    );
+  }
+
+  Future<void> _receive(PurchaseLine line) async {
+    final pots = await showDialog<int>(
+      context: context,
+      builder: (_) => _ReceiveDialog(line: line),
+    );
+    if (pots == null) return;
+    final switched = line.swatchesToSwitch;
+    await _repo.receive(line.mark!, pots: pots, switchSwatches: switched);
+    if (!mounted) return;
+    _snack(
+      '${plural(pots, 'pot')} de ${line.title} en stock'
+      '${switched.isEmpty ? '' : ', à la place de ${line.insteadOf!.label} dans les palettes'}.',
+    );
   }
 
   Future<void> _share(
-    List<BrandLines> groups,
+    List<PurchaseLine> lines,
     List<CatalogEntry> catalog,
     MatchIndex matches,
   ) async {
     final format = await showDialog<String>(
       context: context,
       builder: (context) => SimpleDialog(
-        title: const Text('Partager la liste'),
+        title: const Text('Exporter la liste'),
         children: [
           SimpleDialogOption(
             onPressed: () => Navigator.pop(context, 'pdf'),
@@ -108,13 +179,16 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
       ),
     );
     if (format == null) return;
+    final groups = byBrand(lines);
     // On the phone: the other brands, a match or a close shade for each.
-    List<Alternative> alternatives(ShoppingLine line) => alternativesFor(
-      line.entry,
-      catalog: catalog,
-      matches: matches,
-      nearPerBrand: 1,
-    ).take(4).toList();
+    List<Alternative> alternatives(PurchaseLine line) => line.paint == null
+        ? const []
+        : alternativesFor(
+            line.paint!,
+            catalog: catalog,
+            matches: matches,
+            nearPerBrand: 1,
+          ).take(4).toList();
     final now = DateTime.now();
     final date = now.toIso8601String().substring(0, 10);
     try {
@@ -144,24 +218,31 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
         );
       }
     } catch (e) {
-      if (mounted) _snack('Le partage a échoué : $e');
+      if (mounted) _snack('L’export a échoué : $e');
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final items = ref.watch(shoppingItemsProvider);
+    final list = ref.watch(purchaseListProvider);
     final catalog = ref.watch(catalogProvider).value ?? const [];
     final matches = ref.watch(matchesProvider).value ?? MatchIndex.empty;
-    final kits = ref.watch(kitsProvider).value ?? const <Kit>[];
-    final lines = shoppingLines(
-      items.value ?? const <ShoppingItem>[],
-      {for (final e in catalog) e.paint.id: e},
-      {for (final k in kits) k.id: k},
-    );
-    final groups = byBrand(lines);
-    final pots = lines.fold(0, (sum, l) => sum + l.item.potCount);
-    final notFound = lines.where((l) => l.item.id == _notFoundId).firstOrNull;
+    final kits = (ref.watch(kitsProvider).value ?? const <Kit>[])
+        .where(isActiveKit)
+        .toList();
+    final kitId = kits.any((k) => k.id == _kitId) ? _kitId : null;
+    bool shown(PurchaseLine l) => kitId == null || l.usedBy(kitId);
+
+    final all = list ?? PurchaseList.empty;
+    final toBuy = all.toBuy.where(shown).toList();
+    final ordered = all.ordered.where(shown).toList();
+    final unlinked = [
+      for (final u in all.unlinked)
+        if (kitId == null || u.kit.id == kitId) u,
+    ];
+    final notFound = toBuy
+        .where((l) => l.key == _notFoundKey && l.paint != null)
+        .firstOrNull;
 
     return SectionPage(
       leading: widget.withBack
@@ -172,195 +253,399 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
             )
           : null,
       title: 'Liste d’achats',
-      subtitle: lines.isEmpty
+      subtitle: list == null
           ? null
-          : '${plural(pots, 'pot')} · ${plural(groups.length, 'marque')}',
+          : '${all.toBuy.length} à acheter · '
+                '${plural(all.ordered.length, 'commandé')}',
       action: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          OutlinedButton.icon(
-            onPressed: catalog.isEmpty ? null : () => _add(catalog),
-            icon: const Icon(Icons.add),
-            label: const Text('Ajouter'),
-          ),
-          const SizedBox(width: 12),
-          FilledButton.icon(
-            onPressed: lines.isEmpty
+          UnderlineButton(
+            label: 'Exporter',
+            icon: Icons.ios_share,
+            onPressed: all.toBuy.isEmpty
                 ? null
-                : () => _share(groups, catalog, matches),
-            icon: const Icon(Icons.ios_share),
-            label: const Text('Partager (PDF ou Markdown)'),
+                : () => _share(all.toBuy, catalog, matches),
+          ),
+          const SizedBox(width: NuancierMetrics.gapL),
+          SwatchButton(
+            label: 'Ajouter un article libre',
+            icon: Icons.add,
+            onPressed: _addFree,
           ),
         ],
       ),
-      child: switch (items) {
-        AsyncValue(hasValue: false) => const Center(
-          child: CircularProgressIndicator(),
-        ),
-        _ when lines.isEmpty => const Center(
-          child: Text(
-            'Rien à acheter pour l’instant.\n'
-            'Les couleurs manquantes s’ajoutent depuis la palette d’une '
-            'maquette, « Lancer la maquette » ou « Racheter ? ».',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.textSecondary),
-          ),
-        ),
-        _ => Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: Card(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-                  children: [
-                    for (final g in groups) ...[
-                      Padding(
-                        padding: const EdgeInsets.only(top: 12, bottom: 4),
-                        child: Text(
-                          g.brand.name,
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                      ),
-                      for (final line in g.lines)
-                        _LineRow(
-                          line: line,
-                          selected: line.item.id == _notFoundId,
-                          onPots: (n) => _repo.setPotCount(line.item.id, n),
-                          onNotFound: () => setState(
-                            () => _notFoundId = _notFoundId == line.item.id
-                                ? null
-                                : line.item.id,
-                          ),
-                          onRemove: () => _remove(line),
-                        ),
-                    ],
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Une ligne disparaît quand sa référence, ou l’équivalent '
-                      'choisi, entre en stock.',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: AppColors.textSecondary,
-                      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (kits.length > 1) ...[
+            FilterGroup(
+              title: 'Maquette',
+              child: FilterTabs<int?>(
+                options: [
+                  const FilterOption(null, 'Toutes'),
+                  for (final k in kits)
+                    FilterOption(
+                      k.id,
+                      '${k.name} (${[...all.toBuy, ...all.ordered].where((l) => l.usedBy(k.id)).length})',
                     ),
-                  ],
-                ),
+                ],
+                selected: kitId,
+                onSelected: (id) => setState(() => _kitId = id),
               ),
             ),
-            if (notFound != null) ...[
-              const SizedBox(width: 24),
-              SizedBox(
-                width: 380,
-                child: _NotFoundPanel(
-                  key: ValueKey(notFound.item.id),
-                  line: notFound,
-                  catalog: catalog,
-                  matches: matches,
-                  onClose: () => setState(() => _notFoundId = null),
-                  onChoose: (entry) async {
-                    setState(() => _notFoundId = null);
-                    await _repo.replacePaint(notFound.item, entry.paint.id);
-                    _snack(
-                      '${notFound.entry.label} remplacée par ${entry.label}.',
-                    );
-                  },
-                ),
-              ),
+            const SizedBox(height: NuancierMetrics.gapL),
+          ],
+          Expanded(
+            child: list == null
+                ? const Center(child: CircularProgressIndicator())
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _list(toBuy, ordered, unlinked, kits.isEmpty),
+                      ),
+                      if (notFound != null) ...[
+                        const SizedBox(width: NuancierMetrics.gapL * 1.5),
+                        SizedBox(
+                          width: 440,
+                          child: _NotFoundPanel(
+                            key: ValueKey(notFound.key),
+                            line: notFound,
+                            catalog: catalog,
+                            matches: matches,
+                            onClose: () => setState(() => _notFoundKey = null),
+                            onChoose: (e) => _chooseInstead(notFound, e),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _list(
+    List<PurchaseLine> toBuy,
+    List<PurchaseLine> ordered,
+    List<UnlinkedColour> unlinked,
+    bool noKit,
+  ) {
+    final muted = context.nuancier.mutedText;
+    if (toBuy.isEmpty && ordered.isEmpty && unlinked.isEmpty) {
+      return Center(
+        child: Text(
+          noKit
+              ? 'Rien à acheter. La liste se remplit des peintures et '
+                    'consommables qui manquent aux maquettes en préparation '
+                    'ou en cours.'
+              : 'Rien à acheter : les maquettes en préparation ou en cours '
+                    'ont tout en stock.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: muted),
+        ),
+      );
+    }
+    return ListView(
+      children: [
+        _Section('À acheter (${toBuy.length})', first: true),
+        if (toBuy.isEmpty)
+          _hint('Rien à acheter pour l’instant.')
+        else
+          for (final line in toBuy) _toBuyCard(line),
+        if (ordered.isNotEmpty) ...[
+          _Section('Commandé (${ordered.length})'),
+          for (final line in ordered) _orderedCard(line),
+        ],
+        if (unlinked.isNotEmpty) ...[
+          const _Section('Codes sans peinture du catalogue'),
+          for (final group in _byKit(unlinked)) _unlinkedRow(group),
+        ],
+        _hint(
+          'La liste se calcule : besoins des maquettes en préparation ou en '
+          'cours, moins le stock. Un article la quitte dès qu’il entre en '
+          'stock.',
+        ),
+      ],
+    );
+  }
+
+  Widget _hint(String text) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: NuancierMetrics.gapL),
+    child: Text(
+      text,
+      style: Theme.of(context).textTheme.bodySmall
+          ?.copyWith(color: context.nuancier.mutedText),
+    ),
+  );
+
+  /// "Audi R8 : couleurs 3, 7, 4 pièces".
+  static String _use(PurchaseUse use) {
+    final numbers = [for (final c in use.colours) c.swatch.number];
+    final notes = [
+      for (final e in use.extras)
+        e.note == null ? 'ajouté' : 'ajouté : ${e.note}',
+    ];
+    final details = [
+      if (numbers.isNotEmpty)
+        '${numbers.length > 1 ? 'couleurs' : 'couleur'} ${numbers.join(', ')}',
+      if (use.parts > 0) plural(use.parts, 'pièce'),
+      ...notes,
+    ];
+    return details.isEmpty
+        ? use.kit.name
+        : '${use.kit.name} : ${details.join(', ')}';
+  }
+
+  /// The line under the code: name, then who needs it and why.
+  String _details(PurchaseLine line) {
+    final mark = line.mark;
+    return [
+      if (line.paint != null) line.paint!.paint.name,
+      if (line.insteadOf != null) 'à la place de ${line.insteadOf!.label}',
+      for (final use in line.uses) _use(use),
+      if (line.isFree) 'ajouté à la main',
+      ?mark?.note,
+    ].join(' · ');
+  }
+
+  PaintCard _card(
+    PurchaseLine line, {
+    required StatusTone tone,
+    required String status,
+    required List<Widget> actions,
+  }) {
+    final paint = line.paint;
+    return PaintCard(
+      key: ValueKey(line.key),
+      paintColor: paint == null
+          ? AppColors.background
+          : Color(paint.paint.color),
+      swatchIcon: paint == null ? Icons.inventory_2_outlined : null,
+      brand: paint?.brand.name ?? 'Consommable',
+      code: paint?.paint.code ?? line.title,
+      name: _details(line),
+      statusTone: tone,
+      statusLabel: status,
+      selected: line.key == _notFoundKey,
+      dense: true,
+      trailing: Padding(
+        padding: const EdgeInsets.only(right: NuancierMetrics.gapL),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (i, action) in actions.indexed) ...[
+              if (i > 0) const SizedBox(width: NuancierMetrics.gapL),
+              action,
             ],
           ],
         ),
-      },
+      ),
+    );
+  }
+
+  Widget _toBuyCard(PurchaseLine line) => Padding(
+    padding: const EdgeInsets.only(bottom: NuancierMetrics.gapS),
+    child: _card(
+      line,
+      tone: StatusTone.toBuy,
+      status: line.stock == null ? 'à acheter' : 'vide · à acheter',
+      actions: [
+        if (line.paint != null)
+          UnderlineButton(
+            label: 'Je ne trouve pas',
+            onPressed: () => setState(
+              () => _notFoundKey = _notFoundKey == line.key ? null : line.key,
+            ),
+          ),
+        UnderlineButton(label: 'Commandé', onPressed: () => _order(line)),
+        if (line.isFree && line.uses.isEmpty)
+          UnderlineButton(
+            label: 'Retirer',
+            destructive: true,
+            onPressed: () => _removeFree(line),
+          ),
+      ],
+    ),
+  );
+
+  Widget _orderedCard(PurchaseLine line) {
+    final at = line.mark!.orderedAt!;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: NuancierMetrics.gapS),
+      child: _card(
+        line,
+        tone: StatusTone.ordered,
+        status: 'commandé le ${frenchDate(at).substring(0, 5)}',
+        actions: [
+          UnderlineButton(
+            label: 'Annuler la commande',
+            onPressed: () => _cancelOrder(line),
+          ),
+          UnderlineButton(
+            label: 'Reçu',
+            icon: Icons.check,
+            onPressed: () => _receive(line),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The unlinked colours of each kit, in list order.
+  static List<(Kit, List<UnlinkedColour>)> _byKit(List<UnlinkedColour> all) {
+    final groups = <int, (Kit, List<UnlinkedColour>)>{};
+    for (final u in all) {
+      groups.putIfAbsent(u.kit.id, () => (u.kit, [])).$2.add(u);
+    }
+    return groups.values.toList();
+  }
+
+  /// A kit's colours whose code has no paint: not on the list until they
+  /// are linked in its palette.
+  Widget _unlinkedRow((Kit, List<UnlinkedColour>) group) {
+    final (kit, colours) = group;
+    final muted = context.nuancier.mutedText;
+    final codes = [for (final u in colours) u.review.swatch.manualCode];
+    final shown = codes.take(6).join(', ');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: NuancierMetrics.gapS),
+      child: Row(
+        children: [
+          const SizedBox(width: NuancierMetrics.gapL),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: kit.name,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  TextSpan(
+                    text:
+                        ' · ${plural(codes.length, 'code')} : $shown'
+                        '${codes.length > 6 ? '…' : ''}',
+                    style: TextStyle(color: muted),
+                  ),
+                ],
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: NuancierMetrics.gapM),
+          UnderlineButton(
+            label: 'Palette',
+            onPressed: () =>
+                openKitTab(context, kit.id, PrepStep.palette, kit: kit),
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _LineRow extends StatelessWidget {
-  const _LineRow({
-    required this.line,
-    required this.selected,
-    required this.onPots,
-    required this.onNotFound,
-    required this.onRemove,
-  });
+/// A small grey title over a section of the list.
+class _Section extends StatelessWidget {
+  const _Section(this.title, {this.first = false});
 
-  final ShoppingLine line;
-  final bool selected;
-  final ValueChanged<int> onPots;
-  final VoidCallback onNotFound;
-  final VoidCallback onRemove;
+  final String title;
+  final bool first;
 
   @override
   Widget build(BuildContext context) {
-    final paint = line.entry.paint;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
-      decoration: BoxDecoration(
-        color: selected ? const Color(0xFFFDF4EC) : AppColors.background,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: selected ? AppColors.accent : Colors.transparent,
-          width: 2,
+    return Padding(
+      padding: EdgeInsets.only(
+        top: first ? 0 : NuancierMetrics.gapL * 1.5,
+        bottom: NuancierMetrics.gapS,
+      ),
+      child: Text(
+        title.toUpperCase(),
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          color: context.nuancier.mutedText,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.8,
         ),
       ),
-      child: Row(
-        children: [
-          ColorTile(color: Color(paint.color)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    );
+  }
+}
+
+/// "Reçu": how many pots arrived (closed), 1 by default.
+class _ReceiveDialog extends StatefulWidget {
+  const _ReceiveDialog({required this.line});
+
+  final PurchaseLine line;
+
+  @override
+  State<_ReceiveDialog> createState() => _ReceiveDialogState();
+}
+
+class _ReceiveDialogState extends State<_ReceiveDialog> {
+  var _pots = 1;
+
+  @override
+  Widget build(BuildContext context) {
+    final line = widget.line;
+    final text = Theme.of(context).textTheme;
+    final muted = context.nuancier.mutedText;
+    final switched = line.swatchesToSwitch.length;
+    return AlertDialog(
+      title: Text('Reçu · ${line.title}'),
+      content: SizedBox(
+        width: 440,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: paint.code,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      TextSpan(text: '  ${paint.name}'),
-                    ],
-                  ),
-                  overflow: TextOverflow.ellipsis,
+                Expanded(
+                  child: Text('Pots reçus (fermés)', style: text.bodyLarge),
                 ),
-                Text(
-                  line.origin,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
-                  ),
+                NuancierCounter(
+                  value: _pots,
+                  onDecrement: _pots > 1 ? () => setState(() => _pots--) : null,
+                  onIncrement: _pots < 99
+                      ? () => setState(() => _pots++)
+                      : null,
+                  decrementLabel: 'Un pot de moins',
+                  incrementLabel: 'Un pot de plus',
                 ),
               ],
             ),
-          ),
-          const SizedBox(width: 8),
-          CountStepper(
-            value: line.item.potCount,
-            min: 1,
-            onChanged: onPots,
-            decreaseLabel: 'Un pot de moins',
-            increaseLabel: 'Un pot de plus',
-          ),
-          const SizedBox(width: 12),
-          TextButton(
-            onPressed: onNotFound,
-            child: const Text('Je ne trouve pas'),
-          ),
-          IconButton(
-            onPressed: onRemove,
-            icon: const Icon(Icons.close),
-            tooltip: 'Retirer de la liste',
-          ),
-        ],
+            if (switched > 0) ...[
+              const SizedBox(height: NuancierMetrics.gapL),
+              Text(
+                switched == 1
+                    ? 'Il devient la peinture choisie de la couleur qui '
+                          'demandait ${line.insteadOf!.label}.'
+                    : 'Il devient la peinture choisie des $switched '
+                          'couleurs qui demandaient ${line.insteadOf!.label}.',
+                style: text.bodyMedium?.copyWith(color: muted),
+              ),
+            ],
+          ],
+        ),
       ),
+      actions: [
+        UnderlineButton(
+          label: 'Annuler',
+          onPressed: () => Navigator.pop(context),
+        ),
+        SwatchButton(
+          label: 'Ajouter au stock',
+          onPressed: () => Navigator.pop(context, _pots),
+        ),
+      ],
     );
   }
 }
 
 /// "Je ne trouve pas": the brands the shop sells, then the paints to buy
-/// instead in those brands; "Choisir" replaces the line.
+/// instead in those brands; "Choisir" orders one in place of the line.
 class _NotFoundPanel extends StatefulWidget {
   const _NotFoundPanel({
     super.key,
@@ -371,7 +656,7 @@ class _NotFoundPanel extends StatefulWidget {
     required this.onChoose,
   });
 
-  final ShoppingLine line;
+  final PurchaseLine line;
   final List<CatalogEntry> catalog;
   final MatchIndex matches;
   final VoidCallback onClose;
@@ -382,12 +667,15 @@ class _NotFoundPanel extends StatefulWidget {
 }
 
 class _NotFoundPanelState extends State<_NotFoundPanel> {
-  /// Brands left unticked (the shop does not sell them).
+  /// Brands left unticked (the shop does not sell them), kept while the
+  /// app runs.
   static final _unticked = <int>{};
 
   @override
   Widget build(BuildContext context) {
-    final wanted = widget.line.entry;
+    final text = Theme.of(context).textTheme;
+    final muted = context.nuancier.mutedText;
+    final wanted = widget.line.paint!;
     final brands = <int, Brand>{
       for (final e in widget.catalog)
         if (e.brand.id != wanted.brand.id) e.brand.id: e.brand,
@@ -403,19 +691,15 @@ class _NotFoundPanelState extends State<_NotFoundPanel> {
       brandIds: ticked,
       nearPerBrand: 3,
     );
-    const small = TextStyle(fontSize: 13, color: AppColors.textSecondary);
 
     return Card(
       child: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(NuancierMetrics.gapL * 1.5),
         children: [
           Row(
             children: [
               Expanded(
-                child: Text(
-                  'Je ne trouve pas',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
+                child: Text('Je ne trouve pas', style: text.headlineSmall),
               ),
               IconButton(
                 onPressed: widget.onClose,
@@ -424,16 +708,20 @@ class _NotFoundPanelState extends State<_NotFoundPanel> {
               ),
             ],
           ),
-          Text('${wanted.label} ${wanted.paint.name}'),
-          const SizedBox(height: 16),
-          const Text(
-            'Marques disponibles sur le site',
-            style: TextStyle(fontWeight: FontWeight.w600),
+          Text(
+            '${wanted.label} ${wanted.paint.name}',
+            style: text.bodyMedium?.copyWith(color: muted),
+          ),
+          const SizedBox(height: NuancierMetrics.gapL),
+          Text(
+            'Marques vendues par le site',
+            style: text.labelMedium?.copyWith(color: muted),
           ),
           for (final b in brands)
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
+              controlAffinity: ListTileControlAffinity.leading,
               value: ticked.contains(b.id),
               onChanged: (v) => setState(() {
                 if (v ?? false) {
@@ -444,125 +732,50 @@ class _NotFoundPanelState extends State<_NotFoundPanel> {
               }),
               title: Text(b.name),
             ),
-          const SizedBox(height: 12),
-          const Text(
-            'Correspondances',
-            style: TextStyle(fontWeight: FontWeight.w600),
+          const SizedBox(height: NuancierMetrics.gapM),
+          Text(
+            'À commander à la place',
+            style: text.labelMedium?.copyWith(color: muted),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: NuancierMetrics.gapS),
           if (alternatives.isEmpty)
-            const Text(
+            Text(
               'Rien dans ces marques : ni correspondance enregistrée, ni '
               'teinte voisine.',
-              style: small,
+              style: text.bodySmall?.copyWith(color: muted),
             ),
           for (final a in alternatives)
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
-                children: [
-                  ColorTile(color: Color(a.entry.paint.color)),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          a.entry.label,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        Text(
-                          a.entry.paint.name,
-                          overflow: TextOverflow.ellipsis,
-                          style: small,
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (a.confidence case final confidence?)
-                    ConfidenceChip(confidence)
-                  else
-                    const Text('teinte voisine', style: small),
-                  const SizedBox(width: 8),
-                  OutlinedButton(
+              padding: const EdgeInsets.only(bottom: NuancierMetrics.gapS),
+              child: PaintCard(
+                paintColor: Color(a.entry.paint.color),
+                brand: a.entry.brand.name,
+                code: a.entry.paint.code,
+                name: '${alternativeLabel(a)} · ${a.entry.paint.name}',
+                statusTone: hasPot(a.entry.stock)
+                    ? stockTone(a.entry.stock)
+                    : StatusTone.toBuy,
+                statusLabel: hasPot(a.entry.stock)
+                    ? stockText(a.entry.stock)
+                    : 'pas en stock',
+                trailing: Padding(
+                  padding: const EdgeInsets.only(right: NuancierMetrics.gapM),
+                  child: UnderlineButton(
+                    label: 'Choisir',
                     onPressed: () => widget.onChoose(a.entry),
-                    child: const Text('Choisir'),
                   ),
-                ],
+                ),
               ),
             ),
-          const SizedBox(height: 8),
-          const Text(
-            'Choisir remplace la ligne de la liste par cette référence. Les '
-            'teintes voisines sont indicatives : les couleurs du catalogue '
-            'sont des aperçus.',
-            style: small,
+          const SizedBox(height: NuancierMetrics.gapS),
+          Text(
+            'Choisir la commande à la place : à « Reçu », elle devient la '
+            'peinture des couleurs concernées. Les teintes voisines sont '
+            'indicatives.',
+            style: text.bodySmall?.copyWith(color: muted),
           ),
         ],
       ),
-    );
-  }
-}
-
-/// "+ Ajouter": a paint of the catalogue, found by its code or name.
-class _AddDialog extends StatefulWidget {
-  const _AddDialog({required this.catalog});
-
-  final List<CatalogEntry> catalog;
-
-  @override
-  State<_AddDialog> createState() => _AddDialogState();
-}
-
-class _AddDialogState extends State<_AddDialog> {
-  String _query = '';
-
-  @override
-  Widget build(BuildContext context) {
-    final found = _query.trim().isEmpty
-        ? const <CatalogEntry>[]
-        : widget.catalog.where((e) => e.matches(_query)).take(40).toList();
-    return AlertDialog(
-      title: const Text('Ajouter à la liste'),
-      content: SizedBox(
-        width: 520,
-        height: 420,
-        child: Column(
-          children: [
-            TextField(
-              autofocus: true,
-              onChanged: (v) => setState(() => _query = v),
-              decoration: const InputDecoration(
-                hintText: 'Code ou nom (XF-64, 70.950, noir…)',
-                prefixIcon: Icon(Icons.search),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: ListView(
-                children: [
-                  for (final e in found)
-                    ListTile(
-                      leading: ColorTile(color: Color(e.paint.color)),
-                      title: Text(e.label),
-                      subtitle: Text(e.paint.name),
-                      trailing: e.stock == null
-                          ? null
-                          : Text('en stock : ${stockText(e.stock)}'),
-                      onTap: () => Navigator.pop(context, e),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Annuler'),
-        ),
-      ],
     );
   }
 }

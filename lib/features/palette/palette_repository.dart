@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
-import '../shopping/shopping_repository.dart';
 
 /// Reads and writes a kit's palette: its numbered colours (swatches) and
 /// the decoration scheme chosen.
@@ -110,20 +109,6 @@ class PaletteRepository {
       KitsCompanion(scheme: Value(scheme)),
     );
   }
-
-  /// Ids of the paints already on the shopping list.
-  Stream<Set<int>> watchShoppingPaintIds() {
-    return _db
-        .select(_db.shoppingItems)
-        .watch()
-        .map((items) => {for (final i in items) i.paintId});
-  }
-
-  /// Adds the missing paints of [kitId]'s review to the shopping list,
-  /// skipping the ones already on it. Returns how many lines were added.
-  Future<int> addToShoppingList(Iterable<int> paintIds, {required int kitId}) =>
-      ShoppingRepository(_db)
-          .addAll(paintIds, ShoppingOrigin.review, kitId: kitId);
 }
 
 final paletteRepositoryProvider = Provider<PaletteRepository>(
@@ -132,8 +117,4 @@ final paletteRepositoryProvider = Provider<PaletteRepository>(
 
 final swatchesProvider = StreamProvider.family<List<PaletteSwatch>, int>(
   (ref, kitId) => ref.watch(paletteRepositoryProvider).watchSwatches(kitId),
-);
-
-final shoppingPaintIdsProvider = StreamProvider<Set<int>>(
-  (ref) => ref.watch(paletteRepositoryProvider).watchShoppingPaintIds(),
 );

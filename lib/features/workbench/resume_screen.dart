@@ -4,8 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/nuancier_style.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 
-import '../../core/database/app_database.dart'
-    show Kit, KitStatus, ShoppingOrigin;
+import '../../core/database/app_database.dart' show Kit, KitStatus;
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/swatch_dot.dart';
@@ -13,10 +12,9 @@ import '../kits/kit_form_screen.dart';
 import '../kits/kit_repository.dart';
 import '../manual/manual_screen.dart';
 import '../palette/palette_review.dart';
-import '../palette/palette_repository.dart';
 import '../palette/palette_screen.dart';
 import '../palette/scheme.dart';
-import '../shopping/shopping_repository.dart';
+import '../shopping/purchase_list.dart';
 import '../shopping/shopping_screen.dart';
 import '../placements/placement_repository.dart';
 import '../placements/placement_summary.dart';
@@ -558,7 +556,7 @@ class _MissingColours extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = ref.watch(resolvedSchemeProvider(kitId));
-    final onList = ref.watch(shoppingPaintIdsProvider).value ?? const {};
+    final list = ref.watch(purchaseListProvider);
     if (scheme == null) return const SizedBox();
     final rows = <({SwatchReview review, int step})>[];
     final seen = <int>{};
@@ -603,16 +601,14 @@ class _MissingColours extends ConsumerWidget {
                   ),
                   const SizedBox(width: 8),
                   if (review.paint case final paint?
-                      when !onList.contains(paint.paint.id))
-                    UnderlineButton(
-                      onPressed: () => ref
-                          .read(shoppingRepositoryProvider)
-                          .addAll(
-                            [paint.paint.id],
-                            ShoppingOrigin.review,
-                            kitId: kitId,
-                          ),
-                      label: 'Ajouter à la liste',
+                      when list?.lineOfPaint(paint.paint.id)?.isOrdered ??
+                          false)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: Text(
+                        'commandée',
+                        style: TextStyle(color: AppColors.textSecondary),
+                      ),
                     )
                   else if (review.paint == null)
                     const Padding(
