@@ -1,0 +1,36 @@
+# placements/ — poses et écran Pastilles (7d)
+
+Modèle (7d-1) :
+- `PlacementRepository`. Une pose = une pièce dans une étape, sur une page ; une seule par (étape, page, pièce),
+  rattachée à `stepId` + `pageId` (pas à la zone, recréée au recadrage).
+- `addPlacement` crée la pièce tapée si elle n'est pas déclarée et ajoute la couleur à la pose existante ;
+  `addColour`, `setColours` (garde « peinte » des couleurs gardées), `changePart` (fusionne avec la pose de l'autre
+  pièce ; vers une pièce déjà posée, lui donne les repères), `changeColour`, `setPainted` (ids des **couleurs**),
+  `movePlacement`, `removeColour` (la pose part avec sa dernière couleur), `deletePlacement`,
+  `addColourMark`/`deleteColourMark`, `placePart`, `updateColourMark` ; une pièce reste déclarée sans pose.
+- Providers : `placedPartsProvider` (`PlacedPart` : pose + couleurs + `labels`), `placementsProvider`
+  (`PlacedSwatch` : une entrée par couleur, ce que l'établi compte), `colourMarksProvider`, `placedPartsOf`.
+- Migration 20 → 21 : couleurs d'une même pièce fusionnées sur la 1re pose, doublon de couleur peint seulement si
+  tous l'étaient, couleur sans pièce → marque de couleur.
+
+Affichage :
+- `step_page_view.dart` : une ancre par pose, ses pastilles côte à côte puis le nom de la pièce ; `compact` (60 %,
+  demi-transparent) et `showOverlays` pour l'écran Pastilles ; marques en cadre fin à la couleur (jamais d'aplat)
+  avec leur numéro.
+
+Saisie guidée (7d-2) :
+- `placement_screen.dart` : outils Pastille et Pièce, liste de l'étape, « Étape vérifiée » passe à la suivante,
+  « Reprendre l'étape », bouton « Pièces » vers l'onglet. Pas encore passé au style « Nuancier ».
+- `part_keypad.dart` (`PartKeypad.applyKey`) ; `colour_selector_dialog.dart` (`showColourSelector` →
+  `ColoursChosen` ou `PlacedActionChosen`) ; `part_picker_dialog.dart` (grappes puis grille des pièces déclarées,
+  ou référence tapée).
+- `guided_entry.dart` : `nearSwatches` à moins de `nearDistance` = 8 % de la largeur de page, `marksWithoutPart`,
+  `markSizeFor` = taille mesurée dans le tableau des couleurs.
+
+Repères de pièce (7e) :
+- `label_box.dart` (`findLabelBox`, Dart pur : caractères autour du point touché, case couleur pleine exclue et
+  toucher sur une case → rien), lancé par `PlacementRepository.boxLabel` (isolate) à la pose et au déplacement ;
+  les poses d'avant la 22 n'en ont pas (point sur la case couleur).
+- Pièce imprimée deux fois dans une étape (A7 gauche et droite) : une seule pose, plus un **autre repère**
+  `PlacementLabels` (point + boîte) par impression ; outil Pièce touché loin des repères existants (> 3 % de la
+  largeur) → `addLabel`, près → couleurs de la pose.

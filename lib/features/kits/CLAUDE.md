@@ -1,0 +1,9 @@
+# kits/ — maquettes et préparation
+
+- `KitBrands` : renommer une marque met à jour `Kits.manufacturer` ; alerte doublon sur la référence.
+- `preparation.dart` : `PrepStep` (7 onglets, plus « 8 Besoins » hors décompte) et `preparationProvider`
+  (✓ calculés : pages, tableau sans ligne à vérifier, pièces déclarées, étapes sans zone proposée, poses).
+- Onglets et barre « Préparer » / « Prochaine étape » avec « Lancer la maquette » : `manual/kit_header.dart`.
+- `launch_dialog.dart` (« Lancer la maquette ») : couleurs manquantes du schéma actif via `resolveScheme`, envoi en
+  liste d'achats sans bloquer, passage en cours.
+- `KitStatus` est stocké par son nom (ajouter une valeur ne demande pas de migration).
