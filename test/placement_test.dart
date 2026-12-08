@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scaleshade/core/database/app_database.dart';
+import 'package:scaleshade/core/files/photo_store.dart';
 import 'package:scaleshade/features/kits/kit_repository.dart';
 import 'package:scaleshade/features/palette/palette_repository.dart';
 import 'package:scaleshade/features/placements/guided_entry.dart';
@@ -320,4 +323,45 @@ void main() {
     expect(PartKeypad.applyKey(digits, 'C'), '');
     expect(PartKeypad.applyKey('1234', '5'), '1234');
   });
+
+  test(
+    'a part printed twice in a step: one placement, two references',
+    () async {
+      await steps.addStep(kitId, pageId, (
+        left: 0,
+        top: 0,
+        width: 1,
+        height: 1,
+      ));
+      final stepId = (await stepNumber(1)).step.id;
+      final grey = await palette.addSwatch(kitId: kitId, manualCode: 'XF-63');
+      final black = await palette.addSwatch(kitId: kitId, manualCode: 'XF-1');
+      final a7 = await place(stepId, grey, 'A7', 0.2, 0.2);
+      await repo.addColour(a7, black);
+      // No page image: the reference is kept, without a box.
+      final store = PhotoStore(Directory.systemTemp.createTempSync('labels'));
+      final (left, box) = await repo.addLabel(a7, 0.7, 0.2, store);
+      expect(box, isNull);
+      await repo.addLabel(a7, 0.7, 0.6, store);
+
+      var placed = (await repo.watchPlacedParts(kitId).first).single;
+      expect(placed.colours.map((c) => c.swatchId), [grey, black]);
+      expect(placed.labels.map((l) => (l.x, l.y)), [(0.7, 0.2), (0.7, 0.6)]);
+
+      await repo.deleteLabel(left);
+      final removed =
+          (await repo.watchPlacedParts(kitId).first).single.labels.single;
+      expect(removed.y, 0.6);
+
+      // A7 was in fact A8, already placed: its references join A8's.
+      final a8 = await place(stepId, grey, 'A8', 0.5, 0.5);
+      await repo.changePart(kitId, placed.placement, 'A8');
+      placed = (await repo.watchPlacedParts(kitId).first).single;
+      expect(placed.placement.id, a8);
+      expect(placed.labels.map((l) => (l.x, l.y)), [(0.7, 0.6), (0.2, 0.2)]);
+
+      await repo.deletePlacement(a8);
+      expect(await db.select(db.placementLabels).get(), isEmpty);
+    },
+  );
 }

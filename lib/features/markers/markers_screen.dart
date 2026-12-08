@@ -545,7 +545,8 @@ List<Widget> _entryState(PageTraining t, List<TrainingBox> entered) {
     if (t.partsWithoutBox.isNotEmpty)
       'Repère imprimé non trouvé : ${t.partsWithoutBox.join(', ')}. Sur '
           'l’écran Pastilles, touchez la pièce, « Déplacer », puis son '
-          'numéro imprimé ; ou encadrez-le ici.',
+          'numéro imprimé (un autre repère : retirez-le puis reposez-le) ; '
+          'ou encadrez-le ici.',
     if (t.stepsWithoutNumber.isNotEmpty)
       'Numéro à encadrer ici : '
           '${t.stepsWithoutNumber.length > 1 ? 'étapes' : 'étape'} '

@@ -6283,6 +6283,522 @@ class PlacementColoursCompanion extends UpdateCompanion<PlacementColour> {
   }
 }
 
+class $PlacementLabelsTable extends PlacementLabels
+    with TableInfo<$PlacementLabelsTable, PlacementLabel> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlacementLabelsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _placementIdMeta = const VerificationMeta(
+    'placementId',
+  );
+  @override
+  late final GeneratedColumn<int> placementId = GeneratedColumn<int>(
+    'placement_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES placements (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _xMeta = const VerificationMeta('x');
+  @override
+  late final GeneratedColumn<double> x = GeneratedColumn<double>(
+    'x',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _yMeta = const VerificationMeta('y');
+  @override
+  late final GeneratedColumn<double> y = GeneratedColumn<double>(
+    'y',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _labelLeftMeta = const VerificationMeta(
+    'labelLeft',
+  );
+  @override
+  late final GeneratedColumn<double> labelLeft = GeneratedColumn<double>(
+    'label_left',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _labelTopMeta = const VerificationMeta(
+    'labelTop',
+  );
+  @override
+  late final GeneratedColumn<double> labelTop = GeneratedColumn<double>(
+    'label_top',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _labelWidthMeta = const VerificationMeta(
+    'labelWidth',
+  );
+  @override
+  late final GeneratedColumn<double> labelWidth = GeneratedColumn<double>(
+    'label_width',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _labelHeightMeta = const VerificationMeta(
+    'labelHeight',
+  );
+  @override
+  late final GeneratedColumn<double> labelHeight = GeneratedColumn<double>(
+    'label_height',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    placementId,
+    x,
+    y,
+    labelLeft,
+    labelTop,
+    labelWidth,
+    labelHeight,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'placement_labels';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlacementLabel> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('placement_id')) {
+      context.handle(
+        _placementIdMeta,
+        placementId.isAcceptableOrUnknown(
+          data['placement_id']!,
+          _placementIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_placementIdMeta);
+    }
+    if (data.containsKey('x')) {
+      context.handle(_xMeta, x.isAcceptableOrUnknown(data['x']!, _xMeta));
+    } else if (isInserting) {
+      context.missing(_xMeta);
+    }
+    if (data.containsKey('y')) {
+      context.handle(_yMeta, y.isAcceptableOrUnknown(data['y']!, _yMeta));
+    } else if (isInserting) {
+      context.missing(_yMeta);
+    }
+    if (data.containsKey('label_left')) {
+      context.handle(
+        _labelLeftMeta,
+        labelLeft.isAcceptableOrUnknown(data['label_left']!, _labelLeftMeta),
+      );
+    }
+    if (data.containsKey('label_top')) {
+      context.handle(
+        _labelTopMeta,
+        labelTop.isAcceptableOrUnknown(data['label_top']!, _labelTopMeta),
+      );
+    }
+    if (data.containsKey('label_width')) {
+      context.handle(
+        _labelWidthMeta,
+        labelWidth.isAcceptableOrUnknown(data['label_width']!, _labelWidthMeta),
+      );
+    }
+    if (data.containsKey('label_height')) {
+      context.handle(
+        _labelHeightMeta,
+        labelHeight.isAcceptableOrUnknown(
+          data['label_height']!,
+          _labelHeightMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PlacementLabel map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlacementLabel(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      placementId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}placement_id'],
+      )!,
+      x: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}x'],
+      )!,
+      y: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}y'],
+      )!,
+      labelLeft: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}label_left'],
+      ),
+      labelTop: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}label_top'],
+      ),
+      labelWidth: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}label_width'],
+      ),
+      labelHeight: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}label_height'],
+      ),
+    );
+  }
+
+  @override
+  $PlacementLabelsTable createAlias(String alias) {
+    return $PlacementLabelsTable(attachedDatabase, alias);
+  }
+}
+
+class PlacementLabel extends DataClass implements Insertable<PlacementLabel> {
+  final int id;
+  final int placementId;
+
+  /// Point touched on the reference, fractions of the page.
+  final double x;
+  final double y;
+
+  /// Box of the printed reference, as [Placements.labelLeft]; null while
+  /// not found.
+  final double? labelLeft;
+  final double? labelTop;
+  final double? labelWidth;
+  final double? labelHeight;
+  const PlacementLabel({
+    required this.id,
+    required this.placementId,
+    required this.x,
+    required this.y,
+    this.labelLeft,
+    this.labelTop,
+    this.labelWidth,
+    this.labelHeight,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['placement_id'] = Variable<int>(placementId);
+    map['x'] = Variable<double>(x);
+    map['y'] = Variable<double>(y);
+    if (!nullToAbsent || labelLeft != null) {
+      map['label_left'] = Variable<double>(labelLeft);
+    }
+    if (!nullToAbsent || labelTop != null) {
+      map['label_top'] = Variable<double>(labelTop);
+    }
+    if (!nullToAbsent || labelWidth != null) {
+      map['label_width'] = Variable<double>(labelWidth);
+    }
+    if (!nullToAbsent || labelHeight != null) {
+      map['label_height'] = Variable<double>(labelHeight);
+    }
+    return map;
+  }
+
+  PlacementLabelsCompanion toCompanion(bool nullToAbsent) {
+    return PlacementLabelsCompanion(
+      id: Value(id),
+      placementId: Value(placementId),
+      x: Value(x),
+      y: Value(y),
+      labelLeft: labelLeft == null && nullToAbsent
+          ? const Value.absent()
+          : Value(labelLeft),
+      labelTop: labelTop == null && nullToAbsent
+          ? const Value.absent()
+          : Value(labelTop),
+      labelWidth: labelWidth == null && nullToAbsent
+          ? const Value.absent()
+          : Value(labelWidth),
+      labelHeight: labelHeight == null && nullToAbsent
+          ? const Value.absent()
+          : Value(labelHeight),
+    );
+  }
+
+  factory PlacementLabel.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlacementLabel(
+      id: serializer.fromJson<int>(json['id']),
+      placementId: serializer.fromJson<int>(json['placementId']),
+      x: serializer.fromJson<double>(json['x']),
+      y: serializer.fromJson<double>(json['y']),
+      labelLeft: serializer.fromJson<double?>(json['labelLeft']),
+      labelTop: serializer.fromJson<double?>(json['labelTop']),
+      labelWidth: serializer.fromJson<double?>(json['labelWidth']),
+      labelHeight: serializer.fromJson<double?>(json['labelHeight']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'placementId': serializer.toJson<int>(placementId),
+      'x': serializer.toJson<double>(x),
+      'y': serializer.toJson<double>(y),
+      'labelLeft': serializer.toJson<double?>(labelLeft),
+      'labelTop': serializer.toJson<double?>(labelTop),
+      'labelWidth': serializer.toJson<double?>(labelWidth),
+      'labelHeight': serializer.toJson<double?>(labelHeight),
+    };
+  }
+
+  PlacementLabel copyWith({
+    int? id,
+    int? placementId,
+    double? x,
+    double? y,
+    Value<double?> labelLeft = const Value.absent(),
+    Value<double?> labelTop = const Value.absent(),
+    Value<double?> labelWidth = const Value.absent(),
+    Value<double?> labelHeight = const Value.absent(),
+  }) => PlacementLabel(
+    id: id ?? this.id,
+    placementId: placementId ?? this.placementId,
+    x: x ?? this.x,
+    y: y ?? this.y,
+    labelLeft: labelLeft.present ? labelLeft.value : this.labelLeft,
+    labelTop: labelTop.present ? labelTop.value : this.labelTop,
+    labelWidth: labelWidth.present ? labelWidth.value : this.labelWidth,
+    labelHeight: labelHeight.present ? labelHeight.value : this.labelHeight,
+  );
+  PlacementLabel copyWithCompanion(PlacementLabelsCompanion data) {
+    return PlacementLabel(
+      id: data.id.present ? data.id.value : this.id,
+      placementId: data.placementId.present
+          ? data.placementId.value
+          : this.placementId,
+      x: data.x.present ? data.x.value : this.x,
+      y: data.y.present ? data.y.value : this.y,
+      labelLeft: data.labelLeft.present ? data.labelLeft.value : this.labelLeft,
+      labelTop: data.labelTop.present ? data.labelTop.value : this.labelTop,
+      labelWidth: data.labelWidth.present
+          ? data.labelWidth.value
+          : this.labelWidth,
+      labelHeight: data.labelHeight.present
+          ? data.labelHeight.value
+          : this.labelHeight,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlacementLabel(')
+          ..write('id: $id, ')
+          ..write('placementId: $placementId, ')
+          ..write('x: $x, ')
+          ..write('y: $y, ')
+          ..write('labelLeft: $labelLeft, ')
+          ..write('labelTop: $labelTop, ')
+          ..write('labelWidth: $labelWidth, ')
+          ..write('labelHeight: $labelHeight')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    placementId,
+    x,
+    y,
+    labelLeft,
+    labelTop,
+    labelWidth,
+    labelHeight,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlacementLabel &&
+          other.id == this.id &&
+          other.placementId == this.placementId &&
+          other.x == this.x &&
+          other.y == this.y &&
+          other.labelLeft == this.labelLeft &&
+          other.labelTop == this.labelTop &&
+          other.labelWidth == this.labelWidth &&
+          other.labelHeight == this.labelHeight);
+}
+
+class PlacementLabelsCompanion extends UpdateCompanion<PlacementLabel> {
+  final Value<int> id;
+  final Value<int> placementId;
+  final Value<double> x;
+  final Value<double> y;
+  final Value<double?> labelLeft;
+  final Value<double?> labelTop;
+  final Value<double?> labelWidth;
+  final Value<double?> labelHeight;
+  const PlacementLabelsCompanion({
+    this.id = const Value.absent(),
+    this.placementId = const Value.absent(),
+    this.x = const Value.absent(),
+    this.y = const Value.absent(),
+    this.labelLeft = const Value.absent(),
+    this.labelTop = const Value.absent(),
+    this.labelWidth = const Value.absent(),
+    this.labelHeight = const Value.absent(),
+  });
+  PlacementLabelsCompanion.insert({
+    this.id = const Value.absent(),
+    required int placementId,
+    required double x,
+    required double y,
+    this.labelLeft = const Value.absent(),
+    this.labelTop = const Value.absent(),
+    this.labelWidth = const Value.absent(),
+    this.labelHeight = const Value.absent(),
+  }) : placementId = Value(placementId),
+       x = Value(x),
+       y = Value(y);
+  static Insertable<PlacementLabel> custom({
+    Expression<int>? id,
+    Expression<int>? placementId,
+    Expression<double>? x,
+    Expression<double>? y,
+    Expression<double>? labelLeft,
+    Expression<double>? labelTop,
+    Expression<double>? labelWidth,
+    Expression<double>? labelHeight,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (placementId != null) 'placement_id': placementId,
+      if (x != null) 'x': x,
+      if (y != null) 'y': y,
+      if (labelLeft != null) 'label_left': labelLeft,
+      if (labelTop != null) 'label_top': labelTop,
+      if (labelWidth != null) 'label_width': labelWidth,
+      if (labelHeight != null) 'label_height': labelHeight,
+    });
+  }
+
+  PlacementLabelsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? placementId,
+    Value<double>? x,
+    Value<double>? y,
+    Value<double?>? labelLeft,
+    Value<double?>? labelTop,
+    Value<double?>? labelWidth,
+    Value<double?>? labelHeight,
+  }) {
+    return PlacementLabelsCompanion(
+      id: id ?? this.id,
+      placementId: placementId ?? this.placementId,
+      x: x ?? this.x,
+      y: y ?? this.y,
+      labelLeft: labelLeft ?? this.labelLeft,
+      labelTop: labelTop ?? this.labelTop,
+      labelWidth: labelWidth ?? this.labelWidth,
+      labelHeight: labelHeight ?? this.labelHeight,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (placementId.present) {
+      map['placement_id'] = Variable<int>(placementId.value);
+    }
+    if (x.present) {
+      map['x'] = Variable<double>(x.value);
+    }
+    if (y.present) {
+      map['y'] = Variable<double>(y.value);
+    }
+    if (labelLeft.present) {
+      map['label_left'] = Variable<double>(labelLeft.value);
+    }
+    if (labelTop.present) {
+      map['label_top'] = Variable<double>(labelTop.value);
+    }
+    if (labelWidth.present) {
+      map['label_width'] = Variable<double>(labelWidth.value);
+    }
+    if (labelHeight.present) {
+      map['label_height'] = Variable<double>(labelHeight.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlacementLabelsCompanion(')
+          ..write('id: $id, ')
+          ..write('placementId: $placementId, ')
+          ..write('x: $x, ')
+          ..write('y: $y, ')
+          ..write('labelLeft: $labelLeft, ')
+          ..write('labelTop: $labelTop, ')
+          ..write('labelWidth: $labelWidth, ')
+          ..write('labelHeight: $labelHeight')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $ColourMarksTable extends ColourMarks
     with TableInfo<$ColourMarksTable, ColourMark> {
   @override
@@ -8356,6 +8872,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PlacementColoursTable placementColours = $PlacementColoursTable(
     this,
   );
+  late final $PlacementLabelsTable placementLabels = $PlacementLabelsTable(
+    this,
+  );
   late final $ColourMarksTable colourMarks = $ColourMarksTable(this);
   late final $PageReadingsTable pageReadings = $PageReadingsTable(this);
   late final $ColourTableRowsTable colourTableRows = $ColourTableRowsTable(
@@ -8382,6 +8901,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     paletteSwatches,
     placements,
     placementColours,
+    placementLabels,
     colourMarks,
     pageReadings,
     colourTableRows,
@@ -8507,6 +9027,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('placement_colours', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'placements',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('placement_labels', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -15737,6 +16264,26 @@ final class $$PlacementsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$PlacementLabelsTable, List<PlacementLabel>>
+  _placementLabelsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.placementLabels,
+    aliasName: 'placements__id__placement_labels__placement_id',
+  );
+
+  $$PlacementLabelsTableProcessedTableManager get placementLabelsRefs {
+    final manager = $$PlacementLabelsTableTableManager(
+      $_db,
+      $_db.placementLabels,
+    ).filter((f) => f.placementId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _placementLabelsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$PlacementsTableFilterComposer
@@ -15868,6 +16415,31 @@ class $$PlacementsTableFilterComposer
           }) => $$PlacementColoursTableFilterComposer(
             $db: $db,
             $table: $db.placementColours,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> placementLabelsRefs(
+    Expression<bool> Function($$PlacementLabelsTableFilterComposer f) f,
+  ) {
+    final $$PlacementLabelsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.placementLabels,
+      getReferencedColumn: (t) => t.placementId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlacementLabelsTableFilterComposer(
+            $db: $db,
+            $table: $db.placementLabels,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -16119,6 +16691,31 @@ class $$PlacementsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> placementLabelsRefs<T extends Object>(
+    Expression<T> Function($$PlacementLabelsTableAnnotationComposer a) f,
+  ) {
+    final $$PlacementLabelsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.placementLabels,
+      getReferencedColumn: (t) => t.placementId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlacementLabelsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.placementLabels,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$PlacementsTableTableManager
@@ -16139,6 +16736,7 @@ class $$PlacementsTableTableManager
             bool partId,
             bool pageId,
             bool placementColoursRefs,
+            bool placementLabelsRefs,
           })
         > {
   $$PlacementsTableTableManager(_$AppDatabase db, $PlacementsTable table)
@@ -16214,11 +16812,13 @@ class $$PlacementsTableTableManager
                 partId = false,
                 pageId = false,
                 placementColoursRefs = false,
+                placementLabelsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (placementColoursRefs) db.placementColours,
+                    if (placementLabelsRefs) db.placementLabels,
                   ],
                   addJoins:
                       <
@@ -16294,6 +16894,26 @@ class $$PlacementsTableTableManager
                           referencedColumn: 'placement_id',
                           typedResults: items,
                         ),
+                      if (placementLabelsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Placement,
+                          $PlacementsTable,
+                          PlacementLabel,
+                          $PlacementLabelsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PlacementsTableReferences
+                              ._placementLabelsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PlacementsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).placementLabelsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'placement_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -16319,6 +16939,7 @@ typedef $$PlacementsTableProcessedTableManager =
         bool partId,
         bool pageId,
         bool placementColoursRefs,
+        bool placementLabelsRefs,
       })
     >;
 typedef $$PlacementColoursTableCreateCompanionBuilder =
@@ -16702,6 +17323,383 @@ typedef $$PlacementColoursTableProcessedTableManager =
       (PlacementColour, $$PlacementColoursTableReferences),
       PlacementColour,
       PrefetchHooks Function({bool placementId, bool swatchId})
+    >;
+typedef $$PlacementLabelsTableCreateCompanionBuilder =
+    PlacementLabelsCompanion Function({
+      Value<int> id,
+      required int placementId,
+      required double x,
+      required double y,
+      Value<double?> labelLeft,
+      Value<double?> labelTop,
+      Value<double?> labelWidth,
+      Value<double?> labelHeight,
+    });
+typedef $$PlacementLabelsTableUpdateCompanionBuilder =
+    PlacementLabelsCompanion Function({
+      Value<int> id,
+      Value<int> placementId,
+      Value<double> x,
+      Value<double> y,
+      Value<double?> labelLeft,
+      Value<double?> labelTop,
+      Value<double?> labelWidth,
+      Value<double?> labelHeight,
+    });
+
+final class $$PlacementLabelsTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $PlacementLabelsTable, PlacementLabel> {
+  $$PlacementLabelsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $PlacementsTable _placementIdTable(_$AppDatabase db) => db.placements
+      .createAlias('placement_labels__placement_id__placements__id');
+
+  $$PlacementsTableProcessedTableManager get placementId {
+    final $_column = $_itemColumn<int>('placement_id')!;
+
+    final manager = $$PlacementsTableTableManager(
+      $_db,
+      $_db.placements,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_placementIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PlacementLabelsTableFilterComposer
+    extends Composer<_$AppDatabase, $PlacementLabelsTable> {
+  $$PlacementLabelsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get x => $composableBuilder(
+    column: $table.x,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get y => $composableBuilder(
+    column: $table.y,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get labelLeft => $composableBuilder(
+    column: $table.labelLeft,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get labelTop => $composableBuilder(
+    column: $table.labelTop,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get labelWidth => $composableBuilder(
+    column: $table.labelWidth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get labelHeight => $composableBuilder(
+    column: $table.labelHeight,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PlacementsTableFilterComposer get placementId {
+    final $$PlacementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.placementId,
+      referencedTable: $db.placements,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlacementsTableFilterComposer(
+            $db: $db,
+            $table: $db.placements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlacementLabelsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PlacementLabelsTable> {
+  $$PlacementLabelsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get x => $composableBuilder(
+    column: $table.x,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get y => $composableBuilder(
+    column: $table.y,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get labelLeft => $composableBuilder(
+    column: $table.labelLeft,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get labelTop => $composableBuilder(
+    column: $table.labelTop,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get labelWidth => $composableBuilder(
+    column: $table.labelWidth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get labelHeight => $composableBuilder(
+    column: $table.labelHeight,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PlacementsTableOrderingComposer get placementId {
+    final $$PlacementsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.placementId,
+      referencedTable: $db.placements,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlacementsTableOrderingComposer(
+            $db: $db,
+            $table: $db.placements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlacementLabelsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PlacementLabelsTable> {
+  $$PlacementLabelsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<double> get x =>
+      $composableBuilder(column: $table.x, builder: (column) => column);
+
+  GeneratedColumn<double> get y =>
+      $composableBuilder(column: $table.y, builder: (column) => column);
+
+  GeneratedColumn<double> get labelLeft =>
+      $composableBuilder(column: $table.labelLeft, builder: (column) => column);
+
+  GeneratedColumn<double> get labelTop =>
+      $composableBuilder(column: $table.labelTop, builder: (column) => column);
+
+  GeneratedColumn<double> get labelWidth => $composableBuilder(
+    column: $table.labelWidth,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get labelHeight => $composableBuilder(
+    column: $table.labelHeight,
+    builder: (column) => column,
+  );
+
+  $$PlacementsTableAnnotationComposer get placementId {
+    final $$PlacementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.placementId,
+      referencedTable: $db.placements,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlacementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.placements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlacementLabelsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PlacementLabelsTable,
+          PlacementLabel,
+          $$PlacementLabelsTableFilterComposer,
+          $$PlacementLabelsTableOrderingComposer,
+          $$PlacementLabelsTableAnnotationComposer,
+          $$PlacementLabelsTableCreateCompanionBuilder,
+          $$PlacementLabelsTableUpdateCompanionBuilder,
+          (PlacementLabel, $$PlacementLabelsTableReferences),
+          PlacementLabel,
+          PrefetchHooks Function({bool placementId})
+        > {
+  $$PlacementLabelsTableTableManager(
+    _$AppDatabase db,
+    $PlacementLabelsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlacementLabelsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlacementLabelsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlacementLabelsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> placementId = const Value.absent(),
+                Value<double> x = const Value.absent(),
+                Value<double> y = const Value.absent(),
+                Value<double?> labelLeft = const Value.absent(),
+                Value<double?> labelTop = const Value.absent(),
+                Value<double?> labelWidth = const Value.absent(),
+                Value<double?> labelHeight = const Value.absent(),
+              }) => PlacementLabelsCompanion(
+                id: id,
+                placementId: placementId,
+                x: x,
+                y: y,
+                labelLeft: labelLeft,
+                labelTop: labelTop,
+                labelWidth: labelWidth,
+                labelHeight: labelHeight,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int placementId,
+                required double x,
+                required double y,
+                Value<double?> labelLeft = const Value.absent(),
+                Value<double?> labelTop = const Value.absent(),
+                Value<double?> labelWidth = const Value.absent(),
+                Value<double?> labelHeight = const Value.absent(),
+              }) => PlacementLabelsCompanion.insert(
+                id: id,
+                placementId: placementId,
+                x: x,
+                y: y,
+                labelLeft: labelLeft,
+                labelTop: labelTop,
+                labelWidth: labelWidth,
+                labelHeight: labelHeight,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PlacementLabelsTable, PlacementLabel>(table),
+                  $$PlacementLabelsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({placementId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (placementId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.placementId,
+                        referencedTable: $$PlacementLabelsTableReferences
+                            ._placementIdTable(db),
+                        referencedColumn: $$PlacementLabelsTableReferences
+                            ._placementIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PlacementLabelsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PlacementLabelsTable,
+      PlacementLabel,
+      $$PlacementLabelsTableFilterComposer,
+      $$PlacementLabelsTableOrderingComposer,
+      $$PlacementLabelsTableAnnotationComposer,
+      $$PlacementLabelsTableCreateCompanionBuilder,
+      $$PlacementLabelsTableUpdateCompanionBuilder,
+      (PlacementLabel, $$PlacementLabelsTableReferences),
+      PlacementLabel,
+      PrefetchHooks Function({bool placementId})
     >;
 typedef $$ColourMarksTableCreateCompanionBuilder =
     ColourMarksCompanion Function({
@@ -18573,6 +19571,8 @@ class $AppDatabaseManager {
       $$PlacementsTableTableManager(_db, _db.placements);
   $$PlacementColoursTableTableManager get placementColours =>
       $$PlacementColoursTableTableManager(_db, _db.placementColours);
+  $$PlacementLabelsTableTableManager get placementLabels =>
+      $$PlacementLabelsTableTableManager(_db, _db.placementLabels);
   $$ColourMarksTableTableManager get colourMarks =>
       $$ColourMarksTableTableManager(_db, _db.colourMarks);
   $$PageReadingsTableTableManager get pageReadings =>

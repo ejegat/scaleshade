@@ -627,7 +627,7 @@ void main() {
     },
   );
 
-  test('21 → 22: placed parts get a box for their reference', () async {
+  test('21 → 23: placed parts get boxes for their references', () async {
     final file = File('${dir.path}/db.sqlite');
     var db = AppDatabase(NativeDatabase(file));
     final kitId = await KitRepository(db).addKit(
@@ -663,6 +663,7 @@ void main() {
         'ALTER TABLE placements DROP COLUMN label_$column',
       );
     }
+    await db.customStatement('DROP TABLE placement_labels');
     await db.customStatement('PRAGMA user_version = 21');
     await db.close();
 
@@ -683,6 +684,13 @@ void main() {
     expect((await db.select(db.placements).getSingle()).labelWidth, 0.03);
     await repo.movePlacement(id, 0.5, 0.5);
     expect((await db.select(db.placements).getSingle()).labelWidth, isNull);
+    // Version 23: other prints of a placed part's reference.
+    await db
+        .into(db.placementLabels)
+        .insert(
+          PlacementLabelsCompanion.insert(placementId: id, x: 0.8, y: 0.3),
+        );
+    expect(await db.select(db.placementLabels).get(), hasLength(1));
     await db.close();
   });
 }

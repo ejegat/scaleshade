@@ -31,6 +31,7 @@ part 'app_database.g.dart';
     PaletteSwatches,
     Placements,
     PlacementColours,
+    PlacementLabels,
     ColourMarks,
     PageReadings,
     ColourTableRows,
@@ -69,7 +70,7 @@ class AppDatabase extends _$AppDatabase {
   /// 21. Brick 7d-1: a placement is a part at a step with several colours,
   ///     each painted or not; colour marks; checked step zones.
   @override
-  int get schemaVersion => 22;
+  int get schemaVersion => 23;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -236,6 +237,7 @@ class AppDatabase extends _$AppDatabase {
       } else if (from < 22) {
         await _labelBoxes(m);
       }
+      if (from < 23) await m.createTable(placementLabels);
     },
     beforeOpen: (details) async {
       // SQLite ignores foreign keys unless asked to enforce them.

@@ -158,6 +158,8 @@ Une pose porte maintenant plusieurs couleurs. Dans `docs/specs_variantes.md`, «
   sur une case couleur ; les poses d'avant n'en ont pas, « Déplacer » la recalcule) ; page prête quand ses étapes
   sont vérifiées et tout y est encadré, ou vérifiée à la main dans l'écran Repères (toujours le cas d'une page de
   tableau seul) ; l'écran Repères complète ce que la saisie ne couvre pas (numéro d'étape non lu, etc.).
+  Pièce imprimée plusieurs fois dans une étape (08/12/2026, choix A) : une seule pose (couleurs, « peinte »), un
+  repère supplémentaire par impression, encadré pour l'export ; il se retire en le touchant.
 - Puis brique 8 (achats ; 8.1 stock validée le 06/12/2026, puis 8.2 besoins, 8.3 liste calculée, 8.4 export),
   brique 9 (variantes), détecteur de repères (dès 10 à 20 notices vérifiées), reconstruction du catalogue avec
   Revell.

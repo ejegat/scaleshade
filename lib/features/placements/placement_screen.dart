@@ -10,6 +10,7 @@ import '../../core/database/app_database.dart'
         PaletteSwatch,
         Part,
         PartNumbering,
+        PlacementLabel,
         Sprue,
         StepZone;
 import '../../core/database/parts_upkeep.dart' show partLabel;
@@ -254,7 +255,11 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
         .firstOrNull;
     if (existing != null) {
       setState(() => _digits = '');
-      await _editPlaced(existing);
+      if (_nearReference(view, existing, point)) {
+        await _editPlaced(existing);
+      } else {
+        await _addOtherReference(existing, point);
+      }
       return;
     }
     final result = await showColourSelector(
@@ -283,6 +288,68 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     await _repo.setColours(id, result.swatchIds);
     if (mounted) setState(() => _digits = '');
     await _boxLabel(id, typed.reference);
+  }
+
+  /// Whether [point] is on one of the printed references of [placed]
+  /// already entered (3 % of the page width around it).
+  bool _nearReference(_StepView view, PlacedPart placed, Offset point) {
+    bool near(double x, double y) {
+      final dx = point.dx - x;
+      final dy = (point.dy - y) / view.pageRatio;
+      return dx * dx + dy * dy < 0.03 * 0.03;
+    }
+
+    return near(placed.placement.x, placed.placement.y) ||
+        placed.labels.any((l) => near(l.x, l.y));
+  }
+
+  /// The part is printed once more in the step ("A7" left and right): one
+  /// more reference for its placement, boxed for the training export.
+  Future<void> _addOtherReference(PlacedPart placed, Offset point) async {
+    final store = await ref.read(photoStoreProvider.future);
+    final (id, box) = await _repo.addLabel(
+      placed.placement.id,
+      point.dx,
+      point.dy,
+      store,
+    );
+    if (!mounted) return;
+    final rank = placed.labels.length + 2;
+    _snack(
+      box == null
+          ? '${rank}e repère de ${placed.partLabel} ajouté, mais son numéro '
+                'imprimé est introuvable à cet endroit.'
+          : '${rank}e repère de ${placed.partLabel} ajouté : ses couleurs '
+                'restent celles de la pièce.',
+      action: SnackBarAction(
+        label: 'Annuler',
+        onPressed: () => _repo.deleteLabel(id),
+      ),
+    );
+  }
+
+  /// Another printed reference of a placed part touched: removing it.
+  Future<void> _tapOtherReference(
+    PlacedPart placed,
+    PlacementLabel label,
+  ) async {
+    final remove = await showConfirmDialog(
+      context,
+      title: 'Autre repère de ${placed.partLabel}',
+      message:
+          'La pièce ${placed.partLabel} est imprimée une fois de plus dans '
+          'l’étape. Ses couleurs se règlent en touchant son repère principal.',
+      confirmLabel: 'Retirer ce repère',
+    );
+    if (!remove || !mounted) return;
+    await _repo.deleteLabel(label.id);
+    _snack(
+      'Repère de ${placed.partLabel} retiré',
+      action: SnackBarAction(
+        label: 'Annuler',
+        onPressed: () => _repo.restoreLabel(label, placed.placement.id),
+      ),
+    );
   }
 
   /// Boxes the printed reference of a part just placed or moved, for the
@@ -391,6 +458,9 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
       ),
       _ => null,
     });
+    for (final label in placed.labels) {
+      await _repo.restoreLabel(label, id);
+    }
   }
 
   /// A colour mark touched: change its colour, its size, or remove it.
@@ -673,6 +743,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
         view.parts.firstWhere((p) => p.placement.id == colour.placement.id),
       ),
       onTapPart: _editPlaced,
+      onTapLabel: _tapOtherReference,
       // With the "Pièce" tool, a touch on a mark places the part.
       onTapMark: _tool == _Tool.swatch ? _tapMark : null,
     );

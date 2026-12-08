@@ -403,6 +403,27 @@ class Placements extends Table {
   RealColumn get labelHeight => real().nullable()();
 }
 
+/// One more printed reference of a placed part on its page (brick 7e): a
+/// part drawn twice in a step ("A7" left and right) has one placement, with
+/// its colours, and one more reference here for each other print, so that
+/// each is boxed for the training export.
+class PlacementLabels extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get placementId =>
+      integer().references(Placements, #id, onDelete: KeyAction.cascade)();
+
+  /// Point touched on the reference, fractions of the page.
+  RealColumn get x => real()();
+  RealColumn get y => real()();
+
+  /// Box of the printed reference, as [Placements.labelLeft]; null while
+  /// not found.
+  RealColumn get labelLeft => real().nullable()();
+  RealColumn get labelTop => real().nullable()();
+  RealColumn get labelWidth => real().nullable()();
+  RealColumn get labelHeight => real().nullable()();
+}
+
 /// A colour of a placed part at its step. Carries the "painted" state: a
 /// part in two colours may have one painted and not the other.
 class PlacementColours extends Table {

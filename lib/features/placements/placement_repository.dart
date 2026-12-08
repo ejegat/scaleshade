@@ -21,13 +21,22 @@ export '../parts/parts_repository.dart'
 
 /// A part placed at a step, with its colours (none: fitted unpainted).
 class PlacedPart {
-  const PlacedPart(this.placement, this.part, this.colours);
+  const PlacedPart(
+    this.placement,
+    this.part,
+    this.colours, [
+    this.labels = const [],
+  ]);
 
   final Placement placement;
   final Part part;
 
   /// In the order they were given.
   final List<PlacementColour> colours;
+
+  /// Other prints of the part's reference on the page (brick 7e), besides
+  /// the placement's own point.
+  final List<PlacementLabel> labels;
 
   String get partLabel => part.reference;
 
@@ -91,28 +100,44 @@ class PlacementRepository {
               _db.placementColours,
               _db.placementColours.placementId.equalsExp(_db.placements.id),
             ),
+            leftOuterJoin(
+              _db.placementLabels,
+              _db.placementLabels.placementId.equalsExp(_db.placements.id),
+            ),
           ])
           ..where(_db.buildSteps.kitId.equals(kitId))
           ..orderBy([
             OrderingTerm.asc(_db.placements.id),
             OrderingTerm.asc(_db.placementColours.id),
+            OrderingTerm.asc(_db.placementLabels.id),
           ]);
     return query.watch().map((rows) {
       final placements = <int, Placement>{};
       final parts = <int, Part>{};
-      final colours = <int, List<PlacementColour>>{};
+      // A placement with colours and labels comes once per pair: by id.
+      final colours = <int, Map<int, PlacementColour>>{};
+      final labels = <int, Map<int, PlacementLabel>>{};
       for (final row in rows) {
         final placement = row.readTable(_db.placements);
         placements[placement.id] = placement;
         parts[placement.id] = row.readTable(_db.parts);
-        final list = colours.putIfAbsent(placement.id, () => []);
+        final colourMap = colours.putIfAbsent(placement.id, () => {});
         if (row.readTableOrNull(_db.placementColours) case final colour?) {
-          list.add(colour);
+          colourMap[colour.id] = colour;
+        }
+        final labelMap = labels.putIfAbsent(placement.id, () => {});
+        if (row.readTableOrNull(_db.placementLabels) case final label?) {
+          labelMap[label.id] = label;
         }
       }
       return [
         for (final MapEntry(:key, :value) in placements.entries)
-          PlacedPart(value, parts[key]!, colours[key]!),
+          PlacedPart(
+            value,
+            parts[key]!,
+            colours[key]!.values.toList(),
+            labels[key]!.values.toList(),
+          ),
       ];
     });
   }
@@ -275,6 +300,24 @@ class PlacementRepository {
       for (final c in await _coloursOf(placement.id)) {
         await addColour(other.id, c.swatchId, painted: c.isPainted);
       }
+      // The references printed where this one stood belong to the other
+      // part: they become its own.
+      await (_db.update(_db.placementLabels)
+            ..where((l) => l.placementId.equals(placement.id)))
+          .write(PlacementLabelsCompanion(placementId: Value(other.id)));
+      await _db
+          .into(_db.placementLabels)
+          .insert(
+            PlacementLabelsCompanion.insert(
+              placementId: other.id,
+              x: placement.x,
+              y: placement.y,
+              labelLeft: Value(placement.labelLeft),
+              labelTop: Value(placement.labelTop),
+              labelWidth: Value(placement.labelWidth),
+              labelHeight: Value(placement.labelHeight),
+            ),
+          );
       await deletePlacement(placement.id);
     });
   }
@@ -329,22 +372,76 @@ class PlacementRepository {
   /// page image (background isolate), and keeps it unless the part moved
   /// meanwhile. Returns the box; null when none was found.
   Future<LabelBox?> boxLabel(int placementId, PhotoStore store) async {
-    final query = _db.select(_db.placements).join([
-      innerJoin(
-        _db.manualPages,
-        _db.manualPages.id.equalsExp(_db.placements.pageId),
-      ),
-    ])..where(_db.placements.id.equals(placementId));
-    final row = await query.getSingleOrNull();
-    if (row == null) return null;
-    final placement = row.readTable(_db.placements);
-    final file = store.fileOf(row.readTable(_db.manualPages).imagePath);
-    if (!await file.exists()) return null;
-    final bytes = await file.readAsBytes();
+    final placement = await (_db.select(
+      _db.placements,
+    )..where((p) => p.id.equals(placementId))).getSingleOrNull();
+    if (placement == null) return null;
     final (x, y) = (placement.x, placement.y);
-    final box = await Isolate.run(() => findLabelBoxInImage(bytes, x, y));
+    final box = await _findBox(placement.pageId, x, y, store);
     await setLabelBox(placementId, box, x: x, y: y);
     return box;
+  }
+
+  /// Adds one more printed reference of a placed part, at point [x], [y],
+  /// and finds its box. Returns the label's id and its box.
+  Future<(int, LabelBox?)> addLabel(
+    int placementId,
+    double x,
+    double y,
+    PhotoStore store,
+  ) async {
+    final placement = await (_db.select(
+      _db.placements,
+    )..where((p) => p.id.equals(placementId))).getSingle();
+    final id = await _db
+        .into(_db.placementLabels)
+        .insert(
+          PlacementLabelsCompanion.insert(placementId: placementId, x: x, y: y),
+        );
+    final box = await _findBox(placement.pageId, x, y, store);
+    await (_db.update(
+      _db.placementLabels,
+    )..where((l) => l.id.equals(id))).write(
+      PlacementLabelsCompanion(
+        labelLeft: Value(box?.left),
+        labelTop: Value(box?.top),
+        labelWidth: Value(box?.width),
+        labelHeight: Value(box?.height),
+      ),
+    );
+    return (id, box);
+  }
+
+  Future<void> deleteLabel(int labelId) => (_db.delete(
+    _db.placementLabels,
+  )..where((l) => l.id.equals(labelId))).go();
+
+  /// Puts back a printed reference removed (undo), on [placementId].
+  Future<void> restoreLabel(PlacementLabel label, int placementId) => _db
+      .into(_db.placementLabels)
+      .insert(
+        label
+            .toCompanion(true)
+            .copyWith(
+              id: const Value.absent(),
+              placementId: Value(placementId),
+            ),
+      );
+
+  Future<LabelBox?> _findBox(
+    int pageId,
+    double x,
+    double y,
+    PhotoStore store,
+  ) async {
+    final page = await (_db.select(
+      _db.manualPages,
+    )..where((p) => p.id.equals(pageId))).getSingleOrNull();
+    if (page == null) return null;
+    final file = store.fileOf(page.imagePath);
+    if (!await file.exists()) return null;
+    final bytes = await file.readAsBytes();
+    return Isolate.run(() => findLabelBoxInImage(bytes, x, y));
   }
 
   /// Sets the box of a placement's printed reference, if it is still at

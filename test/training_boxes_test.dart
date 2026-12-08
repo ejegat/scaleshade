@@ -174,12 +174,37 @@ void main() {
       height: 0.02,
     ));
 
+    // C12 is printed once more on the page: without a box, the page waits.
+    final other = await db
+        .into(db.placementLabels)
+        .insert(
+          PlacementLabelsCompanion.insert(
+            placementId: placement,
+            x: 0.3,
+            y: 0.6,
+          ),
+        );
+    expect((await kitTraining(db, kitId))[p3]!.partsWithoutBox, [
+      'C12 (autre repère)',
+    ]);
+    await (db.update(
+      db.placementLabels,
+    )..where((l) => l.id.equals(other))).write(
+      const PlacementLabelsCompanion(
+        labelLeft: Value(0.29),
+        labelTop: Value(0.59),
+        labelWidth: Value(0.03),
+        labelHeight: Value(0.02),
+      ),
+    );
+
     final all = await kitTraining(db, kitId);
     t = all[p3]!;
     expect(t.coveredByEntries, isTrue);
     expect(t.ready, isTrue);
     expect(t.checkedByHand, isFalse);
-    expect(t.boxes, hasLength(4));
+    expect(t.boxes, hasLength(5));
+    expect(t.boxes.where((b) => b.kind == MarkerKind.partLabel), hasLength(2));
     expect(
       t.boxes.where((b) => b.kind == MarkerKind.colourMarker).single.source,
       TrainingSource.drawn,

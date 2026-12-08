@@ -203,7 +203,7 @@ pages 6 à 10).
 
 **Base**
 - Après une modification de `lib/core/database/tables.dart` : `dart run build_runner build`, monter
-  `schemaVersion` (22 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
+  `schemaVersion` (23 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
   coupées pendant `onUpgrade`. Tester une migration sur une copie de la vraie base avant la tablette
   (`test/migration_test.dart`).
 - `KitStatus` est stocké par son nom (ajouter une valeur ne demande pas de migration).
@@ -289,7 +289,11 @@ pages 6 à 10).
   (non modifiables) et ce qui manque ; `propose` ne propose plus ce que la saisie encadre. Repère de pièce :
   `placements/label_box.dart` (`findLabelBox`, Dart pur : caractères autour du point touché, case couleur pleine
   exclue et toucher sur une case → rien), lancé par `PlacementRepository.boxLabel` (isolate) à la pose et au
-  déplacement ; les poses d'avant la 22 n'en ont pas (point sur la case couleur). `PageMarkers` (sorte `MarkerKind`, boîte en fractions, `isProposed`), `ManualPages.verifiedAt`.
+  déplacement ; les poses d'avant la 22 n'en ont pas (point sur la case couleur). Pièce imprimée deux fois dans
+  une étape (A7 gauche et droite, choix A d'Eric le 08/12/2026) : une seule pose, plus un **autre repère**
+  `PlacementLabels` (point + boîte) par impression ; outil Pièce touché loin des repères existants (> 3 % de la
+  largeur) → `addLabel`, près → couleurs de la pose ; `PlacedPart.labels` ; `changePart` vers une pièce déjà posée
+  lui donne les repères. `PageMarkers` (sorte `MarkerKind`, boîte en fractions, `isProposed`), `ManualPages.verifiedAt`.
   `proposedMarkers` tire les boîtes de la lecture enregistrée (`stepMarks`, `frames` si Revell, `codeMarks`,
   `partLabels`) ; `MarkerRepository.propose` seulement sur une page sans repère et non vérifiée ; `move`/`setKind`
   valident ; `setVerified` lève `ProposedMarkersLeft`. `markers_screen.dart` réutilise `ZoneEditor` (`minSide`,

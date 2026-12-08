@@ -148,6 +148,13 @@ Future<Map<int, PageTraining>> kitTraining(AppDatabase db, int kitId) async {
   final placedRows = await (db.select(db.placements).join([
     innerJoin(db.parts, db.parts.id.equalsExp(db.placements.partId)),
   ])..where(db.placements.pageId.isIn(pageIds))).get();
+  final otherLabels = await (db.select(db.placementLabels).join([
+    innerJoin(
+      db.placements,
+      db.placements.id.equalsExp(db.placementLabels.placementId),
+    ),
+    innerJoin(db.parts, db.parts.id.equalsExp(db.placements.partId)),
+  ])..where(db.placements.pageId.isIn(pageIds))).get();
   final readings = await (db.select(
     db.pageReadings,
   )..where((r) => r.pageId.isIn(pageIds))).get();
@@ -193,6 +200,27 @@ Future<Map<int, PageTraining>> kitTraining(AppDatabase db, int kitId) async {
         ));
       } else {
         partsWithoutBox.add(row.readTable(db.parts).reference);
+      }
+    }
+    // Other prints of a placed part's reference.
+    for (final row in otherLabels) {
+      if (row.readTable(db.placements).pageId != page.id) continue;
+      final l = row.readTable(db.placementLabels);
+      if ((l.labelLeft, l.labelTop, l.labelWidth, l.labelHeight) case (
+        final x?,
+        final y?,
+        final w?,
+        final h?,
+      )) {
+        entered.add((
+          kind: MarkerKind.partLabel,
+          rect: (left: x, top: y, width: w, height: h),
+          source: TrainingSource.placedPart,
+        ));
+      } else {
+        partsWithoutBox.add(
+          '${row.readTable(db.parts).reference} (autre repère)',
+        );
       }
     }
     // Step numbers and frames read in Eric's steps.
@@ -285,6 +313,7 @@ final kitTrainingProvider = StreamProvider.family<Map<int, PageTraining>, int>((
       db.pageMarkers,
       db.colourMarks,
       db.placements,
+      db.placementLabels,
       db.parts,
       db.pageReadings,
       db.colourTableRows,

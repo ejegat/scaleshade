@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/app_database.dart'
-    show ColourMark, ManualPage, StepZone;
+    show ColourMark, ManualPage, PlacementLabel, StepZone;
 import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/swatch_dot.dart';
@@ -26,6 +26,7 @@ class StepPageView extends StatelessWidget {
     required this.onTapPage,
     required this.onTapPlacement,
     this.onTapPart,
+    this.onTapLabel,
     this.marks = const [],
     this.onTapMark,
     this.strokes = const [],
@@ -51,6 +52,10 @@ class StepPageView extends StatelessWidget {
   /// The reference of a placed part touched; null to treat it as its first
   /// colour.
   final ValueChanged<PlacedPart>? onTapPart;
+
+  /// Another printed reference of a placed part touched; null to treat it
+  /// as the part's reference.
+  final void Function(PlacedPart, PlacementLabel)? onTapLabel;
 
   /// Colour marks of this step on this page.
   final List<ColourMark> marks;
@@ -150,6 +155,28 @@ class StepPageView extends StatelessWidget {
                   onTap: onTapMark == null ? null : () => onTapMark!(mark),
                 ),
               ),
+          if (showOverlays)
+            for (final placed in placements)
+              for (final label in placed.labels)
+                _OtherLabel.positioned(
+                  x: label.x,
+                  y: label.y,
+                  size: size,
+                  scale: compact ? _PlacedMark.compactScale : 1,
+                  child: _OtherLabel(
+                    partLabel: placed.partLabel,
+                    leftward: label.x > 0.85,
+                    onTap: () {
+                      if (onTapLabel case final onLabel?) {
+                        onLabel(placed, label);
+                      } else if (onTapPart case final onPart?) {
+                        onPart(placed);
+                      } else if (placed.swatches case [final first, ...]) {
+                        onTapPlacement(first);
+                      }
+                    },
+                  ),
+                ),
           if (showOverlays)
             for (final placed in placements)
               _PlacedMark.positioned(
@@ -320,6 +347,131 @@ class _PlacedMark extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Another print of a placed part's reference ("A7" drawn twice in the
+/// step): a small anchor on it and the reference beside it, dashed, without
+/// colours (they are on the placed part).
+class _OtherLabel extends StatelessWidget {
+  const _OtherLabel({
+    required this.partLabel,
+    required this.leftward,
+    required this.onTap,
+  });
+
+  static const double width = 90;
+  static const double height = 40;
+  static const double reach = 18;
+
+  static Widget positioned({
+    required double x,
+    required double y,
+    required Size size,
+    required _OtherLabel child,
+    double scale = 1,
+  }) {
+    final px = x * size.width;
+    final py = y * size.height;
+    return Positioned(
+      left: child.leftward ? px - width * scale : px,
+      top: py - height * scale,
+      width: width * scale,
+      height: height * scale,
+      child: FittedBox(
+        fit: BoxFit.fill,
+        child: SizedBox(width: width, height: height, child: child),
+      ),
+    );
+  }
+
+  final String partLabel;
+  final bool leftward;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final anchor = Offset(leftward ? width : 0, height);
+    final end = anchor + Offset(leftward ? -reach : reach, -reach);
+    return Opacity(
+      opacity: 0.85,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          IgnorePointer(
+            child: CustomPaint(
+              size: const Size(width, height),
+              painter: _LeaderPainter(from: anchor, to: end),
+            ),
+          ),
+          Positioned(
+            left: leftward ? null : end.dx,
+            right: leftward ? width - end.dx : null,
+            top: end.dy - 12,
+            child: Semantics(
+              button: true,
+              label: 'Autre repère de la pièce $partLabel',
+              child: GestureDetector(
+                onTap: onTap,
+                behavior: HitTestBehavior.opaque,
+                child: CustomPaint(
+                  painter: const _DashedBorderPainter(),
+                  child: Container(
+                    color: AppColors.surface.withValues(alpha: 0.9),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    child: Text(
+                      partLabel,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A thin dashed outline: what only points to another part of the page.
+class _DashedBorderPainter extends CustomPainter {
+  const _DashedBorderPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppColors.border
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+    const dash = 3.0;
+    void line(Offset a, Offset b) {
+      final length = (b - a).distance;
+      final step = (b - a) / length;
+      for (var d = 0.0; d < length; d += dash * 2) {
+        canvas.drawLine(
+          a + step * d,
+          a + step * (d + dash).clamp(0, length),
+          paint,
+        );
+      }
+    }
+
+    final r = Offset.zero & size;
+    line(r.topLeft, r.topRight);
+    line(r.topRight, r.bottomRight);
+    line(r.bottomRight, r.bottomLeft);
+    line(r.bottomLeft, r.topLeft);
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorderPainter oldDelegate) => false;
 }
 
 /// One colour of a placed part: numbered dot, check mark when painted.
