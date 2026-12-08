@@ -26,6 +26,11 @@ enum PrepStep {
   palette(
     'Palette et bilan',
     'choisissez le schéma et vérifiez le bilan, puis lancez la maquette.',
+  ),
+  needs(
+    'Besoins',
+    'vérifiez ce que la maquette demande et ajoutez ce que la notice ne '
+        'donne pas.',
   );
 
   const PrepStep(this.label, this.hint);

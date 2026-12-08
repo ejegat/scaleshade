@@ -175,7 +175,7 @@ supprimé (remplacé par `PaintCard` / `PaintChoiceCard`).
 | 7c | Déclaration des pièces : onglet Pièces, par grappe ou numéro simple ; retrait de la lecture près des pièces et du plan | validée |
 | 7d | Pose guidée : 7d-1 modèle des poses à plusieurs couleurs, 7d-2 outils Pastille et Pièce | validée (ergonomie à revoir plus tard) |
 | 7e | Pages vérifiées et export YOLO ; adapté à la saisie guidée (boîtes tirées de la saisie, repère de pièce trouvé à la pose) | validée |
-| 8 | Achats refondus : 8.1 stock (pots fermés / ouverts) et consommables, 8.2 besoins, 8.3 liste calculée, 8.4 export | 8.1 validée |
+| 8 | Achats refondus : 8.1 stock (pots fermés / ouverts) et consommables, 8.2 besoins, 8.3 liste calculée, 8.4 export | 8.1 validée, 8.2 faite (à valider) |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire |
 
 ## Reste à faire (dans l'ordre convenu)
@@ -190,7 +190,7 @@ Ordre décidé avec Eric le 06/12/2026 (brique 7 révisée) :
    (hors migration par lots).
 3. **7e** export d'entraînement adapté aux saisies : validée le 08/12/2026.
 4. **Brique 8** achats (prompt séparé d'Eric ; 8.1 stock validée) : 8.2 onglet Besoins
-   (`KitExtraNeeds`), 8.3 liste calculée (`PurchaseMarks`, suppression de `ShoppingItems`), 8.4 export générique.
+   (`KitExtraNeeds`, faite le 08/12/2026, à valider), 8.3 liste calculée (`PurchaseMarks`, suppression de `ShoppingItems`), 8.4 export générique.
    `shopping_screen` est refait en 8.3 directement dans le style « Nuancier » (hors migration par lots).5. **Brique 9** : variantes (9a, 9b, 9c).
 6. **Détecteur de repères** (§7 de la spec) dès 10 à 20 notices vérifiées : il **propose** marques et pièces
    dans l'écran de pose.
@@ -203,7 +203,7 @@ pages 6 à 10).
 
 **Base**
 - Après une modification de `lib/core/database/tables.dart` : `dart run build_runner build`, monter
-  `schemaVersion` (23 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
+  `schemaVersion` (24 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
   coupées pendant `onUpgrade`. Tester une migration sur une copie de la vraie base avant la tablette
   (`test/migration_test.dart`).
 - `KitStatus` est stocké par son nom (ajouter une valeur ne demande pas de migration).
@@ -226,6 +226,14 @@ pages 6 à 10).
 - `palette/scheme.dart` : `resolveScheme` (original seulement avant la brique 9 : schéma de la maquette + pastilles
   communes, triées) et `resolvedSchemeProvider` (null tant qu'il charge). Palette, « Lancer la maquette »
   (`kits/launch_dialog.dart`), Reprise (couleurs manquantes de l'étape en cours et de la suivante) passent par lui.
+- `needs/` (8.2) : onglet « 8 Besoins » (`PrepStep.needs`, hors décompte de la préparation), `needs_screen.dart`.
+  `kit_needs.dart` : `kitNeeds` / `kitNeedsProvider` (`KitNeeds` : `fromManual` = peintures de `resolveScheme`
+  regroupées par peinture choisie ou proposée, avec couleurs et nombre de pièces posées ; `added` = ajoutés à la
+  main hors palette ; `mixes` = mélanges et couches (`+`, ` puis `, codes en majuscules) ; `unlinked` = codes sans
+  peinture). `NeedLine.toBuy` = pas de pot. `KitExtraNeeds` (peinture ou libellé, note) par `NeedsRepository` ; un
+  ajout sur une peinture de la palette rejoint sa ligne (choix d'Eric, 08/12/2026) ; un consommable se rapproche du
+  stock par son nom (`searchKey`). `add_need_dialog.dart` : deux colonnes (recherche à gauche, sorte et note à
+  droite) pour garder les résultats au-dessus du clavier.
 - `stock/` : `StockRepository` (`addPaintPots`, `addConsumable`, `setCounts`, `openPot` → `OpenPotResult`,
   `finishPot`, `remove`/`restore`, `isNeededByActiveKit`), `StockLine` (peinture ou consommable) ;
   `pot_count.dart` (`total`, `hasPot` = au moins un pot, `stockText` : « 3 pots dont 1 ouvert », « vide »).

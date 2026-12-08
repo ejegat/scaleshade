@@ -627,7 +627,7 @@ void main() {
     },
   );
 
-  test('21 → 23: placed parts get boxes for their references', () async {
+  test('21 → 24: boxes for placed references, needs added by hand', () async {
     final file = File('${dir.path}/db.sqlite');
     var db = AppDatabase(NativeDatabase(file));
     final kitId = await KitRepository(db).addKit(
@@ -664,6 +664,7 @@ void main() {
       );
     }
     await db.customStatement('DROP TABLE placement_labels');
+    await db.customStatement('DROP TABLE kit_extra_needs');
     await db.customStatement('PRAGMA user_version = 21');
     await db.close();
 
@@ -691,6 +692,11 @@ void main() {
           PlacementLabelsCompanion.insert(placementId: id, x: 0.8, y: 0.3),
         );
     expect(await db.select(db.placementLabels).get(), hasLength(1));
+    // Version 24: needs added by hand.
+    await db
+        .into(db.kitExtraNeeds)
+        .insert(KitExtraNeedsCompanion.insert(kitId: kitId));
+    expect(await db.select(db.kitExtraNeeds).get(), hasLength(1));
     await db.close();
   });
 }

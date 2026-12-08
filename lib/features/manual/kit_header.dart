@@ -10,6 +10,7 @@ import '../kits/kit_form_screen.dart';
 import '../kits/kit_repository.dart';
 import '../kits/launch_dialog.dart';
 import '../kits/preparation.dart';
+import '../needs/needs_screen.dart';
 import '../palette/palette_screen.dart';
 import '../parts/parts_screen.dart';
 import '../placements/placement_screen.dart';
@@ -47,6 +48,8 @@ void openKitTab(BuildContext context, int kitId, PrepStep tab, {Kit? kit}) {
       replace(PlacementScreen(kitId: kitId));
     case PrepStep.palette:
       replace(PaletteScreen(kitId: kitId));
+    case PrepStep.needs:
+      replace(NeedsScreen(kitId: kitId));
   }
 }
 

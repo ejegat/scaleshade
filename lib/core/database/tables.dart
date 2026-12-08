@@ -86,6 +86,27 @@ class StockItems extends Table {
   IntColumn get openedCount => integer().withDefault(const Constant(0))();
 }
 
+/// What a kit needs besides its palette, added by Eric (brick 8.2): what
+/// the manual does not give (primer, varnish, putty, a colour added). A
+/// catalogue paint or a consumable named freely, with a note. The needs
+/// taken from the palette are computed, never stored.
+class KitExtraNeeds extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get kitId =>
+      integer().references(Kits, #id, onDelete: KeyAction.cascade)();
+
+  /// The catalogue paint; null for a consumable.
+  IntColumn get paintId => integer().nullable().references(Paints, #id)();
+
+  /// Name of a consumable ("Apprêt gris Tamiya"), matched with the stock's
+  /// consumables by name (case, accents ignored); null for a paint.
+  TextColumn get label => text().nullable()();
+
+  /// Why it is needed ("vernis final", "2 couches").
+  TextColumn get note => text().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
 /// A pot to buy.
 class ShoppingItems extends Table {
   IntColumn get id => integer().autoIncrement()();

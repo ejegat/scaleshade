@@ -6799,6 +6799,411 @@ class PlacementLabelsCompanion extends UpdateCompanion<PlacementLabel> {
   }
 }
 
+class $KitExtraNeedsTable extends KitExtraNeeds
+    with TableInfo<$KitExtraNeedsTable, KitExtraNeed> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $KitExtraNeedsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _kitIdMeta = const VerificationMeta('kitId');
+  @override
+  late final GeneratedColumn<int> kitId = GeneratedColumn<int>(
+    'kit_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES kits (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _paintIdMeta = const VerificationMeta(
+    'paintId',
+  );
+  @override
+  late final GeneratedColumn<int> paintId = GeneratedColumn<int>(
+    'paint_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES paints (id)',
+    ),
+  );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kitId,
+    paintId,
+    label,
+    note,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'kit_extra_needs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<KitExtraNeed> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('kit_id')) {
+      context.handle(
+        _kitIdMeta,
+        kitId.isAcceptableOrUnknown(data['kit_id']!, _kitIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kitIdMeta);
+    }
+    if (data.containsKey('paint_id')) {
+      context.handle(
+        _paintIdMeta,
+        paintId.isAcceptableOrUnknown(data['paint_id']!, _paintIdMeta),
+      );
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  KitExtraNeed map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return KitExtraNeed(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      kitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}kit_id'],
+      )!,
+      paintId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}paint_id'],
+      ),
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $KitExtraNeedsTable createAlias(String alias) {
+    return $KitExtraNeedsTable(attachedDatabase, alias);
+  }
+}
+
+class KitExtraNeed extends DataClass implements Insertable<KitExtraNeed> {
+  final int id;
+  final int kitId;
+
+  /// The catalogue paint; null for a consumable.
+  final int? paintId;
+
+  /// Name of a consumable ("Apprêt gris Tamiya"), matched with the stock's
+  /// consumables by name (case, accents ignored); null for a paint.
+  final String? label;
+
+  /// Why it is needed ("vernis final", "2 couches").
+  final String? note;
+  final DateTime createdAt;
+  const KitExtraNeed({
+    required this.id,
+    required this.kitId,
+    this.paintId,
+    this.label,
+    this.note,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['kit_id'] = Variable<int>(kitId);
+    if (!nullToAbsent || paintId != null) {
+      map['paint_id'] = Variable<int>(paintId);
+    }
+    if (!nullToAbsent || label != null) {
+      map['label'] = Variable<String>(label);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  KitExtraNeedsCompanion toCompanion(bool nullToAbsent) {
+    return KitExtraNeedsCompanion(
+      id: Value(id),
+      kitId: Value(kitId),
+      paintId: paintId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paintId),
+      label: label == null && nullToAbsent
+          ? const Value.absent()
+          : Value(label),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory KitExtraNeed.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return KitExtraNeed(
+      id: serializer.fromJson<int>(json['id']),
+      kitId: serializer.fromJson<int>(json['kitId']),
+      paintId: serializer.fromJson<int?>(json['paintId']),
+      label: serializer.fromJson<String?>(json['label']),
+      note: serializer.fromJson<String?>(json['note']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'kitId': serializer.toJson<int>(kitId),
+      'paintId': serializer.toJson<int?>(paintId),
+      'label': serializer.toJson<String?>(label),
+      'note': serializer.toJson<String?>(note),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  KitExtraNeed copyWith({
+    int? id,
+    int? kitId,
+    Value<int?> paintId = const Value.absent(),
+    Value<String?> label = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+    DateTime? createdAt,
+  }) => KitExtraNeed(
+    id: id ?? this.id,
+    kitId: kitId ?? this.kitId,
+    paintId: paintId.present ? paintId.value : this.paintId,
+    label: label.present ? label.value : this.label,
+    note: note.present ? note.value : this.note,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  KitExtraNeed copyWithCompanion(KitExtraNeedsCompanion data) {
+    return KitExtraNeed(
+      id: data.id.present ? data.id.value : this.id,
+      kitId: data.kitId.present ? data.kitId.value : this.kitId,
+      paintId: data.paintId.present ? data.paintId.value : this.paintId,
+      label: data.label.present ? data.label.value : this.label,
+      note: data.note.present ? data.note.value : this.note,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KitExtraNeed(')
+          ..write('id: $id, ')
+          ..write('kitId: $kitId, ')
+          ..write('paintId: $paintId, ')
+          ..write('label: $label, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, kitId, paintId, label, note, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is KitExtraNeed &&
+          other.id == this.id &&
+          other.kitId == this.kitId &&
+          other.paintId == this.paintId &&
+          other.label == this.label &&
+          other.note == this.note &&
+          other.createdAt == this.createdAt);
+}
+
+class KitExtraNeedsCompanion extends UpdateCompanion<KitExtraNeed> {
+  final Value<int> id;
+  final Value<int> kitId;
+  final Value<int?> paintId;
+  final Value<String?> label;
+  final Value<String?> note;
+  final Value<DateTime> createdAt;
+  const KitExtraNeedsCompanion({
+    this.id = const Value.absent(),
+    this.kitId = const Value.absent(),
+    this.paintId = const Value.absent(),
+    this.label = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  KitExtraNeedsCompanion.insert({
+    this.id = const Value.absent(),
+    required int kitId,
+    this.paintId = const Value.absent(),
+    this.label = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  }) : kitId = Value(kitId);
+  static Insertable<KitExtraNeed> custom({
+    Expression<int>? id,
+    Expression<int>? kitId,
+    Expression<int>? paintId,
+    Expression<String>? label,
+    Expression<String>? note,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kitId != null) 'kit_id': kitId,
+      if (paintId != null) 'paint_id': paintId,
+      if (label != null) 'label': label,
+      if (note != null) 'note': note,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  KitExtraNeedsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? kitId,
+    Value<int?>? paintId,
+    Value<String?>? label,
+    Value<String?>? note,
+    Value<DateTime>? createdAt,
+  }) {
+    return KitExtraNeedsCompanion(
+      id: id ?? this.id,
+      kitId: kitId ?? this.kitId,
+      paintId: paintId ?? this.paintId,
+      label: label ?? this.label,
+      note: note ?? this.note,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (kitId.present) {
+      map['kit_id'] = Variable<int>(kitId.value);
+    }
+    if (paintId.present) {
+      map['paint_id'] = Variable<int>(paintId.value);
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KitExtraNeedsCompanion(')
+          ..write('id: $id, ')
+          ..write('kitId: $kitId, ')
+          ..write('paintId: $paintId, ')
+          ..write('label: $label, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $ColourMarksTable extends ColourMarks
     with TableInfo<$ColourMarksTable, ColourMark> {
   @override
@@ -8875,6 +9280,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PlacementLabelsTable placementLabels = $PlacementLabelsTable(
     this,
   );
+  late final $KitExtraNeedsTable kitExtraNeeds = $KitExtraNeedsTable(this);
   late final $ColourMarksTable colourMarks = $ColourMarksTable(this);
   late final $PageReadingsTable pageReadings = $PageReadingsTable(this);
   late final $ColourTableRowsTable colourTableRows = $ColourTableRowsTable(
@@ -8902,6 +9308,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     placements,
     placementColours,
     placementLabels,
+    kitExtraNeeds,
     colourMarks,
     pageReadings,
     colourTableRows,
@@ -9034,6 +9441,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('placement_labels', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'kits',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('kit_extra_needs', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -9454,6 +9868,24 @@ final class $$PaintsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$KitExtraNeedsTable, List<KitExtraNeed>>
+  _kitExtraNeedsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.kitExtraNeeds,
+    aliasName: 'paints__id__kit_extra_needs__paint_id',
+  );
+
+  $$KitExtraNeedsTableProcessedTableManager get kitExtraNeedsRefs {
+    final manager = $$KitExtraNeedsTableTableManager(
+      $_db,
+      $_db.kitExtraNeeds,
+    ).filter((f) => f.paintId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_kitExtraNeedsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$PaintsTableFilterComposer
@@ -9629,6 +10061,31 @@ class $$PaintsTableFilterComposer
           }) => $$PaletteSwatchesTableFilterComposer(
             $db: $db,
             $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> kitExtraNeedsRefs(
+    Expression<bool> Function($$KitExtraNeedsTableFilterComposer f) f,
+  ) {
+    final $$KitExtraNeedsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.kitExtraNeeds,
+      getReferencedColumn: (t) => t.paintId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KitExtraNeedsTableFilterComposer(
+            $db: $db,
+            $table: $db.kitExtraNeeds,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -9868,6 +10325,31 @@ class $$PaintsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> kitExtraNeedsRefs<T extends Object>(
+    Expression<T> Function($$KitExtraNeedsTableAnnotationComposer a) f,
+  ) {
+    final $$KitExtraNeedsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.kitExtraNeeds,
+      getReferencedColumn: (t) => t.paintId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KitExtraNeedsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.kitExtraNeeds,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$PaintsTableTableManager
@@ -9890,6 +10372,7 @@ class $$PaintsTableTableManager
             bool stockItemsRefs,
             bool swatchesAsManualPaint,
             bool swatchesAsChosenPaint,
+            bool kitExtraNeedsRefs,
           })
         > {
   $$PaintsTableTableManager(_$AppDatabase db, $PaintsTable table)
@@ -9951,6 +10434,7 @@ class $$PaintsTableTableManager
                 stockItemsRefs = false,
                 swatchesAsManualPaint = false,
                 swatchesAsChosenPaint = false,
+                kitExtraNeedsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -9960,6 +10444,7 @@ class $$PaintsTableTableManager
                     if (stockItemsRefs) db.stockItems,
                     if (swatchesAsManualPaint) db.paletteSwatches,
                     if (swatchesAsChosenPaint) db.paletteSwatches,
+                    if (kitExtraNeedsRefs) db.kitExtraNeeds,
                   ],
                   addJoins:
                       <
@@ -10085,6 +10570,26 @@ class $$PaintsTableTableManager
                           referencedColumn: 'paint_id',
                           typedResults: items,
                         ),
+                      if (kitExtraNeedsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Paint,
+                          $PaintsTable,
+                          KitExtraNeed,
+                          $KitExtraNeedsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PaintsTableReferences
+                              ._kitExtraNeedsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PaintsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).kitExtraNeedsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'paint_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -10112,6 +10617,7 @@ typedef $$PaintsTableProcessedTableManager =
         bool stockItemsRefs,
         bool swatchesAsManualPaint,
         bool swatchesAsChosenPaint,
+        bool kitExtraNeedsRefs,
       })
     >;
 typedef $$PaintMatchesTableCreateCompanionBuilder =
@@ -10966,6 +11472,24 @@ final class $$KitsTableReferences
     );
   }
 
+  static MultiTypedResultKey<$KitExtraNeedsTable, List<KitExtraNeed>>
+  _kitExtraNeedsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.kitExtraNeeds,
+    aliasName: 'kits__id__kit_extra_needs__kit_id',
+  );
+
+  $$KitExtraNeedsTableProcessedTableManager get kitExtraNeedsRefs {
+    final manager = $$KitExtraNeedsTableTableManager(
+      $_db,
+      $_db.kitExtraNeeds,
+    ).filter((f) => f.kitId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_kitExtraNeedsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$ColourTableRowsTable, List<ColourTableRow>>
   _colourTableRowsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.colourTableRows,
@@ -11193,6 +11717,31 @@ class $$KitsTableFilterComposer extends Composer<_$AppDatabase, $KitsTable> {
           }) => $$PaletteSwatchesTableFilterComposer(
             $db: $db,
             $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> kitExtraNeedsRefs(
+    Expression<bool> Function($$KitExtraNeedsTableFilterComposer f) f,
+  ) {
+    final $$KitExtraNeedsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.kitExtraNeeds,
+      getReferencedColumn: (t) => t.kitId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KitExtraNeedsTableFilterComposer(
+            $db: $db,
+            $table: $db.kitExtraNeeds,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -11489,6 +12038,31 @@ class $$KitsTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> kitExtraNeedsRefs<T extends Object>(
+    Expression<T> Function($$KitExtraNeedsTableAnnotationComposer a) f,
+  ) {
+    final $$KitExtraNeedsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.kitExtraNeeds,
+      getReferencedColumn: (t) => t.kitId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KitExtraNeedsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.kitExtraNeeds,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> colourTableRowsRefs<T extends Object>(
     Expression<T> Function($$ColourTableRowsTableAnnotationComposer a) f,
   ) {
@@ -11535,6 +12109,7 @@ class $$KitsTableTableManager
             bool spruesRefs,
             bool partsRefs,
             bool paletteSwatchesRefs,
+            bool kitExtraNeedsRefs,
             bool colourTableRowsRefs,
           })
         > {
@@ -11617,6 +12192,7 @@ class $$KitsTableTableManager
                 spruesRefs = false,
                 partsRefs = false,
                 paletteSwatchesRefs = false,
+                kitExtraNeedsRefs = false,
                 colourTableRowsRefs = false,
               }) {
                 return PrefetchHooks(
@@ -11628,6 +12204,7 @@ class $$KitsTableTableManager
                     if (spruesRefs) db.sprues,
                     if (partsRefs) db.parts,
                     if (paletteSwatchesRefs) db.paletteSwatches,
+                    if (kitExtraNeedsRefs) db.kitExtraNeeds,
                     if (colourTableRowsRefs) db.colourTableRows,
                   ],
                   addJoins: null,
@@ -11741,6 +12318,25 @@ class $$KitsTableTableManager
                           referencedColumn: 'kit_id',
                           typedResults: items,
                         ),
+                      if (kitExtraNeedsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Kit,
+                          $KitsTable,
+                          KitExtraNeed,
+                          $KitExtraNeedsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$KitsTableReferences
+                              ._kitExtraNeedsRefsTable(db),
+                          managerFromTypedResult: (p0) => $$KitsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).kitExtraNeedsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'kit_id',
+                          typedResults: items,
+                        ),
                       if (colourTableRowsRefs)
                         await $_getPrefetchedDataByColumns<
                           Kit,
@@ -11787,6 +12383,7 @@ typedef $$KitsTableProcessedTableManager =
         bool spruesRefs,
         bool partsRefs,
         bool paletteSwatchesRefs,
+        bool kitExtraNeedsRefs,
         bool colourTableRowsRefs,
       })
     >;
@@ -17701,6 +18298,422 @@ typedef $$PlacementLabelsTableProcessedTableManager =
       PlacementLabel,
       PrefetchHooks Function({bool placementId})
     >;
+typedef $$KitExtraNeedsTableCreateCompanionBuilder =
+    KitExtraNeedsCompanion Function({
+      Value<int> id,
+      required int kitId,
+      Value<int?> paintId,
+      Value<String?> label,
+      Value<String?> note,
+      Value<DateTime> createdAt,
+    });
+typedef $$KitExtraNeedsTableUpdateCompanionBuilder =
+    KitExtraNeedsCompanion Function({
+      Value<int> id,
+      Value<int> kitId,
+      Value<int?> paintId,
+      Value<String?> label,
+      Value<String?> note,
+      Value<DateTime> createdAt,
+    });
+
+final class $$KitExtraNeedsTableReferences
+    extends BaseReferences<_$AppDatabase, $KitExtraNeedsTable, KitExtraNeed> {
+  $$KitExtraNeedsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $KitsTable _kitIdTable(_$AppDatabase db) =>
+      db.kits.createAlias('kit_extra_needs__kit_id__kits__id');
+
+  $$KitsTableProcessedTableManager get kitId {
+    final $_column = $_itemColumn<int>('kit_id')!;
+
+    final manager = $$KitsTableTableManager(
+      $_db,
+      $_db.kits,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_kitIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PaintsTable _paintIdTable(_$AppDatabase db) =>
+      db.paints.createAlias('kit_extra_needs__paint_id__paints__id');
+
+  $$PaintsTableProcessedTableManager? get paintId {
+    final $_column = $_itemColumn<int>('paint_id');
+    if ($_column == null) return null;
+    final manager = $$PaintsTableTableManager(
+      $_db,
+      $_db.paints,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_paintIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$KitExtraNeedsTableFilterComposer
+    extends Composer<_$AppDatabase, $KitExtraNeedsTable> {
+  $$KitExtraNeedsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$KitsTableFilterComposer get kitId {
+    final $$KitsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.kitId,
+      referencedTable: $db.kits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KitsTableFilterComposer(
+            $db: $db,
+            $table: $db.kits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaintsTableFilterComposer get paintId {
+    final $$PaintsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.paintId,
+      referencedTable: $db.paints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaintsTableFilterComposer(
+            $db: $db,
+            $table: $db.paints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$KitExtraNeedsTableOrderingComposer
+    extends Composer<_$AppDatabase, $KitExtraNeedsTable> {
+  $$KitExtraNeedsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$KitsTableOrderingComposer get kitId {
+    final $$KitsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.kitId,
+      referencedTable: $db.kits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KitsTableOrderingComposer(
+            $db: $db,
+            $table: $db.kits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaintsTableOrderingComposer get paintId {
+    final $$PaintsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.paintId,
+      referencedTable: $db.paints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaintsTableOrderingComposer(
+            $db: $db,
+            $table: $db.paints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$KitExtraNeedsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $KitExtraNeedsTable> {
+  $$KitExtraNeedsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$KitsTableAnnotationComposer get kitId {
+    final $$KitsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.kitId,
+      referencedTable: $db.kits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KitsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.kits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaintsTableAnnotationComposer get paintId {
+    final $$PaintsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.paintId,
+      referencedTable: $db.paints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaintsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.paints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$KitExtraNeedsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $KitExtraNeedsTable,
+          KitExtraNeed,
+          $$KitExtraNeedsTableFilterComposer,
+          $$KitExtraNeedsTableOrderingComposer,
+          $$KitExtraNeedsTableAnnotationComposer,
+          $$KitExtraNeedsTableCreateCompanionBuilder,
+          $$KitExtraNeedsTableUpdateCompanionBuilder,
+          (KitExtraNeed, $$KitExtraNeedsTableReferences),
+          KitExtraNeed,
+          PrefetchHooks Function({bool kitId, bool paintId})
+        > {
+  $$KitExtraNeedsTableTableManager(_$AppDatabase db, $KitExtraNeedsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$KitExtraNeedsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$KitExtraNeedsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$KitExtraNeedsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> kitId = const Value.absent(),
+                Value<int?> paintId = const Value.absent(),
+                Value<String?> label = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => KitExtraNeedsCompanion(
+                id: id,
+                kitId: kitId,
+                paintId: paintId,
+                label: label,
+                note: note,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int kitId,
+                Value<int?> paintId = const Value.absent(),
+                Value<String?> label = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => KitExtraNeedsCompanion.insert(
+                id: id,
+                kitId: kitId,
+                paintId: paintId,
+                label: label,
+                note: note,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$KitExtraNeedsTable, KitExtraNeed>(table),
+                  $$KitExtraNeedsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({kitId = false, paintId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (kitId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.kitId,
+                        referencedTable: $$KitExtraNeedsTableReferences
+                            ._kitIdTable(db),
+                        referencedColumn: $$KitExtraNeedsTableReferences
+                            ._kitIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (paintId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.paintId,
+                        referencedTable: $$KitExtraNeedsTableReferences
+                            ._paintIdTable(db),
+                        referencedColumn: $$KitExtraNeedsTableReferences
+                            ._paintIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$KitExtraNeedsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $KitExtraNeedsTable,
+      KitExtraNeed,
+      $$KitExtraNeedsTableFilterComposer,
+      $$KitExtraNeedsTableOrderingComposer,
+      $$KitExtraNeedsTableAnnotationComposer,
+      $$KitExtraNeedsTableCreateCompanionBuilder,
+      $$KitExtraNeedsTableUpdateCompanionBuilder,
+      (KitExtraNeed, $$KitExtraNeedsTableReferences),
+      KitExtraNeed,
+      PrefetchHooks Function({bool kitId, bool paintId})
+    >;
 typedef $$ColourMarksTableCreateCompanionBuilder =
     ColourMarksCompanion Function({
       Value<int> id,
@@ -19573,6 +20586,8 @@ class $AppDatabaseManager {
       $$PlacementColoursTableTableManager(_db, _db.placementColours);
   $$PlacementLabelsTableTableManager get placementLabels =>
       $$PlacementLabelsTableTableManager(_db, _db.placementLabels);
+  $$KitExtraNeedsTableTableManager get kitExtraNeeds =>
+      $$KitExtraNeedsTableTableManager(_db, _db.kitExtraNeeds);
   $$ColourMarksTableTableManager get colourMarks =>
       $$ColourMarksTableTableManager(_db, _db.colourMarks);
   $$PageReadingsTableTableManager get pageReadings =>
