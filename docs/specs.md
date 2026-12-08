@@ -1,6 +1,6 @@
 # ScaleShade — Spécifications des besoins
 
-Nov 29, 2026 · @Eric · mise à jour le 7 déc. 2026 (alignement avec le développement, briques 0 à 7d ; parcours de préparation revu avec Eric ; style « Nuancier » pour toute l'appli)
+Nov 29, 2026 · @Eric · mise à jour le 8 déc. 2026 (alignement avec le développement, briques 0 à 8.2 ; parcours de préparation revu avec Eric ; style « Nuancier » pour toute l'appli ; export d'entraînement tiré de la saisie guidée ; onglet Besoins)
 
 Specs détaillées à part : `docs/specs_lecture_auto.md` (brique 7, lecture automatique) et
 `docs/specs_variantes.md` (brique 9, variantes de schéma). Plan de développement en briques : `CLAUDE.md`.
@@ -93,9 +93,12 @@ peintures manquantes. Une maquette ne peut pas être lancée sans être passée 
 5. Import de la notice : photos page par page ou PDF, recadrage et redressement automatiques, pages réordonnables.
 6. **Couleurs** : Eric choisit la page du tableau des couleurs et le format de notice ; l'appli lit le tableau, Eric valide ou corrige. Chaque ligne validée devient une pastille : la palette existe dès cette étape.
 7. **Pièces** (brique 7c, revu le 06/12/2026) : Eric déclare les pièces de la boîte, une fois par maquette, selon sa numérotation. **Par grappe** : il ajoute les grappes une par une (la lettre imprimée `A`, `B`… ou un nom libre, le nombre de pièces, le nombre d'exemplaires) et les pièces `A1` à `A30` sont créées d'office. **Numéro simple** (Revell) : il saisit le nombre total de pièces et les pièces `1` à `94` sont créées ; des grappes restent possibles, facultatives. Une pièce peut être ajoutée, marquée inutilisée ou retirée à la main. Le plan des pièces (zones de grappes, lecture des numéros) est abandonné.
-8. **Étapes et couleurs des pièces** : l'appli repère les numéros d'étape imprimés et propose des zones rectangulaires, sans IA ni connexion ; Eric corrige au stylet (déplacer ou redimensionner une zone, en tracer une, fusionner ou couper des étapes ; une étape peut s'étendre sur deux pages). Puis Eric pose, étape par étape, les marques de couleur et les pièces avec leurs couleurs (saisie guidée, brique 7d : `docs/specs_lecture_auto.md` §5). La pose automatique d'après les codes près des pièces est abandonnée (06/12/2026).
-9. **Schéma** : choix du schéma de décoration de la notice (A, B, C…), seules ses couleurs restent. Eric le garde tel quel, ou crée des variantes, les compare et en choisit une pour la réalisation (`docs/specs_variantes.md`). Pour chaque couleur du schéma choisi, l'appli propose la même référence si elle est en stock, sinon un équivalent avec son niveau de confiance, sinon « manquante » ; Eric peut changer le pot proposé.
-10. **Bilan** : résumé du type « 12 couleurs : 8 en stock, 2 équivalents, 2 manquantes », sur le schéma choisi.
+8. **Étapes et couleurs des pièces** : l'appli repère les numéros d'étape imprimés et propose des zones rectangulaires, sans IA ni connexion ; Eric corrige au stylet (déplacer ou redimensionner une zone, en tracer une, fusionner ou couper des étapes ; une étape peut s'étendre sur deux pages). Puis Eric pose, étape par étape, les marques de couleur et les pièces avec leurs couleurs (saisie guidée, brique 7d : `docs/specs_lecture_auto.md` §5), et termine chaque étape par « Étape vérifiée ». La pose automatique d'après les codes près des pièces est abandonnée (06/12/2026).
+   - Une pièce touchée sur son repère imprimé (« C12 ») reçoit la boîte de ce repère, trouvée par l'appli autour du point touché (brique 7e, 08/12/2026). Une pièce imprimée plusieurs fois dans l'étape (A7 gauche et droite) garde **une seule pose** (couleurs, « peinte ») et reçoit un **repère de plus** par impression (choix d'Eric, 08/12/2026).
+   - Ces saisies servent aussi à l'**export d'entraînement** du futur détecteur : une page est prête quand toutes ses étapes sont vérifiées et que tout y est encadré (marques de couleur, repères des pièces, numéros d'étape), ou quand Eric l'a vérifiée à la main dans l'écran Repères (toujours le cas d'une page de tableau seul). L'écran Repères montre les boîtes de la saisie et complète ce qu'elle ne couvre pas.
+9. **Besoins** (onglet « 8 Besoins », brique 8.2) : tout ce que la maquette demande, tiré de la palette du schéma actif (une ligne par peinture, avec ses couleurs et le nombre de pièces à peindre), plus ce qu'Eric ajoute à la main ; détail au parcours 4.
+10. **Schéma** : choix du schéma de décoration de la notice (A, B, C…), seules ses couleurs restent. Eric le garde tel quel, ou crée des variantes, les compare et en choisit une pour la réalisation (`docs/specs_variantes.md`). Pour chaque couleur du schéma choisi, l'appli propose la même référence si elle est en stock, sinon un équivalent avec son niveau de confiance, sinon « manquante » ; Eric peut changer le pot proposé.
+11. **Bilan** : résumé du type « 12 couleurs : 8 en stock, 2 équivalents, 2 manquantes », sur le schéma choisi.
 
 ### Lancement
 
@@ -179,7 +182,11 @@ Modèle revu avec Eric le 06/12/2026 (brique 8) : la liste d'achats **n'est pas 
    - les **mélanges** (« 302 + 378 (50/50) ») sont affichés pour information, jamais comptés manquants ; un code
      sans peinture liée est signalé « à relier au catalogue » ;
    - **ajoutés à la main** : ce que la notice ne donne pas (apprêt, vernis, mastic, teinte ajoutée), une peinture
-     du catalogue ou un libellé libre, avec une note.
+     du catalogue ou un consommable (choisi dans le stock ou nommé librement), avec une note facultative. Une
+     peinture ajoutée qui est déjà dans la palette rejoint sa ligne (« couleur 3 · ajouté : vernis final ») ; un
+     consommable est rapproché du stock par son nom, sans tenir compte des majuscules ni des accents (décidé le
+     08/12/2026). Un ajout se retire, avec « Annuler » ;
+   - l'onglet montre aussi l'état de stock de chaque ligne (filtres Tous, À acheter, En stock) et un résumé.
 3. **Liste d'achats** (calcul) :
    - seules les maquettes **en préparation** et **en cours** comptent ;
    - un article est **à acheter** s'il est requis et absent du stock, ou présent à 0 pot. Une ligne à 0 pot
@@ -258,8 +265,12 @@ Objets ajoutés pendant le développement :
 | Grappe | Grappe déclarée de la boîte : lettre ou nom libre, nombre de pièces, exemplaires. Revue le 06/12/2026 (7c) : plus de zone sur le plan des pièces ; la maquette choisit sa numérotation (par grappe ou numéro simple) | brique 6, 7c |
 | Lecture de page | Résultat de la lecture automatique d'une page (numéros d'étape) | brique 7a |
 | Ligne du tableau des couleurs | Couleur lue sur le tableau de la notice, « à vérifier » tant qu'Eric ne l'a pas validée ; validée, elle devient une pastille | brique 7b |
+| Marque de couleur | Boîte d'un repère de couleur imprimé dans une étape (sans pièce à cocher) | brique 7d |
+| Couleur de pose | Une couleur d'une pièce posée, avec son état « peinte » ; une pose a une ou plusieurs couleurs | brique 7d |
+| Repère de pièce | Boîte du repère imprimé d'une pièce posée (celui de la pose, plus un par autre impression dans l'étape), pour l'export d'entraînement | brique 7e |
+| Repère de page | Boîte tracée à la main dans l'écran Repères (ce que la saisie ne couvre pas) | brique 7e |
 
-À venir : marques de couleur et poses à plusieurs couleurs (brique 7d, voir `docs/specs_lecture_auto.md` §6), variantes de schéma (brique 9, voir `docs/specs_variantes.md`).
+À venir : marques d'achat (brique 8.3), variantes de schéma (brique 9, voir `docs/specs_variantes.md`).
 
 ## Priorisation
 
@@ -281,29 +292,26 @@ Décidée avec Eric : la V1 couvre le trajet notice → palette → stock → li
 | Variantes de schéma (remplacer, scinder, comparer) | Indispensable | Brique 9, décidée le 05/12/2026 |
 | Suivi d'avancement | Indispensable | Simplifie la reprise d'une maquette |
 
-## État et reste à faire (07/12/2026)
+## État et reste à faire (08/12/2026)
 
 Validé par Eric : briques 0 à 6, 7a, 7b, parcours de préparation, **7c** (déclaration des pièces, onglet
-« Pièces »), **7d-1** (poses à plusieurs couleurs, marques de couleur, migration, établi) et **8.1** (stock en pots
-fermés et ouverts, consommables). Les données de stock de la tablette sont des essais d'affichage : pas de reprise
-des anciens nombres de pots.
+« Pièces »), **7d** (poses à plusieurs couleurs, marques de couleur, outils Pastille et Pièce, « Étape
+vérifiée » ; ergonomie jugée « un peu bizarre », gardée pour l'instant, à revoir plus tard), **7e** (export
+d'entraînement tiré de la saisie guidée, repère de pièce trouvé à la pose, repères multiples d'une même pièce),
+**8.1** (stock en pots fermés et ouverts, consommables) et **8.2** (onglet Besoins). Les données de stock de la
+tablette sont des essais d'affichage : pas de reprise des anciens nombres de pots.
 
 **Style « Nuancier »** (07/12/2026) : choisi par Eric pour toute l'appli, l'écran Stock servant de référence
-(charte dans `docs/screens.md`). Passage fait en cinq lots, apparence seulement (ni comportement, ni données, ni
-navigation changés) : 0 thème et composants communs, 1 catalogue et ajout au stock, 2 maquettes, 3 préparation
-(notice, recadrage, étapes, tableau des couleurs, pièces, palette et ses dialogues, repères), 4 établi (reprise,
-étape, pièces peintes, arrivée sur une étape). Restent à faire dans ce style : la liste d'achats (en 8.3) et
-l'écran Pastilles (après la 7d-2).
+(charte dans `docs/screens.md`). Passage fait en cinq lots, apparence seulement. Restent à faire dans ce style :
+la liste d'achats (en 8.3) et l'écran Pastilles (`placement_screen` et ses dialogues).
 
 Reste à faire, dans l'ordre :
-1. **7d-2** pose guidée (outils Pastille et Pièce, « Étape vérifiée », page lisible avec pastilles masquables,
-   `docs/specs_lecture_auto.md` §5.6) : faite, **à valider** par Eric ; puis l'écran Pastilles et ses dialogues
-   passent au style « Nuancier ».
-2. **7e** export d'entraînement adapté aux saisies de la 7d.
-3. **Brique 8** achats : 8.2 besoins par maquette, 8.3 liste d'achats calculée, 8.4 export.
-4. **Brique 9** variantes de schéma (9a, 9b, 9c).
-5. **Détecteur de repères**, dès 10 à 20 notices vérifiées.
-6. **Reconstruction du catalogue** avec Revell, quand Eric le décide.
+1. **Brique 8** achats : **8.3** liste d'achats calculée (écran Achats : « À acheter », « Commandé », articles
+   libres, « Reçu », « Je ne trouve pas » ; marques d'achat ; fin des lignes d'achat enregistrées), puis **8.4**
+   export PDF / Markdown.
+2. **Brique 9** variantes de schéma (9a, 9b, 9c).
+3. **Détecteur de repères**, dès 10 à 20 notices vérifiées.
+4. **Reconstruction du catalogue** avec Revell, quand Eric le décide.
 
 ## Points ouverts
 
