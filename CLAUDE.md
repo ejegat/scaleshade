@@ -151,16 +151,15 @@ Anciens widgets : `PillButton` pour interrupteurs et choix dans une ligne seulem
 | --- | --- | --- |
 | 0 à 6 | Socle, catalogue et stock, maquettes, notice, découpage, palette, établi | validées |
 | 7a–7e | Lecture des étapes et du tableau, parcours, déclaration des pièces, pose guidée, export YOLO | validées (7d : ergonomie à revoir plus tard) |
-| 8 | Achats : 8.1 stock et consommables, 8.2 besoins, 8.3 liste calculée, 8.4 export | 8.1 à 8.3 validées, 8.4 faite (à valider) |
+| 8 | Achats : 8.1 stock et consommables, 8.2 besoins, 8.3 liste calculée, 8.4 export | validée (08/12/2026) |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire |
 
 Suite, dans l'ordre convenu :
-1. **8.4** export générique (Markdown, PDF), réutilisable en 9c : fait le 08/12/2026, à valider par Eric.
-2. **Brique 9** : variantes (9a, 9b, 9c). À confirmer au début de la 9a : `baseScheme`, variante = couleur
+1. **Brique 9** : variantes (9a, 9b, 9c). À confirmer au début de la 9a : `baseScheme`, variante = couleur
    demandée, pastilles scindées numérotées 5a, 5b.
-3. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**
+2. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**
    marques et pièces dans l'écran de pose.
-4. **Reconstruction du catalogue** avec Revell Email Color (quand Eric le décide).
+3. **Reconstruction du catalogue** avec Revell Email Color (quand Eric le décide).
 
 En attente : ergonomie de la pose guidée (« un peu bizarre ») ; pastilles posées qui masquent la page scannée
 (plus petites, translucides ou masquables) ; passage de `placement_screen` et de ses dialogues au style « Nuancier ».
