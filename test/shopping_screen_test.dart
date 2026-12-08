@@ -64,6 +64,14 @@ void main() {
     await tester.tap(find.text('Toutes'));
     await tester.pumpAndSettle();
 
+    // "Exporter": the format, PDF first.
+    await tester.tap(find.text('Exporter'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2 articles à acheter'), findsOneWidget);
+    expect(find.text('Markdown'), findsOneWidget);
+    await tester.tap(find.text('Annuler'));
+    await tester.pumpAndSettle();
+
     // "Je ne trouve pas" opens the panel beside the list.
     await tester.tap(find.text('Je ne trouve pas'));
     await tester.pumpAndSettle();

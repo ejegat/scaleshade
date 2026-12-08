@@ -6,6 +6,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:scaleshade/core/database/app_database.dart';
 import 'package:scaleshade/core/database/database_provider.dart';
+import 'package:scaleshade/core/export/export_document.dart';
 import 'package:scaleshade/core/export/markdown.dart';
 import 'package:scaleshade/features/catalog/catalog_repository.dart';
 import 'package:scaleshade/features/catalog/match_repository.dart';
@@ -15,7 +16,6 @@ import 'package:scaleshade/features/palette/palette_repository.dart';
 import 'package:scaleshade/features/palette/palette_review.dart';
 import 'package:scaleshade/features/palette/scheme.dart';
 import 'package:scaleshade/features/shopping/shopping_list.dart';
-import 'package:scaleshade/features/shopping/shopping_pdf.dart';
 import 'package:scaleshade/features/shopping/purchase_list.dart';
 import 'package:scaleshade/features/shopping/purchase_repository.dart';
 import 'package:scaleshade/features/stock/stock_repository.dart';
@@ -295,11 +295,19 @@ void main() {
 
   test('the list for the phone, in Markdown and PDF', () async {
     await addSwatch('XF-64');
-    await purchases.addFree(label: 'Apprêt gris');
+    await addSwatch('XF-7');
+    await purchases.addFree(label: 'Apprêt gris', note: 'pour le stock');
+    var list = await purchaseNow();
+    await purchases.order(
+      list.toBuy.firstWhere((l) => l.title == 'Tamiya XF-7'),
+    );
+    list = await purchaseNow();
     final all = await entries();
     final matches = await matchRepo.watchMatches().first;
-    final groups = byBrand((await purchaseNow()).toBuy);
-    expect([for (final g in groups) g.name], ['Tamiya', 'Consommables']);
+    expect(
+      [for (final g in byBrand(list.toBuy)) g.name],
+      ['Tamiya', 'Consommables'],
+    );
     List<Alternative> alternatives(PurchaseLine l) => l.paint == null
         ? const []
         : alternativesFor(
@@ -308,23 +316,46 @@ void main() {
             matches: matches,
             nearPerBrand: 1,
           ).take(4).toList();
+    final doc = shoppingDocument(
+      toBuy: list.toBuy,
+      ordered: list.ordered,
+      alternatives: alternatives,
+      date: DateTime(2026, 12, 6),
+    );
 
-    final md = shoppingMarkdown(groups, alternatives, DateTime(2026, 12, 6));
+    final md = exportMarkdown(doc);
     expect(
       md,
       startsWith('# Liste d’achats\n\nScaleShade · 06/12/2026 · 2 articles\n'),
     );
-    expect(md, contains('## Tamiya\n\n- [ ] **XF-64** Red Brown\n'));
-    expect(md, contains('  - Si introuvable : '));
-    expect(md, contains('## Consommables\n\n- [ ] **Apprêt gris**\n'));
+    expect(
+      md,
+      contains(
+        '## Tamiya\n\n- [ ] **XF-64** Tamiya · Red Brown\n'
+        '  - Pour : Audi R8\n  - Si introuvable : ',
+      ),
+    );
+    expect(
+      md,
+      contains(
+        '## Consommables\n\n- [ ] **Apprêt gris**\n'
+        '  - Article libre\n  - pour le stock\n',
+      ),
+    );
+    // Already ordered: last, no box, no equivalents.
+    expect(
+      md,
+      contains(
+        '## Déjà commandé\n\n- **XF-7** Tamiya · Flat Red\n'
+        '  - Pour : Audi R8\n\n',
+      ),
+    );
 
     pw.Font font(String name) => pw.Font.ttf(
       File('assets/fonts/$name.ttf').readAsBytesSync().buffer.asByteData(),
     );
-    final pdf = await shoppingPdf(
-      groups: groups,
-      alternatives: alternatives,
-      date: DateTime(2026, 12, 6),
+    final pdf = await exportPdf(
+      doc,
       regular: font('Inter-400'),
       bold: font('Inter-600'),
     );

@@ -1,13 +1,9 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pdf/widgets.dart' as pw;
 
 import '../../core/database/app_database.dart' show Brand, Kit;
-import '../../core/export/share_file.dart';
+import '../../core/export/export_dialog.dart';
+import '../../core/export/export_document.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/nuancier_style.dart';
 import '../../core/utils/plural.dart';
@@ -27,7 +23,6 @@ import '../stock/stock_repository.dart';
 import 'purchase_list.dart';
 import 'purchase_repository.dart';
 import 'shopping_list.dart';
-import 'shopping_pdf.dart';
 
 /// Opens the shopping list over the current screen (from the Reprise).
 Future<void> openShoppingList(BuildContext context) {
@@ -149,37 +144,28 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     );
   }
 
-  Future<void> _share(
-    List<PurchaseLine> lines,
-    List<CatalogEntry> catalog,
-    MatchIndex matches,
-  ) async {
-    final format = await showDialog<String>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: const Text('Exporter la liste'),
-        children: [
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, 'pdf'),
-            child: const ListTile(
-              leading: Icon(Icons.picture_as_pdf_outlined),
-              title: Text('PDF'),
-              subtitle: Text('Se lit partout sur le téléphone'),
-            ),
-          ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(context, 'md'),
-            child: const ListTile(
-              leading: Icon(Icons.notes),
-              title: Text('Markdown'),
-              subtitle: Text('Texte simple, pour une appli de notes'),
-            ),
-          ),
-        ],
-      ),
+  /// "Exporter": the list as shown (all kits or the one filtered), to the
+  /// phone as a PDF or Markdown file.
+  Future<void> _share({
+    required List<PurchaseLine> toBuy,
+    required List<PurchaseLine> ordered,
+    required List<CatalogEntry> catalog,
+    required MatchIndex matches,
+    String? kitName,
+  }) async {
+    final format = await showExportDialog(
+      context,
+      title: 'Exporter la liste',
+      summary: [
+        '${plural(toBuy.length, 'article')} à acheter'
+            '${kitName == null ? '' : ' pour $kitName'}, avec les équivalents '
+            'si le magasin ne les a pas.',
+        if (ordered.isNotEmpty)
+          '${plural(ordered.length, 'article')} déjà '
+              '${ordered.length > 1 ? 'commandés' : 'commandé'}, en fin de liste.',
+      ].join(' '),
     );
     if (format == null) return;
-    final groups = byBrand(lines);
     // On the phone: the other brands, a match or a close shade for each.
     List<Alternative> alternatives(PurchaseLine line) => line.paint == null
         ? const []
@@ -189,34 +175,18 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
             matches: matches,
             nearPerBrand: 1,
           ).take(4).toList();
-    final now = DateTime.now();
-    final date = now.toIso8601String().substring(0, 10);
     try {
-      if (format == 'pdf') {
-        Future<pw.Font> font(String name) async =>
-            pw.Font.ttf(await rootBundle.load('assets/fonts/$name.ttf'));
-        await shareFile(
-          fileName: 'liste-achats-scaleshade-$date.pdf',
-          bytes: await shoppingPdf(
-            groups: groups,
-            alternatives: alternatives,
-            date: now,
-            regular: await font('Inter-400'),
-            bold: await font('Inter-600'),
-          ),
-          mimeType: 'application/pdf',
-          subject: 'Liste d’achats ScaleShade',
-        );
-      } else {
-        await shareFile(
-          fileName: 'liste-achats-scaleshade-$date.md',
-          bytes: Uint8List.fromList(
-            utf8.encode(shoppingMarkdown(groups, alternatives, now)),
-          ),
-          mimeType: 'text/markdown',
-          subject: 'Liste d’achats ScaleShade',
-        );
-      }
+      await shareDocument(
+        shoppingDocument(
+          toBuy: toBuy,
+          ordered: ordered,
+          alternatives: alternatives,
+          date: DateTime.now(),
+          kitName: kitName,
+        ),
+        format,
+        fileBase: 'liste-achats-scaleshade',
+      );
     } catch (e) {
       if (mounted) _snack('L’export a échoué : $e');
     }
@@ -263,9 +233,15 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
           UnderlineButton(
             label: 'Exporter',
             icon: Icons.ios_share,
-            onPressed: all.toBuy.isEmpty
+            onPressed: toBuy.isEmpty && ordered.isEmpty
                 ? null
-                : () => _share(all.toBuy, catalog, matches),
+                : () => _share(
+                    toBuy: toBuy,
+                    ordered: ordered,
+                    catalog: catalog,
+                    matches: matches,
+                    kitName: kits.where((k) => k.id == kitId).firstOrNull?.name,
+                  ),
           ),
           const SizedBox(width: NuancierMetrics.gapL),
           SwatchButton(

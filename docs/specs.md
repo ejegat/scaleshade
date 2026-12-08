@@ -307,9 +307,9 @@ tablette sont des essais d'affichage : pas de reprise des anciens nombres de pot
 l'écran Pastilles (`placement_screen` et ses dialogues).
 
 Reste à faire, dans l'ordre :
-1. **Brique 8** achats : **8.3** liste d'achats calculée faite le 08/12/2026, à valider par Eric (écran Achats :
-   « À acheter », « Commandé », articles libres, « Reçu », « Je ne trouve pas », filtre par maquette, codes sans
-   peinture regroupés par maquette), puis **8.4** export PDF / Markdown (l'export actuel reste en attendant).
+1. **Brique 8** achats : **8.3** liste d'achats calculée, validée le 08/12/2026 ; **8.4** export générique faite le
+   08/12/2026, à valider (document PDF ou Markdown : par marque puis consommables, maquettes concernées, équivalents
+   si introuvable, « Déjà commandé » en fin de liste ; suit le filtre par maquette ; module réutilisé en 9c).
 2. **Brique 9** variantes de schéma (9a, 9b, 9c).
 3. **Détecteur de repères**, dès 10 à 20 notices vérifiées.
 4. **Reconstruction du catalogue** avec Revell, quand Eric le décide.

@@ -3,7 +3,7 @@
 library;
 
 import '../../core/database/app_database.dart';
-import '../../core/export/markdown.dart';
+import '../../core/export/export_document.dart';
 import '../../core/utils/color_distance.dart';
 import '../../core/utils/plural.dart';
 import '../catalog/catalog_repository.dart';
@@ -96,40 +96,58 @@ String frenchDate(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}/'
     '${d.month.toString().padLeft(2, '0')}/${d.year}';
 
-/// The list sent to the phone, in Markdown: one check box per line, by
-/// brand, with the equivalents to look for when the shop does not have it.
-String shoppingMarkdown(
-  List<BrandLines> groups,
-  List<Alternative> Function(PurchaseLine) alternatives,
-  DateTime date,
-) {
-  final count = [for (final g in groups) ...g.lines].length;
-  final out = StringBuffer()
-    ..writeln('# Liste d’achats')
-    ..writeln()
-    ..writeln('ScaleShade · ${frenchDate(date)} · ${plural(count, 'article')}');
-  for (final g in groups) {
-    out
-      ..writeln()
-      ..writeln('## ${mdEscape(g.name)}')
-      ..writeln();
-    for (final line in g.lines) {
-      final paint = line.paint?.paint;
-      out.writeln(
-        paint == null
-            ? '- [ ] **${mdEscape(line.title)}**'
-            : '- [ ] **${mdEscape(paint.code)}** ${mdEscape(paint.name)}',
-      );
-      final instead = alternatives(line);
-      if (instead.isNotEmpty) {
-        out.writeln(
-          '  - Si introuvable : ${[for (final a in instead) '${mdEscape(a.entry.label)} (${alternativeLabel(a)})'].join(', ')}',
-        );
-      }
-    }
+/// The list sent to the phone (screen 12), by brand then consumables: a
+/// box to tick per article, the kits it is for, and the equivalents to look
+/// for when the shop does not have it. Articles already ordered come last,
+/// without a box, so they are not bought twice. [kitName] when the list is
+/// filtered on one kit.
+ExportDocument shoppingDocument({
+  required List<PurchaseLine> toBuy,
+  List<PurchaseLine> ordered = const [],
+  required List<Alternative> Function(PurchaseLine) alternatives,
+  required DateTime date,
+  String? kitName,
+}) {
+  List<String> notes(PurchaseLine line, {bool withAlternatives = true}) {
+    final kits = {for (final u in line.uses) u.kit.name};
+    final instead = withAlternatives ? alternatives(line) : const [];
+    return [
+      if (line.insteadOf case final asked?) 'À la place de ${asked.label}',
+      if (kits.isNotEmpty) 'Pour : ${kits.join(', ')}',
+      if (line.isFree && kits.isEmpty) 'Article libre',
+      ?line.mark?.note,
+      if (instead.isNotEmpty)
+        'Si introuvable : ${[for (final a in instead) '${a.entry.label} (${alternativeLabel(a)})'].join(', ')}',
+    ];
   }
-  out
-    ..writeln()
-    ..writeln('_Équivalents indicatifs : vérifiez la teinte en rayon._');
-  return out.toString();
+
+  ExportItem item(PurchaseLine line, {bool checkbox = true}) {
+    final paint = line.paint;
+    return ExportItem(
+      strong: paint?.paint.code ?? line.title,
+      text: paint == null ? '' : '${paint.brand.name} · ${paint.paint.name}',
+      color: paint?.paint.color,
+      notes: notes(line, withAlternatives: checkbox),
+      checkbox: checkbox,
+    );
+  }
+
+  return ExportDocument(
+    title: kitName == null ? 'Liste d’achats' : 'Liste d’achats · $kitName',
+    subtitle:
+        'ScaleShade · ${frenchDate(date)} · ${plural(toBuy.length, 'article')}',
+    sections: [
+      for (final g in byBrand(toBuy))
+        ExportSection(
+          heading: g.name,
+          blocks: [for (final line in g.lines) item(line)],
+        ),
+      if (ordered.isNotEmpty)
+        ExportSection(
+          heading: 'Déjà commandé',
+          blocks: [for (final line in ordered) item(line, checkbox: false)],
+        ),
+    ],
+    footer: 'Équivalents indicatifs : vérifiez la teinte en rayon.',
+  );
 }

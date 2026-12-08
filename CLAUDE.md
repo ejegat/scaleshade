@@ -111,7 +111,11 @@ Règles clés :
 - Photos par `PhotoStore` (`lib/core/files/photo_store.dart`), chemin relatif en base ; supprimer le fichier
   avec sa fiche. Pages de notice dans `manual_pages/kit_<id>/`, JPEG, côté max 2400 px.
 - Polices embarquées dans `assets/fonts` ; sources de l'icône dans `assets/icon/` (non embarquées).
-- Export réutilisable `core/export/` : `markdown.dart` (`markdownTable`), `share_file.dart` (`shareFile`).
+- Export générique (8.4) `core/export/` : `export_document.dart` (`ExportDocument` → sections → `ExportItem` à cocher
+  avec notes et pastille, `ExportTable`, `ExportParagraph` ; `exportMarkdown`, `exportPdf` page de téléphone
+  390 × 844 en Inter, `shareDocument(doc, ExportFormat)`), `export_dialog.dart` (`showExportDialog` : PDF ou
+  Markdown), `markdown.dart` (`markdownTable`), `share_file.dart`. La liste d'achats : `shoppingDocument`
+  (`shopping_list.dart`, suit le filtre par maquette, « Déjà commandé » en fin sans case) ; la 9c y passera un tableau.
   Recherche : `lib/core/utils/text_search.dart` (ignore casse, accents, tirets, points).
 
 ## Décisions en bref (détail et dates : `docs/decisions.md` ; ne pas rediscuter sans Eric)
@@ -147,12 +151,11 @@ Anciens widgets : `PillButton` pour interrupteurs et choix dans une ligne seulem
 | --- | --- | --- |
 | 0 à 6 | Socle, catalogue et stock, maquettes, notice, découpage, palette, établi | validées |
 | 7a–7e | Lecture des étapes et du tableau, parcours, déclaration des pièces, pose guidée, export YOLO | validées (7d : ergonomie à revoir plus tard) |
-| 8 | Achats : 8.1 stock et consommables, 8.2 besoins, 8.3 liste calculée, 8.4 export | 8.1 et 8.2 validées, 8.3 faite (à valider) |
+| 8 | Achats : 8.1 stock et consommables, 8.2 besoins, 8.3 liste calculée, 8.4 export | 8.1 à 8.3 validées, 8.4 faite (à valider) |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire |
 
 Suite, dans l'ordre convenu :
-1. **8.3** liste calculée (`PurchaseMarks`, `ShoppingItems` supprimée) : faite le 08/12/2026, à valider par Eric.
-   **8.4** export générique.
+1. **8.4** export générique (Markdown, PDF), réutilisable en 9c : fait le 08/12/2026, à valider par Eric.
 2. **Brique 9** : variantes (9a, 9b, 9c). À confirmer au début de la 9a : `baseScheme`, variante = couleur
    demandée, pastilles scindées numérotées 5a, 5b.
 3. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**
