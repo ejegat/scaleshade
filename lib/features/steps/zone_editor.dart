@@ -26,6 +26,10 @@ typedef EditorZone = ({
 /// parts plan), touched to correct it; [muted] ones are greyed.
 typedef EditorMark = ({int id, ZoneRect rect, bool muted});
 
+/// A box shown over the page and not editable here, in its colour: on the
+/// markers screen, the boxes taken from the guided entry (brick 7e).
+typedef FixedBox = ({ZoneRect rect, Color color});
+
 /// A zone read by the automatic reading, with the number of Eric's own step
 /// it overlaps (null when none).
 typedef PreviewZone = ({ZoneRect rect, int number, int? own});
@@ -59,6 +63,7 @@ class ZoneEditor extends StatefulWidget {
     this.previewZones = const [],
     this.marks = const [],
     this.onMarkTap,
+    this.fixedBoxes = const [],
     this.minSide = 0.02,
     this.maxZoom = 6,
     this.zoneColor,
@@ -78,6 +83,9 @@ class ZoneEditor extends StatefulWidget {
   /// Boxes drawn over the page, touched before the zones.
   final List<EditorMark> marks;
   final ValueChanged<int>? onMarkTap;
+
+  /// Boxes drawn over the page, untouchable.
+  final List<FixedBox> fixedBoxes;
 
   final ManualPage page;
 
@@ -491,6 +499,28 @@ class _ZoneEditorState extends State<ZoneEditor> {
                                               _labelHeight,
                                         ),
                                 ),
+                            for (final fixed in widget.fixedBoxes)
+                              box(
+                                Rect.fromLTWH(
+                                  fixed.rect.left,
+                                  fixed.rect.top,
+                                  fixed.rect.width,
+                                  fixed.rect.height,
+                                ).inflate(2 / page.height),
+                                IgnorePointer(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: fixed.color.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                      border: Border.all(
+                                        color: fixed.color,
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                             for (final mark in widget.marks)
                               box(
                                 Rect.fromLTWH(

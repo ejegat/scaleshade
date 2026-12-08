@@ -9,8 +9,9 @@
 /// labels/<name>.txt    one line per box: class cx cy w h (page fractions)
 /// ```
 ///
-/// Only the pages Eric marked as entirely checked go in, and only the boxes
-/// he checked: a proposed box never does.
+/// Only the ready pages go in (see [PageTraining.ready]): checked on the
+/// markers screen, or covered by the guided entry. A proposed box never
+/// does.
 library;
 
 import 'dart:io';
@@ -21,6 +22,7 @@ import 'package:drift/drift.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/files/photo_store.dart';
+import 'training_boxes.dart';
 
 /// YOLO class names, index = [MarkerKind.index] (names of spec 7.1).
 const yoloClassNames = [
@@ -33,20 +35,19 @@ const yoloClassNames = [
   'subassembly',
 ];
 
-/// The label file of a page: one line `class cx cy w h` per checked box,
-/// clipped to the page; proposed and empty boxes are left out.
-String yoloLabels(Iterable<PageMarker> markers) {
+/// The label file of a page: one line `class cx cy w h` per box, clipped
+/// to the page; empty boxes are left out.
+String yoloLabels(Iterable<TrainingBox> boxes) {
   String f(double v) => v.toStringAsFixed(6);
   final lines = <String>[];
-  for (final m in markers) {
-    if (m.isProposed) continue;
-    final left = m.left.clamp(0.0, 1.0);
-    final top = m.top.clamp(0.0, 1.0);
-    final right = (m.left + m.width).clamp(0.0, 1.0);
-    final bottom = (m.top + m.height).clamp(0.0, 1.0);
+  for (final (:kind, :rect, source: _) in boxes) {
+    final left = rect.left.clamp(0.0, 1.0);
+    final top = rect.top.clamp(0.0, 1.0);
+    final right = (rect.left + rect.width).clamp(0.0, 1.0);
+    final bottom = (rect.top + rect.height).clamp(0.0, 1.0);
     if (right - left <= 0 || bottom - top <= 0) continue;
     lines.add(
-      '${m.kind.index} ${f((left + right) / 2)} ${f((top + bottom) / 2)} '
+      '${kind.index} ${f((left + right) / 2)} ${f((top + bottom) / 2)} '
       '${f(right - left)} ${f(bottom - top)}',
     );
   }
@@ -89,50 +90,48 @@ String _csvCell(String value) => RegExp(r'[",;\n]').hasMatch(value)
 /// What an export holds.
 typedef TrainingExportSummary = ({File file, int pages, int boxes, int kits});
 
-/// How many pages are checked, in all kits.
-Future<int> countVerifiedPages(AppDatabase db) async {
-  final count = db.manualPages.id.count();
-  final row =
-      await (db.selectOnly(db.manualPages)
-            ..addColumns([count])
-            ..where(db.manualPages.verifiedAt.isNotNull()))
-          .getSingle();
-  return row.read(count) ?? 0;
+/// The ready pages of every kit, in kit and page order, with their kit and
+/// training boxes.
+Future<List<(Kit, ManualPage, PageTraining)>> readyPages(AppDatabase db) async {
+  final kits = await (db.select(
+    db.kits,
+  )..orderBy([(k) => OrderingTerm.asc(k.id)])).get();
+  final ready = <(Kit, ManualPage, PageTraining)>[];
+  for (final kit in kits) {
+    final training = await kitTraining(db, kit.id);
+    final pages =
+        await (db.select(db.manualPages)
+              ..where((p) => p.kitId.equals(kit.id))
+              ..orderBy([(p) => OrderingTerm.asc(p.pageNumber)]))
+            .get();
+    for (final page in pages) {
+      final t = training[page.id];
+      if (t != null && t.ready) ready.add((kit, page, t));
+    }
+  }
+  return ready;
 }
 
-/// Writes the .zip of the checked pages of every kit into [folder]. Returns
-/// null when no page is checked. A page whose image file is missing is
-/// left out.
+/// Writes the .zip of the ready pages of every kit into [folder]. Returns
+/// null when no page is ready. A page whose image file is missing is left
+/// out.
 Future<TrainingExportSummary?> exportTrainingData({
   required AppDatabase db,
   required PhotoStore store,
   required Directory folder,
   DateTime? now,
 }) async {
-  final rows =
-      await (db.select(db.manualPages).join([
-              innerJoin(db.kits, db.kits.id.equalsExp(db.manualPages.kitId)),
-            ])
-            ..where(db.manualPages.verifiedAt.isNotNull())
-            ..orderBy([
-              OrderingTerm.asc(db.manualPages.kitId),
-              OrderingTerm.asc(db.manualPages.pageNumber),
-            ]))
-          .get();
   final images = <(String, String)>[];
   final texts = <(String, String)>[];
-  final csv = ['file;kit;manufacturer;reference;page;verified_at;boxes'];
+  final csv = [
+    'file;kit;manufacturer;reference;page;checked;verified_at;boxes',
+  ];
   final kits = <int>{};
   var boxes = 0;
-  for (final row in rows) {
-    final page = row.readTable(db.manualPages);
-    final kit = row.readTable(db.kits);
+  for (final (kit, page, training) in await readyPages(db)) {
     final image = store.fileOf(page.imagePath);
     if (!image.existsSync()) continue;
-    final markers = await (db.select(
-      db.pageMarkers,
-    )..where((m) => m.pageId.equals(page.id))).get();
-    final labels = yoloLabels(markers);
+    final labels = yoloLabels(training.boxes);
     final count = labels.isEmpty ? 0 : '\n'.allMatches(labels).length;
     final name = exportPageName(kit, page);
     images.add((image.path, 'images/$name.jpg'));
@@ -144,7 +143,8 @@ Future<TrainingExportSummary?> exportTrainingData({
         kit.manufacturer,
         kit.reference,
         '${page.pageNumber}',
-        page.verifiedAt!.toIso8601String(),
+        training.checkedByHand ? 'markers' : 'entry',
+        page.verifiedAt?.toIso8601String() ?? '',
         '$count',
       ].map(_csvCell).join(';'),
     );

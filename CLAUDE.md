@@ -174,7 +174,7 @@ supprimé (remplacé par `PaintCard` / `PaintChoiceCard`).
 | Parcours | Statut en préparation, onglets dans l'ordre + « Prochaine étape » | validé |
 | 7c | Déclaration des pièces : onglet Pièces, par grappe ou numéro simple ; retrait de la lecture près des pièces et du plan | validée |
 | 7d | Pose guidée : 7d-1 modèle des poses à plusieurs couleurs, 7d-2 outils Pastille et Pièce | validée (ergonomie à revoir plus tard) |
-| 7e | Pages vérifiées et export YOLO : fait avec l'écran Repères ; à adapter aux saisies de la 7d | à adapter |
+| 7e | Pages vérifiées et export YOLO ; adapté à la saisie guidée (boîtes tirées de la saisie, repère de pièce trouvé à la pose) | faite (à valider) |
 | 8 | Achats refondus : 8.1 stock (pots fermés / ouverts) et consommables, 8.2 besoins, 8.3 liste calculée, 8.4 export | 8.1 validée |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire |
 
@@ -188,7 +188,7 @@ Ordre décidé avec Eric le 06/12/2026 (brique 7 révisée) :
    page scannée et l'empêchent de repérer toutes les couleurs ; à régler dans la 7d (pastilles plus petites ou
    translucides, masquables). `placement_screen` et ses dialogues passent au style « Nuancier » après la 7d-2
    (hors migration par lots).
-3. **7e** export d'entraînement adapté aux saisies.
+3. **7e** export d'entraînement adapté aux saisies : fait le 08/12/2026 (à valider).
 4. **Brique 8** achats (prompt séparé d'Eric ; 8.1 stock validée) : 8.2 onglet Besoins
    (`KitExtraNeeds`), 8.3 liste calculée (`PurchaseMarks`, suppression de `ShoppingItems`), 8.4 export générique.
    `shopping_screen` est refait en 8.3 directement dans le style « Nuancier » (hors migration par lots).5. **Brique 9** : variantes (9a, 9b, 9c).
@@ -203,7 +203,7 @@ pages 6 à 10).
 
 **Base**
 - Après une modification de `lib/core/database/tables.dart` : `dart run build_runner build`, monter
-  `schemaVersion` (21 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
+  `schemaVersion` (22 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
   coupées pendant `onUpgrade`. Tester une migration sur une copie de la vraie base avant la tablette
   (`test/migration_test.dart`).
 - `KitStatus` est stocké par son nom (ajouter une valeur ne demande pas de migration).
@@ -280,7 +280,16 @@ pages 6 à 10).
   - Tableau : `colour_table.dart` (Platz, Tamiya), `flag_table.dart` (Revell) ; `ColourTableRows.label` = repère
     imprimé, `code` = code catalogue ; `ColourCodeProfile.forKit` (marque inconnue = format demandé). Les petites
     cases sont agrandies avec seuil propre avant ML Kit.
-- `markers/` (7e) : `PageMarkers` (sorte `MarkerKind`, boîte en fractions, `isProposed`), `ManualPages.verifiedAt`.
+- `markers/` (7e) : `training_boxes.dart` (`kitTraining`, `kitTrainingProvider`, `PageTraining`) tire les boîtes
+  de la saisie : marques de couleur, repères des pièces posées (`Placements.label*`), numéros et cadres d'étape lus
+  dans les zones d'Eric, lignes du tableau ; un doublon d'une boîte tracée (même sorte, recouvrement > 50 %) est
+  écarté. Page **prête** = vérifiée à la main (`verifiedAt`) ou couverte par la saisie : des étapes, toutes
+  vérifiées, chaque pièce posée avec sa boîte, chaque étape qui commence sur la page avec son numéro, tableau sans
+  ligne à vérifier. Une page de tableau seul se vérifie à la main. L'écran Repères montre ces boîtes en trait plein
+  (non modifiables) et ce qui manque ; `propose` ne propose plus ce que la saisie encadre. Repère de pièce :
+  `placements/label_box.dart` (`findLabelBox`, Dart pur : caractères autour du point touché, case couleur pleine
+  exclue et toucher sur une case → rien), lancé par `PlacementRepository.boxLabel` (isolate) à la pose et au
+  déplacement ; les poses d'avant la 22 n'en ont pas (point sur la case couleur). `PageMarkers` (sorte `MarkerKind`, boîte en fractions, `isProposed`), `ManualPages.verifiedAt`.
   `proposedMarkers` tire les boîtes de la lecture enregistrée (`stepMarks`, `frames` si Revell, `codeMarks`,
   `partLabels`) ; `MarkerRepository.propose` seulement sur une page sans repère et non vérifiée ; `move`/`setKind`
   valident ; `setVerified` lève `ProposedMarkersLeft`. `markers_screen.dart` réutilise `ZoneEditor` (`minSide`,

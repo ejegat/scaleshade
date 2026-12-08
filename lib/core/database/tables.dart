@@ -392,6 +392,15 @@ class Placements extends Table {
   /// Point of the part's reference on the page.
   RealColumn get x => real()();
   RealColumn get y => real()();
+
+  /// Box of the printed reference around the point, found in the page image
+  /// (brick 7e), fractions of the page; null while not found (a placement
+  /// from before 7e, whose point is on a colour mark, or nothing
+  /// character-like at the point). Exported as a `partLabel`.
+  RealColumn get labelLeft => real().nullable()();
+  RealColumn get labelTop => real().nullable()();
+  RealColumn get labelWidth => real().nullable()();
+  RealColumn get labelHeight => real().nullable()();
 }
 
 /// A colour of a placed part at its step. Carries the "painted" state: a

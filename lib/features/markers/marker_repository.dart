@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
 import '../steps/step_repository.dart' show ZoneRect;
+import 'training_boxes.dart';
 
 /// Thrown when a page with proposed boxes left is marked as checked.
 class ProposedMarkersLeft implements Exception {
@@ -94,7 +95,8 @@ class MarkerRepository {
   }
 
   /// Proposes the boxes the reading found on a page that has none yet and
-  /// is not checked. Returns how many were proposed.
+  /// is not checked, except those the guided entry already boxes. Returns
+  /// how many were proposed.
   Future<int> propose(int pageId) {
     return _db.transaction(() async {
       final page = await (_db.select(
@@ -109,7 +111,15 @@ class MarkerRepository {
         _db.pageReadings,
       )..where((r) => r.pageId.equals(pageId))).getSingleOrNull();
       if (reading == null) return 0;
-      final proposed = proposedMarkers(reading.resultJson);
+      final entered =
+          (await kitTraining(_db, page.kitId))[pageId]?.boxes ?? const [];
+      final proposed = [
+        for (final p in proposedMarkers(reading.resultJson))
+          if (!entered.any(
+            (e) => e.kind == p.kind && overlapRatio(e.rect, p.rect) > 0.5,
+          ))
+            p,
+      ];
       for (final p in proposed) {
         await _db
             .into(_db.pageMarkers)

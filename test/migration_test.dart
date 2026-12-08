@@ -622,7 +622,67 @@ void main() {
       expect(mark.left, closeTo(0.69, 1e-9));
       expect((mark.top, mark.width), (0, 0.02));
       expect((await db.select(db.stepZones).getSingle()).isVerified, isFalse);
+      expect(b2Placed.placement.labelLeft, isNull);
       await db.close();
     },
   );
+
+  test('21 → 22: placed parts get a box for their reference', () async {
+    final file = File('${dir.path}/db.sqlite');
+    var db = AppDatabase(NativeDatabase(file));
+    final kitId = await KitRepository(db).addKit(
+      name: 'Audi R8',
+      manufacturer: 'Nunu Model',
+      reference: 'PN24001',
+      scale: '1/24',
+      status: KitStatus.preparing,
+    );
+    final pageId = await db
+        .into(db.manualPages)
+        .insert(
+          ManualPagesCompanion.insert(
+            kitId: kitId,
+            pageNumber: 1,
+            imagePath: 'p1.jpg',
+          ),
+        );
+    await StepRepository(db)
+        .addStep(kitId, pageId, (left: 0, top: 0, width: 1, height: 1));
+    final stepId = (await db.select(db.buildSteps).getSingle()).id;
+    final placements = PlacementRepository(db);
+    final partId = await PartsRepository(db).ensurePart(kitId, 'B2');
+    final id = await placements.placePart(
+      stepId: stepId,
+      pageId: pageId,
+      partId: partId,
+      x: 0.2,
+      y: 0.3,
+    );
+    for (final column in ['left', 'top', 'width', 'height']) {
+      await db.customStatement(
+        'ALTER TABLE placements DROP COLUMN label_$column',
+      );
+    }
+    await db.customStatement('PRAGMA user_version = 21');
+    await db.close();
+
+    db = AppDatabase(NativeDatabase(file));
+    final repo = PlacementRepository(db);
+    var placement = (await db.select(db.placements).getSingle());
+    expect((placement.id, placement.x, placement.labelLeft), (id, 0.2, null));
+    await repo.setLabelBox(
+      id,
+      (left: 0.19, top: 0.29, width: 0.03, height: 0.02),
+      x: 0.2,
+      y: 0.3,
+    );
+    placement = await db.select(db.placements).getSingle();
+    expect(placement.labelWidth, 0.03);
+    // A box found for a point the part has left is not kept; moving clears.
+    await repo.setLabelBox(id, null, x: 0.5, y: 0.5);
+    expect((await db.select(db.placements).getSingle()).labelWidth, 0.03);
+    await repo.movePlacement(id, 0.5, 0.5);
+    expect((await db.select(db.placements).getSingle()).labelWidth, isNull);
+    await db.close();
+  });
 }

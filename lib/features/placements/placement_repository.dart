@@ -1,8 +1,12 @@
+import 'dart:isolate';
+
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
+import '../../core/files/photo_store.dart';
+import 'label_box.dart';
 import '../parts/parts_repository.dart';
 
 export '../parts/parts_repository.dart'
@@ -304,9 +308,67 @@ class PlacementRepository {
   }
 
   /// Moves a placed part on its page.
+  /// Moves a placed part to a new point; its reference's box is found
+  /// again ([boxLabel]).
   Future<void> movePlacement(int placementId, double x, double y) {
-    return (_db.update(_db.placements)..where((p) => p.id.equals(placementId)))
-        .write(PlacementsCompanion(x: Value(x), y: Value(y)));
+    return (_db.update(
+      _db.placements,
+    )..where((p) => p.id.equals(placementId))).write(
+      PlacementsCompanion(
+        x: Value(x),
+        y: Value(y),
+        labelLeft: const Value(null),
+        labelTop: const Value(null),
+        labelWidth: const Value(null),
+        labelHeight: const Value(null),
+      ),
+    );
+  }
+
+  /// Finds the box of the printed reference at a placement's point, in the
+  /// page image (background isolate), and keeps it unless the part moved
+  /// meanwhile. Returns the box; null when none was found.
+  Future<LabelBox?> boxLabel(int placementId, PhotoStore store) async {
+    final query = _db.select(_db.placements).join([
+      innerJoin(
+        _db.manualPages,
+        _db.manualPages.id.equalsExp(_db.placements.pageId),
+      ),
+    ])..where(_db.placements.id.equals(placementId));
+    final row = await query.getSingleOrNull();
+    if (row == null) return null;
+    final placement = row.readTable(_db.placements);
+    final file = store.fileOf(row.readTable(_db.manualPages).imagePath);
+    if (!await file.exists()) return null;
+    final bytes = await file.readAsBytes();
+    final (x, y) = (placement.x, placement.y);
+    final box = await Isolate.run(() => findLabelBoxInImage(bytes, x, y));
+    await setLabelBox(placementId, box, x: x, y: y);
+    return box;
+  }
+
+  /// Sets the box of a placement's printed reference, if it is still at
+  /// point [x], [y] when given.
+  Future<void> setLabelBox(
+    int placementId,
+    LabelBox? box, {
+    double? x,
+    double? y,
+  }) {
+    return (_db.update(_db.placements)..where(
+          (p) =>
+              p.id.equals(placementId) &
+              (x == null ? const Constant(true) : p.x.equals(x)) &
+              (y == null ? const Constant(true) : p.y.equals(y)),
+        ))
+        .write(
+          PlacementsCompanion(
+            labelLeft: Value(box?.left),
+            labelTop: Value(box?.top),
+            labelWidth: Value(box?.width),
+            labelHeight: Value(box?.height),
+          ),
+        );
   }
 
   /// Removes one colour of a placed part; the placement goes with its last

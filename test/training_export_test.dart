@@ -9,36 +9,30 @@ import 'package:scaleshade/core/database/app_database.dart';
 import 'package:scaleshade/core/files/photo_store.dart';
 import 'package:scaleshade/features/kits/kit_repository.dart';
 import 'package:scaleshade/features/markers/marker_repository.dart';
+import 'package:scaleshade/features/markers/training_boxes.dart';
 import 'package:scaleshade/features/markers/training_export.dart';
 
-PageMarker _marker(
+TrainingBox _box(
   MarkerKind kind,
   double left,
   double top,
   double width,
-  double height, {
-  bool proposed = false,
-}) => PageMarker(
-  id: 0,
-  pageId: 1,
+  double height,
+) => (
   kind: kind,
-  left: left,
-  top: top,
-  width: width,
-  height: height,
-  isProposed: proposed,
+  rect: (left: left, top: top, width: width, height: height),
+  source: TrainingSource.drawn,
 );
 
 void main() {
-  test('label lines: centre and size, clipped, no proposed box', () {
+  test('label lines: centre and size, clipped', () {
     expect(
       yoloLabels([
-        _marker(MarkerKind.colourMarker, 0.4, 0.2, 0.02, 0.01),
-        _marker(MarkerKind.stepNumber, 0.1, 0.1, 0.03, 0.03, proposed: true),
+        _box(MarkerKind.colourMarker, 0.4, 0.2, 0.02, 0.01),
         // Half out of the page: only the part on it.
-        _marker(MarkerKind.subassembly, 0.98, 0.5, 0.04, 0.02),
+        _box(MarkerKind.subassembly, 0.98, 0.5, 0.04, 0.02),
         // Out of the page: left out.
-        _marker(MarkerKind.partLabel, 1.2, 0.5, 0.04, 0.02),
+        _box(MarkerKind.partLabel, 1.2, 0.5, 0.04, 0.02),
       ]),
       '3 0.410000 0.205000 0.020000 0.010000\n'
       '6 0.990000 0.510000 0.020000 0.020000\n',
@@ -138,7 +132,7 @@ void main() {
     for (final page in [p3, s6, missing]) {
       await markers.setVerified(page, true);
     }
-    expect(await countVerifiedPages(db), 3);
+    expect(await readyPages(db), hasLength(3));
 
     final summary = (await exportTrainingData(
       db: db,

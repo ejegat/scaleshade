@@ -5426,8 +5426,63 @@ class $PlacementsTable extends Placements
     type: DriftSqlType.double,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _labelLeftMeta = const VerificationMeta(
+    'labelLeft',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, stepId, partId, pageId, x, y];
+  late final GeneratedColumn<double> labelLeft = GeneratedColumn<double>(
+    'label_left',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _labelTopMeta = const VerificationMeta(
+    'labelTop',
+  );
+  @override
+  late final GeneratedColumn<double> labelTop = GeneratedColumn<double>(
+    'label_top',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _labelWidthMeta = const VerificationMeta(
+    'labelWidth',
+  );
+  @override
+  late final GeneratedColumn<double> labelWidth = GeneratedColumn<double>(
+    'label_width',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _labelHeightMeta = const VerificationMeta(
+    'labelHeight',
+  );
+  @override
+  late final GeneratedColumn<double> labelHeight = GeneratedColumn<double>(
+    'label_height',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    stepId,
+    partId,
+    pageId,
+    x,
+    y,
+    labelLeft,
+    labelTop,
+    labelWidth,
+    labelHeight,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -5477,6 +5532,33 @@ class $PlacementsTable extends Placements
     } else if (isInserting) {
       context.missing(_yMeta);
     }
+    if (data.containsKey('label_left')) {
+      context.handle(
+        _labelLeftMeta,
+        labelLeft.isAcceptableOrUnknown(data['label_left']!, _labelLeftMeta),
+      );
+    }
+    if (data.containsKey('label_top')) {
+      context.handle(
+        _labelTopMeta,
+        labelTop.isAcceptableOrUnknown(data['label_top']!, _labelTopMeta),
+      );
+    }
+    if (data.containsKey('label_width')) {
+      context.handle(
+        _labelWidthMeta,
+        labelWidth.isAcceptableOrUnknown(data['label_width']!, _labelWidthMeta),
+      );
+    }
+    if (data.containsKey('label_height')) {
+      context.handle(
+        _labelHeightMeta,
+        labelHeight.isAcceptableOrUnknown(
+          data['label_height']!,
+          _labelHeightMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -5510,6 +5592,22 @@ class $PlacementsTable extends Placements
         DriftSqlType.double,
         data['${effectivePrefix}y'],
       )!,
+      labelLeft: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}label_left'],
+      ),
+      labelTop: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}label_top'],
+      ),
+      labelWidth: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}label_width'],
+      ),
+      labelHeight: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}label_height'],
+      ),
     );
   }
 
@@ -5533,6 +5631,15 @@ class Placement extends DataClass implements Insertable<Placement> {
   /// Point of the part's reference on the page.
   final double x;
   final double y;
+
+  /// Box of the printed reference around the point, found in the page image
+  /// (brick 7e), fractions of the page; null while not found (a placement
+  /// from before 7e, whose point is on a colour mark, or nothing
+  /// character-like at the point). Exported as a `partLabel`.
+  final double? labelLeft;
+  final double? labelTop;
+  final double? labelWidth;
+  final double? labelHeight;
   const Placement({
     required this.id,
     required this.stepId,
@@ -5540,6 +5647,10 @@ class Placement extends DataClass implements Insertable<Placement> {
     required this.pageId,
     required this.x,
     required this.y,
+    this.labelLeft,
+    this.labelTop,
+    this.labelWidth,
+    this.labelHeight,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5550,6 +5661,18 @@ class Placement extends DataClass implements Insertable<Placement> {
     map['page_id'] = Variable<int>(pageId);
     map['x'] = Variable<double>(x);
     map['y'] = Variable<double>(y);
+    if (!nullToAbsent || labelLeft != null) {
+      map['label_left'] = Variable<double>(labelLeft);
+    }
+    if (!nullToAbsent || labelTop != null) {
+      map['label_top'] = Variable<double>(labelTop);
+    }
+    if (!nullToAbsent || labelWidth != null) {
+      map['label_width'] = Variable<double>(labelWidth);
+    }
+    if (!nullToAbsent || labelHeight != null) {
+      map['label_height'] = Variable<double>(labelHeight);
+    }
     return map;
   }
 
@@ -5561,6 +5684,18 @@ class Placement extends DataClass implements Insertable<Placement> {
       pageId: Value(pageId),
       x: Value(x),
       y: Value(y),
+      labelLeft: labelLeft == null && nullToAbsent
+          ? const Value.absent()
+          : Value(labelLeft),
+      labelTop: labelTop == null && nullToAbsent
+          ? const Value.absent()
+          : Value(labelTop),
+      labelWidth: labelWidth == null && nullToAbsent
+          ? const Value.absent()
+          : Value(labelWidth),
+      labelHeight: labelHeight == null && nullToAbsent
+          ? const Value.absent()
+          : Value(labelHeight),
     );
   }
 
@@ -5576,6 +5711,10 @@ class Placement extends DataClass implements Insertable<Placement> {
       pageId: serializer.fromJson<int>(json['pageId']),
       x: serializer.fromJson<double>(json['x']),
       y: serializer.fromJson<double>(json['y']),
+      labelLeft: serializer.fromJson<double?>(json['labelLeft']),
+      labelTop: serializer.fromJson<double?>(json['labelTop']),
+      labelWidth: serializer.fromJson<double?>(json['labelWidth']),
+      labelHeight: serializer.fromJson<double?>(json['labelHeight']),
     );
   }
   @override
@@ -5588,6 +5727,10 @@ class Placement extends DataClass implements Insertable<Placement> {
       'pageId': serializer.toJson<int>(pageId),
       'x': serializer.toJson<double>(x),
       'y': serializer.toJson<double>(y),
+      'labelLeft': serializer.toJson<double?>(labelLeft),
+      'labelTop': serializer.toJson<double?>(labelTop),
+      'labelWidth': serializer.toJson<double?>(labelWidth),
+      'labelHeight': serializer.toJson<double?>(labelHeight),
     };
   }
 
@@ -5598,6 +5741,10 @@ class Placement extends DataClass implements Insertable<Placement> {
     int? pageId,
     double? x,
     double? y,
+    Value<double?> labelLeft = const Value.absent(),
+    Value<double?> labelTop = const Value.absent(),
+    Value<double?> labelWidth = const Value.absent(),
+    Value<double?> labelHeight = const Value.absent(),
   }) => Placement(
     id: id ?? this.id,
     stepId: stepId ?? this.stepId,
@@ -5605,6 +5752,10 @@ class Placement extends DataClass implements Insertable<Placement> {
     pageId: pageId ?? this.pageId,
     x: x ?? this.x,
     y: y ?? this.y,
+    labelLeft: labelLeft.present ? labelLeft.value : this.labelLeft,
+    labelTop: labelTop.present ? labelTop.value : this.labelTop,
+    labelWidth: labelWidth.present ? labelWidth.value : this.labelWidth,
+    labelHeight: labelHeight.present ? labelHeight.value : this.labelHeight,
   );
   Placement copyWithCompanion(PlacementsCompanion data) {
     return Placement(
@@ -5614,6 +5765,14 @@ class Placement extends DataClass implements Insertable<Placement> {
       pageId: data.pageId.present ? data.pageId.value : this.pageId,
       x: data.x.present ? data.x.value : this.x,
       y: data.y.present ? data.y.value : this.y,
+      labelLeft: data.labelLeft.present ? data.labelLeft.value : this.labelLeft,
+      labelTop: data.labelTop.present ? data.labelTop.value : this.labelTop,
+      labelWidth: data.labelWidth.present
+          ? data.labelWidth.value
+          : this.labelWidth,
+      labelHeight: data.labelHeight.present
+          ? data.labelHeight.value
+          : this.labelHeight,
     );
   }
 
@@ -5625,13 +5784,28 @@ class Placement extends DataClass implements Insertable<Placement> {
           ..write('partId: $partId, ')
           ..write('pageId: $pageId, ')
           ..write('x: $x, ')
-          ..write('y: $y')
+          ..write('y: $y, ')
+          ..write('labelLeft: $labelLeft, ')
+          ..write('labelTop: $labelTop, ')
+          ..write('labelWidth: $labelWidth, ')
+          ..write('labelHeight: $labelHeight')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, stepId, partId, pageId, x, y);
+  int get hashCode => Object.hash(
+    id,
+    stepId,
+    partId,
+    pageId,
+    x,
+    y,
+    labelLeft,
+    labelTop,
+    labelWidth,
+    labelHeight,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -5641,7 +5815,11 @@ class Placement extends DataClass implements Insertable<Placement> {
           other.partId == this.partId &&
           other.pageId == this.pageId &&
           other.x == this.x &&
-          other.y == this.y);
+          other.y == this.y &&
+          other.labelLeft == this.labelLeft &&
+          other.labelTop == this.labelTop &&
+          other.labelWidth == this.labelWidth &&
+          other.labelHeight == this.labelHeight);
 }
 
 class PlacementsCompanion extends UpdateCompanion<Placement> {
@@ -5651,6 +5829,10 @@ class PlacementsCompanion extends UpdateCompanion<Placement> {
   final Value<int> pageId;
   final Value<double> x;
   final Value<double> y;
+  final Value<double?> labelLeft;
+  final Value<double?> labelTop;
+  final Value<double?> labelWidth;
+  final Value<double?> labelHeight;
   const PlacementsCompanion({
     this.id = const Value.absent(),
     this.stepId = const Value.absent(),
@@ -5658,6 +5840,10 @@ class PlacementsCompanion extends UpdateCompanion<Placement> {
     this.pageId = const Value.absent(),
     this.x = const Value.absent(),
     this.y = const Value.absent(),
+    this.labelLeft = const Value.absent(),
+    this.labelTop = const Value.absent(),
+    this.labelWidth = const Value.absent(),
+    this.labelHeight = const Value.absent(),
   });
   PlacementsCompanion.insert({
     this.id = const Value.absent(),
@@ -5666,6 +5852,10 @@ class PlacementsCompanion extends UpdateCompanion<Placement> {
     required int pageId,
     required double x,
     required double y,
+    this.labelLeft = const Value.absent(),
+    this.labelTop = const Value.absent(),
+    this.labelWidth = const Value.absent(),
+    this.labelHeight = const Value.absent(),
   }) : stepId = Value(stepId),
        partId = Value(partId),
        pageId = Value(pageId),
@@ -5678,6 +5868,10 @@ class PlacementsCompanion extends UpdateCompanion<Placement> {
     Expression<int>? pageId,
     Expression<double>? x,
     Expression<double>? y,
+    Expression<double>? labelLeft,
+    Expression<double>? labelTop,
+    Expression<double>? labelWidth,
+    Expression<double>? labelHeight,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -5686,6 +5880,10 @@ class PlacementsCompanion extends UpdateCompanion<Placement> {
       if (pageId != null) 'page_id': pageId,
       if (x != null) 'x': x,
       if (y != null) 'y': y,
+      if (labelLeft != null) 'label_left': labelLeft,
+      if (labelTop != null) 'label_top': labelTop,
+      if (labelWidth != null) 'label_width': labelWidth,
+      if (labelHeight != null) 'label_height': labelHeight,
     });
   }
 
@@ -5696,6 +5894,10 @@ class PlacementsCompanion extends UpdateCompanion<Placement> {
     Value<int>? pageId,
     Value<double>? x,
     Value<double>? y,
+    Value<double?>? labelLeft,
+    Value<double?>? labelTop,
+    Value<double?>? labelWidth,
+    Value<double?>? labelHeight,
   }) {
     return PlacementsCompanion(
       id: id ?? this.id,
@@ -5704,6 +5906,10 @@ class PlacementsCompanion extends UpdateCompanion<Placement> {
       pageId: pageId ?? this.pageId,
       x: x ?? this.x,
       y: y ?? this.y,
+      labelLeft: labelLeft ?? this.labelLeft,
+      labelTop: labelTop ?? this.labelTop,
+      labelWidth: labelWidth ?? this.labelWidth,
+      labelHeight: labelHeight ?? this.labelHeight,
     );
   }
 
@@ -5728,6 +5934,18 @@ class PlacementsCompanion extends UpdateCompanion<Placement> {
     if (y.present) {
       map['y'] = Variable<double>(y.value);
     }
+    if (labelLeft.present) {
+      map['label_left'] = Variable<double>(labelLeft.value);
+    }
+    if (labelTop.present) {
+      map['label_top'] = Variable<double>(labelTop.value);
+    }
+    if (labelWidth.present) {
+      map['label_width'] = Variable<double>(labelWidth.value);
+    }
+    if (labelHeight.present) {
+      map['label_height'] = Variable<double>(labelHeight.value);
+    }
     return map;
   }
 
@@ -5739,7 +5957,11 @@ class PlacementsCompanion extends UpdateCompanion<Placement> {
           ..write('partId: $partId, ')
           ..write('pageId: $pageId, ')
           ..write('x: $x, ')
-          ..write('y: $y')
+          ..write('y: $y, ')
+          ..write('labelLeft: $labelLeft, ')
+          ..write('labelTop: $labelTop, ')
+          ..write('labelWidth: $labelWidth, ')
+          ..write('labelHeight: $labelHeight')
           ..write(')'))
         .toString();
   }
@@ -15423,6 +15645,10 @@ typedef $$PlacementsTableCreateCompanionBuilder = PlacementsCompanion Function({
   required int pageId,
   required double x,
   required double y,
+  Value<double?> labelLeft,
+  Value<double?> labelTop,
+  Value<double?> labelWidth,
+  Value<double?> labelHeight,
 });
 typedef $$PlacementsTableUpdateCompanionBuilder = PlacementsCompanion Function({
   Value<int> id,
@@ -15431,6 +15657,10 @@ typedef $$PlacementsTableUpdateCompanionBuilder = PlacementsCompanion Function({
   Value<int> pageId,
   Value<double> x,
   Value<double> y,
+  Value<double?> labelLeft,
+  Value<double?> labelTop,
+  Value<double?> labelWidth,
+  Value<double?> labelHeight,
 });
 
 final class $$PlacementsTableReferences
@@ -15530,6 +15760,26 @@ class $$PlacementsTableFilterComposer
 
   ColumnFilters<double> get y => $composableBuilder(
     column: $table.y,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get labelLeft => $composableBuilder(
+    column: $table.labelLeft,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get labelTop => $composableBuilder(
+    column: $table.labelTop,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get labelWidth => $composableBuilder(
+    column: $table.labelWidth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get labelHeight => $composableBuilder(
+    column: $table.labelHeight,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -15652,6 +15902,26 @@ class $$PlacementsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get labelLeft => $composableBuilder(
+    column: $table.labelLeft,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get labelTop => $composableBuilder(
+    column: $table.labelTop,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get labelWidth => $composableBuilder(
+    column: $table.labelWidth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get labelHeight => $composableBuilder(
+    column: $table.labelHeight,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$BuildStepsTableOrderingComposer get stepId {
     final $$BuildStepsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -15739,6 +16009,22 @@ class $$PlacementsTableAnnotationComposer
 
   GeneratedColumn<double> get y =>
       $composableBuilder(column: $table.y, builder: (column) => column);
+
+  GeneratedColumn<double> get labelLeft =>
+      $composableBuilder(column: $table.labelLeft, builder: (column) => column);
+
+  GeneratedColumn<double> get labelTop =>
+      $composableBuilder(column: $table.labelTop, builder: (column) => column);
+
+  GeneratedColumn<double> get labelWidth => $composableBuilder(
+    column: $table.labelWidth,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get labelHeight => $composableBuilder(
+    column: $table.labelHeight,
+    builder: (column) => column,
+  );
 
   $$BuildStepsTableAnnotationComposer get stepId {
     final $$BuildStepsTableAnnotationComposer composer = $composerBuilder(
@@ -15874,6 +16160,10 @@ class $$PlacementsTableTableManager
                 Value<int> pageId = const Value.absent(),
                 Value<double> x = const Value.absent(),
                 Value<double> y = const Value.absent(),
+                Value<double?> labelLeft = const Value.absent(),
+                Value<double?> labelTop = const Value.absent(),
+                Value<double?> labelWidth = const Value.absent(),
+                Value<double?> labelHeight = const Value.absent(),
               }) => PlacementsCompanion(
                 id: id,
                 stepId: stepId,
@@ -15881,6 +16171,10 @@ class $$PlacementsTableTableManager
                 pageId: pageId,
                 x: x,
                 y: y,
+                labelLeft: labelLeft,
+                labelTop: labelTop,
+                labelWidth: labelWidth,
+                labelHeight: labelHeight,
               ),
           createCompanionCallback:
               ({
@@ -15890,6 +16184,10 @@ class $$PlacementsTableTableManager
                 required int pageId,
                 required double x,
                 required double y,
+                Value<double?> labelLeft = const Value.absent(),
+                Value<double?> labelTop = const Value.absent(),
+                Value<double?> labelWidth = const Value.absent(),
+                Value<double?> labelHeight = const Value.absent(),
               }) => PlacementsCompanion.insert(
                 id: id,
                 stepId: stepId,
@@ -15897,6 +16195,10 @@ class $$PlacementsTableTableManager
                 pageId: pageId,
                 x: x,
                 y: y,
+                labelLeft: labelLeft,
+                labelTop: labelTop,
+                labelWidth: labelWidth,
+                labelHeight: labelHeight,
               ),
           withReferenceMapper: (p0) => p0
               .map(

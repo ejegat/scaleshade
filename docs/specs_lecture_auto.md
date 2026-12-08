@@ -153,7 +153,11 @@ Une pose porte maintenant plusieurs couleurs. Dans `docs/specs_variantes.md`, «
     **Faite le 07/12/2026, validée le 08/12/2026** (ergonomie jugée « un peu bizarre », à revoir plus tard). Choix : la pré-sélection prend les marques à moins de 8 % de la largeur
     de la page ; une marque est « sans pièce » si aucune pièce de l'étape n'a sa couleur ; « Étape vérifiée »
     passe à l'étape suivante ; une marque touchée se change de couleur, s'agrandit, se réduit ou se retire.
-- **7e — Export d'entraînement** adapté aux saisies de la 7d (l'écran Repères reste tel quel d'ici là).
+- **7e — Export d'entraînement** adapté aux saisies de la 7d. **Faite le 08/12/2026** (à valider). Choix
+  validés par Eric : boîte du repère de pièce trouvée automatiquement autour du point touché (rien si le point est
+  sur une case couleur ; les poses d'avant n'en ont pas, « Déplacer » la recalcule) ; page prête quand ses étapes
+  sont vérifiées et tout y est encadré, ou vérifiée à la main dans l'écran Repères (toujours le cas d'une page de
+  tableau seul) ; l'écran Repères complète ce que la saisie ne couvre pas (numéro d'étape non lu, etc.).
 - Puis brique 8 (achats ; 8.1 stock validée le 06/12/2026, puis 8.2 besoins, 8.3 liste calculée, 8.4 export),
   brique 9 (variantes), détecteur de repères (dès 10 à 20 notices vérifiées), reconstruction du catalogue avec
   Revell.

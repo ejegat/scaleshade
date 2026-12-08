@@ -69,7 +69,7 @@ class AppDatabase extends _$AppDatabase {
   /// 21. Brick 7d-1: a placement is a part at a step with several colours,
   ///     each painted or not; colour marks; checked step zones.
   @override
-  int get schemaVersion => 21;
+  int get schemaVersion => 22;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -231,7 +231,11 @@ class AppDatabase extends _$AppDatabase {
         );
       }
       if (from < 20) await _declaredParts(m);
-      if (from < 21) await _placedParts(m);
+      if (from < 21) {
+        await _placedParts(m);
+      } else if (from < 22) {
+        await _labelBoxes(m);
+      }
     },
     beforeOpen: (details) async {
       // SQLite ignores foreign keys unless asked to enforce them.
@@ -322,6 +326,24 @@ class AppDatabase extends _$AppDatabase {
     ]) {
       await customStatement(statement);
     }
-    await m.alterTable(TableMigration(placements));
+    await m.alterTable(
+      TableMigration(placements, newColumns: _labelBoxColumns),
+    );
+  }
+
+  List<GeneratedColumn> get _labelBoxColumns => [
+    placements.labelLeft,
+    placements.labelTop,
+    placements.labelWidth,
+    placements.labelHeight,
+  ];
+
+  /// Version 22 (brick 7e): the box of a placed part's printed reference,
+  /// found when the part is placed. Placements from before have none: their
+  /// point was the colour's, not the reference's.
+  Future<void> _labelBoxes(Migrator m) async {
+    for (final column in _labelBoxColumns) {
+      await m.addColumn(placements, column);
+    }
   }
 }

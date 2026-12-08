@@ -18,6 +18,7 @@ import '../manual/manual_repository.dart';
 import '../steps/step_repository.dart' show ZoneRect;
 import '../steps/zone_editor.dart';
 import 'marker_repository.dart';
+import 'training_boxes.dart';
 import 'training_export.dart';
 
 /// Colour of each kind of marker on the page (orange stays for the
@@ -32,9 +33,10 @@ const markerColours = {
   MarkerKind.subassembly: Color(0xFFD0217A),
 };
 
-/// The markers of the manual's pages, boxed one by one to train the
-/// marker detector (brick 7e): the reading proposes boxes, Eric checks
-/// them, draws the missing ones and marks the page as entirely checked.
+/// The markers of the manual's pages, boxed to train the marker detector
+/// (brick 7e). The guided entry gives most boxes (colour marks, placed
+/// parts, step numbers read, colour table), shown untouchable; here Eric
+/// draws what it does not cover, or checks a page entirely by hand.
 class MarkersScreen extends ConsumerStatefulWidget {
   const MarkersScreen({super.key, required this.kitId, this.initialPageId});
 
@@ -112,12 +114,12 @@ class _MarkersScreenState extends ConsumerState<MarkersScreen> {
   Future<void> _export() async {
     final db = ref.read(databaseProvider);
     final store = await ref.read(photoStoreProvider.future);
-    final verified = await countVerifiedPages(db);
+    final ready = (await readyPages(db)).length;
     if (!mounted) return;
-    if (verified == 0) {
+    if (ready == 0) {
       _snack(
-        'Aucune page vérifiée pour l’instant : marquez d’abord une page '
-        '« entièrement vérifiée ».',
+        'Aucune page prête pour l’instant : vérifiez les étapes d’une page '
+        'sur l’écran Pastilles, ou marquez-la « entièrement vérifiée » ici.',
       );
       return;
     }
@@ -156,8 +158,7 @@ class _MarkersScreenState extends ConsumerState<MarkersScreen> {
       return;
     }
     final text =
-        '${plural(summary.pages, 'page')} vérifiée'
-        '${summary.pages > 1 ? 's' : ''}, '
+        '${plural(summary.pages, 'page')}, '
         '${plural(summary.boxes, 'repère')}, '
         '${plural(summary.kits, 'maquette')}';
     await SharePlus.instance.share(
@@ -190,13 +191,23 @@ class _MarkersScreenState extends ConsumerState<MarkersScreen> {
         ? const <PageMarker>[]
         : byPage[page.id] ?? const <PageMarker>[];
     final selected = markers.where((m) => m.id == _selectedId).firstOrNull;
-    final verifiedCount = pages.where((p) => p.verifiedAt != null).length;
+    final training =
+        ref.watch(kitTrainingProvider(widget.kitId)).value ??
+        const <int, PageTraining>{};
+    final pageTraining = page == null ? null : training[page.id];
+    final entered = [
+      for (final b in pageTraining?.boxes ?? const <TrainingBox>[])
+        if (b.source != TrainingSource.drawn) b,
+    ];
+    final readyCount = pages
+        .where((p) => training[p.id]?.ready ?? false)
+        .length;
 
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
-            _header(kit?.name ?? '', verifiedCount, pages.length),
+            _header(kit?.name ?? '', readyCount, pages.length),
             const Divider(height: 1, color: AppColors.borderLight),
             Expanded(
               child: Row(
@@ -204,7 +215,7 @@ class _MarkersScreenState extends ConsumerState<MarkersScreen> {
                 children: [
                   SizedBox(
                     width: 190,
-                    child: _pageList(pages, byPage, page?.id),
+                    child: _pageList(pages, byPage, training, page?.id),
                   ),
                   Expanded(
                     child: page == null || store == null
@@ -235,6 +246,13 @@ class _MarkersScreenState extends ConsumerState<MarkersScreen> {
                                       label: markerKindLabel(m.kind),
                                       proposed: m.isProposed,
                                       group: m.kind.index,
+                                    ),
+                                ],
+                                fixedBoxes: [
+                                  for (final b in entered)
+                                    (
+                                      rect: b.rect,
+                                      color: markerColours[b.kind]!,
                                     ),
                                 ],
                                 selectedZoneId: _selectedId,
@@ -270,7 +288,13 @@ class _MarkersScreenState extends ConsumerState<MarkersScreen> {
                     width: 320,
                     child: page == null
                         ? const SizedBox()
-                        : _panel(page, markers, selected),
+                        : _panel(
+                            page,
+                            markers,
+                            entered,
+                            pageTraining,
+                            selected,
+                          ),
                   ),
                 ],
               ),
@@ -281,7 +305,7 @@ class _MarkersScreenState extends ConsumerState<MarkersScreen> {
     );
   }
 
-  Widget _header(String kitName, int verified, int total) {
+  Widget _header(String kitName, int ready, int total) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 8, 24, 8),
       child: Row(
@@ -308,8 +332,8 @@ class _MarkersScreenState extends ConsumerState<MarkersScreen> {
             ),
           ),
           Text(
-            '$verified sur ${plural(total, 'page')} vérifiée'
-            '${verified > 1 ? 's' : ''}',
+            '$ready sur ${plural(total, 'page')} prête'
+            '${ready > 1 ? 's' : ''} pour l’export',
             style: const TextStyle(fontSize: 15),
           ),
           const SizedBox(width: 16),
@@ -326,6 +350,7 @@ class _MarkersScreenState extends ConsumerState<MarkersScreen> {
   Widget _pageList(
     List<ManualPage> pages,
     Map<int, List<PageMarker>> byPage,
+    Map<int, PageTraining> training,
     int? current,
   ) {
     return ListView(
@@ -343,8 +368,10 @@ class _MarkersScreenState extends ConsumerState<MarkersScreen> {
                 fontWeight: p.id == current ? FontWeight.w600 : null,
               ),
             ),
-            subtitle: Text(_pageState(p, byPage[p.id] ?? const [])),
-            trailing: p.verifiedAt != null
+            subtitle: Text(
+              _pageState(p, byPage[p.id] ?? const [], training[p.id]),
+            ),
+            trailing: training[p.id]?.ready ?? false
                 ? const Icon(Icons.check_circle, color: AppColors.inStockText)
                 : null,
           ),
@@ -352,20 +379,33 @@ class _MarkersScreenState extends ConsumerState<MarkersScreen> {
     );
   }
 
-  static String _pageState(ManualPage page, List<PageMarker> markers) {
+  static String _pageState(
+    ManualPage page,
+    List<PageMarker> markers,
+    PageTraining? training,
+  ) {
     if (page.verifiedAt != null) return 'vérifiée';
+    if (training?.coveredByEntries ?? false) return 'prête (saisie)';
     final proposed = markers.where((m) => m.isProposed).length;
     if (proposed > 0) return '$proposed à vérifier';
-    if (markers.isEmpty) return 'aucun repère';
-    return plural(markers.length, 'repère');
+    final count = training?.boxes.length ?? markers.length;
+    if (count == 0) return 'aucun repère';
+    return plural(count, 'repère');
   }
 
-  Widget _panel(ManualPage page, List<PageMarker> markers, PageMarker? sel) {
+  Widget _panel(
+    ManualPage page,
+    List<PageMarker> markers,
+    List<TrainingBox> entered,
+    PageTraining? training,
+    PageMarker? sel,
+  ) {
     final proposed = [
       for (final m in markers)
         if (m.isProposed) m.id,
     ];
     final verified = page.verifiedAt != null;
+    final covered = training?.coveredByEntries ?? false;
     return Material(
       color: AppColors.surface,
       shape: const Border(left: BorderSide(color: AppColors.borderLight)),
@@ -384,7 +424,9 @@ class _MarkersScreenState extends ConsumerState<MarkersScreen> {
                 for (final kind in MarkerKind.values)
                   _KindButton(
                     kind: kind,
-                    count: markers.where((m) => m.kind == kind).length,
+                    count:
+                        markers.where((m) => m.kind == kind).length +
+                        entered.where((b) => b.kind == kind).length,
                     selected: kind == _kind,
                     onTap: () => _chooseKind(kind, sel),
                   ),
@@ -410,11 +452,14 @@ class _MarkersScreenState extends ConsumerState<MarkersScreen> {
                   ),
                   const SizedBox(height: 12),
                 ],
+                if (training != null) ..._entryState(training, entered),
                 const Text(
-                  'Encadrez au stylet chaque repère de la page, de la sorte '
-                  'choisie. Touchez une boîte pour la sélectionner : '
-                  'changez sa sorte, tirez-la ou ses coins. Les boîtes en '
-                  'pointillé viennent de la lecture : vérifiez-les. Deux '
+                  'Encadrez au stylet chaque repère que la saisie ne couvre '
+                  'pas, de la sorte choisie. Touchez une boîte pour la '
+                  'sélectionner : changez sa sorte, tirez-la ou ses coins. '
+                  'Les boîtes en pointillé viennent de la lecture : '
+                  'vérifiez-les. Les boîtes pleines viennent de la saisie '
+                  'guidée : elles se changent sur l’écran Pastilles. Deux '
                   'doigts : zoomer.',
                   style: TextStyle(
                     fontSize: 13,
@@ -459,9 +504,24 @@ class _MarkersScreenState extends ConsumerState<MarkersScreen> {
                       label: 'Page vérifiée · rouvrir',
                     ),
                   )
+                else if (covered)
+                  const Row(
+                    children: [
+                      Icon(Icons.check_circle, color: AppColors.inStockText),
+                      SizedBox(width: NuancierMetrics.gapS),
+                      Expanded(
+                        child: Text(
+                          'Prête pour l’export : la saisie guidée couvre '
+                          'la page.',
+                        ),
+                      ),
+                    ],
+                  )
                 else
                   SwatchButton(
-                    onPressed: proposed.isEmpty && markers.isNotEmpty
+                    onPressed:
+                        proposed.isEmpty &&
+                            (markers.isNotEmpty || entered.isNotEmpty)
                         ? () => _setVerified(page, true)
                         : null,
                     icon: Icons.verified_outlined,
@@ -474,6 +534,54 @@ class _MarkersScreenState extends ConsumerState<MarkersScreen> {
       ),
     );
   }
+}
+
+/// What the guided entry gives on a page, and what it still lacks before the
+/// page is ready.
+List<Widget> _entryState(PageTraining t, List<TrainingBox> entered) {
+  final missing = <String>[
+    if (t.stepsToCheck > 0)
+      '${plural(t.stepsToCheck, 'étape')} à vérifier sur l’écran Pastilles.',
+    if (t.partsWithoutBox.isNotEmpty)
+      'Repère imprimé non trouvé : ${t.partsWithoutBox.join(', ')}. Sur '
+          'l’écran Pastilles, touchez la pièce, « Déplacer », puis son '
+          'numéro imprimé ; ou encadrez-le ici.',
+    if (t.stepsWithoutNumber.isNotEmpty)
+      'Numéro à encadrer ici : '
+          '${t.stepsWithoutNumber.length > 1 ? 'étapes' : 'étape'} '
+          '${t.stepsWithoutNumber.join(', ')}.',
+    if (t.tableRowsToCheck > 0)
+      'Tableau des couleurs : '
+          '${plural(t.tableRowsToCheck, 'ligne')} à vérifier.',
+  ];
+  if (entered.isEmpty && missing.isEmpty) return const [];
+  const small = TextStyle(fontSize: 13, color: AppColors.textSecondary);
+  return [
+    Text(
+      entered.isEmpty
+          ? 'Saisie guidée : aucune boîte encore'
+          : 'Saisie guidée : ${plural(entered.length, 'boîte')}',
+      style: const TextStyle(fontWeight: FontWeight.w600),
+    ),
+    const SizedBox(height: 4),
+    if (t.steps == 0 && t.tableRows == 0)
+      const Text('Aucune étape ni tableau sur cette page.', style: small)
+    else if (t.steps == 0 && missing.isEmpty)
+      const Text(
+        'Page du tableau des couleurs : vérifiez qu’aucun autre repère ne '
+        'manque, puis « Page entièrement vérifiée ».',
+        style: small,
+      )
+    else if (missing.isEmpty)
+      const Text('Tout est vérifié et encadré.', style: small)
+    else
+      for (final m in missing)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Text('• $m', style: small),
+        ),
+    const SizedBox(height: 12),
+  ];
 }
 
 /// A kind of marker: its colour, name and how many the page has.

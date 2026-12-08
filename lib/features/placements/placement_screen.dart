@@ -186,6 +186,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     if (_moving case final moving?) {
       setState(() => _moving = null);
       await _repo.movePlacement(moving.placement.id, point.dx, point.dy);
+      await _boxLabel(moving.placement.id, moving.partLabel);
       return;
     }
     switch (_tool) {
@@ -281,6 +282,20 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     );
     await _repo.setColours(id, result.swatchIds);
     if (mounted) setState(() => _digits = '');
+    await _boxLabel(id, typed.reference);
+  }
+
+  /// Boxes the printed reference of a part just placed or moved, for the
+  /// training export (brick 7e); says so when none is found at the point.
+  Future<void> _boxLabel(int placementId, String reference) async {
+    final store = await ref.read(photoStoreProvider.future);
+    final box = await _repo.boxLabel(placementId, store);
+    if (box == null && mounted) {
+      _snack(
+        'Repère imprimé de $reference introuvable à cet endroit. Pour '
+        'l’export, touchez la pièce, « Déplacer », puis son numéro imprimé.',
+      );
+    }
   }
 
   /// Colours of a placed part, or changing, moving or removing it.
@@ -361,6 +376,21 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     for (final c in placed.colours) {
       await _repo.addColour(id, c.swatchId, painted: c.isPainted);
     }
+    final p = placed.placement;
+    await _repo.setLabelBox(id, switch ((
+      p.labelLeft,
+      p.labelTop,
+      p.labelWidth,
+      p.labelHeight,
+    )) {
+      (final l?, final t?, final w?, final h?) => (
+        left: l,
+        top: t,
+        width: w,
+        height: h,
+      ),
+      _ => null,
+    });
   }
 
   /// A colour mark touched: change its colour, its size, or remove it.
