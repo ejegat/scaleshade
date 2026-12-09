@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Liste d'achats</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1E2226}a:hover{color:#000}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; display: flex; background: #F4F2EE; font-family: Inter, sans-serif; color: #1E2226; position: relative; overflow: hidden">
+  <nav aria-label="Navigation" style="width: 88px; flex: none; background: #1E2226; display: flex; flex-direction: column; align-items: center; padding-top: 20px; gap: 6px">
+    <div style="width: 48px; height: 48px; border-radius: 10px; background: #F4F2EE; margin-bottom: 26px; display: flex; align-items: center; justify-content: center">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="6" y="16" width="4" height="9" fill="#C4561F"></rect><rect x="11" y="11" width="4" height="14" fill="#D9A441"></rect><rect x="16" y="7" width="4" height="18" fill="#4F7A4C"></rect><rect x="21" y="3" width="4" height="22" fill="#2F5C8A"></rect></svg>
+    </div>
+    <a href="Apprentissage_lot2.dc.html" style="width: 80px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #B9BCC0; font-size: 11px">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"></path><rect x="8.5" y="8.5" width="7" height="7"></rect></svg>Apprentissage</a>
+    <a href="#" style="width: 72px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #B9BCC0; font-size: 12px">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"></rect><path d="M5 9v10h14V9M10 13h4"></path></svg>Maquettes</a>
+    <a href="#" style="width: 72px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #B9BCC0; font-size: 12px">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3h7l5 5-7 7-7-7 2-5zM4 20h16"></path></svg>Stock</a>
+    <a href="#" aria-current="page" style="width: 72px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #FFFFFF; font-size: 12px; font-weight: 600">
+      <span style="width: 56px; height: 30px; border-radius: 4px; background: #3A3F45; display: flex; align-items: center; justify-content: center">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 4h2l2.5 11h11l2-8H6.5"></path><circle cx="9" cy="19" r="1.5"></circle><circle cx="17" cy="19" r="1.5"></circle></svg></span>Achats</a>
+    <a href="Commande_lot5.dc.html" aria-label="Commandé, 3 articles en attente" style="width: 72px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #B9BCC0; font-size: 12px; position: relative">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 6h11v10H2zM13 9h4l3 3v4h-7"></path><circle cx="6" cy="18" r="1.6"></circle><circle cx="16.5" cy="18" r="1.6"></circle></svg>Commandé
+      <span style="position: absolute; top: 4px; left: 42px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 4px; background: #F4F2EE; color: #1E2226; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums">3</span></a>
+    <a href="#" style="width: 72px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #B9BCC0; font-size: 12px">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2s0-2 1.5-2H18a3 3 0 0 0 3-3c0-6-4-11-9-11z"></path><circle cx="7.5" cy="11" r="1"></circle><circle cx="10" cy="7" r="1"></circle><circle cx="15" cy="7" r="1"></circle></svg>Catalogue</a>
+    <div aria-label="Version 1.0.0, build 12 du 09/12 à 07:50" style="margin-top: auto; padding: 0 8px 16px; text-align: center; font-size: 11px; line-height: 1.45; color: #9AA0A6; font-variant-numeric: tabular-nums">v1.0.0 · 12<br>09/12 07:50</div>
+  </nav>
+
+  <main style="flex: 1; min-width: 0; padding: 32px 40px 0; display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 24px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 32px">Liste d'achats</h1>
+        <div style="font-size: 14px; color: #5F6368">9 à acheter</div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 28px">
+        <button style="background: none; border: none; padding: 10px 0; font: 500 15px Inter, sans-serif; color: #1E2226; border-bottom: 2px solid #1E2226; cursor: pointer">Exporter</button>
+        <button style="height: 52px; padding: 0 22px 0 28px; border: none; border-radius: 4px; background: #1E2226; color: #FFFFFF; font: 600 15px Inter, sans-serif; box-shadow: inset 6px 0 0 #C4561F; cursor: pointer">+ Ajouter un article libre</button>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <div style="font-size: 12px; color: #5F6368">Maquette</div>
+      <div role="tablist" style="display: flex; gap: 28px; font-size: 15px">
+        <span style="font-weight: 600; padding-bottom: 6px; border-bottom: 3px solid #1E2226">Toutes</span>
+        <span style="color: #5F6368">Shelby Mustang GT350H (0)</span>
+        <span style="color: #5F6368">Mercedes AMG GT3 (0)</span>
+        <span style="color: #5F6368">BMW M8 GTE (5)</span>
+        <span style="color: #5F6368">Audi R8 LMS GT3 (10)</span>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <sc-for list="{{lines}}" as="l" hint-placeholder-count="5">
+        <div style="display: flex; align-items: stretch; height: 64px; background: #FFFFFF; border: 1px solid #E4E0DA; border-radius: 4px; overflow: hidden">
+          <div style="width: 56px; flex: none; background: {{l.colour}}; display: flex; align-items: center; justify-content: center; color: #8A8F94; border-right: 1px solid #E4E0DA">
+            <sc-if value="{{l.consumable}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"></rect><path d="M5 9v10h14V9M10 13h4"></path></svg></sc-if>
+          </div>
+          <div style="flex: 1; min-width: 0; padding: 0 18px; display: flex; flex-direction: column; justify-content: center; gap: 3px">
+            <div style="display: flex; align-items: center; gap: 12px">
+              <span style="font-weight: 600; font-size: 17px; font-variant-numeric: tabular-nums">{{l.code}}</span>
+              <span style="font-size: 13px; color: #1F4E8C; font-weight: 500; padding-bottom: 2px; border-bottom: 3px solid #1F4E8C">à acheter</span>
+            </div>
+            <div style="font-size: 13px; color: #5F6368; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{l.detail}}</div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 28px; padding-right: 22px">
+            <sc-if value="{{l.paint}}" hint-placeholder-val="{{ true }}"><button style="background: none; border: none; padding: 8px 0; font: 500 15px Inter, sans-serif; color: #1E2226; border-bottom: 2px solid #1E2226">Je ne trouve pas</button></sc-if>
+            <button style="background: none; border: none; padding: 8px 0; font: 500 15px Inter, sans-serif; color: #1E2226; border-bottom: 2px solid #1E2226">Commandé</button>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #5F6368; padding-bottom: 4px">CODES SANS PEINTURE DU CATALOGUE</div>
+      <div style="display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 16px; font-size: 15px"><span><b style="font-weight: 600">Shelby Mustang GT350H</b> <span style="color: #5F6368">· 13 codes : 99, 302, 90, 9, 91, 52…</span></span><span style="border-bottom: 2px solid #1E2226; font-weight: 500">Palette</span></div>
+      <div style="display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 16px; font-size: 15px"><span><b style="font-weight: 600">Mercedes AMG GT3</b> <span style="color: #5F6368">· 11 codes : TS-76, TS-29, TS-34, X-8, X-10…</span></span><span style="border-bottom: 2px solid #1E2226; font-weight: 500">Palette</span></div>
+    </div>
+  </main>
+
+  <div role="status" style="position: absolute; left: 88px; right: 0; bottom: 0; height: 52px; background: #1E2226; color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; padding: 0 32px; font-size: 15px">
+    <span>Mr. Hobby C47 passe dans « Commandé ».</span>
+    <button style="background: none; border: none; color: #FFFFFF; font: 600 15px Inter, sans-serif">Annuler</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      lines: [
+        { code: 'C3', colour: '#B3262B', paint: true, consumable: false, detail: 'Mr. Hobby · Flat Red · BMW M8 GTE : couleur 2 · Audi R8 LMS GT3 : couleur 4' },
+        { code: 'C33', colour: '#1C1C1E', paint: true, consumable: false, detail: 'Mr. Hobby · Flat Black · BMW M8 GTE : couleur 6 · Audi R8 LMS GT3 : couleur 7' },
+        { code: 'C61', colour: '#574E47', paint: true, consumable: false, detail: 'Mr. Hobby · Burnt Iron · BMW M8 GTE : couleur 9 · Audi R8 LMS GT3 : couleur 12' },
+        { code: 'C78', colour: '#2A2B2F', paint: true, consumable: false, detail: 'Mr. Hobby · Metal Black · BMW M8 GTE : couleur 10 · Audi R8 LMS GT3 : couleur 19, 5 pièces' },
+        { code: 'vernis', colour: '#F4F2EE', paint: false, consumable: true, detail: 'Consommable · Audi R8 LMS GT3 : ajouté' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

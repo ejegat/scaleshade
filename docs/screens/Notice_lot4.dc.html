@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Onglet Notice — pages seulement</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1E2226}a:hover{color:#000}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; display: flex; flex-direction: column; background: #F4F2EE; font-family: Inter, sans-serif; color: #1E2226; overflow: hidden">
+  <header style="height: 88px; flex: none; background: #FFFFFF; border-bottom: 1px solid #E4E0DA; display: flex; align-items: center; padding: 0 32px; gap: 24px">
+    <span style="font-size: 22px" aria-hidden="true">←</span>
+    <div style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+      <span style="font-size: 13px; color: #5F6368">Nunu Model · 1/24</span>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 22px">BMW M8 GTE</span>
+    </div>
+    <nav style="display: flex; gap: 18px; font-size: 14px; color: #5F6368">
+      <span>1 Fiche</span><span style="color: #1E2226; font-weight: 600; padding-bottom: 4px; border-bottom: 3px solid #1E2226">2 Notice ✓</span><span>3 Couleurs ✓</span><span>4 Pièces ✓</span><span>5 Étapes ✓</span>
+      <span>6 Pastilles ✓</span>
+      <span>7 Palette et bilan</span><span>8 Besoins</span>
+    </nav>
+  </header>
+
+  <div style="flex: 1; display: flex; min-height: 0">
+    <aside style="width: 210px; flex: none; background: #FFFFFF; border-right: 1px solid #E4E0DA; padding: 16px 20px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 14px; overflow: hidden">
+      <div style="align-self: stretch; display: flex; justify-content: space-between; font-size: 15px"><span>12 pages</span><span aria-label="Plus d'actions">•••</span></div>
+      <div style="align-self: stretch; font-size: 13px; color: #5F6368">Appui long pour déplacer</div>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 4px"><div data-picture-slot style="width: 150px; height: 200px; background: #F1EEEA; border: 3px solid #1E2226; border-radius: 4px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; color: #8A8F94; font-size: 12px">Page 1</div><span style="font-size: 13px; font-weight: 600;">p. 1</span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 4px"><div data-picture-slot style="width: 150px; height: 200px; background: #F1EEEA; border: 1px solid #E4E0DA; border-radius: 4px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; color: #8A8F94; font-size: 12px">Page 2</div><span style="font-size: 13px; color: #5F6368;">p. 2</span></div>
+      <button style="background: none; border: none; padding: 6px 0; font: 500 15px Inter, sans-serif; color: #1E2226; border-bottom: 2px solid #1E2226">+ Ajouter</button>
+    </aside>
+    <section style="flex: 1; min-width: 0; padding: 16px 24px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: center; gap: 28px; font-size: 15px; font-weight: 500">
+        <span style="padding: 6px 0; border-bottom: 2px solid #1E2226">Photo</span>
+        <span style="padding: 6px 0; border-bottom: 2px solid #1E2226">Importer un PDF</span>
+        <span style="padding: 6px 0; border-bottom: 2px solid #1E2226">Recadrer</span>
+        <span style="padding: 6px 0; border-bottom: 2px solid #1E2226">Dupliquer</span>
+        <span style="padding: 6px 0; border-bottom: 2px solid #1E2226">Supprimer</span>
+        <span style="flex: 1"></span>
+        <span style="color: #5F6368; font-weight: 400">Page 1 / 12</span>
+      </div>
+      <div data-picture-slot style="flex: 1; background: repeating-linear-gradient(45deg, #FAF9F7 0 12px, #F1EEEA 12px 24px); border: 1px solid #E4E0DA; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #8A8F94; font-size: 14px">Page de notice en grand (toute la largeur, sans panneau Annotations)</div>
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 24px">
+        <span style="font-size: 13px; color: #5F6368">Les notes se prennent maintenant sur chaque étape, dans l'onglet Pastilles et à l'établi.</span>
+        <button style="height: 52px; padding: 0 22px 0 28px; border: none; border-radius: 4px; background: #1E2226; color: #FFFFFF; font: 600 15px Inter, sans-serif; box-shadow: inset 6px 0 0 #C4561F">Suivant : Couleurs →</button>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

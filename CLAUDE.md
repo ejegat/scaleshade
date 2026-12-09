@@ -11,6 +11,7 @@ correspondances de teintes entre marques.
 | `docs/screens.md`, `docs/screens/` | écrans validés : charte, contenu, enchaînements |
 | `docs/specs_lecture_auto.md` | brique 7 révisée (06/12/2026) : notice en saisie guidée, déclaration des pièces, pose guidée, export et détecteur |
 | `docs/specs_variantes.md` | brique 9 : variantes de schéma ; à lire aussi avant la brique 8 (`resolveScheme`) |
+| `docs/ergonomie.md` | retouches d'ergonomie après la V1, en lots (un lot = une session) ; maquettes validées dans `docs/screens/*_lot*.dc.html` |
 | `docs/decisions.md` | décisions détaillées et datées (peintures et achats, préparation, notice, variantes, design, historique) |
 | `lib/features/<f>/CLAUDE.md` | repères techniques de chaque fonctionnalité (chargés quand on travaille dans le dossier) |
 

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Apprentissage</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1E2226}a:hover{color:#000}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:none}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; display: flex; background: #F4F2EE; font-family: Inter, sans-serif; color: #1E2226; overflow: hidden">
+  <nav aria-label="Navigation" style="width: 88px; flex: none; background: #1E2226; display: flex; flex-direction: column; align-items: center; padding-top: 20px; gap: 6px">
+    <div style="width: 48px; height: 48px; border-radius: 10px; background: #F4F2EE; margin-bottom: 26px; display: flex; align-items: center; justify-content: center">
+      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="6" y="16" width="4" height="9" fill="#C4561F"></rect><rect x="11" y="11" width="4" height="14" fill="#D9A441"></rect><rect x="16" y="7" width="4" height="18" fill="#4F7A4C"></rect><rect x="21" y="3" width="4" height="22" fill="#2F5C8A"></rect></svg>
+    </div>
+    <a href="#" aria-current="page" style="width: 80px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #FFFFFF; font-size: 11px; font-weight: 600">
+      <span style="width: 56px; height: 30px; border-radius: 4px; background: #3A3F45; display: flex; align-items: center; justify-content: center">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"></path><rect x="8.5" y="8.5" width="7" height="7"></rect></svg></span>Apprentissage</a>
+    <a href="#" style="width: 72px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #B9BCC0; font-size: 12px">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"></rect><path d="M5 9v10h14V9M10 13h4"></path></svg>Maquettes</a>
+    <a href="#" style="width: 72px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #B9BCC0; font-size: 12px">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3h7l5 5-7 7-7-7 2-5zM4 20h16"></path></svg>Stock</a>
+    <a href="Achats_lot5.dc.html" style="width: 72px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #B9BCC0; font-size: 12px">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 4h2l2.5 11h11l2-8H6.5"></path><circle cx="9" cy="19" r="1.5"></circle><circle cx="17" cy="19" r="1.5"></circle></svg>Achats</a>
+    <a href="Commande_lot5.dc.html" aria-label="Commandé, 3 articles en attente" style="width: 72px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #B9BCC0; font-size: 12px; position: relative">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 6h11v10H2zM13 9h4l3 3v4h-7"></path><circle cx="6" cy="18" r="1.6"></circle><circle cx="16.5" cy="18" r="1.6"></circle></svg>Commandé
+      <span style="position: absolute; top: 4px; left: 42px; min-width: 20px; height: 20px; padding: 0 5px; box-sizing: border-box; border-radius: 4px; background: #F4F2EE; color: #1E2226; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">3</span></a>
+    <a href="#" style="width: 72px; height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #B9BCC0; font-size: 12px">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2s0-2 1.5-2H18a3 3 0 0 0 3-3c0-6-4-11-9-11z"></path><circle cx="7.5" cy="11" r="1"></circle><circle cx="10" cy="7" r="1"></circle><circle cx="15" cy="7" r="1"></circle></svg>Catalogue</a>
+    <div aria-label="Version 1.0.0, build 12 du 09/12 à 07:50" style="margin-top: auto; padding: 0 8px 16px; text-align: center; font-size: 11px; line-height: 1.45; color: #9AA0A6; font-variant-numeric: tabular-nums">v1.0.0 · 12<br>09/12 07:50</div>
+  </nav>
+
+  <main style="flex: 1; min-width: 0; padding: 32px 40px; display: flex; flex-direction: column; gap: 24px">
+    <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 24px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 32px">Apprentissage</h1>
+        <div style="font-size: 14px; color: #5F6368">Pages de notice prêtes pour entraîner le détecteur de repères, tirées de ta saisie des pastilles.</div>
+      </div>
+      <button style="height: 52px; padding: 0 22px 0 28px; border: none; border-radius: 4px; background: #1E2226; color: #FFFFFF; font: 600 15px Inter, sans-serif; box-shadow: inset 6px 0 0 #C4561F; white-space: nowrap">Exporter 16 pages (.zip)</button>
+    </div>
+
+    <div style="display: flex; gap: 48px">
+      <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums">16</span><span style="font-size: 13px; color: #5F6368">pages prêtes</span></div>
+      <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums">1</span><span style="font-size: 13px; color: #5F6368">notice complète</span></div>
+      <div style="display: flex; flex-direction: column; gap: 8px; justify-content: flex-end; width: 320px">
+        <div style="height: 8px; background: #E4E0DA; border-radius: 4px; overflow: hidden"><div style="width: 10%; height: 100%; background: #1E2226"></div></div>
+        <span style="font-size: 13px; color: #5F6368">10 à 20 notices complètes conseillées pour un premier entraînement</span>
+      </div>
+    </div>
+
+    <table class="t" style="width: 100%; background: #FFFFFF; border: 1px solid #E4E0DA; border-radius: 4px; font-size: 15px">
+      <thead>
+        <tr>
+          <th scope="col" style="width: 34%; text-align: left; padding: 12px 20px; font-size: 12px; font-weight: 500; color: #5F6368; border-bottom: 1px solid #E4E0DA">Maquette</th>
+          <th scope="col" style="width: 12%; text-align: right; padding: 12px 20px; font-size: 12px; font-weight: 500; color: #5F6368; border-bottom: 1px solid #E4E0DA">Pages prêtes</th>
+          <th scope="col" style="width: 38%; text-align: left; padding: 12px 20px; font-size: 12px; font-weight: 500; color: #5F6368; border-bottom: 1px solid #E4E0DA">Reste à faire</th>
+          <th scope="col" style="width: 16%; text-align: right; padding: 12px 20px; font-size: 12px; font-weight: 500; color: #5F6368; border-bottom: 1px solid #E4E0DA"><br></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row" style="text-align: left; padding: 14px 20px; font-weight: 600; border-bottom: 1px solid #EEEBE6">Audi R8 LMS GT3 <span style="font-weight: 400; font-size: 13px; color: #5F6368">· Nunu Model</span></th>
+          <td style="text-align: right; padding: 14px 20px; font-variant-numeric: tabular-nums; border-bottom: 1px solid #EEEBE6">10 / 10</td>
+          <td style="padding: 14px 20px; border-bottom: 1px solid #EEEBE6"><span style="font-size: 13px; font-weight: 500; padding-bottom: 2px; border-bottom: 3px solid #2E7D32">notice complète</span></td>
+          <td style="text-align: right; padding: 14px 20px; border-bottom: 1px solid #EEEBE6"><br></td>
+        </tr>
+        <tr>
+          <th scope="row" style="text-align: left; padding: 14px 20px; font-weight: 600; border-bottom: 1px solid #EEEBE6">BMW M8 GTE <span style="font-weight: 400; font-size: 13px; color: #5F6368">· Nunu Model</span></th>
+          <td style="text-align: right; padding: 14px 20px; font-variant-numeric: tabular-nums; border-bottom: 1px solid #EEEBE6">4 / 12</td>
+          <td style="padding: 14px 20px; color: #3C4043; border-bottom: 1px solid #EEEBE6">12 étapes à vérifier, 11 repères sans pièce</td>
+          <td style="text-align: right; padding: 14px 20px; border-bottom: 1px solid #EEEBE6"><a href="Pastilles_notes_lot4.dc.html" style="font-weight: 500; text-decoration: none; padding-bottom: 2px; border-bottom: 2px solid #1E2226">Pastilles</a></td>
+        </tr>
+        <tr>
+          <th scope="row" style="text-align: left; padding: 14px 20px; font-weight: 600; border-bottom: 1px solid #EEEBE6">Shelby Mustang GT350H <span style="font-weight: 400; font-size: 13px; color: #5F6368">· Revell</span></th>
+          <td style="text-align: right; padding: 14px 20px; font-variant-numeric: tabular-nums; border-bottom: 1px solid #EEEBE6">2 / 11</td>
+          <td style="padding: 14px 20px; color: #3C4043; border-bottom: 1px solid #EEEBE6">tableau des couleurs : 1 ligne à vérifier ; 9 étapes à vérifier</td>
+          <td style="text-align: right; padding: 14px 20px; border-bottom: 1px solid #EEEBE6"><a href="#" style="font-weight: 500; text-decoration: none; padding-bottom: 2px; border-bottom: 2px solid #1E2226">Pastilles</a></td>
+        </tr>
+        <tr>
+          <th scope="row" style="text-align: left; padding: 14px 20px; font-weight: 600; border-bottom: 1px solid #EEEBE6">Mercedes AMG GT3 <span style="font-weight: 400; font-size: 13px; color: #5F6368">· Tamiya</span></th>
+          <td style="text-align: right; padding: 14px 20px; font-variant-numeric: tabular-nums; border-bottom: 1px solid #EEEBE6">0 / 16</td>
+          <td style="padding: 14px 20px; color: #3C4043; border-bottom: 1px solid #EEEBE6">pastilles pas encore posées</td>
+          <td style="text-align: right; padding: 14px 20px; border-bottom: 1px solid #EEEBE6"><a href="#" style="font-weight: 500; text-decoration: none; padding-bottom: 2px; border-bottom: 2px solid #1E2226">Pastilles</a></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div style="font-size: 13px; color: #5F6368; line-height: 1.5">Une page est prête quand toutes ses étapes sont vérifiées dans l'onglet Pastilles. Une page qui ne contient que le tableau des couleurs est prête quand le tableau n'a plus de ligne à vérifier. L'export contient les pages prêtes de toutes les maquettes.</div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

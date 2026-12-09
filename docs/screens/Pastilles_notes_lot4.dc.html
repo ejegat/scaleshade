@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pastilles — barre de notes sur la page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1E2226}a:hover{color:#000}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; display: flex; flex-direction: column; background: #F4F2EE; font-family: Inter, sans-serif; color: #1E2226; overflow: hidden">
+  <header style="height: 88px; flex: none; background: #FFFFFF; border-bottom: 1px solid #E4E0DA; display: flex; align-items: center; padding: 0 32px; gap: 24px">
+    <span style="font-size: 22px" aria-hidden="true">←</span>
+    <div style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+      <span style="font-size: 13px; color: #5F6368">Nunu Model · 1/24</span>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 22px">BMW M8 GTE</span>
+    </div>
+    <nav style="display: flex; gap: 18px; font-size: 14px; color: #5F6368">
+      <span>1 Fiche</span><span>2 Notice ✓</span><span>3 Couleurs ✓</span><span>4 Pièces ✓</span><span>5 Étapes ✓</span>
+      <span style="color: #1E2226; font-weight: 600; padding-bottom: 4px; border-bottom: 3px solid #1E2226">6 Pastilles ✓</span>
+      <span>7 Palette et bilan</span><span>8 Besoins</span>
+    </nav>
+  </header>
+
+  <div style="flex: 1; display: flex; min-height: 0">
+    <section style="flex: 1; min-width: 0; padding: 16px 24px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <div style="display: flex; align-items: center; gap: 16px; font-size: 15px"><span aria-hidden="true">‹</span><span><b style="font-family: 'Space Grotesk', sans-serif; font-size: 22px">Étape 4</b> <span style="color: #5F6368">sur 15 · page 4</span></span><span aria-hidden="true">›</span></div>
+        <div style="display: flex; align-items: center; gap: 24px; font-size: 14px">
+          <span style="display: flex; align-items: center; gap: 8px">Pastilles <span style="width: 36px; height: 20px; border-radius: 10px; background: #1E2226; position: relative"><span style="position: absolute; right: 2px; top: 2px; width: 16px; height: 16px; border-radius: 8px; background: #FFFFFF"></span></span></span>
+          <span style="display: flex; align-items: center; gap: 8px">Mes notes <span style="width: 36px; height: 20px; border-radius: 10px; background: #1E2226; position: relative"><span style="position: absolute; right: 2px; top: 2px; width: 16px; height: 16px; border-radius: 8px; background: #FFFFFF"></span></span></span>
+        </div>
+      </div>
+      <div style="flex: 1; position: relative; background: #FFFFFF; border: 1px solid #E4E0DA; border-radius: 4px; overflow: hidden">
+        <div data-picture-slot style="position: absolute; inset: 0; background: repeating-linear-gradient(45deg, #FAF9F7 0 12px, #F1EEEA 12px 24px); display: flex; align-items: center; justify-content: center; color: #8A8F94; font-size: 14px">Page de notice · étape 4</div>
+        <svg style="position: absolute; inset: 0" width="100%" height="100%" viewBox="0 0 860 470" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M210 120 C 150 110, 140 200, 230 205 C 320 210, 300 110, 210 120" fill="none" stroke="#D02A2A" stroke-width="3" stroke-linecap="round"></path>
+          <path d="M300 170 L 420 240 M420 240 l-18 -2 M420 240 l-6 -16" fill="none" stroke="#D02A2A" stroke-width="3" stroke-linecap="round"></path>
+          <rect x="520" y="300" width="160" height="26" fill="#F2D84B" opacity="0.45"></rect>
+        </svg>
+        <div aria-label="Outils de notes" style="position: absolute; left: 12px; top: 12px; width: 64px; padding: 10px 0; background: #FFFFFF; border: 1px solid #C9C4BC; border-radius: 4px; display: flex; flex-direction: column; align-items: center; gap: 10px">
+          <span style="width: 48px; height: 44px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; border-bottom: 3px solid #1E2226">Stylo</span>
+          <span style="width: 48px; height: 44px; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #5F6368">Surlig.</span>
+          <span style="width: 48px; height: 44px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #5F6368">Gomme</span>
+          <span style="width: 40px; height: 1px; background: #E4E0DA"></span>
+          <span style="width: 28px; height: 28px; border-radius: 14px; background: #D02A2A; box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px #1E2226;"></span><span style="width: 28px; height: 28px; border-radius: 14px; background: #C4561F;"></span><span style="width: 28px; height: 28px; border-radius: 14px; background: #E5C100;"></span><span style="width: 28px; height: 28px; border-radius: 14px; background: #2E7D32;"></span><span style="width: 28px; height: 28px; border-radius: 14px; background: #1F5BB8;"></span><span style="width: 28px; height: 28px; border-radius: 14px; background: #1E2226;"></span>
+          <span style="width: 40px; height: 1px; background: #E4E0DA"></span>
+          <span style="width: 48px; height: 44px; display: flex; align-items: center; justify-content: center; font-size: 12px; border-bottom: 2px solid #1E2226">Annuler</span>
+        </div>
+        <div style="position: absolute; left: 430px; top: 230px; font: italic 500 18px Inter, sans-serif; color: #D02A2A">mat, pas satiné</div>
+        <span style="position: absolute; left: 140px; top: 330px; width: 32px; height: 32px; border-radius: 16px; background: #1C1C1E; color: #FFFFFF; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center">6</span>
+        <span style="position: absolute; left: 470px; top: 340px; width: 32px; height: 32px; border-radius: 16px; background: #3A3F45; color: #FFFFFF; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center">5</span>
+        <span style="position: absolute; left: 600px; top: 110px; width: 32px; height: 32px; border-radius: 16px; background: #FFFFFF; border: 1.5px solid #8A8F94; box-sizing: border-box; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center">11</span>
+      </div>
+      <div style="height: 44px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: #FFFFFF; border: 1px solid #E4E0DA; border-radius: 4px; font-size: 14px; color: #3C4043">Le stylet écrit sur la page. Le doigt déplace et zoome.</div>
+    </section>
+
+    <aside style="width: 320px; flex: none; background: #FFFFFF; border-left: 1px solid #E4E0DA; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <div style="font-size: 12px; color: #5F6368">Outil</div>
+        <div role="tablist" style="display: flex; gap: 24px; font-size: 16px">
+          <span style="color: #5F6368; padding-bottom: 6px">Peinture</span>
+          <span style="color: #5F6368; padding-bottom: 6px">Pièce</span>
+          <span style="font-weight: 600; padding-bottom: 6px; border-bottom: 3px solid #1E2226">Notes</span>
+        </div>
+      </div>
+      <div style="font-size: 12px; color: #5F6368">Couleurs de la notice</div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><div style="height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 10px; background: #F7F5F2; border-radius: 4px"><span style="width: 30px; height: 30px; flex: none; border-radius: 15px; background: #F4F4F2; color: #1E2226; border: 1px solid #C9C4BC; box-sizing: border-box; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">1</span><span style="display: flex; flex-direction: column"><b style="font-size: 15px; font-weight: 600">C1</b><span style="font-size: 12px; color: #5F6368">White</span></span></div><div style="height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 10px; background: #F7F5F2; border-radius: 4px"><span style="width: 30px; height: 30px; flex: none; border-radius: 15px; background: #B3262B; color: #FFFFFF; border: 1px solid #C9C4BC; box-sizing: border-box; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">2</span><span style="display: flex; flex-direction: column"><b style="font-size: 15px; font-weight: 600">C3</b><span style="font-size: 12px; color: #5F6368">Flat Red</span></span></div><div style="height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 10px; background: #F7F5F2; border-radius: 4px"><span style="width: 30px; height: 30px; flex: none; border-radius: 15px; background: #B9BCC0; color: #1E2226; border: 1px solid #C9C4BC; box-sizing: border-box; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">3</span><span style="display: flex; flex-direction: column"><b style="font-size: 15px; font-weight: 600">C8</b><span style="font-size: 12px; color: #5F6368">Silver</span></span></div><div style="height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 10px; background: #F7F5F2; border-radius: 4px"><span style="width: 30px; height: 30px; flex: none; border-radius: 15px; background: #FFFFFF; color: #1E2226; border: 1px solid #C9C4BC; box-sizing: border-box; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">4</span><span style="display: flex; flex-direction: column"><b style="font-size: 15px; font-weight: 600">C9</b><span style="font-size: 12px; color: #5F6368"></span></span></div><div style="height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 10px; background: #F7F5F2; border-radius: 4px"><span style="width: 30px; height: 30px; flex: none; border-radius: 15px; background: #3A3F45; color: #FFFFFF; border: 1px solid #C9C4BC; box-sizing: border-box; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">5</span><span style="display: flex; flex-direction: column"><b style="font-size: 15px; font-weight: 600">C28</b><span style="font-size: 12px; color: #5F6368">Black Iron</span></span></div><div style="height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 10px; background: #F7F5F2; border-radius: 4px"><span style="width: 30px; height: 30px; flex: none; border-radius: 15px; background: #1C1C1E; color: #FFFFFF; border: 1px solid #C9C4BC; box-sizing: border-box; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">6</span><span style="display: flex; flex-direction: column"><b style="font-size: 15px; font-weight: 600">C33</b><span style="font-size: 12px; color: #5F6368">Flat Black</span></span></div><div style="height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 10px; background: #F7F5F2; border-radius: 4px"><span style="width: 30px; height: 30px; flex: none; border-radius: 15px; background: #FFFFFF; color: #1E2226; border: 1px solid #C9C4BC; box-sizing: border-box; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">7</span><span style="display: flex; flex-direction: column"><b style="font-size: 15px; font-weight: 600">C34</b><span style="font-size: 12px; color: #5F6368"></span></span></div><div style="height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 10px; background: #F7F5F2; border-radius: 4px"><span style="width: 30px; height: 30px; flex: none; border-radius: 15px; background: #B01E2C; color: #FFFFFF; border: 1px solid #C9C4BC; box-sizing: border-box; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">8</span><span style="display: flex; flex-direction: column"><b style="font-size: 15px; font-weight: 600">C47</b><span style="font-size: 12px; color: #5F6368">Clear Red</span></span></div><div style="height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 10px; background: #F7F5F2; border-radius: 4px"><span style="width: 30px; height: 30px; flex: none; border-radius: 15px; background: #574E47; color: #FFFFFF; border: 1px solid #C9C4BC; box-sizing: border-box; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">9</span><span style="display: flex; flex-direction: column"><b style="font-size: 15px; font-weight: 600">C61</b><span style="font-size: 12px; color: #5F6368">Burnt Iron</span></span></div><div style="height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 10px; background: #F7F5F2; border-radius: 4px"><span style="width: 30px; height: 30px; flex: none; border-radius: 15px; background: #2A2B2F; color: #FFFFFF; border: 1px solid #C9C4BC; box-sizing: border-box; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">10</span><span style="display: flex; flex-direction: column"><b style="font-size: 15px; font-weight: 600">C78</b><span style="font-size: 12px; color: #5F6368">Metal Black</span></span></div></div>
+      <div style="flex: 1"></div>
+      <div style="font-size: 14px; color: #3C4043">Étapes vérifiées : 3 sur 15</div>
+      <button style="height: 52px; border: none; border-radius: 4px; background: #1E2226; color: #FFFFFF; font: 600 15px Inter, sans-serif; box-shadow: inset 6px 0 0 #C4561F">✓ Étape vérifiée</button>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
