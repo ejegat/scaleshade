@@ -10,7 +10,6 @@ import '../../core/utils/plural.dart';
 import '../../core/widgets/filter_tabs.dart';
 import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/nuancier_buttons.dart';
-import '../../core/widgets/nuancier_counter.dart';
 import '../../core/widgets/paint_card.dart';
 import '../../core/widgets/section_page.dart';
 import '../../core/widgets/status_tag.dart';
@@ -36,9 +35,9 @@ Future<void> openShoppingList(BuildContext context) {
 }
 
 /// The shopping list (brick 8.3): what the kits being prepared or in
-/// progress need and the stock lacks, worked out each time, in two
-/// sections, « À acheter » and « Commandé ». Free articles are added by
-/// hand; "Reçu" puts the pots in the stock.
+/// progress need and the stock lacks, worked out each time. Free articles
+/// are added by hand; "Commandé" moves an article to the « Commandé »
+/// screen (ordered_screen.dart), where it is received.
 class ShoppingScreen extends ConsumerStatefulWidget {
   const ShoppingScreen({super.key, this.withBack = false});
 
@@ -90,16 +89,6 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     );
   }
 
-  Future<void> _cancelOrder(PurchaseLine line) async {
-    final mark = line.mark!;
-    await _repo.cancelOrder(mark);
-    if (!mounted) return;
-    _snack(
-      'Commande de ${line.title} annulée.',
-      undo: () => _repo.restore(mark),
-    );
-  }
-
   Future<void> _removeFree(PurchaseLine line) async {
     final mark = line.mark!;
     await _repo.remove(mark.id);
@@ -120,26 +109,10 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     );
   }
 
-  Future<void> _receive(PurchaseLine line) async {
-    final pots = await showDialog<int>(
-      context: context,
-      builder: (_) => _ReceiveDialog(line: line),
-    );
-    if (pots == null) return;
-    final switched = line.swatchesToSwitch;
-    await _repo.receive(line.mark!, pots: pots, switchSwatches: switched);
-    if (!mounted) return;
-    _snack(
-      '${plural(pots, 'pot')} de ${line.title} en stock'
-      '${switched.isEmpty ? '' : ', à la place de ${line.insteadOf!.label} dans les palettes'}.',
-    );
-  }
-
   /// "Exporter": the list as shown (all kits or the one filtered), to the
   /// phone as a PDF or Markdown file.
   Future<void> _share({
     required List<PurchaseLine> toBuy,
-    required List<PurchaseLine> ordered,
     required List<CatalogEntry> catalog,
     required MatchIndex matches,
     String? kitName,
@@ -147,14 +120,11 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     final format = await showExportDialog(
       context,
       title: 'Exporter la liste',
-      summary: [
-        '${plural(toBuy.length, 'article')} à acheter'
-            '${kitName == null ? '' : ' pour $kitName'}, avec les équivalents '
-            'si le magasin ne les a pas.',
-        if (ordered.isNotEmpty)
-          '${plural(ordered.length, 'article')} déjà '
-              '${ordered.length > 1 ? 'commandés' : 'commandé'}, en fin de liste.',
-      ].join(' '),
+      summary:
+          '${plural(toBuy.length, 'article')} à acheter'
+          '${kitName == null ? '' : ' pour $kitName'}, avec les équivalents '
+          'si le magasin ne les a pas. Les articles déjà commandés n’y sont '
+          'pas.',
     );
     if (format == null) return;
     // On the phone: the other brands, a match or a close shade for each.
@@ -170,7 +140,6 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
       await shareDocument(
         shoppingDocument(
           toBuy: toBuy,
-          ordered: ordered,
           alternatives: alternatives,
           date: DateTime.now(),
           kitName: kitName,
@@ -196,7 +165,6 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
 
     final all = list ?? PurchaseList.empty;
     final toBuy = all.toBuy.where(shown).toList();
-    final ordered = all.ordered.where(shown).toList();
     final unlinked = [
       for (final u in all.unlinked)
         if (kitId == null || u.kit.id == kitId) u,
@@ -214,21 +182,17 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
             )
           : null,
       title: 'Liste d’achats',
-      subtitle: list == null
-          ? null
-          : '${all.toBuy.length} à acheter · '
-                '${plural(all.ordered.length, 'commandé')}',
+      subtitle: list == null ? null : '${all.toBuy.length} à acheter',
       action: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           UnderlineButton(
             label: 'Exporter',
             icon: Icons.ios_share,
-            onPressed: toBuy.isEmpty && ordered.isEmpty
+            onPressed: toBuy.isEmpty
                 ? null
                 : () => _share(
                     toBuy: toBuy,
-                    ordered: ordered,
                     catalog: catalog,
                     matches: matches,
                     kitName: kits.where((k) => k.id == kitId).firstOrNull?.name,
@@ -254,7 +218,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
                   for (final k in kits)
                     FilterOption(
                       k.id,
-                      '${k.name} (${[...all.toBuy, ...all.ordered].where((l) => l.usedBy(k.id)).length})',
+                      '${k.name} (${all.toBuy.where((l) => l.usedBy(k.id)).length})',
                     ),
                 ],
                 selected: kitId,
@@ -269,9 +233,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
                 : Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(
-                        child: _list(toBuy, ordered, unlinked, kits.isEmpty),
-                      ),
+                      Expanded(child: _list(toBuy, unlinked, kits.isEmpty)),
                       if (notFound != null) ...[
                         const SizedBox(width: NuancierMetrics.gapL * 1.5),
                         SizedBox(
@@ -296,12 +258,11 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
 
   Widget _list(
     List<PurchaseLine> toBuy,
-    List<PurchaseLine> ordered,
     List<UnlinkedColour> unlinked,
     bool noKit,
   ) {
     final muted = context.nuancier.mutedText;
-    if (toBuy.isEmpty && ordered.isEmpty && unlinked.isEmpty) {
+    if (toBuy.isEmpty && unlinked.isEmpty) {
       return Center(
         child: Text(
           noKit
@@ -322,10 +283,6 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
           _hint('Rien à acheter pour l’instant.')
         else
           for (final line in toBuy) _toBuyCard(line),
-        if (ordered.isNotEmpty) ...[
-          _Section('Commandé (${ordered.length})'),
-          for (final line in ordered) _orderedCard(line),
-        ],
         if (unlinked.isNotEmpty) ...[
           const _Section('Codes sans peinture du catalogue'),
           for (final group in _byKit(unlinked)) _unlinkedRow(group),
@@ -348,36 +305,6 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     ),
   );
 
-  /// "Audi R8 : couleurs 3, 7, 4 pièces".
-  static String _use(PurchaseUse use) {
-    final numbers = [for (final c in use.colours) c.swatch.number];
-    final notes = [
-      for (final e in use.extras)
-        e.note == null ? 'ajouté' : 'ajouté : ${e.note}',
-    ];
-    final details = [
-      if (numbers.isNotEmpty)
-        '${numbers.length > 1 ? 'couleurs' : 'couleur'} ${numbers.join(', ')}',
-      if (use.parts > 0) plural(use.parts, 'pièce'),
-      ...notes,
-    ];
-    return details.isEmpty
-        ? use.kit.name
-        : '${use.kit.name} : ${details.join(', ')}';
-  }
-
-  /// The line under the code: name, then who needs it and why.
-  String _details(PurchaseLine line) {
-    final mark = line.mark;
-    return [
-      if (line.paint != null) line.paint!.paint.name,
-      if (line.insteadOf != null) 'à la place de ${line.insteadOf!.label}',
-      for (final use in line.uses) _use(use),
-      if (line.isFree) 'ajouté à la main',
-      ?mark?.note,
-    ].join(' · ');
-  }
-
   PaintCard _card(
     PurchaseLine line, {
     required StatusTone tone,
@@ -393,7 +320,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
       swatchIcon: paint == null ? Icons.inventory_2_outlined : null,
       brand: paint?.brand.name ?? 'Consommable',
       code: paint?.paint.code ?? line.title,
-      name: _details(line),
+      name: lineDetails(line),
       statusTone: tone,
       statusLabel: status,
       selected: line.key == _notFoundKey,
@@ -437,29 +364,6 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
       ],
     ),
   );
-
-  Widget _orderedCard(PurchaseLine line) {
-    final at = line.mark!.orderedAt!;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: NuancierMetrics.gapS),
-      child: _card(
-        line,
-        tone: StatusTone.ordered,
-        status: 'commandé le ${frenchDate(at).substring(0, 5)}',
-        actions: [
-          UnderlineButton(
-            label: 'Annuler la commande',
-            onPressed: () => _cancelOrder(line),
-          ),
-          UnderlineButton(
-            label: 'Reçu',
-            icon: Icons.check,
-            onPressed: () => _receive(line),
-          ),
-        ],
-      ),
-    );
-  }
 
   /// The unlinked colours of each kit, in list order.
   static List<(Kit, List<UnlinkedColour>)> _byKit(List<UnlinkedColour> all) {
@@ -536,77 +440,6 @@ class _Section extends StatelessWidget {
           letterSpacing: 0.8,
         ),
       ),
-    );
-  }
-}
-
-/// "Reçu": how many pots arrived (closed), 1 by default.
-class _ReceiveDialog extends StatefulWidget {
-  const _ReceiveDialog({required this.line});
-
-  final PurchaseLine line;
-
-  @override
-  State<_ReceiveDialog> createState() => _ReceiveDialogState();
-}
-
-class _ReceiveDialogState extends State<_ReceiveDialog> {
-  var _pots = 1;
-
-  @override
-  Widget build(BuildContext context) {
-    final line = widget.line;
-    final text = Theme.of(context).textTheme;
-    final muted = context.nuancier.mutedText;
-    final switched = line.swatchesToSwitch.length;
-    return AlertDialog(
-      title: Text('Reçu · ${line.title}'),
-      content: SizedBox(
-        width: 440,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text('Pots reçus (fermés)', style: text.bodyLarge),
-                ),
-                NuancierCounter(
-                  value: _pots,
-                  onDecrement: _pots > 1 ? () => setState(() => _pots--) : null,
-                  onIncrement: _pots < 99
-                      ? () => setState(() => _pots++)
-                      : null,
-                  decrementLabel: 'Un pot de moins',
-                  incrementLabel: 'Un pot de plus',
-                ),
-              ],
-            ),
-            if (switched > 0) ...[
-              const SizedBox(height: NuancierMetrics.gapL),
-              Text(
-                switched == 1
-                    ? 'Il devient la peinture choisie de la couleur qui '
-                          'demandait ${line.insteadOf!.label}.'
-                    : 'Il devient la peinture choisie des $switched '
-                          'couleurs qui demandaient ${line.insteadOf!.label}.',
-                style: text.bodyMedium?.copyWith(color: muted),
-              ),
-            ],
-          ],
-        ),
-      ),
-      actions: [
-        UnderlineButton(
-          label: 'Annuler',
-          onPressed: () => Navigator.pop(context),
-        ),
-        SwatchButton(
-          label: 'Ajouter au stock',
-          onPressed: () => Navigator.pop(context, _pots),
-        ),
-      ],
     );
   }
 }

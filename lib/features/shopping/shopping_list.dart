@@ -91,6 +91,34 @@ List<Alternative> alternativesFor(
   ];
 }
 
+/// "Audi R8 : couleurs 3, 7, 4 pièces".
+String useDetails(PurchaseUse use) {
+  final numbers = [for (final c in use.colours) c.swatch.number];
+  final notes = [
+    for (final e in use.extras)
+      e.note == null ? 'ajouté' : 'ajouté : ${e.note}',
+  ];
+  final details = [
+    if (numbers.isNotEmpty)
+      '${numbers.length > 1 ? 'couleurs' : 'couleur'} ${numbers.join(', ')}',
+    if (use.parts > 0) plural(use.parts, 'pièce'),
+    ...notes,
+  ];
+  return details.isEmpty
+      ? use.kit.name
+      : '${use.kit.name} : ${details.join(', ')}';
+}
+
+/// The text under a line's code (shopping list and « Commandé »): name,
+/// the paint it replaces, then who needs it and why.
+String lineDetails(PurchaseLine line) => [
+  if (line.paint != null) line.paint!.paint.name,
+  if (line.insteadOf != null) 'à la place de ${line.insteadOf!.label}',
+  for (final use in line.uses) useDetails(use),
+  if (line.isFree) 'ajouté à la main',
+  ?line.mark?.note,
+].join(' · ');
+
 /// "06/12/2026".
 String frenchDate(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}/'
@@ -98,21 +126,19 @@ String frenchDate(DateTime d) =>
 
 /// The list sent to the phone (screen 12), by brand then consumables: a
 /// box to tick per article, the kits it is for, and the equivalents to look
-/// for when the shop does not have it. Articles already ordered come last,
-/// without a box, so they are not bought twice. [kitName] when the list is
-/// filtered on one kit.
+/// for when the shop does not have it. Only what is to buy: articles
+/// already ordered are never sent (ergonomics lot 5). [kitName] when the
+/// list is filtered on one kit.
 ExportDocument shoppingDocument({
   required List<PurchaseLine> toBuy,
-  List<PurchaseLine> ordered = const [],
   required List<Alternative> Function(PurchaseLine) alternatives,
   required DateTime date,
   String? kitName,
 }) {
-  List<String> notes(PurchaseLine line, {bool withAlternatives = true}) {
+  List<String> notes(PurchaseLine line) {
     final kits = {for (final u in line.uses) u.kit.name};
-    final instead = withAlternatives ? alternatives(line) : const [];
+    final instead = alternatives(line);
     return [
-      if (line.insteadOf case final asked?) 'À la place de ${asked.label}',
       if (kits.isNotEmpty) 'Pour : ${kits.join(', ')}',
       if (line.isFree && kits.isEmpty) 'Article libre',
       ?line.mark?.note,
@@ -121,14 +147,13 @@ ExportDocument shoppingDocument({
     ];
   }
 
-  ExportItem item(PurchaseLine line, {bool checkbox = true}) {
+  ExportItem item(PurchaseLine line) {
     final paint = line.paint;
     return ExportItem(
       strong: paint?.paint.code ?? line.title,
       text: paint == null ? '' : '${paint.brand.name} · ${paint.paint.name}',
       color: paint?.paint.color,
-      notes: notes(line, withAlternatives: checkbox),
-      checkbox: checkbox,
+      notes: notes(line),
     );
   }
 
@@ -141,11 +166,6 @@ ExportDocument shoppingDocument({
         ExportSection(
           heading: g.name,
           blocks: [for (final line in g.lines) item(line)],
-        ),
-      if (ordered.isNotEmpty)
-        ExportSection(
-          heading: 'Déjà commandé',
-          blocks: [for (final line in ordered) item(line, checkbox: false)],
         ),
     ],
     footer: 'Équivalents indicatifs : vérifiez la teinte en rayon.',

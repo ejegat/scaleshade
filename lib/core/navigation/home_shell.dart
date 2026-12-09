@@ -1,8 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/catalog/catalog_screen.dart';
 import '../../features/kits/kits_screen.dart';
 import '../../features/markers/training_screen.dart';
+import '../../features/shopping/ordered_screen.dart';
 import '../../features/shopping/shopping_screen.dart';
 import '../../features/stock/stock_screen.dart';
 import '../app_info.dart';
@@ -10,20 +12,29 @@ import '../theme/app_colors.dart';
 
 /// Main layout: dark navigation rail on the left, current section on the
 /// right.
-class HomeShell extends StatefulWidget {
+class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
   @override
-  State<HomeShell> createState() => _HomeShellState();
+  ConsumerState<HomeShell> createState() => _HomeShellState();
 }
 
 class _Section {
-  const _Section(this.label, this.icon, this.selectedIcon, this.screen);
+  const _Section(
+    this.label,
+    this.icon,
+    this.selectedIcon,
+    this.screen, {
+    this.countsOrders = false,
+  });
 
   final String label;
   final IconData icon;
   final IconData selectedIcon;
   final Widget screen;
+
+  /// Shows the number of articles waiting to be received on its icon.
+  final bool countsOrders;
 }
 
 const _sections = [
@@ -51,15 +62,23 @@ const _sections = [
     Icons.shopping_cart,
     ShoppingScreen(),
   ),
+  _Section(
+    'Commandé',
+    Icons.local_shipping_outlined,
+    Icons.local_shipping,
+    OrderedScreen(),
+    countsOrders: true,
+  ),
   _Section('Catalogue', Icons.palette_outlined, Icons.palette, CatalogScreen()),
 ];
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends ConsumerState<HomeShell> {
   /// Opens on the kits (Apprentissage comes first in the rail).
   int _selectedIndex = 1;
 
   @override
   Widget build(BuildContext context) {
+    final waiting = ref.watch(orderedCountProvider);
     return Scaffold(
       body: Row(
         children: [
@@ -125,8 +144,14 @@ class _HomeShellState extends State<HomeShell> {
             destinations: [
               for (final section in _sections)
                 NavigationRailDestination(
-                  icon: Icon(section.icon),
-                  selectedIcon: Icon(section.selectedIcon),
+                  icon: _RailIcon(
+                    section.icon,
+                    count: section.countsOrders ? waiting : 0,
+                  ),
+                  selectedIcon: _RailIcon(
+                    section.selectedIcon,
+                    count: section.countsOrders ? waiting : 0,
+                  ),
                   label: Text(section.label),
                   padding: const EdgeInsets.symmetric(vertical: 4),
                 ),
@@ -140,6 +165,54 @@ class _HomeShellState extends State<HomeShell> {
               child: IndexedStack(
                 index: _selectedIndex,
                 children: [for (final section in _sections) section.screen],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A rail icon with a figure in a small light square (ergonomics lot 5),
+/// hidden at 0.
+class _RailIcon extends StatelessWidget {
+  const _RailIcon(this.icon, {required this.count});
+
+  final IconData icon;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    if (count == 0) return Icon(icon);
+    return Semantics(
+      label: '${count > 99 ? '99+' : count} en attente',
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Icon(icon),
+          Positioned(
+            top: -10,
+            left: 16,
+            child: ExcludeSemantics(
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 20),
+                height: 20,
+                padding: const EdgeInsets.symmetric(horizontal: 5),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.background,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Text(
+                  count > 99 ? '99+' : '$count',
+                  style: const TextStyle(
+                    color: AppColors.text,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
               ),
             ),
           ),

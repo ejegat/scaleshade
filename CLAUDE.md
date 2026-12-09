@@ -119,7 +119,7 @@ Règles clés :
   avec notes et pastille, `ExportTable`, `ExportParagraph` ; `exportMarkdown`, `exportPdf` page de téléphone
   390 × 844 en Inter, `shareDocument(doc, ExportFormat)`), `export_dialog.dart` (`showExportDialog` : PDF ou
   Markdown), `markdown.dart` (`markdownTable`), `share_file.dart`. La liste d'achats : `shoppingDocument`
-  (`shopping_list.dart`, suit le filtre par maquette, « Déjà commandé » en fin sans case) ; la 9c y passera un tableau.
+  (`shopping_list.dart`, suit le filtre par maquette, seulement les articles à acheter) ; la 9c y passera un tableau.
   Recherche : `lib/core/utils/text_search.dart` (ignore casse, accents, tirets, points).
 
 ## Décisions en bref (détail et dates : `docs/decisions.md` ; ne pas rediscuter sans Eric)
@@ -131,6 +131,8 @@ Règles clés :
 - **Stock** : un écran par ajout (« Suivant » / « Terminé ») ; ouverture d'un pot toujours manuelle.
 - **Achats (brique 8)** : liste **calculée, non stockée** = besoins (`resolveScheme` des maquettes en préparation ou
   en cours + besoins ajoutés à la main) − stock ; consommables dans la V1 ; mélanges jamais comptés manquants.
+  Commandés dans un écran à part (« Commandé », sous Achats dans le rail, chiffre en attente), réception par ligne
+  ou par commande ; l'export ne contient que les articles à acheter (lot 5 d'ergonomie).
 - **Parcours** : pas commencée → en préparation → en cours → terminée ; onglets notice → tableau des couleurs →
   pièces → étapes → pastilles et poses → palette et bilan → « Lancer la maquette » (sans bloquer).
 - **Notice** : saisie guidée ; la pose automatique des couleurs est abandonnée ; décalcomanies ignorées en V1.

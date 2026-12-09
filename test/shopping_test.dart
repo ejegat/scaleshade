@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -213,6 +214,48 @@ void main() {
     expect(list.toBuy.single.isFree, isTrue);
   });
 
+  test('« Commandé »: orders by day, then "Tout réceptionner"', () async {
+    await addSwatch('XF-64');
+    await addSwatch('XF-7');
+    var list = await purchaseNow();
+    for (final line in list.toBuy) {
+      await purchases.order(line);
+    }
+    // XF-7 was ordered two days earlier.
+    list = await purchaseNow();
+    final xf7 = list.ordered.firstWhere((l) => l.title == 'Tamiya XF-7').mark!;
+    await (db.update(
+      db.purchaseMarks,
+    )..where((m) => m.id.equals(xf7.id))).write(
+      PurchaseMarksCompanion(
+        orderedAt: Value(xf7.orderedAt!.subtract(const Duration(days: 2))),
+      ),
+    );
+    list = await purchaseNow();
+    final orders = byOrderDay(list.ordered);
+    expect(
+      [
+        for (final o in orders) [for (final l in o.lines) l.title],
+      ],
+      [
+        ['Tamiya XF-64'],
+        ['Tamiya XF-7'],
+      ],
+    );
+    expect(orders.first.day.isAfter(orders.last.day), isTrue);
+
+    await purchases.receiveAll([
+      for (final l in list.ordered) (l, l.title == 'Tamiya XF-7' ? 3 : 1),
+    ]);
+    list = await purchaseNow();
+    expect(list.ordered, isEmpty);
+    final pots = {
+      for (final e in await entries())
+        if (e.stock != null) e.paint.code: e.stock!.closedCount,
+    };
+    expect(pots, {'XF-64': 1, 'XF-7': 3});
+  });
+
   test(
     '"Je ne trouve pas": ordered instead, then the colour\'s paint',
     () async {
@@ -318,7 +361,6 @@ void main() {
           ).take(4).toList();
     final doc = shoppingDocument(
       toBuy: list.toBuy,
-      ordered: list.ordered,
       alternatives: alternatives,
       date: DateTime(2026, 12, 6),
     );
@@ -342,14 +384,9 @@ void main() {
         '  - Article libre\n  - pour le stock\n',
       ),
     );
-    // Already ordered: last, no box, no equivalents.
-    expect(
-      md,
-      contains(
-        '## Déjà commandé\n\n- **XF-7** Tamiya · Flat Red\n'
-        '  - Pour : Audi R8\n\n',
-      ),
-    );
+    // Only what is to buy: never the articles already ordered.
+    expect(md, isNot(contains('XF-7')));
+    expect(md, isNot(contains('commandé')));
 
     pw.Font font(String name) => pw.Font.ttf(
       File('assets/fonts/$name.ttf').readAsBytesSync().buffer.asByteData(),

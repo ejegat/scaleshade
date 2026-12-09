@@ -28,6 +28,12 @@ décisions ici (datées), et ne remonter dans `CLAUDE.md` que la règle courte.
 - **Mélanges** (Revell J = 50 % 302 + 50 % 378) : une pastille, code « 302 + 378 (50/50) », sans peinture liée,
   sans lien avec le stock en V1. Deux couches : « 99 puis 731 ».
 - Besoins (8.2) : un ajout à la main sur une peinture de la palette rejoint sa ligne (choix d'Eric, 08/12/2026).
+- **Écran « Commandé » séparé de la liste d'achats** (ergonomie lot 5, Eric, 09/12/2026) : entrée du rail
+  juste sous « Achats », chiffre des articles en attente sur l'icône (masqué à 0). Articles regroupés par date
+  de commande ; « Reçu » ouvre la réception sur la ligne même (compteur des pots fermés, « Mettre en stock »,
+  « Annuler »), sans dialogue ; « Tout réceptionner » l'ouvre sur toute la commande (1 pot fermé par ligne,
+  ajustable, ligne retirable si pas arrivée), puis un seul « Mettre en stock ». La liste d'achats n'a plus de
+  section « Commandé » ; l'export (PDF/Markdown) ne contient **que les articles à acheter**.
 
 ## Parcours de préparation (détail : `docs/specs.md`, parcours 1)
 

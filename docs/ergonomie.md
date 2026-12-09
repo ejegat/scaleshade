@@ -103,27 +103,27 @@ les deux interrupteurs. Anciens traits : épaisseur stockée ignorée, dessinés
 Demandé par Eric le 09/12/2026. Constat : la section « Commandé » et ses boutons « Reçu » en bas de la liste
 d'achats mélangent deux moments différents ; les entrées en stock d'achats doivent se faire depuis un écran à part.
 
-- [ ] Nouvelle entrée du rail **« Commandé »** (choix d'Eric, 09/12/2026 : dire clairement que c'est déjà
+- [x] Nouvelle entrée du rail **« Commandé »** (choix d'Eric, 09/12/2026 : dire clairement que c'est déjà
       commandé), juste **sous « Achats »** : les articles
       commandés (`PurchaseMarks.orderedAt`), avec la date de commande, les maquettes qui les attendent,
       « Reçu » (nombre de pots fermés → stock, l'équivalent devient la peinture choisie des pastilles comme
       aujourd'hui) et « Annuler la commande » (retour dans la liste d'achats). **Chiffre sur l'icône du rail**
       (nombre d'articles commandés en attente, masqué à 0), validé par Eric le 09/12/2026.
-- [ ] Liste d'achats : retirer la section « Commandé » ; en-tête « N à acheter » seulement. « Commandé » sur une
+- [x] Liste d'achats : retirer la section « Commandé » ; en-tête « N à acheter » seulement. « Commandé » sur une
       ligne la fait passer dans l'écran Commandé (message « … passe dans « Commandé » » avec « Annuler », comme aujourd'hui).
       La section « Codes sans peinture du catalogue » reste dans les achats.
-- [ ] Maquettes des deux écrans : https://claude.ai/artifact/NZnAztg41jnfQzCivNxM1S (validées par Eric le
+- [x] Maquettes des deux écrans : https://claude.ai/artifact/NZnAztg41jnfQzCivNxM1S (validées par Eric le
       09/12/2026 ; copies dans `docs/screens/Achats_lot5.dc.html` et `docs/screens/Commande_lot5.dc.html`). Propositions qu'elles contiennent : articles regroupés par date de commande ; « Reçu » ouvre la réception sur la ligne même (compteur « − 1 + » des pots fermés, « Mettre en
       stock », « Annuler »), sans dialogue ; un équivalent commandé porte l'étiquette « équivalent » et
       « à la place de … » ; chiffre du rail dans un petit carré clair, angles 4 px.
-- [ ] Articles regroupés par commande (date de commande), avec **« Tout réceptionner »** sur chaque commande
+- [x] Articles regroupés par commande (date de commande), avec **« Tout réceptionner »** sur chaque commande
       (voulu par Eric, 09/12/2026) : ouvre la réception sur toutes les lignes de la commande à la fois (1 pot fermé
       par défaut, ajustable par ligne), puis un seul « Mettre en stock » ; une ligne peut être retirée de la
       réception si elle n'est pas arrivée.
-- [ ] Export (PDF / Markdown) : **seulement les articles à acheter**, jamais les commandés (décidé par Eric,
+- [x] Export (PDF / Markdown) : **seulement les articles à acheter**, jamais les commandés (décidé par Eric,
       09/12/2026).
       Attention : l'export générique de la 8.4 (`shoppingDocument`) ajoute aujourd'hui « Déjà commandé » en fin
       de document : à retirer.
-- [ ] Mêmes données qu'aujourd'hui, pas de migration attendue : un nouvel écran dans `lib/features/shopping/`,
+- [x] Mêmes données qu'aujourd'hui, pas de migration attendue : un nouvel écran dans `lib/features/shopping/`,
       à partir de `purchase_list.dart` et `purchase_repository.dart`, en style « Nuancier ». Mettre à jour
       `lib/features/shopping/CLAUDE.md`.

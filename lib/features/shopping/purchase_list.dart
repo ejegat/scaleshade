@@ -197,6 +197,24 @@ PurchaseList purchaseList({
   );
 }
 
+/// The articles ordered on one day (ergonomics lot 5): one order.
+typedef OrderGroup = ({DateTime day, List<PurchaseLine> lines});
+
+/// The [ordered] lines by order day, the latest order first, lines in list
+/// order within an order.
+List<OrderGroup> byOrderDay(List<PurchaseLine> ordered) {
+  final groups = <DateTime, List<PurchaseLine>>{};
+  for (final line in ordered) {
+    final at = line.mark?.orderedAt;
+    if (at == null) continue;
+    groups.putIfAbsent(DateTime(at.year, at.month, at.day), () => []).add(line);
+  }
+  return [
+    for (final day in groups.keys.toList()..sort((a, b) => b.compareTo(a)))
+      (day: day, lines: groups[day]!..sort(compareLines)),
+  ];
+}
+
 /// Paints in catalogue order (by brand), then consumables by name.
 int compareLines(PurchaseLine a, PurchaseLine b) {
   if (a.paint != null && b.paint != null) {

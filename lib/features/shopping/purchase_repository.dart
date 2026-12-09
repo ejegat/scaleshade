@@ -9,7 +9,8 @@ import 'purchase_list.dart';
 /// Purchase marks (brick 8.3): what the computed shopping list cannot know.
 /// "Commandé" marks an article ordered, "Je ne trouve pas" → "Choisir"
 /// orders another paint in its place, a free article is added by hand.
-/// "Reçu" puts the pots in the stock, which removes the mark.
+/// "Reçu" (screen « Commandé ») puts the pots in the stock, which removes
+/// the mark.
 class PurchaseRepository {
   PurchaseRepository(this._db);
 
@@ -44,8 +45,8 @@ class PurchaseRepository {
     });
   }
 
-  /// "Commandé": the article moves to the « Commandé » section. Returns
-  /// the id of its mark.
+  /// "Commandé": the article moves to the « Commandé » screen. Returns the
+  /// id of its mark.
   Future<int> order(PurchaseLine line) async {
     if (line.mark case final mark?) {
       await _write(mark.id, PurchaseMarksCompanion(orderedAt: Value(_now())));
@@ -131,6 +132,22 @@ class PurchaseRepository {
         await stock.addConsumablePots(label, closed: pots);
       }
       await remove(mark.id);
+    });
+  }
+
+  /// "Tout réceptionner" → "Mettre en stock": every line of [lines] with
+  /// its number of closed pots, in one go (see [receive]).
+  Future<void> receiveAll(List<(PurchaseLine, int)> lines) {
+    return _db.transaction(() async {
+      for (final (line, pots) in lines) {
+        if (line.mark case final mark?) {
+          await receive(
+            mark,
+            pots: pots,
+            switchSwatches: line.swatchesToSwitch,
+          );
+        }
+      }
     });
   }
 
