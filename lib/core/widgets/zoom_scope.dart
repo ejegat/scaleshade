@@ -7,8 +7,18 @@ class ZoomScope extends InheritedNotifier<TransformationController> {
   const ZoomScope({
     super.key,
     required TransformationController controller,
+    this.hold,
     required super.child,
   }) : super(notifier: controller);
+
+  /// Locks (true) or frees (false) panning and zooming; null when there is
+  /// nothing to lock.
+  final ValueChanged<bool>? hold;
+
+  /// Locks panning and zooming while a note is drawn (true), frees them
+  /// afterwards (false). Does nothing outside a [ZoomScope].
+  static void holdOf(BuildContext context, bool held) =>
+      context.getInheritedWidgetOfExactType<ZoomScope>()?.hold?.call(held);
 
   /// Current zoom (1 when not zoomed). Widgets calling this rebuild when the
   /// zoom changes; 1 outside a [ZoomScope].
@@ -33,6 +43,13 @@ class ZoomableView extends StatefulWidget {
 class _ZoomableViewState extends State<ZoomableView> {
   final _controller = TransformationController();
 
+  /// True while a note is drawn ([ZoomScope.holdOf]).
+  bool _held = false;
+
+  void _hold(bool held) {
+    if (held != _held && mounted) setState(() => _held = held);
+  }
+
   @override
   void dispose() {
     _controller.dispose();
@@ -44,7 +61,13 @@ class _ZoomableViewState extends State<ZoomableView> {
     return InteractiveViewer(
       transformationController: _controller,
       maxScale: widget.maxScale,
-      child: ZoomScope(controller: _controller, child: widget.child),
+      panEnabled: !_held,
+      scaleEnabled: !_held,
+      child: ZoomScope(
+        controller: _controller,
+        hold: _hold,
+        child: widget.child,
+      ),
     );
   }
 }

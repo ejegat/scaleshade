@@ -14,7 +14,7 @@ import 'package:scaleshade/core/widgets/nuancier_buttons.dart';
 import 'package:scaleshade/features/parts/parts_repository.dart';
 import 'package:scaleshade/features/manual/annotations.dart';
 import 'package:scaleshade/features/manual/manual_screen.dart';
-import 'package:scaleshade/features/manual/page_canvas.dart';
+import 'package:scaleshade/features/manual/notes.dart';
 import 'package:scaleshade/features/palette/palette_screen.dart';
 import 'package:scaleshade/features/placements/step_page_view.dart';
 import 'package:scaleshade/features/steps/zone_editor.dart';
@@ -275,7 +275,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Rien de posé sur cette étape.'), findsOneWidget);
 
-    // Tool "Pastille": the colour, then its printed marker.
+    // Tool "Peinture": the colour, then its printed marker.
     await tester.tap(find.widgetWithText(InkWell, 'XF-62'));
     await tester.pumpAndSettle();
     final centre = tester.getCenter(find.byType(StepPageView));
@@ -477,7 +477,9 @@ void main() {
     expect(find.text('1 sur 1 peinte'), findsOneWidget);
   });
 
-  testWidgets('a stylus stroke on a manual page is saved', (tester) async {
+  testWidgets('a stylus note on a step is saved on the whole page', (
+    tester,
+  ) async {
     final kitId = await db
         .into(db.kits)
         .insert(
@@ -490,7 +492,7 @@ void main() {
         );
     // The image file does not exist: the page shows a placeholder, which is
     // enough to draw on.
-    await db
+    final pageId = await db
         .into(db.manualPages)
         .insert(
           ManualPagesCompanion.insert(
@@ -501,14 +503,38 @@ void main() {
             imageHeight: const Value(1400),
           ),
         );
+    final stepId = await db
+        .into(db.buildSteps)
+        .insert(BuildStepsCompanion.insert(kitId: kitId, number: 1));
+    await db
+        .into(db.stepZones)
+        .insert(
+          StepZonesCompanion.insert(
+            stepId: stepId,
+            pageId: pageId,
+            left: 0.1,
+            top: 0.1,
+            width: 0.8,
+            height: 0.4,
+          ),
+        );
     await pumpApp(tester);
     await tester.tap(find.text('Zero'));
     await tester.pumpAndSettle();
+    // The manual tab keeps the pages only.
     expect(find.text('Page 1 / 1'), findsOneWidget);
+    expect(find.text('Annotations'), findsNothing);
 
-    final page = tester.getCenter(find.byType(PageCanvas));
+    await tester.tap(find.text('6 Pastilles'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NotesToolbar), findsNothing);
+    await tester.tap(find.text('Notes'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NotesToolbar), findsOneWidget);
+
+    final centre = tester.getCenter(find.byType(StepPageView));
     final stylus = await tester.startGesture(
-      page,
+      centre,
       kind: PointerDeviceKind.stylus,
     );
     for (var i = 0; i < 5; i++) {
@@ -519,13 +545,25 @@ void main() {
     await tester.pumpAndSettle();
 
     final saved = await db.select(db.manualPages).getSingle();
-    expect(decodeStrokes(saved.annotations), hasLength(1));
+    final strokes = decodeStrokes(saved.annotations);
+    expect(strokes, hasLength(1));
+    // The middle of the step zone is in the middle of the zone on the page.
+    expect(strokes.single.points.first.dx, closeTo(0.5, 0.02));
+    expect(strokes.single.points.first.dy, closeTo(0.3, 0.02));
+    // Nothing placed by the stylus while writing.
+    expect(await db.select(db.colourMarks).get(), isEmpty);
 
-    // A finger does not draw unless "Dessiner au doigt" is on.
-    await tester.dragFrom(page, const Offset(50, 50));
+    // A finger does not write.
+    await tester.dragFrom(centre, const Offset(50, 50));
     await tester.pumpAndSettle();
     final after = await db.select(db.manualPages).getSingle();
     expect(decodeStrokes(after.annotations), hasLength(1));
+
+    // "Annuler" takes the stroke back.
+    await tester.tap(find.text('Annuler'));
+    await tester.pumpAndSettle();
+    final undone = await db.select(db.manualPages).getSingle();
+    expect(undone.annotations, isNull);
     expect(tester.takeException(), isNull);
   });
 

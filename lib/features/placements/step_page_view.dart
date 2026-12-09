@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/swatch_dot.dart';
 import '../../core/widgets/zoom_scope.dart';
 import '../manual/annotations.dart';
+import '../manual/notes.dart';
 import 'placement_repository.dart';
 
 /// Number and colour of a palette swatch, as drawn on the page.
@@ -16,7 +17,9 @@ typedef SwatchLook = ({int number, int? color});
 /// parts placed on it and their colours, and the colour marks boxed on it.
 /// Two fingers zoom; a tap gives the point as a fraction of the whole page,
 /// so placements stay valid whatever the zone. Placed parts keep their size
-/// on screen when zoomed; colour mark outlines follow the page.
+/// on screen when zoomed; colour mark outlines follow the page. Eric's notes
+/// cover the whole page too; with [notes], the stylus writes them and
+/// nothing else answers a touch.
 class StepPageView extends StatelessWidget {
   const StepPageView({
     super.key,
@@ -32,6 +35,7 @@ class StepPageView extends StatelessWidget {
     this.marks = const [],
     this.onTapMark,
     this.strokes = const [],
+    this.notes,
     this.highlightedId,
     this.compact = false,
     this.showOverlays = true,
@@ -70,8 +74,11 @@ class StepPageView extends StatelessWidget {
   /// False to show the bare page.
   final bool showOverlays;
 
-  /// Eric's annotations of the page; empty to hide them.
+  /// Eric's notes on the page; empty to hide them.
   final List<Stroke> strokes;
+
+  /// Tool of the notes being written; null when the stylus places parts.
+  final NotesInput? notes;
 
   /// Placed part drawn with an outline (being moved).
   final int? highlightedId;
@@ -124,14 +131,38 @@ class StepPageView extends StatelessWidget {
   }
 
   Widget _page(Size size) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapUp: (details) => onTapPage(
-        Offset(
-          (details.localPosition.dx / size.width).clamp(0.0, 1.0),
-          (details.localPosition.dy / size.height).clamp(0.0, 1.0),
+    final writing = notes != null;
+    final overlays = [
+      for (final mark in marks)
+        _MarkBox.positioned(
+          mark: mark,
+          size: size,
+          child: _MarkBox(
+            look: looks[mark.swatchId],
+            onTap: onTapMark == null ? null : () => onTapMark!(mark),
+          ),
+        ),
+      // Placed parts keep their size on screen whatever the zoom: only
+      // their anchor follows the page (counter-scale 1 / zoom).
+      Positioned.fill(
+        child: Builder(
+          builder: (context) => _placedLayer(
+            size,
+            (compact ? _PlacedMark.compactScale : 1) / ZoomScope.of(context),
+          ),
         ),
       ),
+    ];
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapUp: writing
+          ? null
+          : (details) => onTapPage(
+              Offset(
+                (details.localPosition.dx / size.width).clamp(0.0, 1.0),
+                (details.localPosition.dy / size.height).clamp(0.0, 1.0),
+              ),
+            ),
       child: Stack(
         fit: StackFit.expand,
         clipBehavior: Clip.none,
@@ -144,30 +175,20 @@ class StepPageView extends StatelessWidget {
               child: Center(child: Icon(Icons.broken_image_outlined)),
             ),
           ),
-          if (strokes.isNotEmpty)
-            IgnorePointer(child: CustomPaint(painter: StrokesPainter(strokes))),
-          if (showOverlays)
-            for (final mark in marks)
-              _MarkBox.positioned(
-                mark: mark,
-                size: size,
-                child: _MarkBox(
-                  look: looks[mark.swatchId],
-                  onTap: onTapMark == null ? null : () => onTapMark!(mark),
-                ),
-              ),
-          // Placed parts keep their size on screen whatever the zoom: only
-          // their anchor follows the page (counter-scale 1 / zoom).
-          if (showOverlays)
+          if (strokes.isNotEmpty || writing)
             Positioned.fill(
-              child: Builder(
-                builder: (context) => _placedLayer(
-                  size,
-                  (compact ? _PlacedMark.compactScale : 1) /
-                      ZoomScope.of(context),
-                ),
-              ),
+              child: NotesLayer(strokes: strokes, input: notes),
             ),
+          // While writing, a touch on a swatch goes to the notes.
+          if (showOverlays)
+            if (writing)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Stack(clipBehavior: Clip.none, children: overlays),
+                ),
+              )
+            else
+              ...overlays,
         ],
       ),
     );

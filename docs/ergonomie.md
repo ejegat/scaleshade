@@ -72,27 +72,31 @@ compacte agrandie).
 Demandé par Eric le 08/12/2026. Constat : il veut prendre ses notes au moment où il pose les pastilles, sur
 l'étape qu'il a sous les yeux ; l'annotation dans l'onglet Notice devient inutile.
 
-- [ ] Écran Pastilles : outils **« Peinture | Pièce | Notes »** (l'outil « Pastille » est renommé « Peinture »,
+- [x] Écran Pastilles : outils **« Peinture | Pièce | Notes »** (l'outil « Pastille » est renommé « Peinture »,
       choix d'Eric le 09/12/2026). Avec « Notes », le stylet dessine ; le doigt zoome toujours. Avec Peinture ou
       Pièce, le stylet pose comme avant.
-- [ ] **Option B retenue** (09/12/2026) : les outils de notes (Stylo, Surligneur, Gomme, couleurs, Annuler) sont
+- [x] **Option B retenue** (09/12/2026) : les outils de notes (Stylo, Surligneur, Gomme, couleurs, Annuler) sont
       dans une petite barre verticale posée sur la page, en haut à gauche, visible seulement avec l'outil Notes ;
       le panneau de droite garde la liste des couleurs de la notice. Maquettes :
       https://claude.ai/artifact/NZnAztg41jnfQzCivNxM1S, copies `docs/screens/Pastilles_notes_lot4.dc.html` et
       `docs/screens/Notice_lot4.dc.html`.
-- [ ] Même calque d'annotations qu'aujourd'hui (`manual/annotations.dart`, un calque par page de notice) : un
+- [x] Même calque d'annotations qu'aujourd'hui (`manual/annotations.dart`, un calque par page de notice) : un
       trait tracé sur la vue d'étape est enregistré en coordonnées de la page entière. Les notes déjà faites dans
       l'onglet Notice restent et apparaissent dans les étapes. Pas de migration attendue.
-- [ ] En-tête d'étape : deux interrupteurs d'affichage, « Pastilles » et « Mes notes » (reprend « Afficher les
+- [x] En-tête d'étape : deux interrupteurs d'affichage, « Pastilles » et « Mes notes » (reprend « Afficher les
       annotations »).
-- [ ] Onglet Notice : retirer le panneau Annotations (et « Dessiner au doigt » s'il n'a plus d'usage). Il garde
+- [x] Onglet Notice : retirer le panneau Annotations (et « Dessiner au doigt » s'il n'a plus d'usage). Il garde
       la liste des pages, Photo, Importer un PDF, Recadrer, Dupliquer, Supprimer, et « Suivant : Couleurs ».
       La page agrandie en profite pour prendre la place du panneau.
-- [ ] Établi (étape en cours, reprise) : notes visibles **et modifiables**, avec le même outil « Notes »
+- [x] Établi (étape en cours, reprise) : notes visibles **et modifiables**, avec le même outil « Notes »
       (décidé par Eric le 08/12/2026).
-- [ ] Épaisseur des traits **constante à l'écran**, comme les pastilles du lot 3 : le tracé reste attaché à la
+- [x] Épaisseur des traits **constante à l'écran**, comme les pastilles du lot 3 : le tracé reste attaché à la
       page, mais son épaisseur est dessinée en pixels d'écran (contre-échelle 1/zoom), quel que soit le zoom au
       moment du tracé ou de l'affichage (décidé par Eric le 08/12/2026). À faire après le lot 3 (même vue d'étape).
+
+Livré le 09/12/2026 (build 4) : `lib/features/manual/notes.dart` (couche, barre, annulation). Les notes restent
+affichées en lecture seule dans l'onglet Notice (accord d'Eric). À l'établi : bouton « Notes » dans l'en-tête, plus
+les deux interrupteurs. Anciens traits : épaisseur stockée ignorée, dessinés eux aussi à épaisseur fixe à l'écran.
 
 ## Lot 5 — Séparer la liste d'achats et l'attente de réception
 

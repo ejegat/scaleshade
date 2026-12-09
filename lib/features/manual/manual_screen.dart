@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/nuancier_style.dart';
-import '../../core/widgets/filter_tabs.dart';
 import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 
@@ -21,18 +20,8 @@ import 'page_canvas.dart';
 import 'page_import.dart';
 import '../steps/step_repository.dart';
 
-/// Pen colours of the annotation layer.
-const _penColors = [
-  Color(0xFFD32F2F),
-  Color(0xFFC4561F),
-  Color(0xFFF2C200),
-  Color(0xFF2E7D32),
-  Color(0xFF1E5BB8),
-  Color(0xFF1E2124),
-];
-
-/// Kit manual (screen 2): pages on the left, the selected page in the
-/// middle with its stylus layer, annotation tools on the right.
+/// Kit manual (screen 2): pages on the left, the selected page in large
+/// with Eric's notes (read only: they are written on each step since lot 4).
 class ManualScreen extends ConsumerStatefulWidget {
   const ManualScreen({super.key, required this.kitId});
 
@@ -44,33 +33,8 @@ class ManualScreen extends ConsumerStatefulWidget {
 
 class _ManualScreenState extends ConsumerState<ManualScreen> {
   int? _selectedId;
-  DrawTool _tool = DrawTool.pen;
-  Color _color = _penColors.first;
-  bool _showLayer = true;
-  bool _fingerDraws = false;
-
-  /// Annotation layers being edited, by page id, and their undo history.
-  final _strokes = <int, List<Stroke>>{};
-  final _undo = <int, List<List<Stroke>>>{};
 
   ManualRepository get _repo => ref.read(manualRepositoryProvider);
-
-  List<Stroke> _strokesOf(ManualPage page) =>
-      _strokes.putIfAbsent(page.id, () => decodeStrokes(page.annotations));
-
-  void _setStrokes(ManualPage page, List<Stroke> strokes, {bool undo = false}) {
-    if (!undo) {
-      (_undo[page.id] ??= []).add(_strokesOf(page));
-    }
-    setState(() => _strokes[page.id] = strokes);
-    _repo.saveAnnotations(page.id, encodeStrokes(strokes));
-  }
-
-  void _undoLast(ManualPage page) {
-    final history = _undo[page.id];
-    if (history == null || history.isEmpty) return;
-    _setStrokes(page, history.removeLast(), undo: true);
-  }
 
   /// Runs an import, showing its progress once the picker has returned.
   Future<void> _import(
@@ -193,9 +157,6 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
         ),
       ),
     );
-    // The image may have changed and its layer been cleared.
-    _strokes.remove(page.id);
-    _undo.remove(page.id);
     if (mounted) setState(() {});
   }
 
@@ -225,7 +186,7 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
       title: 'Réinitialiser la notice ?',
       message:
           '${pageCount > 1 ? 'Les $pageCount pages' : 'La page'} et '
-          '${pageCount > 1 ? 'leurs' : 'ses'} annotations seront supprimées'
+          '${pageCount > 1 ? 'leurs' : 'ses'} notes seront supprimées'
           '${_steps.isEmpty ? '' : ', ainsi que le découpage des étapes'}. '
           'Vous pourrez réimporter la notice ensuite.',
       confirmLabel: 'Réinitialiser',
@@ -234,8 +195,6 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final store = await ref.read(photoStoreProvider.future);
     await _repo.deleteAllPages(widget.kitId);
-    _strokes.clear();
-    _undo.clear();
     if (mounted) setState(() => _selectedId = null);
     messenger.showNotice('Notice réinitialisée');
     await store.deleteFolder(manualFolder(widget.kitId));
@@ -246,17 +205,14 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
       context,
       title: 'Supprimer la page ${page.pageNumber} ?',
       message: _zonesOn(page.id) > 0
-          ? 'La page, ses annotations et ses zones d’étapes seront '
-                'supprimées.'
-          : 'La page et ses annotations seront supprimées.',
+          ? 'La page, ses notes et ses zones d’étapes seront supprimées.'
+          : 'La page et ses notes seront supprimées.',
       confirmLabel: 'Supprimer',
     );
     if (!yes) return;
     final store = await ref.read(photoStoreProvider.future);
     await _repo.deletePage(page);
     await store.delete(page.imagePath);
-    _strokes.remove(page.id);
-    _undo.remove(page.id);
     if (mounted) setState(() => _selectedId = null);
   }
 
@@ -311,7 +267,6 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
                     onReset: () => _reset(pages.length),
                   ),
                   Expanded(child: _center(pages, selected, store)),
-                  SizedBox(width: 300, child: _toolsPanel(selected)),
                 ],
               ),
             ),
@@ -357,10 +312,10 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
                       icon: Icons.copy_outlined,
                       onPressed: page == null ? null : () => _duplicate(page),
                     ),
-                    IconButton(
+                    UnderlineButton(
+                      label: 'Supprimer',
+                      icon: Icons.delete_outline,
                       onPressed: page == null ? null : () => _delete(page),
-                      icon: const Icon(Icons.delete_outline),
-                      tooltip: 'Supprimer la page',
                     ),
                   ],
                 ),
@@ -395,139 +350,32 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
                         key: ValueKey(page.imagePath),
                         page: page,
                         store: store,
-                        strokes: _strokesOf(page),
-                        onStrokesChanged: (s) => _setStrokes(page, s),
-                        tool: _tool,
-                        color: _color,
-                        showLayer: _showLayer,
-                        fingerDraws: _fingerDraws,
+                        strokes: decodeStrokes(page.annotations),
                       ),
                     ),
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _toolsPanel(ManualPage? page) {
-    const labelStyle = TextStyle(fontSize: 14, fontWeight: FontWeight.w500);
-    final canUndo = page != null && (_undo[page.id]?.isNotEmpty ?? false);
-    // Material (not a coloured box) so the switches show their touch effect;
-    // the panel scrolls when the screen is short.
-    return Material(
-      color: AppColors.surface,
-      shape: const Border(left: BorderSide(color: AppColors.borderLight)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                Text(
-                  'Annotations',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Sur un calque séparé : la notice reste intacte.',
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Les notes se prennent maintenant sur chaque étape, dans '
+                  'l’onglet Pastilles et à l’établi.',
                   style: TextStyle(
                     fontSize: 13,
                     color: AppColors.textSecondary,
                   ),
                 ),
-                const SizedBox(height: 16),
-                FilterGroup(
-                  title: 'Outil',
-                  child: FilterTabs<DrawTool>(
-                    options: const [
-                      FilterOption(DrawTool.pen, 'Stylo'),
-                      FilterOption(DrawTool.highlighter, 'Surligneur'),
-                      FilterOption(DrawTool.eraser, 'Gomme'),
-                    ],
-                    selected: _tool,
-                    onSelected: (tool) => setState(() => _tool = tool),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const Text('Couleur', style: labelStyle),
-                const SizedBox(height: 8),
-                Wrap(
-                  children: [
-                    for (final color in _penColors)
-                      InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: () => setState(() {
-                          _color = color;
-                          if (_tool == DrawTool.eraser) _tool = DrawTool.pen;
-                        }),
-                        child: Padding(
-                          padding: const EdgeInsets.all(4),
-                          child: Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: color,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: color == _color
-                                    ? AppColors.text
-                                    : Colors.transparent,
-                                width: 3,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: UnderlineButton(
-                    label: 'Annuler',
-                    icon: Icons.undo,
-                    onPressed: canUndo ? () => _undoLast(page) : null,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const Divider(),
-                const SizedBox(height: 8),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: _showLayer,
-                  onChanged: (v) => setState(() => _showLayer = v),
-                  title: const Text('Afficher les annotations'),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: _fingerDraws,
-                  onChanged: (v) => setState(() => _fingerDraws = v),
-                  title: const Text('Dessiner au doigt'),
-                  subtitle: const Text('Sinon, le doigt sert à zoomer'),
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Stylet : dessiner. Deux doigts : zoomer et déplacer. '
-                  'Le bout gomme du stylet efface.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // The next preparation step stays visible below the tools.
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-            child: SwatchButton(
-              label: 'Suivant : Couleurs',
-              icon: Icons.arrow_forward,
-              onPressed: () =>
-                  openKitTab(context, widget.kitId, PrepStep.colours),
-            ),
+              ),
+              const SizedBox(width: 24),
+              SwatchButton(
+                label: 'Suivant : Couleurs',
+                icon: Icons.arrow_forward,
+                onPressed: () =>
+                    openKitTab(context, widget.kitId, PrepStep.colours),
+              ),
+            ],
           ),
         ],
       ),

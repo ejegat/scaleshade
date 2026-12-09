@@ -9,13 +9,14 @@ import '../../core/database/app_database.dart' show ManualPage, StepZone;
 import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/labeled_switch.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/swatch_dot.dart';
 import '../catalog/catalog_repository.dart';
 import '../catalog/paint_tile.dart';
 import '../kits/kit_repository.dart';
-import '../manual/annotations.dart';
 import '../manual/manual_repository.dart';
+import '../manual/notes.dart';
 import '../palette/palette_review.dart';
 import '../placements/placement_repository.dart';
 import '../placements/step_page_view.dart';
@@ -90,7 +91,15 @@ class _StepScreenState extends ConsumerState<StepScreen> {
 
   /// Page shown for a step over two pages; null for its first page.
   int? _pageId;
-  bool _showNotes = false;
+  bool _showNotes = true;
+  bool _showOverlays = true;
+
+  /// "Notes" on: the stylus writes on the page (lot 4), no colour is ticked
+  /// by a touch meanwhile.
+  bool _writing = false;
+  NoteTool _noteTool = NoteTool.pen;
+  Color _noteColor = notePenColors.first;
+  late final _notes = NotesEditor(ref.read(manualRepositoryProvider));
 
   /// Colour whose pot actions are shown; null for the step's first colour.
   int? _potSwatchId;
@@ -170,24 +179,31 @@ class _StepScreenState extends ConsumerState<StepScreen> {
                         clipBehavior: Clip.antiAlias,
                         child: page == null || zone == null || store == null
                             ? const SizedBox()
-                            : Padding(
-                                padding: const EdgeInsets.all(12),
-                                child: StepPageView(
-                                  key: ValueKey(zone.id),
-                                  page: page,
-                                  zone: zone,
-                                  store: store,
-                                  placements: placedPartsOf([
-                                    for (final p in placements)
-                                      if (p.pageId == zone.pageId) p,
-                                  ]),
-                                  looks: looks,
-                                  strokes: _showNotes
-                                      ? decodeStrokes(page.annotations)
-                                      : const [],
-                                  onTapPage: (_) {},
-                                  onTapPlacement: _toggle,
-                                ),
+                            : Stack(
+                                children: [
+                                  Positioned.fill(
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(12),
+                                      child: _pageView(
+                                        page,
+                                        zone,
+                                        store,
+                                        placements,
+                                        looks,
+                                      ),
+                                    ),
+                                  ),
+                                  if (_writing)
+                                    Positioned(
+                                      left: 12,
+                                      top: 12,
+                                      bottom: 12,
+                                      child: Align(
+                                        alignment: Alignment.topLeft,
+                                        child: _notesBar(page),
+                                      ),
+                                    ),
+                                ],
                               ),
                       ),
                     ),
@@ -202,6 +218,52 @@ class _StepScreenState extends ConsumerState<StepScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _pageView(
+    ManualPage page,
+    StepZone zone,
+    PhotoStore store,
+    List<PlacedSwatch> placements,
+    Map<int, SwatchLook> looks,
+  ) {
+    return StepPageView(
+      key: ValueKey(zone.id),
+      page: page,
+      zone: zone,
+      store: store,
+      showOverlays: _showOverlays,
+      placements: placedPartsOf([
+        for (final p in placements)
+          if (p.pageId == zone.pageId) p,
+      ]),
+      looks: looks,
+      strokes: _showNotes || _writing ? _notes.strokesOf(page) : const [],
+      notes: _writing
+          ? NotesInput(
+              tool: _noteTool,
+              color: _noteColor,
+              onChanged: (strokes) => setState(() => _notes.set(page, strokes)),
+            )
+          : null,
+      onTapPage: (_) {},
+      onTapPlacement: _toggle,
+    );
+  }
+
+  Widget _notesBar(ManualPage page) {
+    return NotesToolbar(
+      tool: _noteTool,
+      color: _noteColor,
+      onTool: (tool) => setState(() => _noteTool = tool),
+      onColor: (color) => setState(() {
+        _noteColor = color;
+        if (_noteTool == NoteTool.eraser) _noteTool = NoteTool.pen;
+      }),
+      onUndo: _notes.canUndo(page)
+          ? () => setState(() => _notes.undo(page))
+          : null,
     );
   }
 
@@ -289,9 +351,24 @@ class _StepScreenState extends ConsumerState<StepScreen> {
           ),
           const SizedBox(width: 8),
           PillButton(
+            label: 'Notes',
+            selected: _writing,
+            onTap: () => setState(() {
+              _writing = !_writing;
+              // Notes are written where they can be seen.
+              if (_writing) _showNotes = true;
+            }),
+          ),
+          const SizedBox(width: 4),
+          LabeledSwitch(
+            label: 'Pastilles',
+            value: _showOverlays,
+            onChanged: (v) => setState(() => _showOverlays = v),
+          ),
+          LabeledSwitch(
             label: 'Mes notes',
-            selected: _showNotes,
-            onTap: () => setState(() => _showNotes = !_showNotes),
+            value: _showNotes,
+            onChanged: (v) => setState(() => _showNotes = v),
           ),
           const SizedBox(width: 12),
           IconButton(

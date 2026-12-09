@@ -52,6 +52,33 @@ void main() {
     });
   });
 
+  group('note width', () {
+    test('a stroke keeps its width on screen whatever the zoom', () {
+      expect(screenWidthOf(StrokeTool.pen), 3);
+      expect(screenWidthOf(StrokeTool.highlighter), 18);
+      const pen = Stroke(
+        tool: StrokeTool.pen,
+        color: 0xFFD32F2F,
+        width: 0.003,
+        points: [Offset(0.1, 0.1), Offset(0.5, 0.1)],
+      );
+      // Out of reach with its stored width, reached with the drawn one.
+      expect(eraseAt([pen], const Offset(0.3, 0.13), 0.001, aspectRatio: 0.7), [
+        pen,
+      ]);
+      expect(
+        eraseAt(
+          [pen],
+          const Offset(0.3, 0.13),
+          0.001,
+          aspectRatio: 0.7,
+          widthOf: (_) => 0.1,
+        ),
+        isEmpty,
+      );
+    });
+  });
+
   group('manual pages', () {
     late AppDatabase db;
     late ManualRepository repo;

@@ -2,12 +2,15 @@
 ///
 /// Stored as JSON in ManualPages.annotations:
 /// `{"v":1,"strokes":[{"tool":"pen","color":4294198070,"width":0.003,
-/// "points":[x1,y1,x2,y2,…]}]}`. Points and widths are fractions of the page
-/// (0 to 1, width relative to the page width), so the layer fits any zoom.
+/// "points":[x1,y1,x2,y2,…]}]}`. Points are fractions of the whole page (0 to
+/// 1), so the layer fits any zoom and any step zone of the page.
+///
+/// Since ergonomics lot 4 the stored width is no longer read for drawing:
+/// a stroke is drawn at a fixed width on screen given by its tool
+/// ([screenWidthOf]), whatever the zoom when drawn or shown.
 library;
 
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -26,7 +29,8 @@ class Stroke {
   /// ARGB colour.
   final int color;
 
-  /// Line width as a fraction of the page width.
+  /// Line width as a fraction of the page width, as drawn in the manual
+  /// tab before lot 4. Kept in the JSON; drawing uses [screenWidthOf].
   final double width;
 
   /// Points as fractions of the page size.
@@ -90,20 +94,28 @@ List<Stroke> decodeStrokes(String? json) {
   }
 }
 
+/// Width on screen, in logical pixels, of a stroke drawn with [tool].
+double screenWidthOf(StrokeTool tool) => switch (tool) {
+  StrokeTool.pen => 3,
+  StrokeTool.highlighter => 18,
+};
+
 /// Strokes left after erasing around [point] (fractions of the page) with a
 /// radius of [radius] (fraction of the page width). A stroke touched
-/// anywhere is removed whole.
+/// anywhere is removed whole. [widthOf] gives a stroke's width as a
+/// fraction of the page width (its stored width by default).
 List<Stroke> eraseAt(
   List<Stroke> strokes,
   Offset point,
   double radius, {
   required double aspectRatio,
+  double Function(Stroke stroke)? widthOf,
 }) {
   // Compare distances in page-width units so the eraser is round.
   Offset scaled(Offset p) => Offset(p.dx, p.dy / aspectRatio);
   final target = scaled(point);
   bool touches(Stroke stroke) {
-    final reach = radius + stroke.width / 2;
+    final reach = radius + (widthOf?.call(stroke) ?? stroke.width) / 2;
     final points = stroke.points.map(scaled).toList();
     if (points.length == 1) return (points.first - target).distance <= reach;
     for (var i = 0; i + 1 < points.length; i++) {
@@ -131,18 +143,20 @@ double _distanceToSegment(Offset p, Offset a, Offset b) {
   return (p - (a + ab * t)).distance;
 }
 
-/// Paints strokes over a page of [size] pixels on screen.
+/// Paints strokes over a page of [size] pixels, shown at [zoom]: widths
+/// are divided by the zoom so they stay the same on screen.
 class StrokesPainter extends CustomPainter {
-  StrokesPainter(this.strokes);
+  StrokesPainter(this.strokes, {this.zoom = 1});
 
   final List<Stroke> strokes;
+  final double zoom;
 
   @override
   void paint(Canvas canvas, Size size) {
     for (final stroke in strokes) {
       final paint = Paint()
         ..color = Color(stroke.color)
-        ..strokeWidth = max(1, stroke.width * size.width)
+        ..strokeWidth = screenWidthOf(stroke.tool) / zoom
         ..style = PaintingStyle.stroke
         ..strokeCap = stroke.tool == StrokeTool.highlighter
             ? StrokeCap.square
@@ -170,5 +184,5 @@ class StrokesPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(StrokesPainter oldDelegate) =>
-      !identical(oldDelegate.strokes, strokes);
+      !identical(oldDelegate.strokes, strokes) || oldDelegate.zoom != zoom;
 }

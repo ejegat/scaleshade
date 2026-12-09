@@ -19,6 +19,8 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/plural.dart';
 import '../../core/widgets/confirm_dialog.dart';
+import '../../core/widgets/filter_tabs.dart';
+import '../../core/widgets/labeled_switch.dart';
 import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/swatch_dot.dart';
@@ -26,9 +28,9 @@ import '../catalog/catalog_repository.dart';
 import '../catalog/match_repository.dart';
 import '../kits/kit_repository.dart';
 import '../kits/preparation.dart';
-import '../manual/annotations.dart';
 import '../manual/kit_header.dart';
 import '../manual/manual_repository.dart';
+import '../manual/notes.dart';
 import '../palette/palette_repository.dart';
 import '../palette/palette_review.dart';
 import '../parts/parts_repository.dart' show partsRepositoryProvider;
@@ -41,10 +43,12 @@ import 'part_picker_dialog.dart';
 import 'placement_repository.dart';
 import 'step_page_view.dart';
 
-/// Screen 4: guided entry of a step (brick 7d). Tool "Pastille": a palette
+/// Screen 4: guided entry of a step (brick 7d). Tool "Peinture": a palette
 /// colour, then each of its markers printed in the step. Tool "Pièce": the
 /// part's number on the pad, then its printed reference; its colours are
-/// chosen right after. "Étape vérifiée" when the step is complete.
+/// chosen right after. Tool "Notes" (lot 4): the stylus writes on the page,
+/// with the note tools in a bar laid on it. "Étape vérifiée" when the step
+/// is complete.
 class PlacementScreen extends ConsumerStatefulWidget {
   const PlacementScreen({super.key, required this.kitId});
 
@@ -54,7 +58,7 @@ class PlacementScreen extends ConsumerStatefulWidget {
   ConsumerState<PlacementScreen> createState() => _PlacementScreenState();
 }
 
-enum _Tool { swatch, part }
+enum _Tool { swatch, part, notes }
 
 /// The part typed on the pad: its name, the declared part when there is
 /// one, and the sprue chosen.
@@ -112,14 +116,19 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
   int? _pageId;
   _Tool _tool = _Tool.swatch;
 
-  /// Colour of the "Pastille" tool; stays chosen from step to step.
+  /// Colour of the "Peinture" tool; stays chosen from step to step.
   int? _swatchId;
 
   /// Sprue and number of the "Pièce" tool.
   String? _sprue;
   String _digits = '';
-  bool _showNotes = false;
+  bool _showNotes = true;
   bool _showOverlays = true;
+
+  /// Pen of the "Notes" tool and the notes being written.
+  NoteTool _noteTool = NoteTool.pen;
+  Color _noteColor = notePenColors.first;
+  late final _notes = NotesEditor(ref.read(manualRepositoryProvider));
 
   /// Placed part waiting for its new point after "Déplacer".
   PlacedPart? _moving;
@@ -193,6 +202,8 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
         await _addMark(view, point);
       case _Tool.part:
         await _placeTyped(view, point);
+      case _Tool.notes:
+        return;
     }
   }
 
@@ -682,9 +693,32 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                                     clipBehavior: Clip.antiAlias,
                                     child: page == null || store == null
                                         ? const SizedBox()
-                                        : Padding(
-                                            padding: const EdgeInsets.all(12),
-                                            child: _pageView(view, page, store),
+                                        : Stack(
+                                            children: [
+                                              Positioned.fill(
+                                                child: Padding(
+                                                  padding: const EdgeInsets.all(
+                                                    12,
+                                                  ),
+                                                  child: _pageView(
+                                                    view,
+                                                    page,
+                                                    store,
+                                                  ),
+                                                ),
+                                              ),
+                                              if (_tool == _Tool.notes)
+                                                Positioned(
+                                                  left: 12,
+                                                  top: 12,
+                                                  bottom: 12,
+                                                  child: Align(
+                                                    alignment:
+                                                        Alignment.topLeft,
+                                                    child: _notesBar(page),
+                                                  ),
+                                                ),
+                                            ],
                                           ),
                                   ),
                                 ),
@@ -704,8 +738,24 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     );
   }
 
+  Widget _notesBar(ManualPage page) {
+    return NotesToolbar(
+      tool: _noteTool,
+      color: _noteColor,
+      onTool: (tool) => setState(() => _noteTool = tool),
+      onColor: (color) => setState(() {
+        _noteColor = color;
+        if (_noteTool == NoteTool.eraser) _noteTool = NoteTool.pen;
+      }),
+      onUndo: _notes.canUndo(page)
+          ? () => setState(() => _notes.undo(page))
+          : null,
+    );
+  }
+
   Widget _pageView(_StepView view, ManualPage page, PhotoStore store) {
     final zone = view.zone;
+    final writing = _tool == _Tool.notes;
     return StepPageView(
       key: ValueKey(zone.id),
       page: page,
@@ -722,7 +772,14 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
           if (m.pageId == zone.pageId) m,
       ],
       looks: view.looks,
-      strokes: _showNotes ? decodeStrokes(page.annotations) : const [],
+      strokes: _showNotes || writing ? _notes.strokesOf(page) : const [],
+      notes: writing
+          ? NotesInput(
+              tool: _noteTool,
+              color: _noteColor,
+              onChanged: (strokes) => setState(() => _notes.set(page, strokes)),
+            )
+          : null,
       highlightedId: _moving?.placement.id,
       onTapPage: _tapPage,
       onTapPlacement: (colour) => _editPlaced(
@@ -810,16 +867,16 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
             const SizedBox(width: 8),
           ],
         const Spacer(),
-        PillButton(
+        LabeledSwitch(
           label: 'Pastilles',
-          selected: _showOverlays,
-          onTap: () => setState(() => _showOverlays = !_showOverlays),
+          value: _showOverlays,
+          onChanged: (v) => setState(() => _showOverlays = v),
         ),
         const SizedBox(width: 8),
-        PillButton(
+        LabeledSwitch(
           label: 'Mes notes',
-          selected: _showNotes,
-          onTap: () => setState(() => _showNotes = !_showNotes),
+          value: _showNotes,
+          onChanged: (v) => setState(() => _showNotes = v),
         ),
         const SizedBox(width: 8),
         IconButton.outlined(
@@ -861,6 +918,12 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
         AppColors.background,
         AppColors.textSecondary,
       ),
+      (null, _Tool.notes) => (
+        'Le stylet écrit sur la page. Le doigt déplace et zoome.',
+        Icons.edit_outlined,
+        AppColors.background,
+        AppColors.textSecondary,
+      ),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -896,27 +959,35 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
               padding: const EdgeInsets.all(20),
               children: [
                 if (view != null)
-                  Row(
-                    children: [
-                      for (final (tool, label) in const [
-                        (_Tool.swatch, 'Pastille'),
-                        (_Tool.part, 'Pièce'),
-                      ]) ...[
-                        PillButton(
-                          label: label,
-                          selected: _tool == tool,
-                          onTap: () => setState(() {
-                            _tool = tool;
-                            _moving = null;
-                          }),
-                        ),
-                        const SizedBox(width: 8),
+                  FilterGroup(
+                    title: 'Outil',
+                    child: FilterTabs<_Tool>(
+                      options: const [
+                        FilterOption(_Tool.swatch, 'Peinture'),
+                        FilterOption(_Tool.part, 'Pièce'),
+                        FilterOption(_Tool.notes, 'Notes'),
                       ],
-                    ],
+                      selected: _tool,
+                      onSelected: (tool) => setState(() {
+                        _tool = tool;
+                        _moving = null;
+                        // Notes are written where they can be seen.
+                        if (tool == _Tool.notes) _showNotes = true;
+                      }),
+                    ),
                   ),
                 const SizedBox(height: 16),
                 if (view != null) ...[
-                  if (_tool == _Tool.swatch) _palette(view) else _keypad(view),
+                  if (_tool == _Tool.notes)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        'Couleurs de la notice',
+                        style: Theme.of(context).textTheme.labelSmall
+                            ?.copyWith(color: AppColors.textSecondary),
+                      ),
+                    ),
+                  if (_tool == _Tool.part) _keypad(view) else _palette(view),
                   const SizedBox(height: 20),
                   const Divider(),
                   const SizedBox(height: 12),

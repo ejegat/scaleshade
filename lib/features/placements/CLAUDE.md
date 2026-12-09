@@ -19,10 +19,14 @@ Affichage :
   avec leur numéro.
 - Zoom (lot 3) : `ZoomableView` / `ZoomScope.of(context)` (`core/widgets/zoom_scope.dart`). Poses et autres
   repères dessinés à `scale / zoom` (taille fixe à l'écran, ancre sur la page) ; cadres des marques à l'échelle de
-  la page. Le lot 4 réutilise `ZoomScope` pour l'épaisseur des traits de notes.
+  la page. Les notes (`NotesLayer`, `manual/notes.dart`) couvrent la page entière (traits enregistrés dans le calque
+  de la page, quelle que soit la zone) ; avec `notes` (`NotesInput`), le stylet écrit, `onTapPage` et les repères
+  ne réagissent plus.
 
 Saisie guidée (7d-2) :
-- `placement_screen.dart` : outils Pastille et Pièce, liste de l'étape, « Étape vérifiée » passe à la suivante,
+- `placement_screen.dart` : outils « Peinture | Pièce | Notes » (`FilterTabs`), interrupteurs « Pastilles » et
+  « Mes notes » (`LabeledSwitch`) ; avec Notes, `NotesToolbar` en haut à gauche de la page et le panneau garde les
+  couleurs de la notice. Liste de l'étape, « Étape vérifiée » passe à la suivante,
   « Reprendre l'étape », bouton « Pièces » vers l'onglet. Pas encore passé au style « Nuancier ».
 - `part_keypad.dart` (`PartKeypad.applyKey`) ; `colour_selector_dialog.dart` (`showColourSelector` →
   `ColoursChosen` ou `PlacedActionChosen`) ; `part_picker_dialog.dart` (grappes puis grille des pièces déclarées,

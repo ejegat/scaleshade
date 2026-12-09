@@ -144,7 +144,7 @@ avec un trait vers la pièce, code à côté. **Écran Stock = référence.** Wi
 `SwatchButton` (action principale : bloc encre + bande orange — **une seule par écran ou panneau**),
 `UnderlineButton` (action secondaire), `NuancierCounter` (− valeur +), `FilterTabs` (choix unique en onglets
 soulignés), `StatusTag` (`.custom` pour un état hors stock), `PaintCard` (`trailing`, `swatchIcon`, `dense`),
-`NuancierTile` (ligne choisissable, cadre encre) ; jetons `NuancierStyle` / `NuancierMetrics`
+`NuancierTile` (ligne choisissable, cadre encre), `LabeledSwitch` (interrupteur d'affichage avec libellé) ; jetons `NuancierStyle` / `NuancierMetrics`
 (`lib/core/theme/nuancier_style.dart`). Thème : `FilledButton` en encre, angles 4 px sauf dialogues (16 px).
 Anciens widgets : `PillButton` pour interrupteurs et choix dans une ligne seulement ; `SwatchDot` gardé ;
 `StatusChip` pour la confiance des correspondances ; `CountStepper` et `PaintTile` supprimés.
