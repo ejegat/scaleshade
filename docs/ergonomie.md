@@ -52,12 +52,12 @@ Demandé par Eric le 08/12/2026. Constat : en zoom, les pastilles grossissent av
 lire ; elles doivent garder la même taille à l'écran pour qu'en zoom large on voie ce qu'il y a autour.
 Prolonge le retour du 06/12/2026 (« les pastilles posées masquent la page scannée »).
 
-- [ ] Dans `placements/step_page_view.dart` : la position d'une pastille reste attachée à la page (fraction 0 à
+- [x] Dans `placements/step_page_view.dart` : la position d'une pastille reste attachée à la page (fraction 0 à
       1), mais sa taille, le décalage et le trait vers la pièce, le nom de la pièce et le numéro sont dessinés en
       pixels d'écran (contre-échelle 1/zoom). Même règle pour l'ancre et la zone de toucher.
-- [ ] Les cadres des marques de couleur et des repères de pièces restent à l'échelle de la page (ils encadrent
+- [x] Les cadres des marques de couleur et des repères de pièces restent à l'échelle de la page (ils encadrent
       un élément imprimé).
-- [ ] Même comportement partout où la vue d'étape est affichée : écran Pastilles et établi (étape en cours,
+- [x] Même comportement partout où la vue d'étape est affichée : écran Pastilles et établi (étape en cours,
       reprise).
 - [ ] Vérifier sur la tablette au zoom minimal, moyen et maximal, avec le stylet.
 

@@ -17,6 +17,9 @@ Affichage :
 - `step_page_view.dart` : une ancre par pose, ses pastilles côte à côte puis le nom de la pièce ; `compact` (60 %,
   demi-transparent) et `showOverlays` pour l'écran Pastilles ; marques en cadre fin à la couleur (jamais d'aplat)
   avec leur numéro.
+- Zoom (lot 3) : `ZoomableView` / `ZoomScope.of(context)` (`core/widgets/zoom_scope.dart`). Poses et autres
+  repères dessinés à `scale / zoom` (taille fixe à l'écran, ancre sur la page) ; cadres des marques à l'échelle de
+  la page. Le lot 4 réutilise `ZoomScope` pour l'épaisseur des traits de notes.
 
 Saisie guidée (7d-2) :
 - `placement_screen.dart` : outils Pastille et Pièce, liste de l'étape, « Étape vérifiée » passe à la suivante,

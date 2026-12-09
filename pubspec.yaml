@@ -2,7 +2,7 @@ name: scaleshade
 description: "Scale model build tracker: annotated manuals, painting plan per step, paint stock and cross-brand matches."
 publish_to: 'none'
 
-version: 1.0.0+2
+version: 1.0.0+3
 
 environment:
   sdk: ^3.14.0

@@ -5,6 +5,7 @@ import '../../core/database/app_database.dart'
 import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/swatch_dot.dart';
+import '../../core/widgets/zoom_scope.dart';
 import '../manual/annotations.dart';
 import 'placement_repository.dart';
 
@@ -14,7 +15,8 @@ typedef SwatchLook = ({int number, int? color});
 /// The part of a manual page covered by one step (its zone), with the
 /// parts placed on it and their colours, and the colour marks boxed on it.
 /// Two fingers zoom; a tap gives the point as a fraction of the whole page,
-/// so placements stay valid whatever the zone.
+/// so placements stay valid whatever the zone. Placed parts keep their size
+/// on screen when zoomed; colour mark outlines follow the page.
 class StepPageView extends StatelessWidget {
   const StepPageView({
     super.key,
@@ -95,8 +97,7 @@ class StepPageView extends StatelessWidget {
         }
         // The whole page at that scale, shifted so the zone is in view.
         final pageSize = Size(width / zone.width, height / zone.height);
-        return InteractiveViewer(
-          maxScale: 5,
+        return ZoomableView(
           child: Center(
             child: SizedBox(
               width: width,
@@ -155,53 +156,72 @@ class StepPageView extends StatelessWidget {
                   onTap: onTapMark == null ? null : () => onTapMark!(mark),
                 ),
               ),
+          // Placed parts keep their size on screen whatever the zoom: only
+          // their anchor follows the page (counter-scale 1 / zoom).
           if (showOverlays)
-            for (final placed in placements)
-              for (final label in placed.labels)
-                _OtherLabel.positioned(
-                  x: label.x,
-                  y: label.y,
-                  size: size,
-                  scale: compact ? _PlacedMark.compactScale : 1,
-                  child: _OtherLabel(
-                    partLabel: placed.partLabel,
-                    leftward: label.x > 0.85,
-                    onTap: () {
-                      if (onTapLabel case final onLabel?) {
-                        onLabel(placed, label);
-                      } else if (onTapPart case final onPart?) {
-                        onPart(placed);
-                      } else if (placed.swatches case [final first, ...]) {
-                        onTapPlacement(first);
-                      }
-                    },
-                  ),
-                ),
-          if (showOverlays)
-            for (final placed in placements)
-              _PlacedMark.positioned(
-                placed: placed,
-                size: size,
-                scale: compact ? _PlacedMark.compactScale : 1,
-                child: _PlacedMark(
-                  compact: compact,
-                  placed: placed,
-                  looks: looks,
-                  // Near the right edge of the page, the dots go to the left.
-                  leftward: placed.placement.x > 0.85,
-                  highlighted: placed.placement.id == highlightedId,
-                  onTapColour: onTapPlacement,
-                  onTapLabel: () {
-                    if (onTapPart case final onPart?) {
-                      onPart(placed);
-                    } else if (placed.swatches case [final first, ...]) {
-                      onTapPlacement(first);
-                    }
-                  },
+            Positioned.fill(
+              child: Builder(
+                builder: (context) => _placedLayer(
+                  size,
+                  (compact ? _PlacedMark.compactScale : 1) /
+                      ZoomScope.of(context),
                 ),
               ),
+            ),
         ],
       ),
+    );
+  }
+
+  /// Other references and placed parts, drawn at [scale] of their full size.
+  Widget _placedLayer(Size size, double scale) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        for (final placed in placements)
+          for (final label in placed.labels)
+            _OtherLabel.positioned(
+              x: label.x,
+              y: label.y,
+              size: size,
+              scale: scale,
+              child: _OtherLabel(
+                partLabel: placed.partLabel,
+                leftward: label.x > 0.85,
+                onTap: () {
+                  if (onTapLabel case final onLabel?) {
+                    onLabel(placed, label);
+                  } else if (onTapPart case final onPart?) {
+                    onPart(placed);
+                  } else if (placed.swatches case [final first, ...]) {
+                    onTapPlacement(first);
+                  }
+                },
+              ),
+            ),
+        for (final placed in placements)
+          _PlacedMark.positioned(
+            placed: placed,
+            size: size,
+            scale: scale,
+            child: _PlacedMark(
+              compact: compact,
+              placed: placed,
+              looks: looks,
+              // Near the right edge of the page, the dots go to the left.
+              leftward: placed.placement.x > 0.85,
+              highlighted: placed.placement.id == highlightedId,
+              onTapColour: onTapPlacement,
+              onTapLabel: () {
+                if (onTapPart case final onPart?) {
+                  onPart(placed);
+                } else if (placed.swatches case [final first, ...]) {
+                  onTapPlacement(first);
+                }
+              },
+            ),
+          ),
+      ],
     );
   }
 }
