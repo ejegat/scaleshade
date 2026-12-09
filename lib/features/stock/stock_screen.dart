@@ -7,6 +7,7 @@ import '../../core/theme/nuancier_style.dart';
 import '../../core/utils/plural.dart';
 import '../../core/widgets/filter_tabs.dart';
 import '../../core/widgets/list_table.dart' show TableHint;
+import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 import '../../core/widgets/nuancier_counter.dart';
 import '../../core/widgets/paint_card.dart';
@@ -60,17 +61,10 @@ class _StockScreenState extends ConsumerState<StockScreen> {
   Future<void> _remove(StockLine line) async {
     await _repo.remove(line.item.id);
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('${line.label} retiré du stock.'),
-          action: SnackBarAction(
-            label: 'Annuler',
-            onPressed: () => _repo.restore(line.item),
-          ),
-        ),
-      );
+    ScaffoldMessenger.of(context).showNotice(
+      '${line.label} retiré du stock.',
+      onUndo: () => _repo.restore(line.item),
+    );
   }
 
   Future<void> _rename(StockLine line) async {

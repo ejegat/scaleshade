@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/nuancier_style.dart';
+import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 
 // Only ManualPage: the database's Paint class would hide Flutter's Paint.
@@ -205,9 +206,7 @@ class _CropScreenState extends ConsumerState<CropScreen> {
       await widget.store.delete(widget.page.imagePath);
       if (mounted) Navigator.pop(context);
     } on Exception {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Le recadrage n’a pas pu être fait.')),
-      );
+      messenger.showNotice('Le recadrage n’a pas pu être fait.');
       if (mounted) setState(() => _saving = false);
     }
   }

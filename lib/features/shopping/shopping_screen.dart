@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/nuancier_style.dart';
 import '../../core/utils/plural.dart';
 import '../../core/widgets/filter_tabs.dart';
+import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 import '../../core/widgets/nuancier_counter.dart';
 import '../../core/widgets/paint_card.dart';
@@ -57,18 +58,8 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
 
   PurchaseRepository get _repo => ref.read(purchaseRepositoryProvider);
 
-  void _snack(String text, {VoidCallback? undo}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(text),
-          action: undo == null
-              ? null
-              : SnackBarAction(label: 'Annuler', onPressed: undo),
-        ),
-      );
-  }
+  void _snack(String text, {VoidCallback? undo}) =>
+      ScaffoldMessenger.of(context).showNotice(text, onUndo: undo);
 
   Future<void> _addFree() async {
     final need = await showAddNeedDialog(

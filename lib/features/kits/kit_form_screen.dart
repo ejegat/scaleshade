@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/nuancier_style.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/filter_tabs.dart';
+import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/screen_header.dart';
@@ -186,9 +187,7 @@ class _KitFormScreenState extends ConsumerState<KitFormScreen> {
       return;
     }
     Navigator.pop(context);
-    messenger.showSnackBar(
-      SnackBar(content: Text('${_name.text.trim()} enregistrée')),
-    );
+    messenger.showNotice('${_name.text.trim()} enregistrée');
   }
 
   Future<void> _delete(Kit kit) async {
@@ -206,7 +205,7 @@ class _KitFormScreenState extends ConsumerState<KitFormScreen> {
     final store = await _photoStore();
     _done = true;
     if (mounted) Navigator.pop(context);
-    messenger.showSnackBar(SnackBar(content: Text('${kit.name} supprimée')));
+    messenger.showNotice('${kit.name} supprimée');
     // Files are cleaned up once the screen is closed.
     await store.delete(_originalPhoto);
     await store.delete(_photo);

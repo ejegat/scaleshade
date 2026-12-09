@@ -56,8 +56,11 @@ class _HomeShellState extends State<HomeShell> {
         children: [
           NavigationRail(
             selectedIndex: _selectedIndex,
-            onDestinationSelected: (index) =>
-                setState(() => _selectedIndex = index),
+            onDestinationSelected: (index) {
+              // A notice belongs to the screen being left.
+              ScaffoldMessenger.of(context).hideCurrentSnackBar();
+              setState(() => _selectedIndex = index);
+            },
             labelType: NavigationRailLabelType.all,
             minWidth: 88,
             groupAlignment: -1,

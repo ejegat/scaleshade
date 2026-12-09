@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/nuancier_tile.dart';
 import '../../core/theme/nuancier_style.dart';
 import '../../core/widgets/filter_tabs.dart';
@@ -167,9 +168,7 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
   StepRepository get _repo => ref.read(stepRepositoryProvider);
 
   void _snack(String text) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text)));
+    ScaffoldMessenger.of(context).showNotice(text);
   }
 
   static String _pagesText(List<int> numbers) {
@@ -728,13 +727,9 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
                 void validate() {
                   final messenger = ScaffoldMessenger.of(context);
                   Navigator.pop(context);
-                  messenger.showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'Découpage enregistré : '
-                        '${plural(steps.length, 'étape')}',
-                      ),
-                    ),
+                  messenger.showNotice(
+                    'Découpage enregistré : '
+                    '${plural(steps.length, 'étape')}',
                   );
                 }
 

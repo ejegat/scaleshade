@@ -7,6 +7,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/notice_bar.dart';
 import '../catalog/catalog_repository.dart';
 import '../stock/stock_repository.dart';
 
@@ -58,7 +59,5 @@ Future<void> finishPot(
 }
 
 void _snack(BuildContext context, String text) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text)));
+  ScaffoldMessenger.of(context).showNotice(text);
 }

@@ -19,6 +19,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/plural.dart';
 import '../../core/widgets/confirm_dialog.dart';
+import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/swatch_dot.dart';
 import '../catalog/catalog_repository.dart';
@@ -134,11 +135,8 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     _digits = '';
   });
 
-  void _snack(String text, {SnackBarAction? action}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text), action: action));
-  }
+  void _snack(String text, {VoidCallback? onUndo}) =>
+      ScaffoldMessenger.of(context).showNotice(text, onUndo: onUndo);
 
   String _swatchTitle(PaletteSwatch swatch) =>
       'couleur ${swatch.number} (${swatch.manualCode})';
@@ -321,10 +319,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                 'imprimé est introuvable à cet endroit.'
           : '${rank}e repère de ${placed.partLabel} ajouté : ses couleurs '
                 'restent celles de la pièce.',
-      action: SnackBarAction(
-        label: 'Annuler',
-        onPressed: () => _repo.deleteLabel(id),
-      ),
+      onUndo: () => _repo.deleteLabel(id),
     );
   }
 
@@ -345,10 +340,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     await _repo.deleteLabel(label.id);
     _snack(
       'Repère de ${placed.partLabel} retiré',
-      action: SnackBarAction(
-        label: 'Annuler',
-        onPressed: () => _repo.restoreLabel(label, placed.placement.id),
-      ),
+      onUndo: () => _repo.restoreLabel(label, placed.placement.id),
     );
   }
 
@@ -423,10 +415,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
         await _repo.deletePlacement(placed.placement.id);
         _snack(
           '${placed.partLabel} retirée de l’étape',
-          action: SnackBarAction(
-            label: 'Annuler',
-            onPressed: () => _restore(placed),
-          ),
+          onUndo: () => _restore(placed),
         );
     }
   }
@@ -521,17 +510,14 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
         await _repo.deleteColourMark(mark.id);
         _snack(
           'Repère retiré',
-          action: SnackBarAction(
-            label: 'Annuler',
-            onPressed: () => _repo.addColourMark(
-              stepId: mark.stepId,
-              pageId: mark.pageId,
-              swatchId: mark.swatchId,
-              left: mark.left,
-              top: mark.top,
-              width: mark.width,
-              height: mark.height,
-            ),
+          onUndo: () => _repo.addColourMark(
+            stepId: mark.stepId,
+            pageId: mark.pageId,
+            swatchId: mark.swatchId,
+            left: mark.left,
+            top: mark.top,
+            width: mark.width,
+            height: mark.height,
           ),
         );
     }

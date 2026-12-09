@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/nuancier_style.dart';
 import '../../core/widgets/filter_tabs.dart';
+import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 
 import '../../core/database/app_database.dart' show Part, PartNumbering, Sprue;
@@ -35,10 +36,8 @@ class _PartsScreenState extends ConsumerState<PartsScreen> {
 
   PartsRepository get _repo => ref.read(partsRepositoryProvider);
 
-  void _snack(String text, {SnackBarAction? action}) =>
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(text), action: action));
+  void _snack(String text, {VoidCallback? onUndo}) =>
+      ScaffoldMessenger.of(context).showNotice(text, onUndo: onUndo);
 
   /// Declares a sprue; false when its name is taken.
   Future<bool> _addSprue(String name, int count, int copies) async {
@@ -96,16 +95,13 @@ class _PartsScreenState extends ConsumerState<PartsScreen> {
     if (_selectedId == sprue.id) setState(() => _selectedId = null);
     _snack(
       '${sprueTitle(sprue.name)} supprimée.',
-      action: placed > 0
+      onUndo: placed > 0
           ? null
-          : SnackBarAction(
-              label: 'Annuler',
-              onPressed: () => _repo.addSprue(
-                widget.kitId,
-                sprue.name,
-                sprue.partCount,
-                copies: sprue.copies,
-              ),
+          : () => _repo.addSprue(
+              widget.kitId,
+              sprue.name,
+              sprue.partCount,
+              copies: sprue.copies,
             ),
     );
   }
@@ -187,15 +183,12 @@ class _PartsScreenState extends ConsumerState<PartsScreen> {
         if (!mounted) return;
         _snack(
           'Pièce ${part.reference} retirée.',
-          action: placed > 0
+          onUndo: placed > 0
               ? null
-              : SnackBarAction(
-                  label: 'Annuler',
-                  onPressed: () => _repo.addPart(
-                    widget.kitId,
-                    sprueId: part.sprueId,
-                    number: part.number,
-                  ),
+              : () => _repo.addPart(
+                  widget.kitId,
+                  sprueId: part.sprueId,
+                  number: part.number,
                 ),
         );
     }

@@ -7,6 +7,7 @@ import '../../core/theme/nuancier_style.dart';
 import '../../core/utils/plural.dart';
 import '../../core/widgets/color_tile.dart';
 import '../../core/widgets/filter_tabs.dart';
+import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 import '../../core/widgets/nuancier_counter.dart';
 import '../../core/widgets/paint_card.dart';
@@ -126,9 +127,7 @@ class _AddPotScreenState extends ConsumerState<AddPotScreen> {
     try {
       await ref.read(stockRepositoryProvider).addConsumable(name, closed: 1);
     } on DuplicateConsumableException catch (e) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('« ${e.existing.label} » est déjà en stock.')),
-      );
+      messenger.showNotice('« ${e.existing.label} » est déjà en stock.');
       return;
     }
     setState(() {
@@ -140,18 +139,14 @@ class _AddPotScreenState extends ConsumerState<AddPotScreen> {
         pots: _potsText(1, 0),
       ));
     });
-    messenger.showSnackBar(
-      SnackBar(content: Text('${name.trim()} ajouté au stock.')),
-    );
+    messenger.showNotice('${name.trim()} ajouté au stock.');
   }
 
   Future<void> _next(CatalogEntry selected) async {
     final messenger = ScaffoldMessenger.of(context);
     final pots = _potsText(_closed, _opened);
     if (!await _save(selected)) return;
-    messenger.showSnackBar(
-      SnackBar(content: Text('${selected.label} : $pots ajouté(s)')),
-    );
+    messenger.showNotice('${selected.label} : $pots ajouté(s)');
     setState(() {
       // Keep brand and range for the next addition.
       _brandId = selected.brand.id;

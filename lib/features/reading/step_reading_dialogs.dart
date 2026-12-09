@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 
 import '../../core/database/app_database.dart' show ManualPage;
@@ -108,14 +109,10 @@ Future<T?> runReading<T>(
   try {
     return await reading;
   } on ReadingCancelled {
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Lecture annulée : rien n’a changé.')),
-    );
+    messenger.showNotice('Lecture annulée : rien n’a changé.');
     return null;
   } catch (e) {
-    messenger.showSnackBar(
-      SnackBar(content: Text('La lecture n’a pas abouti ($e). $fallback')),
-    );
+    messenger.showNotice('La lecture n’a pas abouti ($e). $fallback');
     return null;
   } finally {
     await reader.close();

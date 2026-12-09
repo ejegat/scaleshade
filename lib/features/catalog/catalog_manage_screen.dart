@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/plural.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/manage_list.dart';
+import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 import '../../core/widgets/screen_header.dart';
 import '../../core/widgets/text_input_dialog.dart';
@@ -56,7 +57,7 @@ class _CatalogManageScreenState extends ConsumerState<CatalogManageScreen> {
   CatalogRepository get _repo => ref.read(catalogRepositoryProvider);
 
   void _snack(String text) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    ScaffoldMessenger.of(context).showNotice(text);
   }
 
   static const _inUse =

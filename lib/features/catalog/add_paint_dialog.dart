@@ -5,6 +5,7 @@ import '../../core/database/app_database.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/nuancier_style.dart';
 import '../../core/widgets/color_tile.dart';
+import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 import 'catalog_repository.dart';
 
@@ -229,9 +230,7 @@ class _PaintDialogState extends ConsumerState<_PaintDialog> {
       await ref.read(catalogRepositoryProvider).deletePaint(entry.paint.id);
       if (!mounted) return;
       Navigator.pop(context);
-      messenger.showSnackBar(
-        SnackBar(content: Text('${entry.label} supprimée du catalogue')),
-      );
+      messenger.showNotice('${entry.label} supprimée du catalogue');
     } on PaintInUseException {
       setState(
         () => _error =

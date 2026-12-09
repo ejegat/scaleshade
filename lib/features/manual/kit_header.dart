@@ -5,6 +5,7 @@ import '../../core/database/app_database.dart' show Kit, KitStatus;
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/nuancier_style.dart';
+import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 import '../kits/kit_form_screen.dart';
 import '../kits/kit_repository.dart';
@@ -281,9 +282,7 @@ class _NextStepBar extends ConsumerWidget {
     await ref
         .read(kitRepositoryProvider)
         .setStatus(kit.id, KitStatus.inProgress);
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Maquette lancée : elle est en cours.')),
-    );
+    messenger.showNotice('Maquette lancée : elle est en cours.');
     await navigator.pushAndRemoveUntil(
       MaterialPageRoute<void>(builder: (_) => ResumeScreen(kitId: kit.id)),
       (route) => route.isFirst,

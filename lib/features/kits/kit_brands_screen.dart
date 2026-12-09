@@ -5,6 +5,7 @@ import '../../core/database/app_database.dart';
 import '../../core/utils/plural.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/manage_list.dart';
+import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 import '../../core/widgets/screen_header.dart';
 import '../../core/widgets/text_input_dialog.dart';
@@ -45,9 +46,7 @@ class KitBrandsScreen extends ConsumerWidget {
       try {
         await repo.renameKitBrand(brand, name);
       } on DuplicateKitBrandException {
-        messenger.showSnackBar(
-          SnackBar(content: Text('Une autre marque s’appelle déjà « $name ».')),
-        );
+        messenger.showNotice('Une autre marque s’appelle déjà « $name ».');
       }
     }
 
@@ -66,9 +65,7 @@ class KitBrandsScreen extends ConsumerWidget {
       );
       if (!yes) return;
       await repo.deleteKitBrand(brand);
-      messenger.showSnackBar(
-        SnackBar(content: Text('Marque ${brand.name} supprimée')),
-      );
+      messenger.showNotice('Marque ${brand.name} supprimée');
     }
 
     return Scaffold(

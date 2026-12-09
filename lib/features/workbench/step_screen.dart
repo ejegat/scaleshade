@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/nuancier_style.dart';
+import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 
 import '../../core/database/app_database.dart' show ManualPage, StepZone;
@@ -117,9 +118,7 @@ class _StepScreenState extends ConsumerState<StepScreen> {
         ? progress.steps[index + 1]
         : null;
     if (next == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Dernière étape terminée.')));
+      ScaffoldMessenger.of(context).showNotice('Dernière étape terminée.');
       Navigator.pop(context);
       return;
     }

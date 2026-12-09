@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/nuancier_style.dart';
+import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 
 // Only these: the database's Paint class would hide Flutter's Paint.
@@ -63,11 +64,8 @@ class _MarkersScreenState extends ConsumerState<MarkersScreen> {
     _pageId = widget.initialPageId;
   }
 
-  void _snack(String text, {SnackBarAction? action}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text), action: action));
-  }
+  void _snack(String text, {VoidCallback? onUndo}) =>
+      ScaffoldMessenger.of(context).showNotice(text, onUndo: onUndo);
 
   /// The reading's boxes, proposed the first time a page is shown.
   void _proposeOnce(ManualPage page) {
@@ -90,13 +88,7 @@ class _MarkersScreenState extends ConsumerState<MarkersScreen> {
   Future<void> _delete(PageMarker marker) async {
     setState(() => _selectedId = null);
     await _repo.delete(marker.id);
-    _snack(
-      'Repère retiré.',
-      action: SnackBarAction(
-        label: 'Annuler',
-        onPressed: () => _repo.restore(marker),
-      ),
-    );
+    _snack('Repère retiré.', onUndo: () => _repo.restore(marker));
   }
 
   Future<void> _setVerified(ManualPage page, bool verified) async {

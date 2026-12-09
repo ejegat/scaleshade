@@ -6,6 +6,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/nuancier_style.dart';
 import '../../core/utils/plural.dart';
 import '../../core/widgets/filter_tabs.dart';
+import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 import '../../core/widgets/paint_card.dart';
 import '../../core/widgets/status_tag.dart';
@@ -40,11 +41,8 @@ class _NeedsScreenState extends ConsumerState<NeedsScreen> {
 
   NeedsRepository get _repo => ref.read(needsRepositoryProvider);
 
-  void _snack(String text, {SnackBarAction? action}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text), action: action));
-  }
+  void _snack(String text, {VoidCallback? onUndo}) =>
+      ScaffoldMessenger.of(context).showNotice(text, onUndo: onUndo);
 
   Future<void> _add() async {
     final need = await showAddNeedDialog(context);
@@ -78,14 +76,11 @@ class _NeedsScreenState extends ConsumerState<NeedsScreen> {
       line.colours.isEmpty
           ? '${line.title} retiré des besoins.'
           : 'Ajout retiré : ${line.title} reste demandé par la notice.',
-      action: SnackBarAction(
-        label: 'Annuler',
-        onPressed: () async {
-          for (final extra in removed) {
-            await _repo.restore(extra);
-          }
-        },
-      ),
+      onUndo: () async {
+        for (final extra in removed) {
+          await _repo.restore(extra);
+        }
+      },
     );
   }
 

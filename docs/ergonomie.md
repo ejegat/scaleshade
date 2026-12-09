@@ -8,14 +8,14 @@ puis coder. Cocher le lot une fois validé sur la tablette.
 Signalé par Eric le 09/12/2026. Constat : après une action (ex. « Mr. Hobby C63 passe dans « Commandé » » avec
 « Annuler »), le bandeau reste affiché indéfiniment, et même en changeant d'écran par le rail (vu sur Maquettes).
 
-- [ ] Tous les bandeaux de l'appli disparaissent seuls au bout de **6 secondes** (choix d'Eric : 5 à 6 s), y
+- [x] Tous les bandeaux de l'appli disparaissent seuls au bout de **6 secondes** (choix d'Eric : 5 à 6 s), y
       compris ceux qui ont un bouton « Annuler ».
-- [ ] Piste à vérifier au plan : dans les versions récentes de Flutter, un `SnackBar` avec une action peut rester
+- [x] Piste à vérifier au plan : dans les versions récentes de Flutter, un `SnackBar` avec une action peut rester
       affiché par défaut ; forcer la disparition (`persist: false` si le paramètre existe dans la version du
       projet) et `duration: 6 s`.
-- [ ] Un seul utilitaire partagé dans `lib/core/widgets/` pour afficher ces bandeaux, utilisé partout (rechercher
+- [x] Un seul utilitaire partagé dans `lib/core/widgets/` pour afficher ces bandeaux, utilisé partout (rechercher
       tous les `showSnackBar`) ; le bandeau précédent est retiré avant d'en afficher un nouveau.
-- [ ] Proposition : retirer aussi le bandeau quand on change d'entrée du rail.
+- [x] Proposition : retirer aussi le bandeau quand on change d'entrée du rail.
 
 ## Lot 2 — Apprentissage : sortir l'export de l'écran Repères, supprimer l'écran Repères
 

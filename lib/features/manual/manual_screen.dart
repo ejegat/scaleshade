@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/nuancier_style.dart';
 import '../../core/widgets/filter_tabs.dart';
+import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 
 import '../kits/preparation.dart';
@@ -120,7 +121,7 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
       progress.dispose();
     }
     if (message != null) {
-      messenger.showSnackBar(SnackBar(content: Text(message)));
+      messenger.showNotice(message);
     }
   }
 
@@ -237,9 +238,7 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
     _strokes.clear();
     _undo.clear();
     if (mounted) setState(() => _selectedId = null);
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Notice réinitialisée')),
-    );
+    messenger.showNotice('Notice réinitialisée');
     await store.deleteFolder(manualFolder(widget.kitId));
   }
 

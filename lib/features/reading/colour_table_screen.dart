@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/nuancier_style.dart';
 import '../../core/widgets/filter_tabs.dart';
+import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 
 import '../kits/preparation.dart';
@@ -74,11 +75,8 @@ class _ColourTableScreenState extends ConsumerState<ColourTableScreen> {
 
   ColourTableRepository get _repo => ref.read(colourTableRepositoryProvider);
 
-  void _snack(String text, {SnackBarAction? action}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(text), action: action));
-  }
+  void _snack(String text, {VoidCallback? onUndo}) =>
+      ScaffoldMessenger.of(context).showNotice(text, onUndo: onUndo);
 
   /// Asks for the page of the table and the manual's format, then reads.
   Future<void> _read(List<ManualPage> pages, int? currentPageId) async {
@@ -267,10 +265,7 @@ class _ColourTableScreenState extends ConsumerState<ColourTableScreen> {
       row.swatchId == null
           ? 'Ligne retirée du tableau.'
           : 'Ligne retirée du tableau. Sa pastille reste dans la palette.',
-      action: SnackBarAction(
-        label: 'Annuler',
-        onPressed: () => _repo.restore(row),
-      ),
+      onUndo: () => _repo.restore(row),
     );
   }
 
