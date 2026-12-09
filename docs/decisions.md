@@ -1,13 +1,13 @@
 # ScaleShade — décisions prises avec Eric
 
 Détail et dates des décisions résumées dans `CLAUDE.md`. Ne pas rediscuter sans Eric. Ajouter les nouvelles
-décisions ici (datées), et ne remonter dans `CLAUDE.md` que la règle courte.
+décisions ici (datées), et ne remonter dans `CLAUDE.md` que la règle courte. Avancement des briques : `CLAUDE.md`.
 
 ## Peintures et achats
 
 - Marques du catalogue : Vallejo, Tamiya, Humbrol, Mr. Color (marque « Mr. Hobby », codes `C28`). Revell viendra
-  avec la **reconstruction du catalogue** après la brique 7 ; d'ici là une pastille Revell garde son code sans
-  peinture liée, et un code Revell (nombre seul) n'est jamais lié à une autre marque.
+  avec la **reconstruction du catalogue** ; d'ici là une pastille Revell garde son code sans peinture liée, et un
+  code Revell (nombre seul) n'est jamais lié à une autre marque.
 - Correspondances : tables des fabricants + tableaux de la communauté, **sans** références pivot (FS/RAL/RLM).
   En V1 pour l'instant : correspondances perso + « teintes voisines en stock » (aperçu indicatif). Source et
   format d'import des tables : chantier à part, non décidé. Les équivalences citées dans les specs sont illustratives.
@@ -16,78 +16,86 @@ décisions ici (datées), et ne remonter dans `CLAUDE.md` que la règle courte.
 - Entrée en stock : un écran par ajout (nombre de pots fermés et ouverts, ou un consommable nommé), « Suivant »
   et « Terminé ». Écran Stock : − / + pour les fermés et les ouverts, total. Ouverture d'un pot toujours
   manuelle : « Pot ouvert » = un fermé devient ouvert ; « Pot terminé » = un ouvert de moins (un fermé sinon).
-- **Brique 8 refondue le 06/12/2026** (plan validé, sous-étapes 8.1 à 8.4) : plus de couleurs habituelles ni de
-  « Racheter ? » ; **consommables dans la V1** (libellé libre). La liste d'achats n'est pas
-  stockée : besoins (`resolveScheme` des maquettes en préparation ou en cours + besoins ajoutés à la main) moins
-  le stock. Un article est à acheter s'il est requis et absent ou à 0 pot. Marques d'achat pour « Commandé » et les
-  articles libres ; « Reçu » ajoute des pots fermés (nombre choisi). « Je ne trouve pas » → « Choisir » commande
-  l'équivalent à la place ; à « Reçu », il devient la peinture choisie des pastilles. Mélanges jamais comptés manquants.
+- **Brique 8** (plan validé le 06/12/2026) : plus de couleurs habituelles ni de « Racheter ? » ; **consommables
+  dans la V1** (libellé libre). La liste d'achats n'est pas stockée : besoins (`resolveScheme` des maquettes en
+  préparation ou en cours + besoins ajoutés à la main) moins le stock. Un article est à acheter s'il est requis et
+  absent ou à 0 pot. Marques d'achat pour « Commandé » et les articles libres ; « Reçu » ajoute des pots fermés
+  (nombre choisi). « Je ne trouve pas » → « Choisir » commande l'équivalent à la place ; à « Reçu », il devient la
+  peinture choisie des pastilles. Mélanges jamais comptés manquants.
 - Liste d'achats partagée par le menu Android (PDF/Markdown), équivalents écrits sous chaque ligne ; « Je ne
   trouve pas » sur la tablette. Équivalents = correspondances perso, puis teintes voisines du catalogue dans
   les autres marques (« teinte voisine », indicatif).
 - **Mélanges** (Revell J = 50 % 302 + 50 % 378) : une pastille, code « 302 + 378 (50/50) », sans peinture liée,
   sans lien avec le stock en V1. Deux couches : « 99 puis 731 ».
 - Besoins (8.2) : un ajout à la main sur une peinture de la palette rejoint sa ligne (choix d'Eric, 08/12/2026).
-- **Écran « Commandé » séparé de la liste d'achats** (ergonomie lot 5, Eric, 09/12/2026) : entrée du rail
-  juste sous « Achats », chiffre des articles en attente sur l'icône (masqué à 0). Articles regroupés par date
-  de commande ; « Reçu » ouvre la réception sur la ligne même (compteur des pots fermés, « Mettre en stock »,
-  « Annuler »), sans dialogue ; « Tout réceptionner » l'ouvre sur toute la commande (1 pot fermé par ligne,
-  ajustable, ligne retirable si pas arrivée), puis un seul « Mettre en stock ». La liste d'achats n'a plus de
-  section « Commandé » ; l'export (PDF/Markdown) ne contient **que les articles à acheter**.
+- **Écran « Commandé » séparé de la liste d'achats** (ergonomie lot 5, 09/12/2026) : entrée du rail juste sous
+  « Achats », chiffre des articles en attente sur l'icône (masqué à 0). Articles regroupés par date de commande ;
+  « Reçu » ouvre la réception sur la ligne même (compteur des pots fermés, « Mettre en stock », « Annuler »), sans
+  dialogue ; « Tout réceptionner » l'ouvre sur toute la commande (1 pot fermé par ligne, ajustable, ligne
+  retirable si pas arrivée), puis un seul « Mettre en stock ». La liste d'achats n'a plus de section
+  « Commandé » ; l'export (PDF/Markdown) ne contient **que les articles à acheter**.
 
 ## Parcours de préparation (détail : `docs/specs.md`, parcours 1)
 
 - 4 statuts : pas commencée → **en préparation** → en cours → terminée.
 - Ordre : notice → tableau des couleurs → pièces → étapes → pastilles et poses → palette et bilan →
   **« Lancer la maquette »**.
-- Onglet **Pièces** (7c, remplace l'onglet Grappes et le plan des pièces) : par grappe (nom, nb de pièces,
-  exemplaires → A1 à A30 créées) ou numéro simple (1 à N, Revell), choisi par maquette (`Kits.partNumbering`).
+- Onglet **Pièces** (7c) : par grappe (nom, nb de pièces, exemplaires → A1 à A30 créées) ou numéro simple (1 à N,
+  Revell), choisi par maquette (`Kits.partNumbering`).
 - « Lancer la maquette » : couleurs manquantes du schéma actif avec la première étape où elles servent, envoi en
   liste d'achats, **sans bloquer** ; passe la maquette en cours. La Reprise signale une couleur manquante pour
   l'étape en cours ou la suivante.
 - Alerte « pièce non peinte » **en arrivant sur une étape** ; choix « elle est peinte » ou « à peindre ».
 
-## Notice : saisie guidée (brique 7 révisée le 06/12/2026, détail : `docs/specs_lecture_auto.md`)
+## Notice : saisie guidée (brique 7, détail : `docs/specs_lecture_auto.md`)
 
-- La pose automatique des couleurs près des pièces est **abandonnée** (moins de 10 % de détections justes). On
-  garde la 7a (numéros d'étape, zones proposées) et la 7b (tableau des couleurs → pastilles). L'ancienne 7c
-  (lecture près des pièces, poses proposées) et le plan des pièces (zones de grappes, lecture des numéros) sont
-  retirés de l'interface et du code (historique git) ; l'ancienne 7d (profils, calibrage) est abandonnée.
+- La pose automatique des couleurs près des pièces est **abandonnée** (moins de 10 % de détections justes,
+  06/12/2026). On garde la 7a (numéros d'étape, zones proposées) et la 7b (tableau des couleurs → pastilles). La
+  lecture près des pièces, le plan des pièces (zones de grappes) et les profils de notice avec calibrage sont
+  retirés (historique git).
 - Revell : couleur = **lettre** dans un drapeau ; tableau lettre → code (dernier nombre de la 1re ligne du
-  bloc). Étapes : chiffre détouré dans un cadre.
-- **7c** déclaration des pièces (onglet Pièces). **7d** pose guidée, écran Pastilles, en deux temps :
-  7d-1 = nouveau modèle (une pose = une pièce dans une étape, plusieurs couleurs `PlacementColours` avec
-  « peinte » par couleur, marques de couleur `ColourMarks`, `StepZones.isVerified`), migration des anciennes
-  poses, établi adapté ; 7d-2 = outils Pastille et Pièce (pavé numérique), sélecteur de couleurs avec
-  pré-sélection des marques proches, marque sans pièce « à vérifier », « Étape vérifiée ».
-- Décisions du 06/12/2026 (plan validé) : les poses restent rattachées à `stepId` + `pageId` (pas à la zone,
-  qui est recréée au recadrage) ; poses proposées non validées supprimées à la migration ; zones de grappes et
-  page du plan supprimées ; Revell en numéro simple (Shelby : « 13 » au lieu de « B13 ») ; une étape sur deux
-  pages se vérifie d'un seul bouton ; l'écran Repères (ancienne 7e) reste tel quel jusqu'à la nouvelle 7e.
-- **Peinture avant ou après montage** (lot 6 d'ergonomie, Eric, 09/12/2026) : choix par couleur dans le
-  sélecteur de la pose (lignes « Quand peindre » sous la grille, « Avant » par défaut, menu « fin de l'étape N »
-  pour reporter plus loin) et sur les marques de couleur ; raccourci « Toute l'étape après montage » dans le
-  panneau de l'écran Pastilles (pas dans l'en-tête, déjà plein). Donnée : `paintAfterStepId` sur
-  `PlacementColours` et `ColourMarks` (une étape, pas une zone, recréée au recadrage ; sans clé étrangère, une
-  étape disparue se lit « étape de la pose ») ; supprimer l'étape cible remet ses reports sur l'étape de la pose.
-  Marques reportées **sans case** « peinte ». Établi en trois temps (avant / à assembler / après assemblage). Sans
-  effet sur les achats ni les variantes.
+  bloc). Étapes : chiffre détouré dans un cadre. Pièces Revell en numéro simple (« 13 » et non « B13 »).
+- **Pose guidée (7d)** : une pose = une pièce dans une étape, avec une ou plusieurs couleurs (`PlacementColours`,
+  « peinte » par couleur) ; marques de couleur `ColourMarks` ; « Étape vérifiée » (`StepZones.isVerified`, un seul
+  bouton pour une étape sur deux pages). Poses et marques rattachées à `stepId` + `pageId`, pas à la zone (recréée
+  au recadrage). Pièce imprimée deux fois dans une étape (A7 gauche et droite) : une seule pose, plus un repère par
+  impression (choix A, 08/12/2026).
+- **Peinture avant ou après montage** (lot 6, 09/12/2026) : choix par couleur dans le sélecteur de la pose (lignes
+  « Quand peindre » sous la grille, « Avant » par défaut, menu « fin de l'étape N » pour reporter plus loin) et sur
+  les marques de couleur ; raccourci « Toute l'étape après montage » dans le panneau de l'écran Pastilles (pas dans
+  l'en-tête, déjà plein). Donnée : `paintAfterStepId` sur `PlacementColours` et `ColourMarks` (une étape, sans clé
+  étrangère : une étape disparue se lit « étape de la pose ») ; supprimer l'étape cible remet ses reports sur
+  l'étape de la pose ; fusionner les reporte sur l'étape gardée. Marques reportées **sans case** « peinte ». Établi
+  en trois temps (avant / à assembler / après assemblage). Sans effet sur les achats ni les variantes.
+- **Notes pendant la pose** (lot 4, 09/12/2026) : outils « Peinture | Pièce | Notes » (« Pastille » renommé
+  « Peinture ») ; avec Notes le stylet dessine, le doigt zoome ; barre de notes posée sur la page en haut à gauche
+  (option B) ; même calque d'annotations par page de notice. L'onglet Notice ne sert plus qu'aux pages (notes en
+  lecture seule) ; à l'établi, notes visibles et modifiables (bouton « Notes » dans l'en-tête) ; interrupteurs
+  « Pastilles » et « Mes notes » ; traits d'épaisseur fixe à l'écran, quel que soit le zoom.
 - **Décalcomanies ignorées en V1**.
-- **Pages vérifiées et export** : écran Repères (depuis l'onglet Notice) + export `.zip` YOLO
-  (`archive`, `share_plus`). Nouvelle 7e : une page est vérifiée quand toutes ses étapes le sont, boîtes tirées
-  des zones, marques, poses et repères du tableau ; l'écran Repères ne sert plus qu'aux repères que la pose
-  ne couvre pas.
-- **Écran Apprentissage, écran Repères supprimé** (lot 2 d'ergonomie, 09/12/2026) : l'export se lance depuis une
-  entrée du rail placée tout en haut (pages prêtes par maquette et au total, notices complètes, « Exporter N pages
-  (.zip) ») ; l'écran Repères et son bouton dans le panneau Annotations sont supprimés, avec les propositions de
-  repères. La table `PageMarkers` et `ManualPages.verifiedAt` sont **gardées sans migration** (`schemaVersion`
-  25) : la base d'Eric contient 84 repères tracés à la main (Audi, pages 2 et 3) que la saisie ne couvre pas ;
-  ils restent exportés, en lecture seule. Une page de tableau seul est prête quand le tableau n'a plus de ligne à
-  vérifier. Une maquette compte ses pages qui ont des étapes ou un tableau (couverture et décalcomanies exclues) ;
-  sa notice est complète quand elle a des étapes et que toutes ces pages sont prêtes.
-- Pièce imprimée deux fois dans une étape (A7 gauche et droite) : une seule pose, plus un autre repère par
-  impression (choix A d'Eric, 08/12/2026).
-- La brique 7 est terminée **avant** la brique 8.
+- **Export d'apprentissage** (7e, révisé au lot 2 le 09/12/2026) : export `.zip` YOLO (`archive`, `share_plus`)
+  depuis l'écran Apprentissage, entrée du rail tout en haut (pages prêtes par maquette et au total, notices
+  complètes, « Exporter N pages (.zip) »). Une page est prête quand toutes ses étapes sont vérifiées ; une page de
+  tableau seul, quand le tableau n'a plus de ligne à vérifier. Une maquette compte ses pages qui ont des étapes ou
+  un tableau ; sa notice est complète quand toutes ces pages sont prêtes. L'écran Repères est supprimé ; la table
+  `PageMarkers` et `ManualPages.verifiedAt` sont **gardées sans migration** (84 repères tracés à la main sur
+  l'Audi, pages 2 et 3, toujours exportés en lecture seule).
+
+## Sous-ensembles et planning (lots 7 et 8 d'ergonomie, décidés le 09/12/2026, à coder)
+
+- Les **renvois d'étape** imprimés sur la notice se saisissent à la pose (outil « Étape ») ; rien n'est deviné.
+- Une étape sans renvoi **suit directement celle d'avant** ; la case « Sous-ensemble à part » marque le début d'un
+  sous-ensemble. Un sous-ensemble va de cette étape jusqu'à l'étape reprise par un renvoi ; il peut être monté
+  n'importe où avant l'étape qui le reprend. L'étape qui suit un sous-ensemble repris continue la dernière étape
+  d'avant ce sous-ensemble. Une étape « Sous-ensemble à part » jamais reprise reste la suite de l'étape précédente.
+- Planning de l'écran 8 en **arbre de montage** (pas de grille couleurs × étapes), défilement horizontal (notices
+  de 20 à 40 étapes) ; **ordre de montage personnel** par déplacement d'un sous-ensemble en bloc, numéros de notice
+  gardés, établi qui suit cet ordre.
+- **Séances par couleur**, sans dates ni temps de séchage, **une maquette à la fois**.
+- **Étapes terminées dans le désordre** (Eric, 10/12/2026) : une étape avancée peut être montée et validée avant
+  des étapes de plus petit numéro (la 8 avant la 4). L'avancement se lit étape par étape ; une couleur « après
+  montage » se débloque quand son étape cible est terminée, pas quand l'établi l'atteint dans l'ordre. Valider une
+  étape dont dépendent des étapes non terminées : signalé, proposé, jamais bloqué.
 
 ## Variantes de schéma (détail : `docs/specs_variantes.md`)
 
@@ -109,37 +117,16 @@ Technique de peinture, peindre une pièce que la notice ne peint pas, scan des c
 - Orange réservé aux actions et à la sélection (puis : une sélection se marque en encre, plus en orange) ; cases
   « peinte » en vert ; pastilles posées décalées avec un trait vers la pièce ; code à côté des pastilles.
 - Style de composants « Nuancier » choisi par Eric le 07/12/2026, adopté pour **toute l'appli** ; **écran Stock =
-  écran de référence** (validé le 07/12/2026). Thème Material aligné (lot 0). Migration par lots (1 Catalogue et
-  ajout au stock, 2 Maquettes, 3 Préparation, 4 Établi), apparence seulement, **terminée le 07/12/2026** (charte :
-  `docs/screens.md`). Hors lots : `placement_screen` et ses dialogues (après la 7d-2), `shopping_screen` (refait
-  en 8.3 directement dans ce style, `StatusTone.ordered`).
+  écran de référence**. Passage terminé le 07/12/2026 (charte : `docs/screens.md`) ; la liste d'achats a été
+  refaite directement dans ce style (8.3). Reste à passer : `placement_screen` et ses dialogues.
+- Pose guidée (7d) : ergonomie jugée « un peu bizarre », gardée pour l'instant, à revoir.
+- **Pastilles posées** (lot 3, 09/12/2026) : taille fixe à l'écran quand on zoome (ancre sur la page,
+  contre-échelle 1/zoom) ; cadres des marques de couleur à l'échelle de la page. Eric garde la taille fixe telle
+  quelle (pas de compromis qui les laisse grossir un peu).
+- **Bandeaux** (lot 1, 09/12/2026) : tous disparaissent seuls au bout de 6 s, y compris ceux qui ont un bouton
+  « Annuler » ; un seul utilitaire partagé ; le bandeau précédent est retiré avant d'en afficher un autre, et en
+  changeant d'entrée du rail.
 - **Version en bas du rail** (lot 2, 09/12/2026) : « v1.0.0 · N » et la date du build, sans nouvelle dépendance.
   `lib/core/app_info.dart` (`appBuild` augmenté de 1 à chaque lot livré, reporté dans `pubspec.yaml`) ; date par
   `--dart-define=BUILD_DATE` (« dev » si absente), écrite avant chaque lancement VS Code par la tâche « build
   date » (`.vscode/tasks.json` → `.dart_tool/build_info.json`, lu par `launch.json`).
-
-## Historique du plan (ordre décidé le 06/12/2026, brique 7 révisée)
-
-| Brique | Contenu | État |
-| --- | --- | --- |
-| 0 | Socle : dossiers `lib/features/` et `lib/core/`, thème, paysage, rail de navigation, base drift | validée |
-| 1 | Catalogue et stock (écrans 9, 10), gestion du catalogue | validée |
-| 2 | Maquettes : liste, fiche (écran 1), stock de boîtes, doublon, marques de maquettes | validée |
-| 3 | Notice : import photo/PDF, pages, annotation au stylet (écran 2) | validée |
-| 4 | Découpage des étapes à la main (écran 2b) | validée |
-| 5 | Palette, bilan, correspondances perso (écran 3) | validée |
-| 6 | Établi : poses, reprise, arrivée, étape en cours, pièces peintes (écrans 4 à 8) | validée |
-| 7a | ML Kit, numéros d'étape → zones proposées, photos de biais ; étapes Revell en cadres | validée |
-| 7b | Tableau des couleurs Platz / Tamiya, puis Revell (drapeaux, repère ≠ code, mélanges) | validée |
-| Parcours | Statut en préparation, onglets dans l'ordre + « Prochaine étape » | validé |
-| 7c | Déclaration des pièces ; retrait de la lecture près des pièces et du plan | validée le 06/12/2026 |
-| 7d | Pose guidée : 7d-1 modèle des poses à plusieurs couleurs, 7d-2 outils Pastille et Pièce | validée le 08/12/2026 |
-| 7e | Pages vérifiées et export YOLO adapté à la saisie guidée | validée le 08/12/2026 |
-| 8 | 8.1 stock (pots fermés / ouverts) et consommables, 8.2 besoins (`KitExtraNeeds`) | 8.1 et 8.2 validées (8.2 le 08/12/2026) ; 8.3 faite le 08/12/2026, à valider |
-
-- 7d : Eric trouve l'ergonomie « un peu bizarre », gardée pour l'instant, à revoir plus tard. Retour d'Eric
-  (06/12/2026) : les pastilles posées masquent trop la page scannée et l'empêchent de repérer toutes les couleurs
-  (pastilles plus petites ou translucides, masquables).
-- Ergonomie lot 3 (09/12/2026) : pastilles posées de taille fixe à l'écran quand on zoome (ancre sur la page,
-  contre-échelle 1/zoom) ; cadres des marques de couleur à l'échelle de la page. Eric garde la taille fixe telle
-  quelle (pas de compromis qui les laisse grossir un peu).

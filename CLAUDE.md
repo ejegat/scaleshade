@@ -9,17 +9,18 @@ correspondances de teintes entre marques.
 | --- | --- |
 | `docs/specs.md` | specs fonctionnelles (copie de travail, plus à jour que la doc claude.ai ; en cas d'écart, demander à Eric) |
 | `docs/screens.md`, `docs/screens/` | écrans validés : charte, contenu, enchaînements |
-| `docs/specs_lecture_auto.md` | brique 7 révisée (06/12/2026) : notice en saisie guidée, déclaration des pièces, pose guidée, export et détecteur |
+| `docs/specs_lecture_auto.md` | brique 7 : notice en saisie guidée, déclaration des pièces, pose guidée, notes, export et détecteur |
 | `docs/specs_variantes.md` | brique 9 : variantes de schéma ; à lire aussi avant la brique 8 (`resolveScheme`) |
-| `docs/ergonomie.md` | retouches d'ergonomie après la V1, en lots (un lot = une session) ; maquettes validées dans `docs/screens/*_lot*.dc.html` |
+| `docs/ergonomie.md` | retouches d'ergonomie après la V1, en lots (un lot = une session) : lots livrés résumés, lots à faire détaillés ; maquettes dans `docs/screens/*_lot*.dc.html` |
 | `docs/decisions.md` | décisions détaillées et datées (peintures et achats, préparation, notice, variantes, design, historique) |
 | `lib/features/<f>/CLAUDE.md` | repères techniques de chaque fonctionnalité (chargés quand on travaille dans le dossier) |
 
 Lire la spec et `docs/decisions.md` concernées avant toute fonctionnalité ou tout écran.
 
 Hors dépôt : doc de specs https://claude.ai/artifact/V2iVy5PWY6XBRANjVxypgG ; maquettes des écrans
-https://claude.ai/artifact/RBaZzHFuAkn8PK4M6uu3Dt ; projet claude.ai « Application Gestion Maquette » (copies des
-specs 7 et 9, `specs/SOURCES_catalogue_peintures.md`).
+https://claude.ai/artifact/RBaZzHFuAkn8PK4M6uu3Dt et des retouches d'ergonomie
+https://claude.ai/artifact/NZnAztg41jnfQzCivNxM1S ; projet claude.ai « Application Gestion Maquette » (copies des
+specs 7 et 9 et de `docs/ergonomie.md`, `specs/SOURCES_catalogue_peintures.md`).
 
 ## Lecture du code (économie de contexte)
 
@@ -138,6 +139,9 @@ Règles clés :
 - **Notice** : saisie guidée ; la pose automatique des couleurs est abandonnée ; décalcomanies ignorées en V1.
 - **Avant / après montage** (lot 6) : choix par couleur à la pose (« Avant » par défaut), report à une étape plus
   loin ; étape cible supprimée → étape de la pose ; établi en trois temps (avant / à assembler / après).
+- **Sous-ensembles et planning** (lots 7-8, à coder) : renvois d'étape saisis à la pose ; une étape sans renvoi
+  suit la précédente, « Sous-ensemble à part » marque un début ; planning en arbre de montage, ordre de montage
+  personnel, étapes validables dans le désordre, séances par couleur (sans dates, une maquette à la fois).
 - **Variantes** : écarts seulement (remplacer, scinder), 4 au plus, un seul schéma actif (`Kits.activeVariantId`).
 - **Après la V1** : technique de peinture, peindre une pièce que la notice ne peint pas, scan des codes-barres.
 
@@ -160,17 +164,20 @@ Anciens widgets : `PillButton` pour interrupteurs et choix dans une ligne seulem
 | 0 à 6 | Socle, catalogue et stock, maquettes, notice, découpage, palette, établi | validées |
 | 7a–7e | Lecture des étapes et du tableau, parcours, déclaration des pièces, pose guidée, export YOLO | validées (7d : ergonomie à revoir plus tard) |
 | 8 | Achats : 8.1 stock et consommables, 8.2 besoins, 8.3 liste calculée, 8.4 export | validée (08/12/2026) |
+| Ergonomie | lots 1 à 6 (bandeaux, Apprentissage, pastilles en zoom, notes à la pose, Commandé, avant / après montage) | livrés le 09/12/2026 |
+| Ergonomie | lot 7 renvois d'étape, lot 8 planning en arbre et séances par couleur | à faire (`docs/ergonomie.md`) |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire |
 
 Suite, dans l'ordre convenu :
-1. **Brique 9** : variantes (9a, 9b, 9c). À confirmer au début de la 9a : `baseScheme`, variante = couleur
+1. **Ergonomie, lots 7 puis 8** (`docs/ergonomie.md`).
+2. **Brique 9** : variantes (9a, 9b, 9c). À confirmer au début de la 9a : `baseScheme`, variante = couleur
    demandée, pastilles scindées numérotées 5a, 5b.
-2. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**
+3. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**
    marques et pièces dans l'écran de pose.
-3. **Reconstruction du catalogue** avec Revell Email Color (quand Eric le décide).
+4. **Reconstruction du catalogue** avec Revell Email Color (quand Eric le décide).
 
-En attente : ergonomie de la pose guidée (« un peu bizarre ») ; pastilles posées qui masquent la page scannée
-(taille fixe en zoom faite au lot 3 d'ergonomie ; suite des lots dans `docs/ergonomie.md`) ; passage de `placement_screen` et de ses dialogues au style « Nuancier ».
+En attente : ergonomie de la pose guidée (« un peu bizarre ») ; passage de `placement_screen` et de ses dialogues
+au style « Nuancier ».
 
 Notices de test : Platz (cas n° 1) ; Revell 07242 Shelby GT 350 H (11 pages ; tableau page 4, plan page 5, étapes
 pages 6 à 10).

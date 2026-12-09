@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pastilles — outil Étape</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1E2226}a:hover{color:#000}
+
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; display: flex; flex-direction: column; background: #F4F2EE; font-family: Inter, sans-serif; color: #1E2226; overflow: hidden">
+  <header style="height: 88px; flex: none; background: #FFFFFF; border-bottom: 1px solid #E4E0DA; display: flex; align-items: center; padding: 0 32px; gap: 24px">
+    <a href="#" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #1E2226"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <div style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+      <span style="font-size: 13px; color: #5F6368">Platz · 1/24</span>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 22px">Audi R8 LMS GT3</span>
+    </div>
+    <nav aria-label="Préparation" style="display: flex; gap: 18px; font-size: 14px; color: #5F6368">
+      <span>1 Fiche</span><span>2 Notice ✓</span><span>3 Couleurs ✓</span><span>4 Pièces ✓</span><span>5 Étapes ✓</span>
+      <span style="color: #1E2226; font-weight: 600; padding-bottom: 4px; border-bottom: 3px solid #1E2226">6 Pastilles</span>
+      <span>7 Palette et bilan</span><span>8 Besoins</span>
+    </nav>
+  </header>
+
+  <div style="flex: 1; display: flex; min-height: 0">
+    <section style="flex: 1; min-width: 0; padding: 16px 24px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: center; justify-content: space-between">
+        <div style="display: flex; align-items: center; gap: 8px; font-size: 15px">
+          <button aria-label="Étape précédente" style="width: 44px; height: 44px; border: none; background: none; font-size: 22px; color: #1E2226">‹</button>
+          <span><b style="font-family: 'Space Grotesk', sans-serif; font-size: 22px">Étape 9</b> <span style="color: #5F6368">sur 12 · page 6</span></span>
+          <button aria-label="Étape suivante" style="width: 44px; height: 44px; border: none; background: none; font-size: 22px; color: #1E2226">›</button>
+        </div>
+        <div style="display: flex; align-items: center; gap: 24px; font-size: 14px">
+          <span style="display: flex; align-items: center; gap: 8px">Pastilles <span aria-hidden="true" style="width: 36px; height: 20px; border-radius: 10px; background: #1E2226; position: relative"><span style="position: absolute; right: 2px; top: 2px; width: 16px; height: 16px; border-radius: 8px; background: #FFFFFF"></span></span></span>
+          <span style="display: flex; align-items: center; gap: 8px">Mes notes <span aria-hidden="true" style="width: 36px; height: 20px; border-radius: 10px; background: #1E2226; position: relative"><span style="position: absolute; right: 2px; top: 2px; width: 16px; height: 16px; border-radius: 8px; background: #FFFFFF"></span></span></span>
+        </div>
+      </div>
+      <div style="flex: 1; position: relative; background: #FFFFFF; border: 1px solid #E4E0DA; border-radius: 4px; overflow: hidden">
+        <div data-picture-slot style="position: absolute; inset: 0; background: repeating-linear-gradient(45deg, #FAF9F7 0 12px, #F1EEEA 12px 24px); display: flex; align-items: center; justify-content: center; color: #8A8F94; font-size: 14px">Page de notice · étape 9</div>
+
+        <!-- dessin imprimé du sous-ensemble repris, avec son renvoi cerclé (simulé) -->
+        <svg style="position: absolute; left: 470px; top: 210px" width="220" height="150" viewBox="0 0 220 150" aria-hidden="true">
+          <rect x="40" y="40" width="150" height="70" rx="6" fill="none" stroke="#9AA0A6" stroke-width="2"></rect>
+          <path d="M40 75 H10" stroke="#9AA0A6" stroke-width="2"></path>
+          <circle cx="26" cy="22" r="16" fill="#FFFFFF" stroke="#5F6368" stroke-width="2"></circle>
+          <text x="26" y="28" text-anchor="middle" font-family="Inter, sans-serif" font-size="17" font-weight="600" fill="#5F6368">8</text>
+        </svg>
+        <!-- cadre du renvoi : à l'échelle de la page -->
+        <span aria-hidden="true" style="position: absolute; left: 474px; top: 214px; width: 44px; height: 44px; box-sizing: border-box; border: 2px dashed #1E2226; border-radius: 4px"></span>
+        <!-- repère du renvoi : taille fixe à l'écran -->
+        <span role="img" aria-label="Renvoi : reprend l'étape 8" style="position: absolute; left: 524px; top: 196px; height: 30px; padding: 0 9px; box-sizing: border-box; border-radius: 4px; background: #1E2226; color: #FFFFFF; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums">↩ 8</span>
+
+        <!-- pastilles déjà posées (rondes) -->
+        <span style="position: absolute; left: 150px; top: 300px; width: 32px; height: 32px; border-radius: 16px; background: #2B2B2B; color: #FFFFFF; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center">3</span>
+        <span style="position: absolute; left: 260px; top: 150px; width: 32px; height: 32px; border-radius: 16px; background: #FFFFFF; border: 1.5px solid #8A8F94; box-sizing: border-box; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center">D1</span>
+
+        <!-- renvoi en attente du toucher -->
+        <div role="status" style="position: absolute; left: 16px; right: 16px; bottom: 16px; height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: #FFFFFF; border: 1.5px solid #1E2226; border-radius: 4px; font-size: 15px">
+          <span style="height: 28px; padding: 0 8px; border-radius: 4px; background: #1E2226; color: #FFFFFF; font-weight: 600; display: flex; align-items: center">↩ 8</span>
+          Touchez le renvoi imprimé de l’étape 8 sur la page. Un second renvoi est possible.
+        </div>
+      </div>
+      <div style="height: 44px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: #FFFFFF; border: 1px solid #E4E0DA; border-radius: 4px; font-size: 14px; color: #3C4043">Le stylet pose le renvoi. Le doigt déplace et zoome. Toucher un renvoi posé le déplace ou le retire.</div>
+    </section>
+
+    <aside style="width: 320px; flex: none; background: #FFFFFF; border-left: 1px solid #E4E0DA; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <div style="font-size: 12px; color: #5F6368">Outil</div>
+        <div role="tablist" style="display: flex; gap: 20px; font-size: 16px">
+          <span role="tab" aria-selected="false" style="color: #5F6368; padding-bottom: 6px">Peinture</span>
+          <span role="tab" aria-selected="false" style="color: #5F6368; padding-bottom: 6px">Pièce</span>
+          <span role="tab" aria-selected="true" style="font-weight: 600; padding-bottom: 6px; border-bottom: 3px solid #1E2226">Étape</span>
+          <span role="tab" aria-selected="false" style="color: #5F6368; padding-bottom: 6px">Notes</span>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <label style="font-size: 12px; color: #5F6368" for="step-ref">Étape reprise</label>
+        <div id="step-ref" style="height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border: 1.5px solid #1E2226; border-radius: 4px; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums">↩ 8<span style="margin-left: auto; font-size: 13px; font-weight: 400; color: #5F6368">étapes 1 à 8</span></div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px"><button aria-label="1" style="height: 40px; border: 1px solid #C9C4BC; border-radius: 4px; background: #FFFFFF; font: 500 18px Inter, sans-serif; color: #1E2226; font-variant-numeric: tabular-nums">1</button><button aria-label="2" style="height: 40px; border: 1px solid #C9C4BC; border-radius: 4px; background: #FFFFFF; font: 500 18px Inter, sans-serif; color: #1E2226; font-variant-numeric: tabular-nums">2</button><button aria-label="3" style="height: 40px; border: 1px solid #C9C4BC; border-radius: 4px; background: #FFFFFF; font: 500 18px Inter, sans-serif; color: #1E2226; font-variant-numeric: tabular-nums">3</button><button aria-label="4" style="height: 40px; border: 1px solid #C9C4BC; border-radius: 4px; background: #FFFFFF; font: 500 18px Inter, sans-serif; color: #1E2226; font-variant-numeric: tabular-nums">4</button><button aria-label="5" style="height: 40px; border: 1px solid #C9C4BC; border-radius: 4px; background: #FFFFFF; font: 500 18px Inter, sans-serif; color: #1E2226; font-variant-numeric: tabular-nums">5</button><button aria-label="6" style="height: 40px; border: 1px solid #C9C4BC; border-radius: 4px; background: #FFFFFF; font: 500 18px Inter, sans-serif; color: #1E2226; font-variant-numeric: tabular-nums">6</button><button aria-label="7" style="height: 40px; border: 1px solid #C9C4BC; border-radius: 4px; background: #FFFFFF; font: 500 18px Inter, sans-serif; color: #1E2226; font-variant-numeric: tabular-nums">7</button><button aria-label="8" style="height: 40px; border: 1px solid #C9C4BC; border-radius: 4px; background: #FFFFFF; font: 500 18px Inter, sans-serif; color: #1E2226; font-variant-numeric: tabular-nums">8</button><button aria-label="9" style="height: 40px; border: 1px solid #C9C4BC; border-radius: 4px; background: #FFFFFF; font: 500 18px Inter, sans-serif; color: #1E2226; font-variant-numeric: tabular-nums">9</button><span></span><button aria-label="0" style="height: 40px; border: 1px solid #C9C4BC; border-radius: 4px; background: #FFFFFF; font: 500 18px Inter, sans-serif; color: #1E2226">0</button><button aria-label="Effacer" style="height: 40px; border: 1px solid #C9C4BC; border-radius: 4px; background: #FFFFFF; font: 500 16px Inter, sans-serif; color: #1E2226">⌫</button></div>
+      </div>
+      <div style="height: 1px; background: #E4E0DA"></div>
+      <div style="font-size: 12px; color: #5F6368">Dans cette étape</div>
+      <div style="display: flex; align-items: center; justify-content: space-between; min-height: 44px">
+        <a href="#" style="font-size: 15px; text-decoration: none; display: flex; align-items: center; gap: 8px"><span style="height: 24px; padding: 0 6px; border-radius: 4px; background: #1E2226; color: #FFFFFF; font-size: 13px; font-weight: 600; display: flex; align-items: center">↩ 8</span>Reprend l’étape 8</a>
+        <button style="background: none; border: none; padding: 6px 0; font: 500 14px Inter, sans-serif; color: #1E2226; border-bottom: 2px solid #1E2226">Retirer</button>
+      </div>
+      <label style="display: flex; align-items: flex-start; gap: 12px; min-height: 44px; cursor: pointer">
+        <input type="checkbox" style="width: 22px; height: 22px; margin: 2px 0 0; accent-color: #1E2226">
+        <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px">Sous-ensemble à part</span><span style="font-size: 12px; color: #5F6368">L’étape part de pièces en vrac, sans continuer l’étape précédente.</span></span>
+      </label>
+      <label style="display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer">
+        <input type="checkbox" style="width: 22px; height: 22px; margin: 0; accent-color: #1E2226">
+        <span style="font-size: 15px">Toute l’étape après montage</span>
+      </label>
+      <div style="flex: 1"></div>
+      <div style="font-size: 14px; color: #3C4043">Étapes vérifiées : 8 sur 12</div>
+      <button style="height: 52px; border: none; border-radius: 4px; background: #1E2226; color: #FFFFFF; font: 600 15px Inter, sans-serif; box-shadow: inset 6px 0 0 #C4561F">✓ Étape vérifiée</button>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

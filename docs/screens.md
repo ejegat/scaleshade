@@ -1,8 +1,10 @@
 # ScaleShade — écrans de référence (V1)
 
-Maquettes validées avec Eric le 29/11/2026. Source visuelle : https://claude.ai/artifact/RBaZzHFuAkn8PK4M6uu3Dt
+Maquettes validées avec Eric le 29/11/2026. Source visuelle : https://claude.ai/artifact/RBaZzHFuAkn8PK4M6uu3Dt ;
+retouches d'ergonomie après la V1 : https://claude.ai/artifact/NZnAztg41jnfQzCivNxM1S (fichiers `*_lot*`).
 Les fichiers `screens/*.dc.html` sont le balisage de ces maquettes (format canvas, ne s'ouvrent pas seuls dans
 un navigateur) : s'en servir pour la disposition, les textes et les couleurs, pas comme du code à reprendre.
+Quand un fichier `_lot` existe, il remplace la maquette d'origine du même écran.
 
 ## Charte
 
@@ -13,7 +15,8 @@ un navigateur) : s'en servir pour la disposition, les textes et les couleurs, pa
 - États : en stock / peinte `#E3F1EA` (texte `#1F5A3F`) ; équivalent proche `#E6EEF8` ; approchant ou partiel
   `#FBEFD6` ; manquant / bloquant `#FBE4E1` (texte `#8A231A`) ; à vérifier `#FBEBD9` (texte `#7A3A0C`).
 - Pastille = cercle numéroté de la teinte de la peinture. Pastille pré-placée à vérifier = contour pointillé orange.
-- Navigation principale : rail vertical sombre à gauche (Maquettes, Stock, Achats, Catalogue).
+- Navigation principale : rail vertical sombre à gauche (Apprentissage, Maquettes, Stock, Achats, Commandé,
+  Catalogue), version et date du build en bas.
 
 ### Style « Nuancier » (choisi par Eric le 07/12/2026)
 
@@ -33,25 +36,24 @@ garder leur disposition et leurs textes, mais leur apparence est remplacée par 
   peinture : bande de la teinte à gauche, code en gras, marque · nom, état ; version serrée dans les listes.
 - **Compteurs** : − valeur + (pots fermés, pots ouverts).
 - **Angles** : 4 px partout, 16 px pour les dialogues. Cibles tactiles ≥ 44 px, action principale ≥ 52 px de haut.
-- Hors de ce passage, refaits plus tard directement dans ce style : la liste d'achats (brique 8.3) et l'écran
-  Pastilles avec ses dialogues (après la validation de la 7d-2).
+- Reste à passer dans ce style : l'écran Pastilles et ses dialogues.
 
 ## Écrans
 
 | # | Fichier | Écran | Contenu clé |
 | --- | --- | --- | --- |
 | 1 | Main | Nouvelle maquette (à l'achat) | photo de la boîte, scan code-barres, marque, référence, nom, échelle, alerte doublon |
-| 2 | Notice | Import et lecture de la notice | pages à gauche, page au centre avec tableau des couleurs repéré, couleurs lues à droite (ligne « à vérifier ») |
+| 2 | Notice, Notice_lot4 | Pages de la notice | depuis le lot 4 : pages seulement (Photo, Importer un PDF, Recadrer, Dupliquer, Supprimer, « Suivant : Couleurs »), notes en lecture seule ; le tableau des couleurs a son écran |
 | 2b | Decoupage | Découpage des étapes | zones numérotées sur la page, zone incertaine en pointillé, outils Tracer / Fusionner / Couper / Supprimer |
 | 3 | Palette | Palette et bilan | schéma A/B/C, une ligne par pastille (code notice, ma peinture, statut, Changer), bilan + liste d'achats |
-| 4 | Pastilles | Saisie guidée d'une étape (7d) | page de l'étape (marques en cadre fin, pièces en petites étiquettes demi-transparentes, bouton « Pastilles » pour les masquer) ; à droite, outils Pastille (palette) et Pièce (grappes, pavé numérique), liste de l'étape (« sans pièce, à vérifier » en `#FBEBD9`), « Étape vérifiée » ; sélecteur de couleurs (proposées en pointillé, « Aucune », « Valider ») |
+| 4 | Pastilles, Pastilles_notes_lot4 | Saisie guidée d'une étape (7d) | page de l'étape (marques en cadre fin, pièces en petites étiquettes, interrupteurs « Pastilles » et « Mes notes ») ; à droite, outils Peinture (palette), Pièce (grappes, pavé numérique) et Notes (barre posée sur la page), liste « Dans cette étape » (« sans pièce, à vérifier » en `#FBEBD9`, « Toute l'étape après montage »), « Étape vérifiée » ; sélecteur de couleurs (proposées en pointillé, « Quand peindre » avant / après montage, « Aucune », « Valider ») |
 | 5 | Reprise | Reprise de la maquette | assemblage (étape N/total) et peinture (couleurs posées) côte à côte, « À faire maintenant » |
 | 6 | ArriveeEtape | Arrivée sur une étape | dialogue : couleurs non marquées peintes, « Elle est peinte » / « À peindre » |
-| 7 | Etape | Étape en cours | page avec pastilles (peintes estompées + coche), cases par couleur de pièce, Pot ouvert / Pot terminé, Étape terminée |
+| 7 | Etape | Étape en cours | page avec pastilles (peintes estompées + coche), panneau en trois temps (à peindre avant / à assembler / à peindre après assemblage), cases par couleur de pièce, Pot ouvert / Pot terminé, Notes, Étape terminée |
 | 8 | PiecesPeintes | Pièces peintes et grappes | vue par grappe (états colorés), bascule Par couleur / Liste, filtre par pastille |
 | 9 | Stock | Stock de peintures et consommables (**écran de référence du style Nuancier**) | recherche, filtres en onglets (peintures ou consommables, marque, pots), cartes (teinte, code, marque · nom, état), pots fermés et ouverts avec − / +, total (« vide » à 0), Ajouter |
 | 10 | AjoutStock | Ajouter au stock | marque et gamme en onglets, recherche de la référence (ou « Autre marque », ou un consommable nommé), pots fermés et ouverts (− valeur +), Terminé / Suivant |
-| 11 | Achats | Liste d'achats (tablette) | lignes par marque avec origine, Partager PDF/Markdown, panneau « Je ne trouve pas » |
+| 11 | Achats, Achats_lot5 | Liste d'achats (tablette) | « N à acheter », lignes par marque avec origine, Partager PDF/Markdown, panneau « Je ne trouve pas » ; plus de section « Commandé » |
 | 12 | AchatsTelephone | Liste reçue sur le téléphone | PDF 390 × 844 : cases à cocher, « Si introuvable : » avec équivalents |
 
 ## Écrans ajoutés pendant le développement (sans maquette)
@@ -67,19 +69,23 @@ passés au style « Nuancier » (07/12/2026).
 | Gérer le catalogue | 1 | ajout, modification, suppression de marques, gammes et références |
 | Recadrer la page | 3, 7a | recadrage d'une page de notice ; « Photo de biais » redresse une photo prise de travers |
 | Tableau des couleurs | 7b | ouvert depuis la section « Couleurs de la notice » de l'écran 2 : tableau sur sa page à gauche, lignes lues à droite (« à vérifier » en pointillé orange), valider, corriger, ajouter |
+| Commandé | ergonomie lot 5 | `Commande_lot5` : articles commandés regroupés par commande, « Reçu » sur la ligne (pots fermés, « Mettre en stock »), « Tout réceptionner », « Annuler la commande » ; chiffre sur le rail |
+| Apprentissage | ergonomie lot 2 | `Apprentissage_lot2` : pages prêtes par maquette et au total, notices complètes, « Exporter N pages (.zip) » |
 | Pièces | 7c | onglet de la préparation : numérotation « Par grappe » ou « Numéro simple » ; ligne d'ajout d'une grappe (lettre suivante proposée, nombre de pièces, exemplaires) ; liste des grappes ; à droite, grille des pièces (inutilisée barrée, retirer, ajouter) |
 
-À venir : écran Schémas (brique 9, variantes ; voir `docs/specs_variantes.md`).
-L'étape Grappes à zones sur le plan des pièces et le dialogue de calibrage sont abandonnés (06/12/2026).
+À venir : outil « Étape » de l'écran 4 (lot 7, `PastillesEtape_lot7`), onglet Planning en arbre de montage et
+séance d'une couleur dans l'écran 8 (lot 8, `Planning_lot8`, `PlanningAvance_lot8`, `Seance_lot8`), écran Schémas
+(brique 9, `docs/specs_variantes.md`).
 
 ## Enchaînements
 
 - Préparation (revue le 06/12/2026) : 1 → 2 (import) → Tableau des couleurs → Pièces → 2b → 4 → Schémas et 3
-  (schéma, palette, bilan) → Lancer la maquette. Ancien ordre : 1 → 2 → 2b → 3 → 4.
+  (schéma, palette, bilan) → Lancer la maquette.
 - À l'établi : 5 → 6 (si couleurs non peintes) → 7 ; 5 et 7 → 8.
 - Stock : 9 → 10 (en boucle avec Suivant) → 9.
 - Lecture du tableau : 2 → Tableau des couleurs → 2 (les lignes validées deviennent des pastilles, écran 3).
-- Achats : 11 → partage → 12 ; « Je ne trouve pas » remplace la ligne par l'équivalent choisi.
+- Achats : 11 → partage → 12 ; « Je ne trouve pas » remplace la ligne par l'équivalent choisi ; « Commandé » fait
+  passer la ligne dans l'écran Commandé → « Reçu » → stock.
 
 Les données affichées (codes, nombres, étapes) sont des exemples ; les références entre crochets
 (`[réf.]`, `[Nom de la maquette]`) sont des emplacements à remplir par les vraies données.

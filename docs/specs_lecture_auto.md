@@ -1,22 +1,17 @@
 # ScaleShade — Spec brique 7 : notice, saisie guidée
 
-Déc. 6, 2026 · @Eric · statut : **révisée le 06/12/2026** — la pose automatique des couleurs près des pièces
-est abandonnée (moins de 10 % de détections justes) au profit d'une **saisie guidée au stylet**.
+Déc. 6, 2026 · @Eric · statut : **livrée** (7a à 7e validées le 08/12/2026), complétée par les lots 2, 4 et 6
+d'ergonomie ; renvois d'étape à venir (lot 7). Ménage le 10/12/2026.
 
-Complète `docs/specs.md` (parcours 1, points 6 à 8) et `docs/specs_variantes.md` (brique 9, voir §8).
-Copie dans le dépôt : `docs/specs_lecture_auto.md` (référence pour Claude Code). Remplace la version du
-05/12/2026.
+Complète `docs/specs.md` (parcours 1, points 6 à 8) et `docs/specs_variantes.md` (brique 9, voir §8). Copie dans
+le projet claude.ai : `specs/SPEC_notice_autodetection.md`.
 
-## 1. Pourquoi cette révision
+## 1. Principe
 
-La lecture automatique des repères près des pièces (ancienne 7c : aperçu 7c-1, poses proposées 7c-2) demandait
-des profils par marque, un calibrage, la déclaration des grappes sur le plan des pièces, le découpage des
-repères collés… pour moins de 10 % de détections justes. Vérifier et corriger prenait plus de temps que poser
-soi-même.
-
-**Décision (06/12/2026)** : on garde ce qui marche (numéros d'étape, tableau des couleurs), on remplace le
-reste par une saisie à la main **rapide et guidée**, et on prépare un détecteur entraînable (YOLO) qui
-apprendra sur ces saisies.
+La lecture automatique des repères près des pièces donnait moins de 10 % de détections justes : vérifier
+prenait plus de temps que poser soi-même. **Décision (06/12/2026)** : on garde ce qui marche (numéros d'étape,
+tableau des couleurs), le reste se saisit à la main, **vite et guidé**, et ces saisies entraîneront plus tard un
+détecteur (YOLO).
 
 ## 2. Parcours de préparation d'une notice
 
@@ -24,8 +19,8 @@ apprendra sur ces saisies.
 2. **Découpage des étapes** (7a, gardé) : numéros d'étape lus par ML Kit, zones proposées, retouches à la main.
 3. **Tableau des couleurs** (7b, gardé) : lecture, validation par Eric, création des pastilles de la palette.
 4. **Déclaration des pièces** (nouveau, 7c) : par grappe ou par numéro simple.
-5. **Pose, étape par étape** (nouveau, 7d) : Eric place les pastilles de couleur et les pièces sur la notice,
-   et associe à chaque pièce ses couleurs pour cette étape.
+5. **Pose, étape par étape** (7d) : Eric place les marques de couleur et les pièces sur la notice, associe à
+   chaque pièce ses couleurs pour cette étape, prend ses notes et, à venir (lot 7), saisit les renvois d'étape.
 
 ## 3. Ce qui est gardé, retiré, reporté
 
@@ -38,7 +33,8 @@ apprendra sur ces saisies.
 | Ancienne 7d — profils de notice, calibrage | **abandonnée** (le format du tableau des couleurs, Platz / Tamiya / Revell, reste choisi à la 7b) |
 | Étape Grappes avec tracé sur le plan des pièces, lecture du plan, pièces inutilisées | **remplacée** par la déclaration simple du §4 |
 | Repères collés, association pièce ↔ couleur par géométrie | abandonnés |
-| Export d'entraînement, détecteur YOLO | gardés, adaptés aux saisies manuelles (§6, §7) |
+| Export d'entraînement, détecteur YOLO | gardés, adaptés aux saisies manuelles (§7) |
+| Écran Repères (repères tracés à la main) | supprimé au lot 2 d'ergonomie ; repères existants gardés et exportés |
 
 ## 4. Déclaration des pièces (7c)
 
@@ -56,9 +52,10 @@ est `B28` ou `28`.
 ## 5. Pose étape par étape (7d)
 
 Écran Pastilles (écran 4), en paysage : la notice à gauche, la zone de l'étape N mise en avant ; à droite,
-la palette et le pavé de saisie. On avance étape par étape (Étape précédente / suivante).
+la palette et le pavé de saisie. On avance étape par étape (Étape précédente / suivante). Outils :
+**Peinture | Pièce | Notes** (lot 4) ; **Étape** à venir (lot 7, renvois d'étape et « Sous-ensemble à part »).
 
-### 5.1 Outil « Pastille »
+### 5.1 Outil « Peinture » (anciennement « Pastille »)
 Eric touche une pastille de la palette (couleurs lues en 7b), puis touche **sur la notice le repère couleur
 imprimé** (■28, drapeau A<) autant de fois qu'il apparaît dans l'étape. Chaque toucher crée une **marque de
 couleur** dans l'étape. La taille de la boîte vient de la taille du repère mesurée en 7b (ajustable).
@@ -94,14 +91,16 @@ l'établi, elle apparaît dans « À peindre après assemblage » sans case.
 
 ### 5.5 Fin d'étape
 Bouton « Étape vérifiée » : l'étape est complète (toutes les marques et pièces posées). Une page dont toutes
-les étapes sont vérifiées passe « page vérifiée » (sert à l'export §6).
+les étapes sont vérifiées passe « page vérifiée » (sert à l’export, §7).
 
-### 5.6 La page reste lisible (retour d'Eric, 06/12/2026)
-Constat sur la 7c : les pastilles posées masquent trop la page scannée, et Eric ne voit plus tous les repères
-de couleur imprimés. Dans la 7d :
-- pastilles et marques plus petites, à demi transparentes, décalées du repère qu'elles désignent ;
-- un bouton pour **masquer ou montrer les pastilles d'un geste** (voir la page nue, puis revenir) ;
-- une marque posée laisse toujours voir le repère imprimé qu'elle recouvre (cadre ou contour, pas un aplat).
+### 5.6 La page reste lisible
+Pastilles et étiquettes décalées du repère qu'elles désignent, **de taille fixe à l'écran** quel que soit le zoom
+(lot 3) ; une marque laisse voir le repère imprimé (cadre, pas un aplat) ; interrupteurs « Pastilles » et « Mes
+notes » pour voir la page nue.
+
+### 5.7 Notes (lot 4)
+Avec l'outil Notes, le stylet dessine sur le calque d'annotations de la page (barre Stylo, Surligneur, Gomme,
+couleurs, Annuler posée sur la page) ; le doigt zoome. Traits d'épaisseur fixe à l'écran.
 
 ## 6. Données (drift)
 
@@ -112,10 +111,11 @@ Migrations, `schemaVersion` + 1. Réutiliser les tables existantes chaque fois q
 - `Sprues` : `id`, `kitId`, `name`, `partCount`, `copies`, `sortOrder`. Les champs de zone sur le plan des
   pièces ne servent plus (à supprimer s'ils existent et sont vides).
 - `Parts` : `id`, `kitId`, `sprueId` nullable, `number`, `isUnused`. Nom affiché calculé.
-- `ColourMarks` (nouveau) : `id`, `stepZoneId`, `swatchId`, rectangle (`x`, `y`, `w`, `h` en fractions de la
-  page), `createdAt`.
-- `Placements` (pose de pièce) : `id`, `stepZoneId`, `partId`, rectangle du repère de pièce. Plus de couleur
-  portée directement.
+- `ColourMarks` : `stepId` + `pageId` (pas la zone, recréée au recadrage), `swatchId`, rectangle (`x`, `y`, `w`,
+  `h` en fractions de la page).
+- `Placements` (pose de pièce) : `stepId` + `pageId`, `partId`, point de la pose et boîte du repère de pièce
+  (trouvée autour du point touché) ; repères supplémentaires pour une pièce imprimée plusieurs fois. Plus de
+  couleur portée directement.
 - `PlacementColours` (nouveau) : `placementId`, `swatchId`, `isPainted`. Clé (`placementId`, `swatchId`).
   « Peinte » est porté ici : une pièce à deux couleurs peut avoir l'une peinte et pas l'autre.
 - `PlacementColours.paintAfterStepId` et `ColourMarks.paintAfterStepId` (lot 6, version 26) : vide = peinte
@@ -123,8 +123,6 @@ Migrations, `schemaVersion` + 1. Réutiliser les tables existantes chaque fois q
   clé étrangère : une étape disparue, ou passée avant l'étape de la pose après renumérotation, se lit « fin de
   l'étape de la pose ». Migration : tout en « avant ».
 - `StepZones.isVerified` : booléen.
-- Les champs `isProposed` / `confidence` des anciennes poses proposées ne servent plus pour les poses ; ceux
-  des zones d'étape et des lignes du tableau restent.
 
 **Règles :**
 - Supprimer une étape supprime ses marques et ses poses (cascade) ; les couleurs reportées vers elle reviennent
@@ -140,19 +138,15 @@ Migrations, `schemaVersion` + 1. Réutiliser les tables existantes chaque fois q
 - Les couleurs d'une étape = pastilles de ses `PlacementColours` + pastilles de ses `ColourMarks`.
 - Les besoins de la maquette (brique 8) = pastilles utilisées au moins une fois, résolues par
   `resolveScheme` ; inchangé.
-- Migration des anciennes poses (une pièce + une pastille) : une `Placement` + une `PlacementColours`.
 
 ## 7. Export d'entraînement et détecteur YOLO
 
 **Export (7e)** : seules les pages vérifiées (§5.5) sont exportées, en `.zip` au format YOLO, partagé par le
 menu Android. Boîtes : `step_number` (zones 7a), `colour_marker` (`ColourMarks`), `part_label`
-(`Placements`), et les repères du tableau des couleurs. Les notices restent chez Eric.
-
-**Écran Apprentissage** (lot 2 d'ergonomie, 09/12/2026) : entrée du rail tout en haut ; pages prêtes par maquette
-et au total, notices complètes (10 à 20 conseillées), ce qui reste à faire et un lien vers l'onglet concerné,
-bouton « Exporter N pages (.zip) » (toutes les maquettes). Une page de tableau seul est prête quand le tableau
-n'a plus de ligne à vérifier. L'écran Repères est supprimé ; les repères tracés et pages vérifiées à la main
-avant le lot 2 restent exportés.
+(`Placements`), et les repères du tableau des couleurs. Les notices restent chez Eric. Il se lance depuis
+l'**écran Apprentissage** (entrée du rail tout en haut, lot 2) : pages prêtes par maquette et au total, notices
+complètes (10 à 20 conseillées), ce qui reste à faire, « Exporter N pages (.zip) ». Une page de tableau seul est
+prête quand le tableau n'a plus de ligne à vérifier. Les repères tracés à la main avant le lot 2 restent exportés.
 
 **Détecteur (après la brique 9)** : entraîné sur le PC (Ultralytics) dès 10 à 20 notices vérifiées,
 modèle nano quantifié, branché pour **proposer** marques et pièces dans l'écran de pose (contour pointillé,
@@ -165,36 +159,17 @@ Une pose porte maintenant plusieurs couleurs. Dans `docs/specs_variantes.md`, «
 **couleur d'une pose** : `VariantPlacementOverrides` devient (`variantId`, `placementId`, `swatchId`) →
 `variantSwatchId`. Le reste (remplacer, `resolveScheme`) est inchangé.
 
-## 9. Découpage
+## 9. Livré et choix faits en cours de route
 
-- **7c — Déclaration des pièces** : mode par grappe / numéro simple, onglet « Pièces », migration ;
-  ancienne 7c (lecture près des pièces, poses proposées) et plan des pièces retirés. **Validée le 06/12/2026.**
-- **7d — Pose guidée**, en deux temps (plan validé le 06/12/2026) :
-  - **7d-1** : nouveau modèle des poses (une pose = une pièce dans une étape, plusieurs couleurs
-    `PlacementColours` avec « peinte » par couleur, marques `ColourMarks`, `StepZones.isVerified`), migration
-    des anciennes poses sans perte, établi adapté ; **faite le 07/12/2026** (à valider). Écarts avec le §6, suivant
-    les décisions du 06/12/2026 : poses et marques rattachées à `stepId` + `pageId` (pas à la zone) ; une pose
-    garde un point (`x`, `y`), la boîte du repère viendra avec la 7d-2 ; une pose ne peut plus être sans pièce
-    (une ancienne couleur sans pièce devient une marque de couleur) ;
-  - **7d-2** : outils Pastille et Pièce (pavé numérique), sélecteur de couleurs avec pré-sélection, marques sans
-    pièce « à vérifier », « Étape vérifiée » (un seul bouton pour une étape sur deux pages), page lisible (§5.6).
-    **Faite le 07/12/2026, validée le 08/12/2026** (ergonomie jugée « un peu bizarre », à revoir plus tard). Choix : la pré-sélection prend les marques à moins de 8 % de la largeur
-    de la page ; une marque est « sans pièce » si aucune pièce de l'étape n'a sa couleur ; « Étape vérifiée »
-    passe à l'étape suivante ; une marque touchée se change de couleur, s'agrandit, se réduit ou se retire.
-- **7e — Export d'entraînement** adapté aux saisies de la 7d. **Faite et validée le 08/12/2026.** Choix
-  validés par Eric : boîte du repère de pièce trouvée automatiquement autour du point touché (rien si le point est
-  sur une case couleur ; les poses d'avant n'en ont pas, « Déplacer » la recalcule) ; page prête quand ses étapes
-  sont vérifiées et tout y est encadré, ou vérifiée à la main dans l'écran Repères (toujours le cas d'une page de
-  tableau seul) ; l'écran Repères complète ce que la saisie ne couvre pas (numéro d'étape non lu, etc.).
-  Révisé au lot 2 d'ergonomie (09/12/2026) : écran Repères supprimé, export depuis l'écran Apprentissage, page de
-  tableau seul prête automatiquement (voir §7).
-  Pièce imprimée plusieurs fois dans une étape (08/12/2026, choix A) : une seule pose (couleurs, « peinte »), un
-  repère supplémentaire par impression, encadré pour l'export ; il se retire en le touchant.
-- Puis brique 8 (achats ; 8.1 stock validée le 06/12/2026, puis 8.2 besoins, 8.3 liste calculée, 8.4 export),
-  brique 9 (variantes), détecteur de repères (dès 10 à 20 notices vérifiées), reconstruction du catalogue avec
-  Revell.
-
-Chaque sous-brique : appli lancée sur la tablette, `flutter analyze` propre, tests, commit, validation d'Eric.
+7c validée le 06/12/2026 ; 7d (7d-1 modèle des poses, 7d-2 outils) et 7e validées le 08/12/2026. Choix retenus :
+- la pré-sélection prend les marques à moins de 8 % de la largeur de la page ; une marque est « sans pièce » si
+  aucune pièce de l'étape n'a sa couleur ; une marque touchée se change de couleur, s'agrandit, se réduit ou se
+  retire ;
+- « Étape vérifiée » passe à l'étape suivante ; un seul bouton pour une étape sur deux pages ;
+- la boîte du repère de pièce est trouvée autour du point touché (rien sur une case couleur ; « Déplacer » la
+  recalcule) ;
+- pièce imprimée plusieurs fois dans une étape : une seule pose (couleurs, « peinte »), un repère de plus par
+  impression, encadré pour l'export, retiré en le touchant.
 
 ## 10. Critères d'acceptation
 
@@ -210,8 +185,5 @@ Chaque sous-brique : appli lancée sur la tablette, `flutter analyze` propre, te
 
 ## 11. Questions ouvertes
 
-- [x] Pose automatique des couleurs : abandonnée (06/12/2026).
-- [x] Noms des pièces gardés, déclarés par grappe ou par numéro simple (06/12/2026).
-- [x] Ancienne 7c-1 : retirée de l'interface, code dans l'historique git (06/12/2026).
 - [ ] Pré-sélection des couleurs proches : distance à régler à l'usage.
 - [ ] Marque de couleur sans pièce : faut-il pouvoir la rattacher plus tard à un sous-ensemble ?

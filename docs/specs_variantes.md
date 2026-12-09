@@ -114,8 +114,6 @@ actif. Elle réutilise la logique de proposition de pot de `palette_review.dart`
 - Une pastille d'origine supprimée supprime ses écarts et les pastilles scindées qui en dépendent (cascade).
 - Une pose **ajoutée** après un « Scinder » va sur la pastille d'origine. Dans chaque variante qui a scindé
   cette pastille, elle est marquée « à vérifier » dans l'éditeur jusqu'à ce qu'Eric la laisse ou la déplace.
-- Les propositions de la brique 7 non validées (`isProposed`) sont visibles dans l'éditeur mais ne peuvent pas
-  être scindées tant qu'elles ne sont pas validées.
 - Dupliquer copie les trois tables d'écarts de la variante source.
 - « Peinte » reste porté par la pose : changer de schéma actif ne décoche rien (une pièce déjà peinte l'est,
   quelle que soit la variante).
