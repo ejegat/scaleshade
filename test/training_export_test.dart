@@ -8,9 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:scaleshade/core/database/app_database.dart';
 import 'package:scaleshade/core/files/photo_store.dart';
 import 'package:scaleshade/features/kits/kit_repository.dart';
-import 'package:scaleshade/features/markers/marker_repository.dart';
 import 'package:scaleshade/features/markers/training_boxes.dart';
 import 'package:scaleshade/features/markers/training_export.dart';
+import 'package:scaleshade/features/steps/step_repository.dart' show ZoneRect;
 
 TrainingBox _box(
   MarkerKind kind,
@@ -75,7 +75,19 @@ void main() {
   }
 
   test('only checked pages, only checked boxes, in the YOLO layout', () async {
-    final markers = MarkerRepository(db);
+    // Boxes drawn and pages checked by hand on the former markers screen.
+    Future<void> drawn(int pageId, MarkerKind kind, ZoneRect r) => db
+        .into(db.pageMarkers)
+        .insert(
+          PageMarkersCompanion.insert(
+            pageId: pageId,
+            kind: kind,
+            left: r.left,
+            top: r.top,
+            width: r.width,
+            height: r.height,
+          ),
+        );
     final kits = KitRepository(db);
     final audi = await kits.addKit(
       name: 'Audi R8',
@@ -97,13 +109,13 @@ void main() {
     final p4 = await addPage(audi, 4);
     final s6 = await addPage(shelby, 6);
     final missing = await addPage(shelby, 7, image: false);
-    await markers.add(p3, MarkerKind.colourMarker, (
+    await drawn(p3, MarkerKind.colourMarker, (
       left: 0.4,
       top: 0.2,
       width: 0.02,
       height: 0.01,
     ));
-    await markers.add(p3, MarkerKind.partLabel, (
+    await drawn(p3, MarkerKind.partLabel, (
       left: 0.45,
       top: 0.2,
       width: 0.03,
@@ -123,14 +135,16 @@ void main() {
             isProposed: const Value(true),
           ),
         );
-    await markers.add(s6, MarkerKind.stepFrame, (
+    await drawn(s6, MarkerKind.stepFrame, (
       left: 0,
       top: 0,
       width: 0.5,
       height: 0.5,
     ));
     for (final page in [p3, s6, missing]) {
-      await markers.setVerified(page, true);
+      await (db.update(db.manualPages)..where((p) => p.id.equals(page))).write(
+        ManualPagesCompanion(verifiedAt: Value(DateTime.now())),
+      );
     }
     expect(await readyPages(db), hasLength(3));
 

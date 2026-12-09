@@ -40,6 +40,9 @@ specs 7 et 9, `specs/SOURCES_catalogue_peintures.md`).
   de texte, modèle embarqué non génératif, sur l'appareil ; désactivé sous Windows).
 - **Ne jamais lancer `flutter install`** : il désinstalle l'appli et efface les données d'Eric. Utiliser
   `flutter run`, ou `flutter build apk --debug` puis `adb install -r`.
+- Version en bas du rail : `lib/core/app_info.dart` (`appBuild` + 1 à chaque lot livré, et `pubspec.yaml`) ; date
+  du build par `--dart-define=BUILD_DATE="$(Get-Date -Format 'dd/MM HH:mm')"` (PowerShell) ou
+  `--dart-define-from-file=.dart_tool/build_info.json` (écrit par la tâche VS Code « build date »).
 
 ## Façon de travailler
 

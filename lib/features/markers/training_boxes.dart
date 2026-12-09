@@ -1,17 +1,19 @@
 /// The boxes of a manual page for training the marker detector, taken from
 /// what Eric entered while preparing the kit (brick 7e, spec 7): colour
 /// marks and placed parts (7d), step numbers and frames the reading found
-/// in his steps (7a), the colour table (7b). Boxes drawn on the markers
-/// screen add to them.
+/// in his steps (7a), the colour table (7b). Boxes drawn on the former
+/// markers screen (removed in ergonomics lot 2, table `PageMarkers` kept
+/// read-only) add to them.
 ///
-/// A page goes in the export when Eric checked it on the markers screen, or
-/// when his entries cover it: it has steps, all checked ("Étape vérifiée"),
-/// every placed part with its reference boxed, every step starting on it
-/// with its number boxed, its colour table (if any) without a row to check.
-/// A page with a colour table and no step is checked by hand: other markers
-/// may be printed on it.
+/// A page goes in the export when it was checked by hand on the former
+/// markers screen, or when his entries cover it: it has steps, all checked
+/// ("Étape vérifiée"), every placed part with its reference boxed, every
+/// step starting on it with its number boxed, its colour table (if any)
+/// without a row to check. A page with a colour table and no step is ready
+/// when the table has no row left to check.
 library;
 
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:drift/drift.dart';
@@ -20,11 +22,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
 import '../steps/step_repository.dart' show ZoneRect;
-import 'marker_repository.dart' show proposedMarkers;
 
 /// Where a training box comes from.
 enum TrainingSource {
-  /// Drawn or checked on the markers screen.
+  /// Drawn or checked on the former markers screen.
   drawn,
 
   /// A colour mark of the guided entry.
@@ -49,7 +50,7 @@ class PageTraining {
     required this.boxes,
     required this.checkedByHand,
     required this.steps,
-    required this.stepsToCheck,
+    required this.uncheckedStepIds,
     required this.partsWithoutBox,
     required this.stepsWithoutNumber,
     required this.tableRows,
@@ -62,12 +63,17 @@ class PageTraining {
   /// not repeat one of them.
   final List<TrainingBox> boxes;
 
-  /// Marked "entièrement vérifiée" on the markers screen.
+  /// Marked "entièrement vérifiée" on the former markers screen.
   final bool checkedByHand;
 
-  /// Steps with a zone on the page, and how many are not checked yet.
+  /// Steps with a zone on the page.
   final int steps;
-  final int stepsToCheck;
+
+  /// Steps with a zone on the page not checked yet (ids, so that a step
+  /// over two pages counts once for the kit).
+  final Set<int> uncheckedStepIds;
+
+  int get stepsToCheck => uncheckedStepIds.length;
 
   /// Placed parts whose printed reference has no box (name shown).
   final List<String> partsWithoutBox;
@@ -88,8 +94,39 @@ class PageTraining {
       stepsWithoutNumber.isEmpty &&
       tableRowsToCheck == 0;
 
+  /// A colour table alone on the page, without a row to check.
+  bool get tableChecked => steps == 0 && tableRows > 0 && tableRowsToCheck == 0;
+
   /// The page goes in the training export.
-  bool get ready => checkedByHand || coveredByEntries;
+  bool get ready => checkedByHand || coveredByEntries || tableChecked;
+
+  /// The page holds something to enter (steps or a colour table), or was
+  /// checked by hand: it counts in a kit's pages to get ready. A cover or a
+  /// decal page does not.
+  bool get counted => steps > 0 || tableRows > 0 || checkedByHand;
+}
+
+/// The step numbers and frames the reading of a page found ([readingJson],
+/// see `savePageReading`). On a Platz page the frames read are any thin
+/// rectangles: only the Revell reading takes them for step frames.
+List<({MarkerKind kind, ZoneRect rect})> readStepMarkers(String readingJson) {
+  final json = jsonDecode(readingJson) as Map<String, dynamic>;
+  ZoneRect rect(List<dynamic> b) => (
+    left: (b[0] as num).toDouble(),
+    top: (b[1] as num).toDouble(),
+    width: (b[2] as num).toDouble(),
+    height: (b[3] as num).toDouble(),
+  );
+  return [
+    for (final m in json['stepMarks'] as List? ?? const [])
+      (
+        kind: MarkerKind.stepNumber,
+        rect: rect((m as Map<String, dynamic>)['box'] as List),
+      ),
+    if (json['profile'] == 'Revell')
+      for (final f in json['frames'] as List? ?? const [])
+        (kind: MarkerKind.stepFrame, rect: rect(f as List)),
+  ];
 }
 
 /// Intersection over union of two boxes.
@@ -226,7 +263,7 @@ Future<Map<int, PageTraining>> kitTraining(AppDatabase db, int kitId) async {
     // Step numbers and frames read in Eric's steps.
     final reading = readings.where((r) => r.pageId == page.id).firstOrNull;
     if (reading != null) {
-      for (final p in proposedMarkers(reading.resultJson)) {
+      for (final p in readStepMarkers(reading.resultJson)) {
         final inStep = switch (p.kind) {
           MarkerKind.stepNumber => zones.any(
             (z) => _centreIn(p.rect, _zoneRect(z.$1)),
@@ -288,7 +325,10 @@ Future<Map<int, PageTraining>> kitTraining(AppDatabase db, int kitId) async {
       boxes: boxes,
       checkedByHand: page.verifiedAt != null,
       steps: zones.length,
-      stepsToCheck: zones.where((z) => !z.$1.isVerified).length,
+      uncheckedStepIds: {
+        for (final (zone, step) in zones)
+          if (!zone.isVerified) step.id,
+      },
       partsWithoutBox: partsWithoutBox..sort(),
       stepsWithoutNumber: stepsWithoutNumber,
       tableRows: rows.length,

@@ -13,7 +13,6 @@ import '../../core/theme/app_colors.dart';
 import '../../core/utils/plural.dart';
 import '../../core/widgets/confirm_dialog.dart';
 import '../kits/kit_repository.dart';
-import '../markers/markers_screen.dart';
 import 'annotations.dart';
 import 'crop_screen.dart';
 import 'kit_header.dart';
@@ -523,53 +522,14 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
           // The next preparation step stays visible below the tools.
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _MarkersButton(kitId: widget.kitId, pageId: page?.id),
-                const SizedBox(height: 8),
-                SwatchButton(
-                  label: 'Suivant : Couleurs',
-                  icon: Icons.arrow_forward,
-                  onPressed: () =>
-                      openKitTab(context, widget.kitId, PrepStep.colours),
-                ),
-              ],
+            child: SwatchButton(
+              label: 'Suivant : Couleurs',
+              icon: Icons.arrow_forward,
+              onPressed: () =>
+                  openKitTab(context, widget.kitId, PrepStep.colours),
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Opens the markers screen (brick 7e), with how many pages are checked.
-class _MarkersButton extends ConsumerWidget {
-  const _MarkersButton({required this.kitId, required this.pageId});
-
-  final int kitId;
-  final int? pageId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final pages =
-        ref.watch(manualPagesProvider(kitId)).value ?? const <ManualPage>[];
-    final verified = pages.where((p) => p.verifiedAt != null).length;
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: UnderlineButton(
-        label: verified == 0
-            ? 'Repères pour l’apprentissage'
-            : 'Repères · $verified/${pages.length} vérifiées',
-        icon: Icons.crop_free,
-        onPressed: pages.isEmpty
-            ? null
-            : () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) =>
-                      MarkersScreen(kitId: kitId, initialPageId: pageId),
-                ),
-              ),
       ),
     );
   }

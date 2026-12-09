@@ -1,0 +1,19 @@
+{
+  // Writes the build date shown at the bottom of the navigation rail
+  // (lib/core/app_info.dart), read by launch.json before each launch.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build date",
+      "type": "process",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-Command",
+        "@{ BUILD_DATE = (Get-Date -Format 'dd/MM HH:mm') } | ConvertTo-Json | Set-Content -Encoding ascii .dart_tool/build_info.json"
+      ],
+      "presentation": { "reveal": "silent" },
+      "problemMatcher": []
+    }
+  ]
+}

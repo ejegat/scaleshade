@@ -23,28 +23,28 @@ Décidé avec Eric le 08/12/2026. Constat : depuis la 7e, l'export tire déjà l
 couleur, repères des pièces posées, numéros et cadres d'étape, lignes du tableau) ; l'écran Repères fait double
 emploi avec la pose guidée.
 
-- [ ] Retirer le bouton « Repères pour l'apprentissage » du panneau Annotations (onglet Notice).
-- [ ] Nouvelle entrée du rail de navigation, au même niveau que Stock et Maquettes, **placée tout en haut** du
+- [x] Retirer le bouton « Repères pour l'apprentissage » du panneau Annotations (onglet Notice).
+- [x] Nouvelle entrée du rail de navigation, au même niveau que Stock et Maquettes, **placée tout en haut** du
       rail : écran Apprentissage avec le nombre de pages prêtes (par maquette et au total) et le bouton
       « Exporter » (même `.zip` Ultralytics qu'aujourd'hui, `markers/training_export.dart`, toutes les maquettes).
       Maquette (09/12/2026) : https://claude.ai/artifact/NZnAztg41jnfQzCivNxM1S, copie
       `docs/screens/Apprentissage_lot2.dc.html` : compteurs (pages prêtes, notices complètes, repère « 10 à 20
       notices conseillées »), tableau par maquette (pages prêtes / total, reste à faire, lien vers les Pastilles),
       bouton « Exporter N pages (.zip) ».
-- [ ] **Version et date du build en bas du rail** (demandé par Eric le 09/12/2026, pour situer ses retours de
+- [x] **Version et date du build en bas du rail** (demandé par Eric le 09/12/2026, pour situer ses retours de
       test) : petit texte gris, par ex. « v1.0.0 · 12 » puis « 09/12 07:50 ». Proposition sans nouvelle dépendance :
       version et numéro de build lus dans une constante `lib/core/app_info.dart`, que Claude Code augmente de 1 à
       chaque lot livré sur la tablette (et reporte dans `pubspec.yaml`) ; date du build passée par
       `--dart-define=BUILD_DATE=…` dans la commande de lancement (affiche « dev » si absente). Alternative :
       paquet `package_info_plus` (nouvelle dépendance, accord d'Eric nécessaire). À trancher au plan.
-- [ ] Page qui ne contient que le tableau des couleurs : prête automatiquement quand le tableau n'a plus de
+- [x] Page qui ne contient que le tableau des couleurs : prête automatiquement quand le tableau n'a plus de
       ligne à vérifier (elle ne se vérifiait qu'à la main dans l'écran Repères).
-- [ ] **Supprimer l'écran Repères** (`markers_screen.dart`) et ce qui ne sert qu'à lui : propositions de repères
+- [x] **Supprimer l'écran Repères** (`markers_screen.dart`) et ce qui ne sert qu'à lui : propositions de repères
       (`proposedMarkers`, `MarkerRepository.propose`, `move`, `setKind`, `setVerified`), vérification manuelle des
       pages. À examiner au plan : sort des tables `PageMarkers` et de `ManualPages.verifiedAt` (migration), et des
       anciennes clés `codeMarks` / `partLabels` de `PageReadings` qui ne servaient plus qu'à ces propositions.
       `ZoneEditor` reste (utilisé par le découpage des étapes).
-- [ ] Mettre à jour `lib/features/markers/CLAUDE.md`, `docs/decisions.md` et `docs/specs_lecture_auto.md`.
+- [x] Mettre à jour `lib/features/markers/CLAUDE.md`, `docs/decisions.md` et `docs/specs_lecture_auto.md`.
 
 ## Lot 3 — Pastilles posées : taille fixe à l'écran quand on zoome
 

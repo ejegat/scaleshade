@@ -1,0 +1,15 @@
+{
+  // F5: launches ScaleShade with the build date at the bottom of the rail.
+  // Never "flutter install" on the tablet: it wipes the app's data.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "ScaleShade",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "preLaunchTask": "build date",
+      "toolArgs": ["--dart-define-from-file=.dart_tool/build_info.json"]
+    }
+  ]
+}

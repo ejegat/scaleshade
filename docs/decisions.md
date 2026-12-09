@@ -63,6 +63,14 @@ décisions ici (datées), et ne remonter dans `CLAUDE.md` que la règle courte.
   (`archive`, `share_plus`). Nouvelle 7e : une page est vérifiée quand toutes ses étapes le sont, boîtes tirées
   des zones, marques, poses et repères du tableau ; l'écran Repères ne sert plus qu'aux repères que la pose
   ne couvre pas.
+- **Écran Apprentissage, écran Repères supprimé** (lot 2 d'ergonomie, 09/12/2026) : l'export se lance depuis une
+  entrée du rail placée tout en haut (pages prêtes par maquette et au total, notices complètes, « Exporter N pages
+  (.zip) ») ; l'écran Repères et son bouton dans le panneau Annotations sont supprimés, avec les propositions de
+  repères. La table `PageMarkers` et `ManualPages.verifiedAt` sont **gardées sans migration** (`schemaVersion`
+  25) : la base d'Eric contient 84 repères tracés à la main (Audi, pages 2 et 3) que la saisie ne couvre pas ;
+  ils restent exportés, en lecture seule. Une page de tableau seul est prête quand le tableau n'a plus de ligne à
+  vérifier. Une maquette compte ses pages qui ont des étapes ou un tableau (couverture et décalcomanies exclues) ;
+  sa notice est complète quand elle a des étapes et que toutes ces pages sont prêtes.
 - Pièce imprimée deux fois dans une étape (A7 gauche et droite) : une seule pose, plus un autre repère par
   impression (choix A d'Eric, 08/12/2026).
 - La brique 7 est terminée **avant** la brique 8.
@@ -91,6 +99,10 @@ Technique de peinture, peindre une pièce que la notice ne peint pas, scan des c
   ajout au stock, 2 Maquettes, 3 Préparation, 4 Établi), apparence seulement, **terminée le 07/12/2026** (charte :
   `docs/screens.md`). Hors lots : `placement_screen` et ses dialogues (après la 7d-2), `shopping_screen` (refait
   en 8.3 directement dans ce style, `StatusTone.ordered`).
+- **Version en bas du rail** (lot 2, 09/12/2026) : « v1.0.0 · N » et la date du build, sans nouvelle dépendance.
+  `lib/core/app_info.dart` (`appBuild` augmenté de 1 à chaque lot livré, reporté dans `pubspec.yaml`) ; date par
+  `--dart-define=BUILD_DATE` (« dev » si absente), écrite avant chaque lancement VS Code par la tâche « build
+  date » (`.vscode/tasks.json` → `.dart_tool/build_info.json`, lu par `launch.json`).
 
 ## Historique du plan (ordre décidé le 06/12/2026, brique 7 révisée)
 

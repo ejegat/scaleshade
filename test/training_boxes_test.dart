@@ -5,7 +5,6 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scaleshade/core/database/app_database.dart';
 import 'package:scaleshade/features/kits/kit_repository.dart';
-import 'package:scaleshade/features/markers/marker_repository.dart';
 import 'package:scaleshade/features/markers/training_boxes.dart';
 
 void main() {
@@ -138,11 +137,19 @@ void main() {
       ]),
     );
 
-    // The reading's proposals leave out what the entries box: only the
-    // code read is proposed, and stays out of the export until checked.
-    final markers = MarkerRepository(db);
-    expect(await markers.propose(p3), 1);
-    expect((await kitTraining(db, kitId))[p3]!.boxes, hasLength(2));
+    // Boxes drawn on the former markers screen (kept read-only).
+    Future<void> drawn(MarkerKind kind, double left, double top) => db
+        .into(db.pageMarkers)
+        .insert(
+          PageMarkersCompanion.insert(
+            pageId: p3,
+            kind: kind,
+            left: left,
+            top: top,
+            width: kind == MarkerKind.stepNumber ? 0.03 : 0.02,
+            height: kind == MarkerKind.stepNumber ? 0.03 : 0.02,
+          ),
+        );
 
     // Eric checks both steps, the part gets its box, he draws the number of
     // step 2, and a colour mark box that repeats the entry's.
@@ -161,18 +168,8 @@ void main() {
         labelHeight: Value(0.02),
       ),
     );
-    await markers.add(p3, MarkerKind.stepNumber, (
-      left: 0.55,
-      top: 0.05,
-      width: 0.03,
-      height: 0.03,
-    ));
-    await markers.add(p3, MarkerKind.colourMarker, (
-      left: 0.201,
-      top: 0.3,
-      width: 0.02,
-      height: 0.02,
-    ));
+    await drawn(MarkerKind.stepNumber, 0.55, 0.05);
+    await drawn(MarkerKind.colourMarker, 0.201, 0.3);
 
     // C12 is printed once more on the page: without a box, the page waits.
     final other = await db
@@ -215,8 +212,7 @@ void main() {
     expect(all[p4]!.ready, isTrue);
     expect(all[p5]!.ready, isFalse);
 
-    // A colour table alone on page 5: its marks are boxes, but the page is
-    // checked by hand.
+    // A colour table alone on page 5: ready once no row is left to check.
     await db
         .into(db.colourTableRows)
         .insert(
@@ -232,9 +228,44 @@ void main() {
             swatchId: Value(swatch),
           ),
         );
-    final table = (await kitTraining(db, kitId))[p5]!;
-    expect((table.tableRows, table.tableRowsToCheck), (1, 0));
+    await db
+        .into(db.colourTableRows)
+        .insert(
+          ColourTableRowsCompanion.insert(
+            kitId: kitId,
+            position: 2,
+            code: 'C8',
+            pageId: Value(p5),
+          ),
+        );
+    var table = (await kitTraining(db, kitId))[p5]!;
+    expect((table.tableRows, table.tableRowsToCheck), (2, 1));
     expect(table.boxes.single.source, TrainingSource.colourTable);
-    expect(table.ready, isFalse);
+    expect((table.counted, table.ready), (true, false));
+    await (db.update(db.colourTableRows)..where((r) => r.code.equals('C8')))
+        .write(ColourTableRowsCompanion(swatchId: Value(swatch)));
+    table = (await kitTraining(db, kitId))[p5]!;
+    expect((table.tableChecked, table.ready), (true, true));
+  });
+
+  test('a page without step nor table does not count', () async {
+    final kitId = await KitRepository(db).addKit(
+      name: 'Shelby',
+      manufacturer: 'Revell',
+      reference: '07242',
+      scale: '1/24',
+      status: KitStatus.preparing,
+    );
+    final cover = await db
+        .into(db.manualPages)
+        .insert(
+          ManualPagesCompanion.insert(
+            kitId: kitId,
+            pageNumber: 1,
+            imagePath: 'p1.jpg',
+          ),
+        );
+    final t = (await kitTraining(db, kitId))[cover]!;
+    expect((t.counted, t.ready), (false, false));
   });
 }

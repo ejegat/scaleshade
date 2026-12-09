@@ -9,9 +9,10 @@
 /// labels/<name>.txt    one line per box: class cx cy w h (page fractions)
 /// ```
 ///
-/// Only the ready pages go in (see [PageTraining.ready]): checked on the
-/// markers screen, or covered by the guided entry. A proposed box never
-/// does.
+/// Only the ready pages go in (see [PageTraining.ready]): covered by the
+/// guided entry, a colour table alone and checked, or checked by hand on
+/// the former markers screen. A proposed box never does. The export is
+/// launched from the Apprentissage screen (`training_screen.dart`).
 library;
 
 import 'dart:io';

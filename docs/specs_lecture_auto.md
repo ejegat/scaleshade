@@ -126,6 +126,12 @@ Migrations, `schemaVersion` + 1. Réutiliser les tables existantes chaque fois q
 menu Android. Boîtes : `step_number` (zones 7a), `colour_marker` (`ColourMarks`), `part_label`
 (`Placements`), et les repères du tableau des couleurs. Les notices restent chez Eric.
 
+**Écran Apprentissage** (lot 2 d'ergonomie, 09/12/2026) : entrée du rail tout en haut ; pages prêtes par maquette
+et au total, notices complètes (10 à 20 conseillées), ce qui reste à faire et un lien vers l'onglet concerné,
+bouton « Exporter N pages (.zip) » (toutes les maquettes). Une page de tableau seul est prête quand le tableau
+n'a plus de ligne à vérifier. L'écran Repères est supprimé ; les repères tracés et pages vérifiées à la main
+avant le lot 2 restent exportés.
+
 **Détecteur (après la brique 9)** : entraîné sur le PC (Ultralytics) dès 10 à 20 notices vérifiées,
 modèle nano quantifié, branché pour **proposer** marques et pièces dans l'écran de pose (contour pointillé,
 un toucher pour accepter). Activé seulement s'il fait gagner du temps sur les notices de référence. Les
@@ -158,6 +164,8 @@ Une pose porte maintenant plusieurs couleurs. Dans `docs/specs_variantes.md`, «
   sur une case couleur ; les poses d'avant n'en ont pas, « Déplacer » la recalcule) ; page prête quand ses étapes
   sont vérifiées et tout y est encadré, ou vérifiée à la main dans l'écran Repères (toujours le cas d'une page de
   tableau seul) ; l'écran Repères complète ce que la saisie ne couvre pas (numéro d'étape non lu, etc.).
+  Révisé au lot 2 d'ergonomie (09/12/2026) : écran Repères supprimé, export depuis l'écran Apprentissage, page de
+  tableau seul prête automatiquement (voir §7).
   Pièce imprimée plusieurs fois dans une étape (08/12/2026, choix A) : une seule pose (couleurs, « peinte »), un
   repère supplémentaire par impression, encadré pour l'export ; il se retire en le touchant.
 - Puis brique 8 (achats ; 8.1 stock validée le 06/12/2026, puis 8.2 besoins, 8.3 liste calculée, 8.4 export),

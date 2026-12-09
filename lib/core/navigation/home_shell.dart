@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/catalog/catalog_screen.dart';
 import '../../features/kits/kits_screen.dart';
+import '../../features/markers/training_screen.dart';
 import '../../features/shopping/shopping_screen.dart';
 import '../../features/stock/stock_screen.dart';
+import '../app_info.dart';
 import '../theme/app_colors.dart';
 
 /// Main layout: dark navigation rail on the left, current section on the
@@ -26,6 +28,12 @@ class _Section {
 
 const _sections = [
   _Section(
+    'Apprentissage',
+    Icons.center_focus_strong_outlined,
+    Icons.center_focus_strong,
+    TrainingScreen(),
+  ),
+  _Section(
     'Maquettes',
     Icons.inventory_2_outlined,
     Icons.inventory_2,
@@ -47,7 +55,8 @@ const _sections = [
 ];
 
 class _HomeShellState extends State<HomeShell> {
-  int _selectedIndex = 0;
+  /// Opens on the kits (Apprentissage comes first in the rail).
+  int _selectedIndex = 1;
 
   @override
   Widget build(BuildContext context) {
@@ -95,6 +104,21 @@ class _HomeShellState extends State<HomeShell> {
                     height: 44,
                     cacheWidth: 132,
                   ),
+                ),
+              ),
+            ),
+            // Which build a test note is about.
+            trailingAtBottom: true,
+            trailing: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 12, 8, 16),
+              child: Text(
+                'v$appVersion · $appBuild\n$buildDate',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 11,
+                  height: 1.45,
+                  color: AppColors.railText,
+                  fontFeatures: [FontFeature.tabularFigures()],
                 ),
               ),
             ),
