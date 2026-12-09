@@ -127,3 +127,34 @@ d'achats mélangent deux moments différents ; les entrées en stock d'achats do
 - [x] Mêmes données qu'aujourd'hui, pas de migration attendue : un nouvel écran dans `lib/features/shopping/`,
       à partir de `purchase_list.dart` et `purchase_repository.dart`, en style « Nuancier ». Mettre à jour
       `lib/features/shopping/CLAUDE.md`.
+
+## Lot 6 — Peinture avant ou après montage
+
+Signalé par Eric le 09/12/2026. Constat : l'établi suppose que tout se peint avant d'assembler l'étape ; or il
+vaut parfois mieux assembler des pièces à nu et les peindre ensemble. Le moment de peinture se décide **à la
+pose des pièces** (écran Pastilles, 7d), étape sous les yeux, pas à la déclaration des grappes. Les notices
+indiquent rarement quand peindre : l'appli ne demande rien, Eric reporte plus loin seulement quand il le sait.
+
+- [ ] Sélecteur de couleurs de la pièce (`docs/specs_lecture_auto.md` §5.3) : pour chaque couleur cochée, un choix
+      **« Avant | Après montage »**, « Avant » par défaut (la pose reste à 3 touchers). Choix par couleur et non
+      par pièce : une pièce peut avoir sa base peinte sur grappe et un détail après assemblage.
+- [ ] « Après montage » : **par défaut, peinture à la fin de l'étape en cours** (décidé par Eric le 09/12/2026).
+      Possibilité de reporter le point peinture à une étape plus loin (ex. « après l'étape 6 », fuselage fermé),
+      sans question posée à chaque fois.
+- [ ] En-tête d'étape (écran Pastilles) : raccourci « Toute l'étape après montage » qui bascule toutes les
+      couleurs de l'étape.
+- [ ] Marques de couleur sans pièce (§5.4) : même choix (cas typique de la peinture d'un sous-ensemble).
+- [ ] Établi (`lib/features/workbench/`, étape en cours, reprise) : l'étape se lit en trois temps :
+      **À peindre avant** (sur grappe) ; **À assembler** (pièces montées à nu signalées) ; **À peindre après
+      assemblage** (couleurs reportées à cette étape, y compris depuis des étapes précédentes, avec les pièces
+      concernées). La coche « peinte » existante (`PlacementColours.isPainted`) sert dans les deux cas.
+- [ ] Données (proposition, à confirmer au plan) : champ facultatif `paintAfterStepZoneId` dans
+      `PlacementColours` et `ColourMarks` (vide = avant montage ; rempli = après l'assemblage de cette étape,
+      l'étape de la pose ou une suivante). Migration `schemaVersion` + 1 : poses existantes en « avant », sans
+      perte. Supprimer une étape cible remet ses reports sur l'étape de la pose (à valider au plan).
+- [ ] Sans effet sur la liste d'achats (brique 8) ni sur les variantes (brique 9 : on change la teinte, pas le
+      moment).
+- [ ] Mettre à jour `docs/specs_lecture_auto.md` (§5.3, §5.4, §6), `docs/decisions.md` et les `CLAUDE.md` de
+      `placements` et `workbench`. S'appuie sur la vue d'étape livrée par les lots 3 et 4 (`ZoomableView` /
+      `ZoomScope`, `manual/notes.dart`, bouton « Notes » et interrupteurs de l'en-tête à l'établi) : la relire au
+      plan pour y loger le choix « Avant | Après montage » sans surcharger l'en-tête.
