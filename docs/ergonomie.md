@@ -59,7 +59,13 @@ Prolonge le retour du 06/12/2026 (« les pastilles posées masquent la page scan
       un élément imprimé).
 - [x] Même comportement partout où la vue d'étape est affichée : écran Pastilles et établi (étape en cours,
       reprise).
-- [ ] Vérifier sur la tablette au zoom minimal, moyen et maximal, avec le stylet.
+- [x] Vérifier sur la tablette au zoom minimal, moyen et maximal, avec le stylet.
+
+Livré le 09/12/2026 (build 3) : `ZoomableView` / `ZoomScope` dans `lib/core/widgets/zoom_scope.dart`, réutilisé
+par le lot 4. Testé par Eric le 09/12/2026 : les pastilles pièce + couleur semblent « se réduire un peu » en zoom ;
+mesure faite, leur taille à l'écran est constante (l'effet vient de la page et des cadres des marques qui
+grossissent autour). Choix d'Eric : **garder tel quel** (pas de croissance partielle avec le zoom, pas de taille
+compacte agrandie).
 
 ## Lot 4 — Annoter pendant la pose des pastilles ; onglet Notice réduit à l'import
 

@@ -126,3 +126,6 @@ Technique de peinture, peindre une pièce que la notice ne peint pas, scan des c
 - 7d : Eric trouve l'ergonomie « un peu bizarre », gardée pour l'instant, à revoir plus tard. Retour d'Eric
   (06/12/2026) : les pastilles posées masquent trop la page scannée et l'empêchent de repérer toutes les couleurs
   (pastilles plus petites ou translucides, masquables).
+- Ergonomie lot 3 (09/12/2026) : pastilles posées de taille fixe à l'écran quand on zoome (ancre sur la page,
+  contre-échelle 1/zoom) ; cadres des marques de couleur à l'échelle de la page. Eric garde la taille fixe telle
+  quelle (pas de compromis qui les laisse grossir un peu).

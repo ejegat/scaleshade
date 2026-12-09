@@ -166,7 +166,7 @@ Suite, dans l'ordre convenu :
 3. **Reconstruction du catalogue** avec Revell Email Color (quand Eric le décide).
 
 En attente : ergonomie de la pose guidée (« un peu bizarre ») ; pastilles posées qui masquent la page scannée
-(plus petites, translucides ou masquables) ; passage de `placement_screen` et de ses dialogues au style « Nuancier ».
+(taille fixe en zoom faite au lot 3 d'ergonomie ; suite des lots dans `docs/ergonomie.md`) ; passage de `placement_screen` et de ses dialogues au style « Nuancier ».
 
 Notices de test : Platz (cas n° 1) ; Revell 07242 Shelby GT 350 H (11 pages ; tableau page 4, plan page 5, étapes
 pages 6 à 10).
