@@ -22,6 +22,7 @@ import '../../core/widgets/confirm_dialog.dart';
 import '../../core/widgets/filter_tabs.dart';
 import '../../core/widgets/labeled_switch.dart';
 import '../../core/widgets/notice_bar.dart';
+import '../../core/widgets/nuancier_buttons.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/swatch_dot.dart';
 import '../catalog/catalog_repository.dart';
@@ -38,6 +39,7 @@ import '../reading/colour_table_repository.dart';
 import '../steps/step_repository.dart';
 import 'colour_selector_dialog.dart';
 import 'guided_entry.dart';
+import 'paint_timing.dart';
 import 'part_keypad.dart';
 import 'part_picker_dialog.dart';
 import 'placement_repository.dart';
@@ -79,6 +81,7 @@ class _StepView {
     required this.rows,
     required this.sprues,
     required this.declared,
+    required this.stepNumbers,
   });
 
   final Kit kit;
@@ -97,6 +100,45 @@ class _StepView {
   final List<ColourTableRow> rows;
   final List<Sprue> sprues;
   final List<Part> declared;
+
+  /// Number of every step of the kit, by id.
+  final Map<int, int> stepNumbers;
+
+  /// The steps a colour of this step can be painted after: this one, then
+  /// the later ones (ergonomics lot 6).
+  List<PaintStep> get paintSteps => [
+    for (final MapEntry(:key, :value) in stepNumbers.entries)
+      if (value >= step.step.number) (id: key, number: value),
+  ]..sort((a, b) => a.number.compareTo(b.number));
+
+  /// « après montage », « après ét. 6 », or null (painted before).
+  String? afterNote(int? paintAfterStepId) => paintAfterNote(
+    ownStepId: step.step.id,
+    paintAfterStepId: paintAfterStepId,
+    numberOf: (id) => stepNumbers[id],
+  );
+
+  /// Stored "paint after" step as the selector shows it: a step gone or
+  /// earlier reads as this one.
+  int? afterStep(int? paintAfterStepId) => effectivePaintAfter(
+    ownStepId: step.step.id,
+    paintAfterStepId: paintAfterStepId,
+    numberOf: (id) => stepNumbers[id],
+  );
+
+  /// Whether every colour and mark of the step is painted after assembly
+  /// (false when the step has none).
+  bool get allAfter {
+    final values = [
+      for (final p in parts)
+        for (final c in p.colours) c.paintAfterStepId,
+      for (final m in marks) m.paintAfterStepId,
+    ];
+    return values.isNotEmpty && values.every((v) => v != null);
+  }
+
+  bool get hasColours =>
+      marks.isNotEmpty || parts.any((p) => p.colours.isNotEmpty);
 
   /// Width / height of the page shown (A4 portrait when unknown).
   double get pageRatio {
@@ -275,6 +317,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
       context,
       partLabel: typed.reference,
       stepNumber: view.step.step.number,
+      steps: view.paintSteps,
       swatches: view.swatches,
       looks: view.looks,
       paintNames: view.paintNames,
@@ -294,7 +337,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
       x: point.dx,
       y: point.dy,
     );
-    await _repo.setColours(id, result.swatchIds);
+    await _repo.setColours(id, result.swatchIds, paintAfter: result.paintAfter);
     if (mounted) setState(() => _digits = '');
     await _boxLabel(id, typed.reference);
   }
@@ -381,6 +424,11 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
       context,
       partLabel: placed.partLabel,
       stepNumber: view.step.step.number,
+      steps: view.paintSteps,
+      paintAfter: {
+        for (final c in placed.colours)
+          c.swatchId: view.afterStep(c.paintAfterStepId),
+      },
       swatches: view.swatches,
       looks: view.looks,
       paintNames: view.paintNames,
@@ -401,8 +449,12 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     switch (result) {
       case null:
         return;
-      case ColoursChosen(:final swatchIds):
-        await _repo.setColours(placed.placement.id, swatchIds);
+      case ColoursChosen(:final swatchIds, :final paintAfter):
+        await _repo.setColours(
+          placed.placement.id,
+          swatchIds,
+          paintAfter: paintAfter,
+        );
       case PlacedActionChosen(action: PlacedAction.changePart):
         final picked = await showPartPicker(
           context,
@@ -441,7 +493,12 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
       y: placed.placement.y,
     );
     for (final c in placed.colours) {
-      await _repo.addColour(id, c.swatchId, painted: c.isPainted);
+      await _repo.addColour(
+        id,
+        c.swatchId,
+        painted: c.isPainted,
+        paintAfterStepId: c.paintAfterStepId,
+      );
     }
     final p = placed.placement;
     await _repo.setLabelBox(id, switch ((
@@ -478,6 +535,10 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
         ),
         children: [
           for (final (value, icon, label) in [
+            if (mark.paintAfterStepId == null)
+              ('after', Icons.build_outlined, 'Peindre après montage…')
+            else
+              ('before', Icons.format_paint_outlined, 'Peindre avant montage'),
             ('swatch', Icons.palette_outlined, 'Changer la couleur'),
             ('bigger', Icons.zoom_out_map, 'Agrandir le cadre'),
             ('smaller', Icons.zoom_in_map, 'Réduire le cadre'),
@@ -501,6 +562,11 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     );
     if (!mounted) return;
     switch (action) {
+      case 'after':
+        final stepId = await _choosePaintStep(view);
+        if (stepId != null) await _repo.setMarkPaintAfter(mark.id, stepId);
+      case 'before':
+        await _repo.setMarkPaintAfter(mark.id, null);
       case 'swatch':
         final id = await _chooseSwatch(view.swatches, mark.swatchId);
         if (id != null) await _repo.updateColourMark(mark.id, swatchId: id);
@@ -532,6 +598,47 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
           ),
         );
     }
+  }
+
+  /// After which step a mark is painted: this one or a later one.
+  Future<int?> _choosePaintStep(_StepView view) {
+    return showDialog<int>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Peindre après montage'),
+        children: [
+          for (final step in view.paintSteps)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, step.id),
+              child: SizedBox(
+                height: kMinTouchTarget,
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    step.id == view.step.step.id
+                        ? 'À la fin de cette étape (${step.number})'
+                        : 'Après l’étape ${step.number}',
+                    style: const TextStyle(fontSize: 16),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// « Toute l'étape après montage », or back to before when all are.
+  Future<void> _toggleStepAfter(_StepView view) async {
+    final after = !view.allAfter;
+    final snapshot = await _repo.setStepPaintAfter(view.step.step.id, after);
+    if (!mounted) return;
+    _snack(
+      after
+          ? 'Étape ${view.step.step.number} : tout se peint après montage'
+          : 'Étape ${view.step.step.number} : tout se peint avant montage',
+      onUndo: () => _repo.restorePaintAfter(snapshot),
+    );
   }
 
   /// "Étape vérifiée": the step is complete; on to the next one.
@@ -663,6 +770,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
             rows: rows,
             sprues: sprues,
             declared: declared,
+            stepNumbers: {for (final s in steps) s.step.id: s.step.number},
           );
     _view = view;
 
@@ -1123,6 +1231,17 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
         '${plural(view.marks.length, 'repère')} de couleur',
         style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
       ),
+      // Ergonomics lot 6: the whole step painted after assembly, or back.
+      if (view.hasColours)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: UnderlineButton(
+            onPressed: () => _toggleStepAfter(view),
+            label: view.allAfter
+                ? 'Toute l’étape avant montage'
+                : 'Toute l’étape après montage',
+          ),
+        ),
       const SizedBox(height: 8),
       if (parts.isEmpty && loose.isEmpty)
         const Padding(
@@ -1136,19 +1255,31 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
         _EntryRow(
           title: p.partLabel,
           looks: [for (final c in p.colours) ?view.looks[c.swatchId]],
-          note: p.colours.isEmpty ? 'sans peinture' : null,
+          note: p.colours.isEmpty ? 'sans peinture' : _afterText(view, p),
           onTap: () => _editPlaced(p),
         ),
       for (final m in loose)
         _EntryRow(
           title: 'Repère sans pièce',
           looks: [?view.looks[m.swatchId]],
-          note: 'à vérifier',
+          note: ['à vérifier', ?view.afterNote(m.paintAfterStepId)].join(' · '),
           toCheck: true,
           onTap: () => _tapMark(m),
         ),
     ];
   }
+}
+
+/// When a placed part's colours are painted, if not all before: one note
+/// when they share it, « 1 après montage » style otherwise.
+String? _afterText(_StepView view, PlacedPart placed) {
+  final notes = [
+    for (final c in placed.colours) view.afterNote(c.paintAfterStepId),
+  ];
+  if (notes.every((n) => n == null)) return null;
+  if (notes.toSet().length == 1) return notes.first;
+  final after = notes.nonNulls.length;
+  return '$after sur ${notes.length} après montage';
 }
 
 /// One line of the step's list: a placed part with its colours, or a mark

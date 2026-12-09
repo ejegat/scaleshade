@@ -76,7 +76,7 @@ class AppDatabase extends _$AppDatabase {
   /// 25. Brick 8.3: the shopping list is computed; shopping lines give way
   ///     to purchase marks (ordered, free articles).
   @override
-  int get schemaVersion => 25;
+  int get schemaVersion => 26;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -246,6 +246,11 @@ class AppDatabase extends _$AppDatabase {
       if (from < 25) {
         await customStatement('DROP TABLE IF EXISTS shopping_items');
         await m.createTable(purchaseMarks);
+      }
+      // Ergonomics lot 6: when to paint. Created with the tables before 21.
+      if (from >= 21 && from < 26) {
+        await m.addColumn(placementColours, placementColours.paintAfterStepId);
+        await m.addColumn(colourMarks, colourMarks.paintAfterStepId);
       }
     },
     beforeOpen: (details) async {

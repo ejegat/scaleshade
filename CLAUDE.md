@@ -88,8 +88,8 @@ Commandes : `flutter pub get` ; `dart run build_runner build` ; `dart format .` 
 | Pièce | `Part` | numéro, grappe (ou aucune), nom affiché (`B12`, `26`), inutilisée | une maquette |
 | Pastille | `PaletteSwatch` | numéro, code de la notice, schéma | une maquette, une peinture |
 | Pose | `Placement` | position du repère de la pièce sur la page | une étape, une page, une pièce |
-| Couleur de pose | `PlacementColour` | **peinte oui/non** | une pose, une pastille (une pose peut n'en avoir aucune) |
-| Marque de couleur | `ColourMark` | boîte du repère couleur imprimé | une étape, une page, une pastille |
+| Couleur de pose | `PlacementColour` | **peinte oui/non**, peinte après l'étape (`paintAfterStepId`, vide = avant montage) | une pose, une pastille (une pose peut n'en avoir aucune) |
+| Marque de couleur | `ColourMark` | boîte du repère couleur imprimé, `paintAfterStepId` | une étape, une page, une pastille |
 
 Règles clés :
 - Catalogue séparé du stock (l'appli connaît des peintures non possédées, pour proposer des équivalents).
@@ -103,7 +103,7 @@ Règles clés :
 ## Base et fichiers (pièges transverses)
 
 - Après une modification de `lib/core/database/tables.dart` : `dart run build_runner build`, monter
-  `schemaVersion` (25 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
+  `schemaVersion` (26 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
   coupées pendant `onUpgrade`. Tester une migration sur une copie de la vraie base avant la tablette
   (`test/migration_test.dart`).
 - `KitStatus` est stocké par son nom (ajouter une valeur ne demande pas de migration).
@@ -136,6 +136,8 @@ Règles clés :
 - **Parcours** : pas commencée → en préparation → en cours → terminée ; onglets notice → tableau des couleurs →
   pièces → étapes → pastilles et poses → palette et bilan → « Lancer la maquette » (sans bloquer).
 - **Notice** : saisie guidée ; la pose automatique des couleurs est abandonnée ; décalcomanies ignorées en V1.
+- **Avant / après montage** (lot 6) : choix par couleur à la pose (« Avant » par défaut), report à une étape plus
+  loin ; étape cible supprimée → étape de la pose ; établi en trois temps (avant / à assembler / après).
 - **Variantes** : écarts seulement (remplacer, scinder), 4 au plus, un seul schéma actif (`Kits.activeVariantId`).
 - **Après la V1** : technique de peinture, peindre une pièce que la notice ne peint pas, scan des codes-barres.
 

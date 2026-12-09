@@ -58,6 +58,7 @@ void main() {
     placements: await placements.watchPlacements(kitId).first,
     swatches: await palette.watchSwatches(kitId).first,
     marks: await placements.watchColourMarks(kitId).first,
+    parts: await placements.watchPlacedParts(kitId).first,
   );
 
   Future<int> stepId(int number) async => (await steps.watchSteps(kitId).first)
@@ -306,5 +307,204 @@ void main() {
     expect(p.firstStepOf(olive), 3);
     // A mark has nothing to tick: only placed colours are counted.
     expect(p.placedCount, 1);
+  });
+
+  group('painted before or after assembly (ergonomics lot 6)', () {
+    late int black;
+    late int olive;
+    late int s1;
+    late int s2;
+    late int s3;
+
+    setUp(() async {
+      black = await palette.addSwatch(kitId: kitId, manualCode: 'XF-1');
+      olive = await palette.addSwatch(kitId: kitId, manualCode: 'XF-62');
+      s1 = await stepId(1);
+      s2 = await stepId(2);
+      s3 = await stepId(3);
+    });
+
+    test('the step reads in three moments', () async {
+      // Step 1: A1 painted on the sprue; A2 olive after step 1, black
+      // after step 3 (carried); A3 fitted unpainted.
+      await place(1, olive, 'A1');
+      final a2 = await place(1, olive, 'A2');
+      await placements.setColours(
+        a2,
+        {olive, black},
+        paintAfter: {olive: s1, black: s3},
+      );
+      await placements.placePart(
+        stepId: s1,
+        pageId: pageId,
+        partId: await PartsRepository(db).ensurePart(kitId, 'A3'),
+        x: 0.2,
+        y: 0.2,
+      );
+      // Step 2: B1 on the sprue, a sub-assembly mark painted after step 2.
+      await place(2, black, 'B1');
+      final mark = await placements.addColourMark(
+        stepId: s2,
+        pageId: pageId,
+        swatchId: olive,
+        left: 0.1,
+        top: 0.4,
+        width: 0.02,
+        height: 0.02,
+      );
+      await placements.setMarkPaintAfter(mark, s2);
+
+      var p = await progress();
+      expect([for (final c in p.beforeOf(s1)) c.partLabel], ['A1']);
+      expect([for (final c in p.afterOf(s1)) c.partLabel], ['A2']);
+      expect(
+        [for (final c in p.afterOf(s3)) (c.partLabel, c.swatchId)],
+        [('A2', black)],
+      );
+      expect([for (final x in p.partsOf(s1)) x.partLabel], ['A1', 'A2', 'A3']);
+      expect(
+        [
+          for (final x in p.partsOf(s1))
+            if (p.fittedBare(x)) x.partLabel,
+        ],
+        ['A2', 'A3'],
+      );
+      expect(p.marksAfterOf(s2).single.id, mark);
+      expect(p.marksAfterOf(s1), isEmpty);
+
+      // Arriving on step 1: only A1 must be painted first.
+      expect([for (final c in p.dueOnArrival(s1)) c.partLabel], ['A1']);
+      expect(p.blocking.single.parts, ['A1']);
+      // The olive after step 1 does not wait while the pot is open.
+      expect(p.meanwhile, isEmpty);
+
+      // Step 1 done, A2's olive not ticked: due on arriving at step 2.
+      await steps.setDone(s1, true);
+      p = await progress();
+      expect(
+        [for (final c in p.dueOnArrival(s2)) (c.partLabel, c.swatchId)],
+        [('A2', olive), ('B1', black)],
+      );
+      expect(p.stepsText(p.blocking.first), 'l’étape 2');
+      // Painted parts screen: A2 blocks (its olive is due), A1 is partial
+      // or painted only when ticked.
+      final parts = PaintedParts(
+        progress: p,
+        placements: await placements.watchPlacements(kitId).first,
+        sprues: const [],
+        swatches: await palette.watchSwatches(kitId).first,
+      );
+      final a2State = parts.parts.firstWhere((x) => x.reference == 'A2');
+      expect(a2State.state, PartState.blocking);
+    });
+
+    test('a step all after assembly, and back', () async {
+      await place(2, olive, 'B1');
+      final b2 = await place(2, olive, 'B2');
+      await placements.setColours(b2, {olive}, paintAfter: {olive: s3});
+      await placements.addColourMark(
+        stepId: s2,
+        pageId: pageId,
+        swatchId: black,
+        left: 0.1,
+        top: 0.4,
+        width: 0.02,
+        height: 0.02,
+      );
+
+      final before = await placements.setStepPaintAfter(s2, true);
+      var p = await progress();
+      expect([for (final c in p.afterOf(s2)) c.partLabel], ['B1']);
+      // Carried further: kept.
+      expect([for (final c in p.afterOf(s3)) c.partLabel], ['B2']);
+      expect(p.marksAfterOf(s2), hasLength(1));
+
+      await placements.setStepPaintAfter(s2, false);
+      p = await progress();
+      expect(p.beforeOf(s2), hasLength(2));
+      expect(p.marksAfterOf(s2), isEmpty);
+
+      await placements.restorePaintAfter(before);
+      p = await progress();
+      expect(p.beforeOf(s2).single.partLabel, 'B1');
+      expect(p.afterOf(s3).single.partLabel, 'B2');
+    });
+
+    test('a step gone or reordered reads as the placement\'s step', () async {
+      final a1 = await place(1, olive, 'A1');
+      await placements.setColours(a1, {olive}, paintAfter: {olive: s3});
+      final mark = await placements.addColourMark(
+        stepId: s1,
+        pageId: pageId,
+        swatchId: black,
+        left: 0.1,
+        top: 0.1,
+        width: 0.02,
+        height: 0.02,
+      );
+      await placements.setMarkPaintAfter(mark, s3);
+
+      // Step 3 moved before step 1: painted after step 1, nothing rewritten.
+      await steps.setNumber((await steps.watchSteps(kitId).first).last.step, 1);
+      var p = await progress();
+      expect(p.afterOf(s1).single.partLabel, 'A1');
+      expect(p.afterOf(s1).single.paintAfterStepId, s3);
+
+      // Step 3 deleted: back on the placement's step, still after.
+      final step3 = (await steps.watchSteps(kitId).first)
+          .firstWhere((s) => s.step.id == s3)
+          .step;
+      await steps.deleteStep(step3);
+      p = await progress();
+      expect(p.afterOf(s1).single.paintAfterStepId, s1);
+      expect(p.marksAfterOf(s1).single.paintAfterStepId, s1);
+    });
+
+    test(
+      'merging the target step carries the colours to the one kept',
+      () async {
+        final a1 = await place(1, olive, 'A1');
+        await placements.setColours(a1, {olive}, paintAfter: {olive: s3});
+        final all = await steps.watchSteps(kitId).first;
+        await steps.mergeSteps(all[1].step, all[2].step);
+        final p = await progress();
+        expect(p.afterOf(s2).single.partLabel, 'A1');
+      },
+    );
+
+    test('a step left without zone carries its colours back', () async {
+      final a1 = await place(1, olive, 'A1');
+      await placements.setColours(a1, {olive}, paintAfter: {olive: s3});
+      final zone = (await steps.watchSteps(kitId).first)
+          .firstWhere((s) => s.step.id == s3)
+          .zones
+          .single;
+      await steps.deleteZone(zone);
+      final colour = (await placements.watchPlacements(kitId).first).single;
+      expect(colour.paintAfterStepId, s1);
+    });
+
+    test('changing a part keeps when its colours are painted', () async {
+      final a1 = await place(1, olive, 'A1');
+      await placements.setColours(a1, {olive}, paintAfter: {olive: s2});
+      final placement =
+          (await placements.watchPlacedParts(kitId).first).single.placement;
+      await place(1, black, 'A5');
+      await placements.changePart(kitId, placement, 'A5');
+      final colours = await placements.watchPlacements(kitId).first;
+      expect(
+        colours.firstWhere((c) => c.swatchId == olive).paintAfterStepId,
+        s2,
+      );
+      // Choosing again without timing keeps it.
+      final a5 = colours.first.placement.id;
+      await placements.setColours(a5, {olive, black});
+      expect(
+        (await placements.watchPlacements(kitId).first)
+            .firstWhere((c) => c.swatchId == olive)
+            .paintAfterStepId,
+        s2,
+      );
+    });
   });
 }

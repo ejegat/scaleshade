@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/app_database.dart' show PaletteSwatch;
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/filter_tabs.dart';
 import '../../core/widgets/swatch_dot.dart';
 import '../steps/zone_editor.dart' show DashedRectPainter;
 import 'step_page_view.dart' show SwatchLook;
@@ -11,12 +12,18 @@ sealed class SelectorResult {
   const SelectorResult();
 }
 
-/// The colours of the part at this step (empty: fitted unpainted).
+/// The colours of the part at this step (empty: fitted unpainted), and
+/// when each is painted (ergonomics lot 6): swatch id → step after whose
+/// assembly it is painted; missing or null = before assembly.
 class ColoursChosen extends SelectorResult {
-  const ColoursChosen(this.swatchIds);
+  const ColoursChosen(this.swatchIds, [this.paintAfter = const {}]);
 
   final Set<int> swatchIds;
+  final Map<int, int?> paintAfter;
 }
+
+/// A step a colour can be painted after: the step shown or a later one.
+typedef PaintStep = ({int id, int number});
 
 /// Something else to do with a part already placed.
 enum PlacedAction { changePart, move, remove }
@@ -30,11 +37,16 @@ class PlacedActionChosen extends SelectorResult {
 /// Asks the colours of [partLabel] at this step: the palette, one or more
 /// colours ticked. [proposed] colours (marks posed near the part) come
 /// ticked, in dashed outline, until Eric touches them. A part [placed]
-/// already also offers to change, move or remove it. Null if closed.
+/// already also offers to change, move or remove it. Each colour ticked is
+/// painted « Avant » montage unless switched to « Après montage », at the
+/// end of [steps].first (the step shown) or of a later step; [paintAfter]
+/// gives the current choice. Null if closed.
 Future<SelectorResult?> showColourSelector(
   BuildContext context, {
   required String partLabel,
   required int stepNumber,
+  List<PaintStep> steps = const [],
+  Map<int, int?> paintAfter = const {},
   required List<PaletteSwatch> swatches,
   required Map<int, SwatchLook> looks,
   Map<int, String> paintNames = const {},
@@ -47,6 +59,8 @@ Future<SelectorResult?> showColourSelector(
     builder: (_) => _ColourSelector(
       partLabel: partLabel,
       stepNumber: stepNumber,
+      steps: steps,
+      paintAfter: paintAfter,
       swatches: swatches,
       looks: looks,
       paintNames: paintNames,
@@ -61,6 +75,8 @@ class _ColourSelector extends StatefulWidget {
   const _ColourSelector({
     required this.partLabel,
     required this.stepNumber,
+    required this.steps,
+    required this.paintAfter,
     required this.swatches,
     required this.looks,
     required this.paintNames,
@@ -71,6 +87,8 @@ class _ColourSelector extends StatefulWidget {
 
   final String partLabel;
   final int stepNumber;
+  final List<PaintStep> steps;
+  final Map<int, int?> paintAfter;
   final List<PaletteSwatch> swatches;
   final Map<int, SwatchLook> looks;
   final Map<int, String> paintNames;
@@ -87,6 +105,9 @@ class _ColourSelectorState extends State<_ColourSelector> {
 
   /// Proposed colours Eric has not touched yet.
   late final _unconfirmed = widget.proposed.difference(widget.selected);
+
+  /// When each colour is painted: swatch id → step id, null = before.
+  late final _after = <int, int?>{...widget.paintAfter};
 
   void _toggle(int id) => setState(() {
     _unconfirmed.remove(id);
@@ -136,6 +157,18 @@ class _ColourSelectorState extends State<_ColourSelector> {
                   ),
               ],
             ),
+            if (_ticked.isNotEmpty && widget.steps.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              const Divider(height: 1),
+              const SizedBox(height: 12),
+              Text(
+                'Quand peindre',
+                style: Theme.of(context).textTheme.labelSmall
+                    ?.copyWith(color: AppColors.textSecondary),
+              ),
+              for (final s in widget.swatches)
+                if (_ticked.contains(s.id)) _timingRow(s),
+            ],
           ],
         ),
       ),
@@ -180,12 +213,81 @@ class _ColourSelectorState extends State<_ColourSelector> {
             FilledButton(
               onPressed: _ticked.isEmpty
                   ? null
-                  : () => _close(ColoursChosen({..._ticked})),
+                  : () => _close(
+                      ColoursChosen(
+                        {..._ticked},
+                        {for (final id in _ticked) id: _after[id]},
+                      ),
+                    ),
               child: const Text('Valider'),
             ),
           ],
         ),
       ],
+    );
+  }
+
+  /// « ■ 5 XF-1   Avant | Après montage   fin de l'étape 4 ▾ ».
+  Widget _timingRow(PaletteSwatch swatch) {
+    final after = _after[swatch.id];
+    final number = widget.steps.where((s) => s.id == after).firstOrNull?.number;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        children: [
+          SwatchDot(
+            number: swatch.number,
+            color: widget.looks[swatch.id]?.color,
+            size: 26,
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 120,
+            child: Text(
+              swatch.manualCode,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+          FilterTabs<bool>(
+            options: const [
+              FilterOption(false, 'Avant'),
+              FilterOption(true, 'Après montage'),
+            ],
+            selected: after != null,
+            onSelected: (value) => setState(
+              () => _after[swatch.id] = value ? widget.steps.first.id : null,
+            ),
+          ),
+          const SizedBox(width: 16),
+          if (after != null)
+            PopupMenuButton<int>(
+              tooltip: 'Étape après laquelle peindre',
+              initialValue: after,
+              onSelected: (id) => setState(() => _after[swatch.id] = id),
+              itemBuilder: (_) => [
+                for (final step in widget.steps)
+                  PopupMenuItem(
+                    value: step.id,
+                    child: Text('fin de l’étape ${step.number}'),
+                  ),
+              ],
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'fin de l’étape ${number ?? widget.stepNumber}',
+                      style: const TextStyle(fontSize: 14),
+                    ),
+                    const Icon(Icons.arrow_drop_down),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

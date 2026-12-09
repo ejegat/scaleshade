@@ -10,6 +10,11 @@ Modèle (7d-1) :
   `addColourMark`/`deleteColourMark`, `placePart`, `updateColourMark` ; une pièce reste déclarée sans pose.
 - Providers : `placedPartsProvider` (`PlacedPart` : pose + couleurs + `labels`), `placementsProvider`
   (`PlacedSwatch` : une entrée par couleur, ce que l'établi compte), `colourMarksProvider`, `placedPartsOf`.
+- Avant / après montage (lot 6) : `paintAfterStepId` sur `PlacementColours` et `ColourMarks` (null = avant) ;
+  toujours lire par `effectivePaintAfter` / `paintAfterNote` (`paint_timing.dart` : étape disparue ou passée
+  avant la pose → étape de la pose). `setColours(…, paintAfter:)` (sans `paintAfter`, les couleurs gardées
+  gardent le leur), `setMarkPaintAfter`, `setStepPaintAfter` → `PaintAfterSnapshot` pour `restorePaintAfter`.
+  `changePart` et l'annulation d'un retrait gardent le moment.
 - Migration 20 → 21 : couleurs d'une même pièce fusionnées sur la 1re pose, doublon de couleur peint seulement si
   tous l'étaient, couleur sans pièce → marque de couleur.
 
@@ -27,9 +32,12 @@ Saisie guidée (7d-2) :
 - `placement_screen.dart` : outils « Peinture | Pièce | Notes » (`FilterTabs`), interrupteurs « Pastilles » et
   « Mes notes » (`LabeledSwitch`) ; avec Notes, `NotesToolbar` en haut à gauche de la page et le panneau garde les
   couleurs de la notice. Liste de l'étape, « Étape vérifiée » passe à la suivante,
-  « Reprendre l'étape », bouton « Pièces » vers l'onglet. Pas encore passé au style « Nuancier ».
+  « Reprendre l'étape », bouton « Pièces » vers l'onglet. « Toute l'étape après montage » sous le titre de la
+  liste (le panneau fait 300 px : pas sur la ligne du titre) ; marque touchée → « Peindre après montage… ».
+  Pas encore passé au style « Nuancier ».
 - `part_keypad.dart` (`PartKeypad.applyKey`) ; `colour_selector_dialog.dart` (`showColourSelector` →
-  `ColoursChosen` ou `PlacedActionChosen`) ; `part_picker_dialog.dart` (grappes puis grille des pièces déclarées,
+  `ColoursChosen(swatchIds, paintAfter)` ou `PlacedActionChosen` ; lignes « Quand peindre » sous la grille,
+  `steps` = étape en cours puis suivantes) ; `part_picker_dialog.dart` (grappes puis grille des pièces déclarées,
   ou référence tapée).
 - `guided_entry.dart` : `nearSwatches` à moins de `nearDistance` = 8 % de la largeur de page, `marksWithoutPart`,
   `markSizeFor` = taille mesurée dans le tableau des couleurs.

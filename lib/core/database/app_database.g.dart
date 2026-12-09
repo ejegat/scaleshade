@@ -6081,8 +6081,25 @@ class $PlacementColoursTable extends PlacementColours
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _paintAfterStepIdMeta = const VerificationMeta(
+    'paintAfterStepId',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, placementId, swatchId, isPainted];
+  late final GeneratedColumn<int> paintAfterStepId = GeneratedColumn<int>(
+    'paint_after_step_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    placementId,
+    swatchId,
+    isPainted,
+    paintAfterStepId,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -6123,6 +6140,15 @@ class $PlacementColoursTable extends PlacementColours
         isPainted.isAcceptableOrUnknown(data['is_painted']!, _isPaintedMeta),
       );
     }
+    if (data.containsKey('paint_after_step_id')) {
+      context.handle(
+        _paintAfterStepIdMeta,
+        paintAfterStepId.isAcceptableOrUnknown(
+          data['paint_after_step_id']!,
+          _paintAfterStepIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -6152,6 +6178,10 @@ class $PlacementColoursTable extends PlacementColours
         DriftSqlType.bool,
         data['${effectivePrefix}is_painted'],
       )!,
+      paintAfterStepId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}paint_after_step_id'],
+      ),
     );
   }
 
@@ -6166,11 +6196,18 @@ class PlacementColour extends DataClass implements Insertable<PlacementColour> {
   final int placementId;
   final int swatchId;
   final bool isPainted;
+
+  /// When to paint (ergonomics lot 6): null = before assembly, on the
+  /// sprue; a step id = after that step is assembled (the placement's step
+  /// or a later one). No foreign key on purpose: a step that is gone, or
+  /// now before the placement's step, reads as the placement's step.
+  final int? paintAfterStepId;
   const PlacementColour({
     required this.id,
     required this.placementId,
     required this.swatchId,
     required this.isPainted,
+    this.paintAfterStepId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -6179,6 +6216,9 @@ class PlacementColour extends DataClass implements Insertable<PlacementColour> {
     map['placement_id'] = Variable<int>(placementId);
     map['swatch_id'] = Variable<int>(swatchId);
     map['is_painted'] = Variable<bool>(isPainted);
+    if (!nullToAbsent || paintAfterStepId != null) {
+      map['paint_after_step_id'] = Variable<int>(paintAfterStepId);
+    }
     return map;
   }
 
@@ -6188,6 +6228,9 @@ class PlacementColour extends DataClass implements Insertable<PlacementColour> {
       placementId: Value(placementId),
       swatchId: Value(swatchId),
       isPainted: Value(isPainted),
+      paintAfterStepId: paintAfterStepId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paintAfterStepId),
     );
   }
 
@@ -6201,6 +6244,7 @@ class PlacementColour extends DataClass implements Insertable<PlacementColour> {
       placementId: serializer.fromJson<int>(json['placementId']),
       swatchId: serializer.fromJson<int>(json['swatchId']),
       isPainted: serializer.fromJson<bool>(json['isPainted']),
+      paintAfterStepId: serializer.fromJson<int?>(json['paintAfterStepId']),
     );
   }
   @override
@@ -6211,6 +6255,7 @@ class PlacementColour extends DataClass implements Insertable<PlacementColour> {
       'placementId': serializer.toJson<int>(placementId),
       'swatchId': serializer.toJson<int>(swatchId),
       'isPainted': serializer.toJson<bool>(isPainted),
+      'paintAfterStepId': serializer.toJson<int?>(paintAfterStepId),
     };
   }
 
@@ -6219,11 +6264,15 @@ class PlacementColour extends DataClass implements Insertable<PlacementColour> {
     int? placementId,
     int? swatchId,
     bool? isPainted,
+    Value<int?> paintAfterStepId = const Value.absent(),
   }) => PlacementColour(
     id: id ?? this.id,
     placementId: placementId ?? this.placementId,
     swatchId: swatchId ?? this.swatchId,
     isPainted: isPainted ?? this.isPainted,
+    paintAfterStepId: paintAfterStepId.present
+        ? paintAfterStepId.value
+        : this.paintAfterStepId,
   );
   PlacementColour copyWithCompanion(PlacementColoursCompanion data) {
     return PlacementColour(
@@ -6233,6 +6282,9 @@ class PlacementColour extends DataClass implements Insertable<PlacementColour> {
           : this.placementId,
       swatchId: data.swatchId.present ? data.swatchId.value : this.swatchId,
       isPainted: data.isPainted.present ? data.isPainted.value : this.isPainted,
+      paintAfterStepId: data.paintAfterStepId.present
+          ? data.paintAfterStepId.value
+          : this.paintAfterStepId,
     );
   }
 
@@ -6242,13 +6294,15 @@ class PlacementColour extends DataClass implements Insertable<PlacementColour> {
           ..write('id: $id, ')
           ..write('placementId: $placementId, ')
           ..write('swatchId: $swatchId, ')
-          ..write('isPainted: $isPainted')
+          ..write('isPainted: $isPainted, ')
+          ..write('paintAfterStepId: $paintAfterStepId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, placementId, swatchId, isPainted);
+  int get hashCode =>
+      Object.hash(id, placementId, swatchId, isPainted, paintAfterStepId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -6256,7 +6310,8 @@ class PlacementColour extends DataClass implements Insertable<PlacementColour> {
           other.id == this.id &&
           other.placementId == this.placementId &&
           other.swatchId == this.swatchId &&
-          other.isPainted == this.isPainted);
+          other.isPainted == this.isPainted &&
+          other.paintAfterStepId == this.paintAfterStepId);
 }
 
 class PlacementColoursCompanion extends UpdateCompanion<PlacementColour> {
@@ -6264,17 +6319,20 @@ class PlacementColoursCompanion extends UpdateCompanion<PlacementColour> {
   final Value<int> placementId;
   final Value<int> swatchId;
   final Value<bool> isPainted;
+  final Value<int?> paintAfterStepId;
   const PlacementColoursCompanion({
     this.id = const Value.absent(),
     this.placementId = const Value.absent(),
     this.swatchId = const Value.absent(),
     this.isPainted = const Value.absent(),
+    this.paintAfterStepId = const Value.absent(),
   });
   PlacementColoursCompanion.insert({
     this.id = const Value.absent(),
     required int placementId,
     required int swatchId,
     this.isPainted = const Value.absent(),
+    this.paintAfterStepId = const Value.absent(),
   }) : placementId = Value(placementId),
        swatchId = Value(swatchId);
   static Insertable<PlacementColour> custom({
@@ -6282,12 +6340,14 @@ class PlacementColoursCompanion extends UpdateCompanion<PlacementColour> {
     Expression<int>? placementId,
     Expression<int>? swatchId,
     Expression<bool>? isPainted,
+    Expression<int>? paintAfterStepId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (placementId != null) 'placement_id': placementId,
       if (swatchId != null) 'swatch_id': swatchId,
       if (isPainted != null) 'is_painted': isPainted,
+      if (paintAfterStepId != null) 'paint_after_step_id': paintAfterStepId,
     });
   }
 
@@ -6296,12 +6356,14 @@ class PlacementColoursCompanion extends UpdateCompanion<PlacementColour> {
     Value<int>? placementId,
     Value<int>? swatchId,
     Value<bool>? isPainted,
+    Value<int?>? paintAfterStepId,
   }) {
     return PlacementColoursCompanion(
       id: id ?? this.id,
       placementId: placementId ?? this.placementId,
       swatchId: swatchId ?? this.swatchId,
       isPainted: isPainted ?? this.isPainted,
+      paintAfterStepId: paintAfterStepId ?? this.paintAfterStepId,
     );
   }
 
@@ -6320,6 +6382,9 @@ class PlacementColoursCompanion extends UpdateCompanion<PlacementColour> {
     if (isPainted.present) {
       map['is_painted'] = Variable<bool>(isPainted.value);
     }
+    if (paintAfterStepId.present) {
+      map['paint_after_step_id'] = Variable<int>(paintAfterStepId.value);
+    }
     return map;
   }
 
@@ -6329,7 +6394,8 @@ class PlacementColoursCompanion extends UpdateCompanion<PlacementColour> {
           ..write('id: $id, ')
           ..write('placementId: $placementId, ')
           ..write('swatchId: $swatchId, ')
-          ..write('isPainted: $isPainted')
+          ..write('isPainted: $isPainted, ')
+          ..write('paintAfterStepId: $paintAfterStepId')
           ..write(')'))
         .toString();
   }
@@ -7361,6 +7427,17 @@ class $ColourMarksTable extends ColourMarks
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
+  static const VerificationMeta _paintAfterStepIdMeta = const VerificationMeta(
+    'paintAfterStepId',
+  );
+  @override
+  late final GeneratedColumn<int> paintAfterStepId = GeneratedColumn<int>(
+    'paint_after_step_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -7372,6 +7449,7 @@ class $ColourMarksTable extends ColourMarks
     width,
     height,
     createdAt,
+    paintAfterStepId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -7450,6 +7528,15 @@ class $ColourMarksTable extends ColourMarks
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
+    if (data.containsKey('paint_after_step_id')) {
+      context.handle(
+        _paintAfterStepIdMeta,
+        paintAfterStepId.isAcceptableOrUnknown(
+          data['paint_after_step_id']!,
+          _paintAfterStepIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -7495,6 +7582,10 @@ class $ColourMarksTable extends ColourMarks
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      paintAfterStepId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}paint_after_step_id'],
+      ),
     );
   }
 
@@ -7516,6 +7607,10 @@ class ColourMark extends DataClass implements Insertable<ColourMark> {
   final double width;
   final double height;
   final DateTime createdAt;
+
+  /// When to paint, as [PlacementColours.paintAfterStepId] (a sub-assembly
+  /// painted once built).
+  final int? paintAfterStepId;
   const ColourMark({
     required this.id,
     required this.stepId,
@@ -7526,6 +7621,7 @@ class ColourMark extends DataClass implements Insertable<ColourMark> {
     required this.width,
     required this.height,
     required this.createdAt,
+    this.paintAfterStepId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -7539,6 +7635,9 @@ class ColourMark extends DataClass implements Insertable<ColourMark> {
     map['width'] = Variable<double>(width);
     map['height'] = Variable<double>(height);
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || paintAfterStepId != null) {
+      map['paint_after_step_id'] = Variable<int>(paintAfterStepId);
+    }
     return map;
   }
 
@@ -7553,6 +7652,9 @@ class ColourMark extends DataClass implements Insertable<ColourMark> {
       width: Value(width),
       height: Value(height),
       createdAt: Value(createdAt),
+      paintAfterStepId: paintAfterStepId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paintAfterStepId),
     );
   }
 
@@ -7571,6 +7673,7 @@ class ColourMark extends DataClass implements Insertable<ColourMark> {
       width: serializer.fromJson<double>(json['width']),
       height: serializer.fromJson<double>(json['height']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      paintAfterStepId: serializer.fromJson<int?>(json['paintAfterStepId']),
     );
   }
   @override
@@ -7586,6 +7689,7 @@ class ColourMark extends DataClass implements Insertable<ColourMark> {
       'width': serializer.toJson<double>(width),
       'height': serializer.toJson<double>(height),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'paintAfterStepId': serializer.toJson<int?>(paintAfterStepId),
     };
   }
 
@@ -7599,6 +7703,7 @@ class ColourMark extends DataClass implements Insertable<ColourMark> {
     double? width,
     double? height,
     DateTime? createdAt,
+    Value<int?> paintAfterStepId = const Value.absent(),
   }) => ColourMark(
     id: id ?? this.id,
     stepId: stepId ?? this.stepId,
@@ -7609,6 +7714,9 @@ class ColourMark extends DataClass implements Insertable<ColourMark> {
     width: width ?? this.width,
     height: height ?? this.height,
     createdAt: createdAt ?? this.createdAt,
+    paintAfterStepId: paintAfterStepId.present
+        ? paintAfterStepId.value
+        : this.paintAfterStepId,
   );
   ColourMark copyWithCompanion(ColourMarksCompanion data) {
     return ColourMark(
@@ -7621,6 +7729,9 @@ class ColourMark extends DataClass implements Insertable<ColourMark> {
       width: data.width.present ? data.width.value : this.width,
       height: data.height.present ? data.height.value : this.height,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      paintAfterStepId: data.paintAfterStepId.present
+          ? data.paintAfterStepId.value
+          : this.paintAfterStepId,
     );
   }
 
@@ -7635,7 +7746,8 @@ class ColourMark extends DataClass implements Insertable<ColourMark> {
           ..write('top: $top, ')
           ..write('width: $width, ')
           ..write('height: $height, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('paintAfterStepId: $paintAfterStepId')
           ..write(')'))
         .toString();
   }
@@ -7651,6 +7763,7 @@ class ColourMark extends DataClass implements Insertable<ColourMark> {
     width,
     height,
     createdAt,
+    paintAfterStepId,
   );
   @override
   bool operator ==(Object other) =>
@@ -7664,7 +7777,8 @@ class ColourMark extends DataClass implements Insertable<ColourMark> {
           other.top == this.top &&
           other.width == this.width &&
           other.height == this.height &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.paintAfterStepId == this.paintAfterStepId);
 }
 
 class ColourMarksCompanion extends UpdateCompanion<ColourMark> {
@@ -7677,6 +7791,7 @@ class ColourMarksCompanion extends UpdateCompanion<ColourMark> {
   final Value<double> width;
   final Value<double> height;
   final Value<DateTime> createdAt;
+  final Value<int?> paintAfterStepId;
   const ColourMarksCompanion({
     this.id = const Value.absent(),
     this.stepId = const Value.absent(),
@@ -7687,6 +7802,7 @@ class ColourMarksCompanion extends UpdateCompanion<ColourMark> {
     this.width = const Value.absent(),
     this.height = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.paintAfterStepId = const Value.absent(),
   });
   ColourMarksCompanion.insert({
     this.id = const Value.absent(),
@@ -7698,6 +7814,7 @@ class ColourMarksCompanion extends UpdateCompanion<ColourMark> {
     required double width,
     required double height,
     this.createdAt = const Value.absent(),
+    this.paintAfterStepId = const Value.absent(),
   }) : stepId = Value(stepId),
        pageId = Value(pageId),
        swatchId = Value(swatchId),
@@ -7715,6 +7832,7 @@ class ColourMarksCompanion extends UpdateCompanion<ColourMark> {
     Expression<double>? width,
     Expression<double>? height,
     Expression<DateTime>? createdAt,
+    Expression<int>? paintAfterStepId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -7726,6 +7844,7 @@ class ColourMarksCompanion extends UpdateCompanion<ColourMark> {
       if (width != null) 'width': width,
       if (height != null) 'height': height,
       if (createdAt != null) 'created_at': createdAt,
+      if (paintAfterStepId != null) 'paint_after_step_id': paintAfterStepId,
     });
   }
 
@@ -7739,6 +7858,7 @@ class ColourMarksCompanion extends UpdateCompanion<ColourMark> {
     Value<double>? width,
     Value<double>? height,
     Value<DateTime>? createdAt,
+    Value<int?>? paintAfterStepId,
   }) {
     return ColourMarksCompanion(
       id: id ?? this.id,
@@ -7750,6 +7870,7 @@ class ColourMarksCompanion extends UpdateCompanion<ColourMark> {
       width: width ?? this.width,
       height: height ?? this.height,
       createdAt: createdAt ?? this.createdAt,
+      paintAfterStepId: paintAfterStepId ?? this.paintAfterStepId,
     );
   }
 
@@ -7783,6 +7904,9 @@ class ColourMarksCompanion extends UpdateCompanion<ColourMark> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (paintAfterStepId.present) {
+      map['paint_after_step_id'] = Variable<int>(paintAfterStepId.value);
+    }
     return map;
   }
 
@@ -7797,7 +7921,8 @@ class ColourMarksCompanion extends UpdateCompanion<ColourMark> {
           ..write('top: $top, ')
           ..write('width: $width, ')
           ..write('height: $height, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('paintAfterStepId: $paintAfterStepId')
           ..write(')'))
         .toString();
   }
@@ -17437,6 +17562,7 @@ typedef $$PlacementColoursTableCreateCompanionBuilder =
       required int placementId,
       required int swatchId,
       Value<bool> isPainted,
+      Value<int?> paintAfterStepId,
     });
 typedef $$PlacementColoursTableUpdateCompanionBuilder =
     PlacementColoursCompanion Function({
@@ -17444,6 +17570,7 @@ typedef $$PlacementColoursTableUpdateCompanionBuilder =
       Value<int> placementId,
       Value<int> swatchId,
       Value<bool> isPainted,
+      Value<int?> paintAfterStepId,
     });
 
 final class $$PlacementColoursTableReferences
@@ -17507,6 +17634,11 @@ class $$PlacementColoursTableFilterComposer
 
   ColumnFilters<bool> get isPainted => $composableBuilder(
     column: $table.isPainted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get paintAfterStepId => $composableBuilder(
+    column: $table.paintAfterStepId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -17576,6 +17708,11 @@ class $$PlacementColoursTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get paintAfterStepId => $composableBuilder(
+    column: $table.paintAfterStepId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$PlacementsTableOrderingComposer get placementId {
     final $$PlacementsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -17637,6 +17774,11 @@ class $$PlacementColoursTableAnnotationComposer
 
   GeneratedColumn<bool> get isPainted =>
       $composableBuilder(column: $table.isPainted, builder: (column) => column);
+
+  GeneratedColumn<int> get paintAfterStepId => $composableBuilder(
+    column: $table.paintAfterStepId,
+    builder: (column) => column,
+  );
 
   $$PlacementsTableAnnotationComposer get placementId {
     final $$PlacementsTableAnnotationComposer composer = $composerBuilder(
@@ -17719,11 +17861,13 @@ class $$PlacementColoursTableTableManager
                 Value<int> placementId = const Value.absent(),
                 Value<int> swatchId = const Value.absent(),
                 Value<bool> isPainted = const Value.absent(),
+                Value<int?> paintAfterStepId = const Value.absent(),
               }) => PlacementColoursCompanion(
                 id: id,
                 placementId: placementId,
                 swatchId: swatchId,
                 isPainted: isPainted,
+                paintAfterStepId: paintAfterStepId,
               ),
           createCompanionCallback:
               ({
@@ -17731,11 +17875,13 @@ class $$PlacementColoursTableTableManager
                 required int placementId,
                 required int swatchId,
                 Value<bool> isPainted = const Value.absent(),
+                Value<int?> paintAfterStepId = const Value.absent(),
               }) => PlacementColoursCompanion.insert(
                 id: id,
                 placementId: placementId,
                 swatchId: swatchId,
                 isPainted: isPainted,
+                paintAfterStepId: paintAfterStepId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -18617,6 +18763,7 @@ typedef $$ColourMarksTableCreateCompanionBuilder =
       required double width,
       required double height,
       Value<DateTime> createdAt,
+      Value<int?> paintAfterStepId,
     });
 typedef $$ColourMarksTableUpdateCompanionBuilder =
     ColourMarksCompanion Function({
@@ -18629,6 +18776,7 @@ typedef $$ColourMarksTableUpdateCompanionBuilder =
       Value<double> width,
       Value<double> height,
       Value<DateTime> createdAt,
+      Value<int?> paintAfterStepId,
     });
 
 final class $$ColourMarksTableReferences
@@ -18724,6 +18872,11 @@ class $$ColourMarksTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get paintAfterStepId => $composableBuilder(
+    column: $table.paintAfterStepId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -18836,6 +18989,11 @@ class $$ColourMarksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get paintAfterStepId => $composableBuilder(
+    column: $table.paintAfterStepId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$BuildStepsTableOrderingComposer get stepId {
     final $$BuildStepsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -18932,6 +19090,11 @@ class $$ColourMarksTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get paintAfterStepId => $composableBuilder(
+    column: $table.paintAfterStepId,
+    builder: (column) => column,
+  );
 
   $$BuildStepsTableAnnotationComposer get stepId {
     final $$BuildStepsTableAnnotationComposer composer = $composerBuilder(
@@ -19040,6 +19203,7 @@ class $$ColourMarksTableTableManager
                 Value<double> width = const Value.absent(),
                 Value<double> height = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<int?> paintAfterStepId = const Value.absent(),
               }) => ColourMarksCompanion(
                 id: id,
                 stepId: stepId,
@@ -19050,6 +19214,7 @@ class $$ColourMarksTableTableManager
                 width: width,
                 height: height,
                 createdAt: createdAt,
+                paintAfterStepId: paintAfterStepId,
               ),
           createCompanionCallback:
               ({
@@ -19062,6 +19227,7 @@ class $$ColourMarksTableTableManager
                 required double width,
                 required double height,
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<int?> paintAfterStepId = const Value.absent(),
               }) => ColourMarksCompanion.insert(
                 id: id,
                 stepId: stepId,
@@ -19072,6 +19238,7 @@ class $$ColourMarksTableTableManager
                 width: width,
                 height: height,
                 createdAt: createdAt,
+                paintAfterStepId: paintAfterStepId,
               ),
           withReferenceMapper: (p0) => p0
               .map(

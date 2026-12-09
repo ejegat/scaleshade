@@ -77,10 +77,20 @@ pour cette pièce à cette étape, puis valide (ou « Aucune » : pièce montée
 pré-cochées en pointillé ; Eric confirme ou décoche. Simple calcul de distance, aucune lecture automatique.
 Toucher une pièce déjà posée rouvre le sélecteur.
 
+**Avant ou après montage** (lot 6 d'ergonomie, 09/12/2026) : sous la grille, « Quand peindre » donne une ligne par
+couleur cochée, « Avant | Après montage », « Avant » par défaut (la pose reste à 3 touchers). « Après montage » =
+à la fin de l'étape en cours ; le menu « fin de l'étape N ▾ » reporte à une étape plus loin (« après l'étape 6 »).
+Choix par couleur : une pièce peut avoir sa base peinte sur grappe et un détail après assemblage. La liste « Dans
+cette étape » note « après montage » ou « après ét. 6 ». Sous le titre de la liste, « Toute l'étape après
+montage » bascule les couleurs et marques de l'étape encore en « avant » (les reports plus loin restent) ; quand
+tout est après, il devient « Toute l'étape avant montage » ; message avec « Annuler ».
+
 ### 5.4 Marque de couleur sans pièce
 Une marque de couleur qui n'est associée à aucune pièce de l'étape reste valable : elle compte dans les
 couleurs de l'étape (peinture sur un sous-ensemble, détail du dessin). Affichée en « à vérifier » (`#FBEBD9`)
-dans la liste de l'étape, sans bloquer.
+dans la liste de l'étape, sans bloquer. Toucher une marque propose « Peindre après montage… » (cette étape ou une
+suivante) ou « Peindre avant montage » (peinture d'un sous-ensemble). Une marque n'a toujours rien à cocher : à
+l'établi, elle apparaît dans « À peindre après assemblage » sans case.
 
 ### 5.5 Fin d'étape
 Bouton « Étape vérifiée » : l'étape est complète (toutes les marques et pièces posées). Une page dont toutes
@@ -108,12 +118,24 @@ Migrations, `schemaVersion` + 1. Réutiliser les tables existantes chaque fois q
   portée directement.
 - `PlacementColours` (nouveau) : `placementId`, `swatchId`, `isPainted`. Clé (`placementId`, `swatchId`).
   « Peinte » est porté ici : une pièce à deux couleurs peut avoir l'une peinte et pas l'autre.
+- `PlacementColours.paintAfterStepId` et `ColourMarks.paintAfterStepId` (lot 6, version 26) : vide = peinte
+  avant montage ; une étape = peinte après l'assemblage de cette étape (celle de la pose ou une suivante). Pas de
+  clé étrangère : une étape disparue, ou passée avant l'étape de la pose après renumérotation, se lit « fin de
+  l'étape de la pose ». Migration : tout en « avant ».
 - `StepZones.isVerified` : booléen.
 - Les champs `isProposed` / `confidence` des anciennes poses proposées ne servent plus pour les poses ; ceux
   des zones d'étape et des lignes du tableau restent.
 
 **Règles :**
-- Supprimer une étape supprime ses marques et ses poses (cascade). Supprimer une pastille supprime ses marques
+- Supprimer une étape supprime ses marques et ses poses (cascade) ; les couleurs reportées vers elle reviennent
+  sur l'étape de leur pose, toujours après montage. Fusionner : les reports vers l'étape absorbée passent sur
+  l'étape gardée.
+- Établi (lot 6) : l'étape se lit en trois temps, **À peindre avant** (couleurs « avant » de l'étape),
+  **À assembler** (pièces posées, celles montées à nu signalées : sans couleur ou toutes « après »),
+  **À peindre après assemblage** (couleurs reportées à l'étape, y compris depuis des étapes précédentes, et marques
+  sans case). La question à l'arrivée porte sur les couleurs « avant » de l'étape et les couleurs « après » d'étapes
+  précédentes non cochées ; « pendant que la couleur est sortie » et « prendre de l'avance » ne proposent que des
+  couleurs « avant ». Supprimer une pastille supprime ses marques
   et ses `PlacementColours`. Supprimer une pièce supprime ses poses.
 - Les couleurs d'une étape = pastilles de ses `PlacementColours` + pastilles de ses `ColourMarks`.
 - Les besoins de la maquette (brique 8) = pastilles utilisées au moins une fois, résolues par

@@ -72,11 +72,18 @@ class PlacedSwatch {
   int get id => colour.id;
   int get swatchId => colour.swatchId;
   bool get isPainted => colour.isPainted;
+
+  /// Stored "paint after" step (ergonomics lot 6); null = before assembly.
+  /// Read it through `effectivePaintAfter` (`paint_timing.dart`).
+  int? get paintAfterStepId => colour.paintAfterStepId;
   int get stepId => placement.stepId;
   int get pageId => placement.pageId;
 
   String get partLabel => part.reference;
 }
+
+/// "Paint after" values of colours and marks by id, before a change.
+typedef PaintAfterSnapshot = ({Map<int, int?> colours, Map<int, int?> marks});
 
 /// Reads and writes a kit's placements (a part placed at a step, with its
 /// colours) and colour marks. Sprues and parts: PartsRepository.
@@ -242,6 +249,7 @@ class PlacementRepository {
     int placementId,
     int swatchId, {
     bool painted = false,
+    int? paintAfterStepId,
   }) {
     return _db
         .into(_db.placementColours)
@@ -250,14 +258,22 @@ class PlacementRepository {
             placementId: placementId,
             swatchId: swatchId,
             isPainted: Value(painted),
+            paintAfterStepId: Value(paintAfterStepId),
           ),
           mode: InsertMode.insertOrIgnore,
         );
   }
 
   /// Sets the colours of a placed part: colours kept keep their painted
-  /// state, new ones are unpainted.
-  Future<void> setColours(int placementId, Set<int> swatchIds) {
+  /// state, new ones are unpainted. When given, [paintAfter] says when each
+  /// colour is painted (swatch id → step id; missing or null: before
+  /// assembly); otherwise colours kept keep theirs and new ones are
+  /// painted before.
+  Future<void> setColours(
+    int placementId,
+    Set<int> swatchIds, {
+    Map<int, int?>? paintAfter,
+  }) {
     return _db.transaction(() async {
       await (_db.delete(_db.placementColours)..where(
             (c) =>
@@ -266,7 +282,80 @@ class PlacementRepository {
           ))
           .go();
       for (final id in swatchIds) {
-        await addColour(placementId, id);
+        await addColour(placementId, id, paintAfterStepId: paintAfter?[id]);
+        if (paintAfter != null) {
+          await (_db.update(_db.placementColours)..where(
+                (c) =>
+                    c.placementId.equals(placementId) & c.swatchId.equals(id),
+              ))
+              .write(
+                PlacementColoursCompanion(
+                  paintAfterStepId: Value(paintAfter[id]),
+                ),
+              );
+        }
+      }
+    });
+  }
+
+  /// When a colour mark is painted (ergonomics lot 6): null = before
+  /// assembly, a step id = after that step is assembled.
+  Future<void> setMarkPaintAfter(int markId, int? stepId) =>
+      (_db.update(_db.colourMarks)..where((m) => m.id.equals(markId))).write(
+        ColourMarksCompanion(paintAfterStepId: Value(stepId)),
+      );
+
+  /// "Toute l'étape après montage" (ergonomics lot 6): with [after], every
+  /// colour and mark of the step painted before assembly becomes painted
+  /// after the step (those carried to a later step keep it); otherwise all
+  /// go back to before. Returns the values replaced, for
+  /// [restorePaintAfter].
+  Future<PaintAfterSnapshot> setStepPaintAfter(int stepId, bool after) {
+    return _db.transaction(() async {
+      final colours =
+          await (_db.select(_db.placementColours).join([
+                innerJoin(
+                  _db.placements,
+                  _db.placements.id.equalsExp(_db.placementColours.placementId),
+                ),
+              ])..where(_db.placements.stepId.equals(stepId)))
+              .map((row) => row.readTable(_db.placementColours))
+              .get();
+      final marks = await (_db.select(
+        _db.colourMarks,
+      )..where((m) => m.stepId.equals(stepId))).get();
+      final snapshot = (
+        colours: {for (final c in colours) c.id: c.paintAfterStepId},
+        marks: {for (final m in marks) m.id: m.paintAfterStepId},
+      );
+      final colourIds = [
+        for (final c in colours)
+          if (!after || c.paintAfterStepId == null) c.id,
+      ];
+      final markIds = [
+        for (final m in marks)
+          if (!after || m.paintAfterStepId == null) m.id,
+      ];
+      final value = Value(after ? stepId : null);
+      await (_db.update(_db.placementColours)
+            ..where((c) => c.id.isIn(colourIds)))
+          .write(PlacementColoursCompanion(paintAfterStepId: value));
+      await (_db.update(_db.colourMarks)..where((m) => m.id.isIn(markIds)))
+          .write(ColourMarksCompanion(paintAfterStepId: value));
+      return snapshot;
+    });
+  }
+
+  /// Puts back what [setStepPaintAfter] replaced (undo).
+  Future<void> restorePaintAfter(PaintAfterSnapshot snapshot) {
+    return _db.transaction(() async {
+      for (final MapEntry(:key, :value) in snapshot.colours.entries) {
+        await (_db.update(_db.placementColours)..where((c) => c.id.equals(key)))
+            .write(PlacementColoursCompanion(paintAfterStepId: Value(value)));
+      }
+      for (final MapEntry(:key, :value) in snapshot.marks.entries) {
+        await (_db.update(_db.colourMarks)..where((m) => m.id.equals(key)))
+            .write(ColourMarksCompanion(paintAfterStepId: Value(value)));
       }
     });
   }
@@ -298,7 +387,12 @@ class PlacementRepository {
         return;
       }
       for (final c in await _coloursOf(placement.id)) {
-        await addColour(other.id, c.swatchId, painted: c.isPainted);
+        await addColour(
+          other.id,
+          c.swatchId,
+          painted: c.isPainted,
+          paintAfterStepId: c.paintAfterStepId,
+        );
       }
       // The references printed where this one stood belong to the other
       // part: they become its own.

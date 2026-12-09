@@ -3,6 +3,7 @@
 library;
 
 import '../../core/database/app_database.dart' show ColourMark, PaletteSwatch;
+import '../placements/paint_timing.dart';
 import '../placements/placement_repository.dart';
 import '../steps/step_repository.dart';
 
@@ -28,10 +29,15 @@ class KitProgress {
     required this._placements,
     required List<PaletteSwatch> swatches,
     this._marks = const [],
-  }) : _swatches = {for (final s in swatches) s.id: s};
+    List<PlacedPart>? parts,
+  }) : _swatches = {for (final s in swatches) s.id: s},
+       _parts = parts ?? placedPartsOf(_placements);
 
   final List<StepWithZones> steps;
   final List<PlacedSwatch> _placements;
+
+  /// Placed parts, those fitted without colour too.
+  final List<PlacedPart> _parts;
 
   /// Colour markers boxed on the manual: they count in a step's colours,
   /// with or without a part.
@@ -43,6 +49,71 @@ class KitProgress {
   };
 
   int numberOf(int stepId) => _stepNumbers[stepId] ?? 0;
+
+  /// The step after whose assembly a colour is painted; null when it is
+  /// painted before assembly, on the sprue (ergonomics lot 6).
+  int? paintAfterOf(PlacedSwatch placed) => effectivePaintAfter(
+    ownStepId: placed.stepId,
+    paintAfterStepId: placed.paintAfterStepId,
+    numberOf: (id) => _stepNumbers[id],
+  );
+
+  /// As [paintAfterOf], for a colour mark.
+  int? markPaintAfterOf(ColourMark mark) => effectivePaintAfter(
+    ownStepId: mark.stepId,
+    paintAfterStepId: mark.paintAfterStepId,
+    numberOf: (id) => _stepNumbers[id],
+  );
+
+  bool _before(PlacedSwatch p) => paintAfterOf(p) == null;
+
+  /// Colours of [stepId] painted before its assembly, by part then swatch.
+  List<PlacedSwatch> beforeOf(int stepId) =>
+      placementsOf(stepId).where(_before).toList();
+
+  /// Colours painted once [stepId] is assembled: its own and those carried
+  /// to it from earlier steps, by step placed, then part and swatch.
+  List<PlacedSwatch> afterOf(int stepId) {
+    final list = [
+      for (final p in _placements)
+        if (paintAfterOf(p) == stepId) p,
+    ];
+    list.sort((a, b) {
+      final byStep = numberOf(a.stepId).compareTo(numberOf(b.stepId));
+      if (byStep != 0) return byStep;
+      return _byPartThenSwatch(a, b);
+    });
+    return list;
+  }
+
+  /// Colour marks painted once [stepId] is assembled (nothing to tick).
+  List<ColourMark> marksAfterOf(int stepId) => [
+    for (final m in _marks)
+      if (markPaintAfterOf(m) == stepId) m,
+  ];
+
+  /// Parts placed at [stepId], in reading order.
+  List<PlacedPart> partsOf(int stepId) => [
+    for (final p in _parts)
+      if (p.placement.stepId == stepId) p,
+  ]..sort((a, b) => comparePartReferences(a.partLabel, b.partLabel));
+
+  /// A part fitted bare at its step: no colour, or all painted after.
+  bool fittedBare(PlacedPart placed) =>
+      placed.swatches.every((c) => paintAfterOf(c) != null);
+
+  /// What should be painted when arriving on [stepId]: its colours painted
+  /// before assembly, and colours to paint after an earlier step, not
+  /// ticked yet.
+  List<PlacedSwatch> dueOnArrival(int stepId) {
+    final now = numberOf(stepId);
+    return [
+      for (final p in _placements)
+        if (!p.isPainted)
+          if (paintAfterOf(p) case final after)
+            if (after == null ? p.stepId == stepId : numberOf(after) < now) p,
+    ]..sort(_byPartThenSwatch);
+  }
 
   int get doneCount => steps.where((s) => s.step.isDone).length;
 
@@ -90,15 +161,22 @@ class KitProgress {
       for (final p in _placements)
         if (p.placement.stepId == stepId) p,
     ];
-    list.sort((a, b) {
-      final byPart = comparePartReferences(a.partLabel, b.partLabel);
-      if (byPart != 0) return byPart;
-      return (_swatches[a.swatchId]?.number ?? 0).compareTo(
-        _swatches[b.swatchId]?.number ?? 0,
-      );
-    });
+    list.sort(_byPartThenSwatch);
     return list;
   }
+
+  int _byPartThenSwatch(PlacedSwatch a, PlacedSwatch b) {
+    final byPart = comparePartReferences(a.partLabel, b.partLabel);
+    if (byPart != 0) return byPart;
+    return (_swatches[a.swatchId]?.number ?? 0).compareTo(
+      _swatches[b.swatchId]?.number ?? 0,
+    );
+  }
+
+  /// Number of the step a colour is due for: its own step when painted
+  /// before, the step it is painted after otherwise.
+  int dueStepOf(PlacedSwatch placed) =>
+      numberOf(paintAfterOf(placed) ?? placed.stepId);
 
   /// "2e couleur" when the part has several colours at this step and this
   /// is not the first one; null otherwise.
@@ -135,23 +213,21 @@ class KitProgress {
     if (now == null) return 0;
     return {
       for (final p in _placements)
-        if (p.isPainted && numberOf(p.placement.stepId) > now) p.part.id,
+        if (p.isPainted && dueStepOf(p) > now) p.part.id,
     }.length;
   }
 
-  /// Unpainted colours of the current step, by colour: blocking.
+  /// What must be painted before assembling the current step, by colour:
+  /// its colours painted before, and those to paint after an earlier step.
   List<ColourGroup> get blocking {
     final step = current;
     if (step == null) return const [];
-    return _group(
-      _placements.where(
-        (p) => p.placement.stepId == step.step.id && !p.isPainted,
-      ),
-    );
+    return _group(dueOnArrival(step.step.id));
   }
 
-  /// For each colour of [blocking], the unpainted parts of later steps:
-  /// worth painting while the pot is open.
+  /// For each colour of [blocking], the unpainted parts of later steps
+  /// painted on the sprue: worth painting while the pot is open. Colours
+  /// painted after assembly wait for their step.
   List<ColourGroup> get meanwhile {
     final now = current?.step.number;
     if (now == null) return const [];
@@ -161,31 +237,35 @@ class KitProgress {
         (p) =>
             colours.contains(p.swatchId) &&
             !p.isPainted &&
-            numberOf(p.placement.stepId) > now,
+            _before(p) &&
+            numberOf(p.stepId) > now,
       ),
     );
   }
 
-  /// When nothing blocks: unpainted colours of the next [count] steps
-  /// after the current one, to get ahead.
+  /// When nothing blocks: unpainted colours painted on the sprue for the
+  /// next [count] steps after the current one, to get ahead.
   List<ColourGroup> upcoming({int count = 3}) {
     final now = current?.step.number;
     if (now == null) return const [];
     return _group(
       _placements.where((p) {
-        final n = numberOf(p.placement.stepId);
-        return !p.isPainted && n > now && n <= now + count;
+        final n = numberOf(p.stepId);
+        return !p.isPainted && _before(p) && n > now && n <= now + count;
       }),
     );
   }
 
-  /// Steps covered by a group, as "étape 9" or "étapes 9 à 14".
+  /// Steps covered by a group, as "l'étape 9" or "les étapes 9 à 14";
+  /// « après l'étape 9 » when all its colours are painted after assembly.
   String stepsText(ColourGroup group) {
-    final numbers = {
-      for (final p in group.placements) numberOf(p.placement.stepId),
-    }.toList()..sort();
-    if (numbers.length == 1) return 'l’étape ${numbers.single}';
-    return 'les étapes ${numbers.first} à ${numbers.last}';
+    final numbers = {for (final p in group.placements) dueStepOf(p)}.toList()
+      ..sort();
+    final after = group.placements.every((p) => !_before(p));
+    final text = numbers.length == 1
+        ? 'l’étape ${numbers.single}'
+        : 'les étapes ${numbers.first} à ${numbers.last}';
+    return after ? 'après $text' : text;
   }
 
   List<ColourGroup> _group(Iterable<PlacedSwatch> placements) {

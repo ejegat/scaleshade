@@ -115,7 +115,10 @@ class _ArrivalDialogState extends State<_ArrivalDialog> {
   Widget _row(PlacedSwatch placed) {
     final id = placed.id;
     final review = widget.reviews[placed.swatchId];
-    final rank = widget.progress.colourRank(placed);
+    final after = widget.progress.paintAfterOf(placed);
+    final rank = after != null
+        ? 'après l’étape ${widget.progress.numberOf(after)}'
+        : widget.progress.colourRank(placed);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: const BoxDecoration(

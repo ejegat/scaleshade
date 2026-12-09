@@ -16,6 +16,7 @@ final kitProgressProvider = Provider.family<KitProgress, int>((ref, kitId) {
     placements: ref.watch(placementsProvider(kitId)).value ?? const [],
     swatches: ref.watch(swatchesProvider(kitId)).value ?? const [],
     marks: ref.watch(colourMarksProvider(kitId)).value ?? const [],
+    parts: ref.watch(placedPartsProvider(kitId)).value,
   );
 });
 

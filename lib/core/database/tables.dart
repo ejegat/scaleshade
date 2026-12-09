@@ -466,6 +466,12 @@ class PlacementColours extends Table {
       integer().references(PaletteSwatches, #id, onDelete: KeyAction.cascade)();
   BoolColumn get isPainted => boolean().withDefault(const Constant(false))();
 
+  /// When to paint (ergonomics lot 6): null = before assembly, on the
+  /// sprue; a step id = after that step is assembled (the placement's step
+  /// or a later one). No foreign key on purpose: a step that is gone, or
+  /// now before the placement's step, reads as the placement's step.
+  IntColumn get paintAfterStepId => integer().nullable()();
+
   @override
   List<Set<Column>> get uniqueKeys => [
     {placementId, swatchId},
@@ -490,4 +496,8 @@ class ColourMarks extends Table {
   RealColumn get width => real()();
   RealColumn get height => real()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  /// When to paint, as [PlacementColours.paintAfterStepId] (a sub-assembly
+  /// painted once built).
+  IntColumn get paintAfterStepId => integer().nullable()();
 }

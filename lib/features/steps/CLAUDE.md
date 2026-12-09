@@ -4,3 +4,5 @@
 - `zone_editor.dart` est générique (`EditorZone`, `EditorMark`), partagé avec l'écran Repères (`markers/`).
 - `StepRepository.setStepVerified` : toutes les zones de l'étape ; couper ou fusionner une étape la remet à vérifier.
   Une étape sur deux pages se vérifie d'un seul bouton.
+- Avant de supprimer une étape (`deleteStep`, `removeEmptySteps`) : `releasePaintAfter` remet les couleurs et marques
+  reportées vers elle sur l'étape de leur pose (lot 6) ; `mergeSteps` les passe sur l'étape gardée.

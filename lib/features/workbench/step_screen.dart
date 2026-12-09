@@ -19,6 +19,7 @@ import '../manual/manual_repository.dart';
 import '../manual/notes.dart';
 import '../palette/palette_review.dart';
 import '../placements/placement_repository.dart';
+import '../placements/placement_summary.dart' show frenchList;
 import '../placements/step_page_view.dart';
 import '../steps/step_repository.dart';
 import 'arrival_dialog.dart';
@@ -39,10 +40,9 @@ Future<bool> arriveAtStep(
   int stepId,
 ) async {
   final progress = ref.read(kitProgressProvider(kitId));
-  final unpainted = [
-    for (final p in progress.placementsOf(stepId))
-      if (!p.isPainted) p,
-  ];
+  // Colours painted before this step's assembly, and those to paint
+  // after an earlier step (ergonomics lot 6).
+  final unpainted = progress.dueOnArrival(stepId);
   if (unpainted.isEmpty) return true;
   final painted = await showArrivalDialog(
     context,
@@ -208,10 +208,7 @@ class _StepScreenState extends ConsumerState<StepScreen> {
                       ),
                     ),
                   ),
-                  SizedBox(
-                    width: 340,
-                    child: _panel(progress, step, placements, reviews),
-                  ),
+                  SizedBox(width: 340, child: _panel(progress, step, reviews)),
                 ],
               ),
             ),
@@ -388,19 +385,30 @@ class _StepScreenState extends ConsumerState<StepScreen> {
     );
   }
 
+  /// The step in three moments (ergonomics lot 6): colours to paint
+  /// before, parts to assemble (those fitted bare pointed out), colours to
+  /// paint after assembly, carried from earlier steps too.
   Widget _panel(
     KitProgress progress,
     StepWithZones step,
-    List<PlacedSwatch> placements,
     Map<int, SwatchReview> reviews,
   ) {
-    final painted = placements.where((p) => p.isPainted).length;
+    final stepId = step.step.id;
+    final before = progress.beforeOf(stepId);
+    final after = progress.afterOf(stepId);
+    final marksAfter = progress.marksAfterOf(stepId);
+    final parts = progress.partsOf(stepId);
+    final bare = [
+      for (final p in parts)
+        if (progress.fittedBare(p)) p.partLabel,
+    ];
     // Colours of the step, once each, for the pot actions.
     final colours =
-        {for (final p in placements) p.swatchId: reviews[p.swatchId]}
-            .values
-            .nonNulls
-            .toList()
+        {
+            for (final p in [...before, ...after])
+              p.swatchId: reviews[p.swatchId],
+            for (final m in marksAfter) m.swatchId: reviews[m.swatchId],
+          }.values.nonNulls.toList()
           ..sort((a, b) => a.swatch.number.compareTo(b.swatch.number));
     final potColour =
         colours.where((r) => r.swatch.id == _potSwatchId).firstOrNull ??
@@ -416,26 +424,78 @@ class _StepScreenState extends ConsumerState<StepScreen> {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                Text(
-                  'Couleurs de l’étape',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  placements.isEmpty
-                      ? 'Aucune couleur posée sur cette étape.'
-                      : '$painted sur ${placements.length} '
-                            '${placements.length > 1 ? 'peintes' : 'peinte'}',
-                  style: const TextStyle(color: AppColors.textSecondary),
-                ),
-                const SizedBox(height: 8),
-                for (final placed in placements)
-                  _ColourRow(
-                    placed: placed,
-                    review: reviews[placed.swatchId],
-                    rank: progress.colourRank(placed),
-                    onChanged: () => _toggle(placed),
+                if (before.isEmpty &&
+                    after.isEmpty &&
+                    marksAfter.isEmpty &&
+                    parts.isEmpty)
+                  const Text(
+                    'Aucune couleur posée sur cette étape.',
+                    style: TextStyle(color: AppColors.textSecondary),
                   ),
+                if (before.isNotEmpty) ...[
+                  _SectionTitle('À peindre avant', count: _countOf(before)),
+                  for (final placed in before)
+                    _ColourRow(
+                      placed: placed,
+                      review: reviews[placed.swatchId],
+                      rank: progress.colourRank(placed),
+                      onChanged: () => _toggle(placed),
+                    ),
+                  const SizedBox(height: 12),
+                ],
+                if (parts.isNotEmpty) ...[
+                  const _SectionTitle('À assembler'),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: frenchList([
+                              for (final p in parts) p.partLabel,
+                            ]),
+                          ),
+                          if (bare.isNotEmpty)
+                            TextSpan(
+                              text:
+                                  ' · ${frenchList(bare)} '
+                                  '${bare.length > 1 ? 'montées' : 'montée'} '
+                                  'à nu',
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                        ],
+                      ),
+                      style: const TextStyle(fontSize: 15),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                if (after.isNotEmpty || marksAfter.isNotEmpty) ...[
+                  _SectionTitle(
+                    'À peindre après assemblage',
+                    count: after.isEmpty ? null : _countOf(after),
+                  ),
+                  for (final placed in after)
+                    _ColourRow(
+                      placed: placed,
+                      review: reviews[placed.swatchId],
+                      rank: placed.stepId == stepId
+                          ? null
+                          : 'reportée depuis l’étape '
+                                '${progress.numberOf(placed.stepId)}',
+                      onChanged: () => _toggle(placed),
+                    ),
+                  for (final mark in marksAfter)
+                    _MarkAfterRow(
+                      review: reviews[mark.swatchId],
+                      note: mark.stepId == stepId
+                          ? 'repère, rien à cocher'
+                          : 'repère de l’étape '
+                                '${progress.numberOf(mark.stepId)}',
+                    ),
+                ],
                 if (potColour != null) ...[
                   const SizedBox(height: 16),
                   const Divider(),
@@ -583,6 +643,98 @@ class _StepScreenState extends ConsumerState<StepScreen> {
 }
 
 /// One colour of a part at this step, with its "painted" box.
+/// « 2 sur 3 peintes ».
+String _countOf(List<PlacedSwatch> colours) {
+  final painted = colours.where((p) => p.isPainted).length;
+  return '$painted sur ${colours.length} '
+      '${colours.length > 1 ? 'peintes' : 'peinte'}';
+}
+
+/// Title of a moment of the step, small capitals, with its count.
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title, {this.count});
+
+  final String title;
+  final String? count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title.toUpperCase(),
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.6,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+          if (count != null)
+            Text(
+              count!,
+              style: const TextStyle(
+                fontSize: 13,
+                color: AppColors.textSecondary,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A colour mark painted after assembly (a sub-assembly): nothing to tick.
+class _MarkAfterRow extends StatelessWidget {
+  const _MarkAfterRow({required this.review, required this.note});
+
+  final SwatchReview? review;
+  final String note;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 52,
+      child: Row(
+        children: [
+          const SizedBox(width: 48),
+          SwatchDot(
+            number: review?.swatch.number ?? 0,
+            color: review?.color,
+            size: 28,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: review?.swatch.manualCode ?? '',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  TextSpan(
+                    text: '  $note',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 15),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ColourRow extends StatelessWidget {
   const _ColourRow({
     required this.placed,

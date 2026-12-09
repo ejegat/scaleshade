@@ -64,6 +64,14 @@ décisions ici (datées), et ne remonter dans `CLAUDE.md` que la règle courte.
   qui est recréée au recadrage) ; poses proposées non validées supprimées à la migration ; zones de grappes et
   page du plan supprimées ; Revell en numéro simple (Shelby : « 13 » au lieu de « B13 ») ; une étape sur deux
   pages se vérifie d'un seul bouton ; l'écran Repères (ancienne 7e) reste tel quel jusqu'à la nouvelle 7e.
+- **Peinture avant ou après montage** (lot 6 d'ergonomie, Eric, 09/12/2026) : choix par couleur dans le
+  sélecteur de la pose (lignes « Quand peindre » sous la grille, « Avant » par défaut, menu « fin de l'étape N »
+  pour reporter plus loin) et sur les marques de couleur ; raccourci « Toute l'étape après montage » dans le
+  panneau de l'écran Pastilles (pas dans l'en-tête, déjà plein). Donnée : `paintAfterStepId` sur
+  `PlacementColours` et `ColourMarks` (une étape, pas une zone, recréée au recadrage ; sans clé étrangère, une
+  étape disparue se lit « étape de la pose ») ; supprimer l'étape cible remet ses reports sur l'étape de la pose.
+  Marques reportées **sans case** « peinte ». Établi en trois temps (avant / à assembler / après assemblage). Sans
+  effet sur les achats ni les variantes.
 - **Décalcomanies ignorées en V1**.
 - **Pages vérifiées et export** : écran Repères (depuis l'onglet Notice) + export `.zip` YOLO
   (`archive`, `share_plus`). Nouvelle 7e : une page est vérifiée quand toutes ses étapes le sont, boîtes tirées

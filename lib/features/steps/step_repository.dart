@@ -271,9 +271,11 @@ class StepRepository {
     });
   }
 
-  /// Deletes a step and all its zones.
+  /// Deletes a step and all its zones. Colours carried to it are painted
+  /// after their own step instead.
   Future<void> deleteStep(BuildStep step) {
     return _db.transaction(() async {
+      await releasePaintAfter(_db, [step.id]);
       await (_db.delete(
         _db.buildSteps,
       )..where((s) => s.id.equals(step.id))).go();
@@ -304,6 +306,13 @@ class StepRepository {
       await (_db.update(_db.colourMarks)
             ..where((m) => m.stepId.equals(other.id)))
           .write(ColourMarksCompanion(stepId: Value(keep.id)));
+      // Colours to paint after the merged step: after the one kept.
+      await (_db.update(_db.placementColours)
+            ..where((c) => c.paintAfterStepId.equals(other.id)))
+          .write(PlacementColoursCompanion(paintAfterStepId: Value(keep.id)));
+      await (_db.update(_db.colourMarks)
+            ..where((m) => m.paintAfterStepId.equals(other.id)))
+          .write(ColourMarksCompanion(paintAfterStepId: Value(keep.id)));
       await setStepVerified(keep.id, false);
       await (_db.delete(
         _db.buildSteps,
@@ -462,6 +471,7 @@ Future<void> removeEmptySteps(AppDatabase db, int kitId) async {
       db.stepZones,
     )..where((z) => z.stepId.equals(step.id))).get();
     if (zones.isEmpty) {
+      await releasePaintAfter(db, [step.id]);
       await (db.delete(db.buildSteps)..where((s) => s.id.equals(step.id))).go();
     }
   }
@@ -476,3 +486,22 @@ final stepRepositoryProvider = Provider<StepRepository>(
 final stepsProvider = StreamProvider.family<List<StepWithZones>, int>(
   (ref, kitId) => ref.watch(stepRepositoryProvider).watchSteps(kitId),
 );
+
+/// Before [stepIds] are deleted: the colours and marks to paint after one
+/// of them are painted after their own step instead (ergonomics lot 6).
+/// Rows placed on these steps go with them anyway.
+Future<void> releasePaintAfter(AppDatabase db, List<int> stepIds) async {
+  if (stepIds.isEmpty) return;
+  final ids = stepIds.join(', ');
+  await db.customUpdate(
+    'UPDATE placement_colours SET paint_after_step_id = '
+    '(SELECT p.step_id FROM placements p WHERE p.id = placement_id) '
+    'WHERE paint_after_step_id IN ($ids)',
+    updates: {db.placementColours},
+  );
+  await db.customUpdate(
+    'UPDATE colour_marks SET paint_after_step_id = step_id '
+    'WHERE paint_after_step_id IN ($ids)',
+    updates: {db.colourMarks},
+  );
+}

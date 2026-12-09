@@ -10,9 +10,20 @@ import 'package:scaleshade/features/parts/parts_repository.dart';
 import 'package:scaleshade/features/placements/placement_repository.dart';
 import 'package:scaleshade/features/steps/step_repository.dart';
 
+/// Back to version 25: no "paint after" step on colours and marks.
+Future<void> _undo26(AppDatabase db) async {
+  await db.customStatement(
+    'ALTER TABLE placement_colours DROP COLUMN paint_after_step_id',
+  );
+  await db.customStatement(
+    'ALTER TABLE colour_marks DROP COLUMN paint_after_step_id',
+  );
+}
+
 /// Back to the shopping lines of version 24: purchase marks go, shopping
 /// lines come back.
 Future<void> _undo25(AppDatabase db) async {
+  await _undo26(db);
   for (final statement in [
     'DROP TABLE purchase_marks',
     'CREATE TABLE shopping_items (id INTEGER NOT NULL PRIMARY KEY '
@@ -715,6 +726,69 @@ void main() {
         .into(db.purchaseMarks)
         .insert(PurchaseMarksCompanion.insert(paintId: Value(paint.id)));
     expect(await db.select(db.purchaseMarks).get(), hasLength(1));
+    await db.close();
+  });
+
+  test('25 → 26: colours and marks painted before assembly', () async {
+    final file = File('${dir.path}/db.sqlite');
+    var db = AppDatabase(NativeDatabase(file));
+    final kitId = await KitRepository(db).addKit(
+      name: 'Shelby GT 350 H',
+      manufacturer: 'Revell',
+      reference: '07242',
+      scale: '1/24',
+      status: KitStatus.inProgress,
+    );
+    final pageId = await db
+        .into(db.manualPages)
+        .insert(
+          ManualPagesCompanion.insert(
+            kitId: kitId,
+            pageNumber: 6,
+            imagePath: 'p6.jpg',
+          ),
+        );
+    await StepRepository(db)
+        .addStep(kitId, pageId, (left: 0, top: 0, width: 1, height: 1));
+    final stepId = (await db.select(db.buildSteps).getSingle()).id;
+    final black = await PaletteRepository(db)
+        .addSwatch(kitId: kitId, manualCode: '302');
+    final repo = PlacementRepository(db);
+    await repo.addPlacement(
+      kitId: kitId,
+      stepId: stepId,
+      pageId: pageId,
+      partReference: '13',
+      swatchId: black,
+      x: 0.4,
+      y: 0.4,
+      painted: true,
+    );
+    await repo.addColourMark(
+      stepId: stepId,
+      pageId: pageId,
+      swatchId: black,
+      left: 0.1,
+      top: 0.1,
+      width: 0.02,
+      height: 0.02,
+    );
+    await _undo26(db);
+    await db.customStatement('PRAGMA user_version = 25');
+    await db.close();
+
+    db = AppDatabase(NativeDatabase(file));
+    final repo2 = PlacementRepository(db);
+    final colour = (await repo2.watchPlacements(kitId).first).single;
+    expect(colour.isPainted, isTrue);
+    expect(colour.paintAfterStepId, isNull);
+    final mark = (await repo2.watchColourMarks(kitId).first).single;
+    expect(mark.paintAfterStepId, isNull);
+    await repo2.setMarkPaintAfter(mark.id, stepId);
+    expect(
+      (await repo2.watchColourMarks(kitId).first).single.paintAfterStepId,
+      stepId,
+    );
     await db.close();
   });
 }

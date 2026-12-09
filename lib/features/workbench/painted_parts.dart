@@ -27,8 +27,8 @@ enum PartState {
 /// One part and the colours placed on it (only the filtered colour, when a
 /// filter is set).
 class PartProgress {
-  PartProgress(this.reference, this.placements, {required int? currentStepId})
-    : state = _stateOf(placements, currentStepId);
+  PartProgress(this.reference, this.placements, {required Set<int> dueNow})
+    : state = _stateOf(placements, dueNow);
 
   final String reference;
   final List<PlacedSwatch> placements;
@@ -37,13 +37,13 @@ class PartProgress {
   int get painted => placements.where((p) => p.isPainted).length;
   int get total => placements.length;
 
-  static PartState _stateOf(List<PlacedSwatch> placements, int? currentId) {
+  /// [dueNow]: ids of the colours to paint before assembling the current
+  /// step ([KitProgress.dueOnArrival]).
+  static PartState _stateOf(List<PlacedSwatch> placements, Set<int> dueNow) {
     if (placements.isEmpty) return PartState.none;
     final painted = placements.where((p) => p.isPainted).length;
     if (painted == placements.length) return PartState.painted;
-    if (placements.any(
-      (p) => !p.isPainted && p.placement.stepId == currentId,
-    )) {
+    if (placements.any((p) => dueNow.contains(p.id))) {
       return PartState.blocking;
     }
     return painted > 0 ? PartState.partial : PartState.later;
@@ -102,7 +102,11 @@ class PaintedParts {
   final int? swatchId;
   final List<PlacedSwatch> _placements;
 
-  int? get _currentId => progress.current?.step.id;
+  /// Colours due before assembling the current step: blocking.
+  late final Set<int> _dueNow = {
+    if (progress.current case final step?)
+      for (final p in progress.dueOnArrival(step.step.id)) p.id,
+  };
 
   /// Placed parts, in reading order.
   late final List<PartProgress> parts = _partsOf(_placements);
@@ -114,7 +118,7 @@ class PaintedParts {
     }
     final list = [
       for (final MapEntry(:key, :value) in byPart.entries)
-        PartProgress(key, value, currentStepId: _currentId),
+        PartProgress(key, value, dueNow: _dueNow),
     ];
     return list
       ..sort((a, b) => comparePartReferences(a.reference, b.reference));
@@ -138,11 +142,7 @@ class PaintedParts {
               ...own,
               for (final d in declared)
                 if (d.sprueId == sprue.id && !placed.containsKey(d.reference))
-                  PartProgress(
-                    d.reference,
-                    const [],
-                    currentStepId: _currentId,
-                  ),
+                  PartProgress(d.reference, const [], dueNow: _dueNow),
             ];
       all.sort((a, b) => comparePartReferences(a.reference, b.reference));
       if (all.isNotEmpty) {
@@ -158,9 +158,7 @@ class PaintedParts {
     if (swatchId == null) {
       for (final d in declared) {
         if (d.sprueId == null && !placed.containsKey(d.reference)) {
-          rest.add(
-            PartProgress(d.reference, const [], currentStepId: _currentId),
-          );
+          rest.add(PartProgress(d.reference, const [], dueNow: _dueNow));
         }
       }
       rest.sort((a, b) => comparePartReferences(a.reference, b.reference));
