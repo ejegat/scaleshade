@@ -15,6 +15,7 @@ import '../palette/palette_review.dart';
 import '../placements/placement_summary.dart' show frenchList;
 import '../steps/assembly_tree.dart';
 import '../steps/step_repository.dart';
+import 'colour_session.dart';
 import 'finish_step.dart';
 import 'kit_progress.dart';
 import 'planning_layout.dart';
@@ -63,6 +64,12 @@ class PlanningView extends ConsumerStatefulWidget {
 
 class _PlanningViewState extends ConsumerState<PlanningView> {
   int? _chosen;
+
+  /// Colour filter: steps using it stand out (lot 8b).
+  int? _swatchId;
+
+  /// The panel shows the filtered colour rather than the chosen step.
+  bool _onColour = false;
   final _scroll = ScrollController();
   bool _scrolled = false;
 
@@ -106,6 +113,22 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
     ].firstWhere((id) => id != null && known.contains(id))!;
     final layout = PlanningLayout(progress.order);
     _scrollTo(layout.columnOf[chosen]!);
+    final inUse =
+        {for (final s in progress.steps) ...progress.swatchesOn(s.step.id)}
+            .where(reviews.containsKey)
+            .toList()
+          ..sort(
+            (a, b) =>
+                reviews[a]!.swatch.number.compareTo(reviews[b]!.swatch.number),
+          );
+    if (!inUse.contains(_swatchId)) _swatchId = null;
+    final swatchId = _swatchId;
+
+    void openSession(int id) => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ColourSessionScreen(kitId: widget.kitId, swatchId: id),
+      ),
+    );
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -117,6 +140,15 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  _ColourFilter(
+                    swatches: [for (final id in inUse) reviews[id]!],
+                    selected: swatchId,
+                    onSelected: (id) => setState(() {
+                      _swatchId = id;
+                      _onColour = id != null;
+                    }),
+                  ),
+                  const SizedBox(height: 16),
                   Expanded(
                     child: Scrollbar(
                       controller: _scroll,
@@ -131,7 +163,11 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
                             layout: layout,
                             reviews: reviews,
                             chosen: chosen,
-                            onChoose: (id) => setState(() => _chosen = id),
+                            filter: swatchId,
+                            onChoose: (id) => setState(() {
+                              _chosen = id;
+                              _onColour = false;
+                            }),
                           ),
                         ),
                       ),
@@ -151,13 +187,23 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
         const SizedBox(width: 24),
         SizedBox(
           width: 340,
-          child: _StepPanel(
-            kitId: widget.kitId,
-            progress: progress,
-            reviews: reviews,
-            stepId: chosen,
-            onOpenStep: widget.onOpenStep,
-          ),
+          child: swatchId != null && _onColour
+              ? _ColourPanel(
+                  progress: progress,
+                  review: reviews[swatchId]!,
+                  onSession: () => openSession(swatchId),
+                  onClear: () => setState(() => _swatchId = null),
+                )
+              : _StepPanel(
+                  kitId: widget.kitId,
+                  progress: progress,
+                  reviews: reviews,
+                  stepId: chosen,
+                  onOpenStep: widget.onOpenStep,
+                  onSession: openSession,
+                  filtered: swatchId == null ? null : reviews[swatchId],
+                  onBackToColour: () => setState(() => _onColour = true),
+                ),
         ),
       ],
     );
@@ -173,6 +219,7 @@ class _Tree extends StatelessWidget {
     required this.reviews,
     required this.chosen,
     required this.onChoose,
+    this.filter,
   });
 
   final KitProgress progress;
@@ -180,6 +227,9 @@ class _Tree extends StatelessWidget {
   final Map<int, SwatchReview> reviews;
   final int chosen;
   final ValueChanged<int> onChoose;
+
+  /// Colour filtered: steps without it are dimmed.
+  final int? filter;
 
   @override
   Widget build(BuildContext context) {
@@ -257,6 +307,9 @@ class _Tree extends StatelessWidget {
               left: at(s.step.id).dx,
               top: at(s.step.id).dy,
               child: _StepBox(
+                dimmed:
+                    filter != null &&
+                    !progress.swatchesOn(s.step.id).contains(filter),
                 number: s.step.number,
                 done: s.step.isDone,
                 current: s.step.id == current,
@@ -323,6 +376,7 @@ class _LinesPainter extends CustomPainter {
 /// chosen one ringed in orange.
 class _StepBox extends StatelessWidget {
   const _StepBox({
+    this.dimmed = false,
     required this.number,
     required this.done,
     required this.current,
@@ -337,6 +391,9 @@ class _StepBox extends StatelessWidget {
   final bool chosen;
   final List<SwatchReview> colours;
   final VoidCallback? onTap;
+
+  /// Without the colour filtered.
+  final bool dimmed;
 
   @override
   Widget build(BuildContext context) {
@@ -353,67 +410,73 @@ class _StepBox extends StatelessWidget {
       label: 'Étape $number, $state',
       child: GestureDetector(
         onTap: onTap,
-        child: Container(
-          width: _boxWidth,
-          height: _boxHeight,
-          padding: const EdgeInsets.fromLTRB(0, 6, 0, 8),
-          decoration: BoxDecoration(
-            color: done ? AppColors.background : AppColors.surface,
-            borderRadius: BorderRadius.circular(4),
-            border: Border.all(
-              color: current
-                  ? AppColors.text
-                  : done
-                  ? AppColors.borderLight
-                  : AppColors.border,
-              width: current ? 2 : 1,
+        child: Opacity(
+          opacity: dimmed ? 0.3 : 1,
+          child: Container(
+            width: _boxWidth,
+            height: _boxHeight,
+            padding: const EdgeInsets.fromLTRB(0, 6, 0, 8),
+            decoration: BoxDecoration(
+              color: done ? AppColors.background : AppColors.surface,
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(
+                color: current
+                    ? AppColors.text
+                    : done
+                    ? AppColors.borderLight
+                    : AppColors.border,
+                width: current ? 2 : 1,
+              ),
+              boxShadow: chosen
+                  ? const [
+                      BoxShadow(color: AppColors.background, spreadRadius: 3),
+                      BoxShadow(color: AppColors.accent, spreadRadius: 6),
+                    ]
+                  : null,
             ),
-            boxShadow: chosen
-                ? const [
-                    BoxShadow(color: AppColors.background, spreadRadius: 3),
-                    BoxShadow(color: AppColors.accent, spreadRadius: 6),
-                  ]
-                : null,
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                done ? '✓ $number' : '$number',
-                style: TextStyle(
-                  fontFamily: AppFonts.title,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: done ? AppColors.textSecondary : AppColors.text,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  done ? '✓ $number' : '$number',
+                  style: TextStyle(
+                    fontFamily: AppFonts.title,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: done ? AppColors.textSecondary : AppColors.text,
+                  ),
                 ),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (final c in shown)
-                    Container(
-                      width: 10,
-                      height: 10,
-                      margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: c.color == null
-                            ? AppColors.surface
-                            : Color(c.color!),
-                        border: Border.all(color: AppColors.border, width: 0.5),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (final c in shown)
+                      Container(
+                        width: 10,
+                        height: 10,
+                        margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: c.color == null
+                              ? AppColors.surface
+                              : Color(c.color!),
+                          border: Border.all(
+                            color: AppColors.border,
+                            width: 0.5,
+                          ),
+                        ),
                       ),
-                    ),
-                  if (more > 0)
-                    Text(
-                      '+$more',
-                      style: const TextStyle(
-                        fontSize: 9,
-                        color: AppColors.textSecondary,
+                    if (more > 0)
+                      Text(
+                        '+$more',
+                        style: const TextStyle(
+                          fontSize: 9,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
-                    ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -540,6 +603,9 @@ class _StepPanel extends ConsumerWidget {
     required this.reviews,
     required this.stepId,
     required this.onOpenStep,
+    required this.onSession,
+    this.filtered,
+    this.onBackToColour,
   });
 
   final int kitId;
@@ -547,6 +613,13 @@ class _StepPanel extends ConsumerWidget {
   final Map<int, SwatchReview> reviews;
   final int stepId;
   final void Function(int stepId) onOpenStep;
+
+  /// « Séance » of one of the step's colours (lot 8b).
+  final void Function(int swatchId) onSession;
+
+  /// The colour filtered, if any: a way back to its summary.
+  final SwatchReview? filtered;
+  final VoidCallback? onBackToColour;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -586,6 +659,17 @@ class _StepPanel extends ConsumerWidget {
             Expanded(
               child: ListView(
                 children: [
+                  if (filtered case final colour?) ...[
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: UnderlineButton(
+                        onPressed: onBackToColour,
+                        icon: Icons.arrow_back,
+                        label: 'Couleur ${colour.swatch.manualCode}',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   Text(
                     'ÉTAPE CHOISIE',
                     style: secondary.copyWith(
@@ -676,6 +760,7 @@ class _StepPanel extends ConsumerWidget {
           reviews[b.$1]?.swatch.number ?? 0,
         ),
       );
+    final withSession = <int>{};
     return [
       Text(
         'Couleurs de l’étape',
@@ -716,6 +801,12 @@ class _StepPanel extends ConsumerWidget {
                   ],
                 ),
               ),
+              // One « Séance » per colour, on its first line.
+              if (withSession.add(key.$1))
+                UnderlineButton(
+                  onPressed: () => onSession(key.$1),
+                  label: 'Séance',
+                ),
             ],
           ),
         ),
@@ -846,6 +937,198 @@ class _StepPanel extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// « Couleur » : one dot per colour used; a touch filters the tree on it,
+/// a second touch takes the filter off.
+class _ColourFilter extends StatelessWidget {
+  const _ColourFilter({
+    required this.swatches,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<SwatchReview> swatches;
+  final int? selected;
+  final ValueChanged<int?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    if (swatches.isEmpty) return const SizedBox();
+    return Row(
+      children: [
+        const Text(
+          'Couleur',
+          style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final r in swatches)
+                  Semantics(
+                    button: true,
+                    selected: r.swatch.id == selected,
+                    label: 'Couleur ${r.swatch.number}, ${r.swatch.manualCode}',
+                    excludeSemantics: true,
+                    child: Tooltip(
+                      message: r.swatch.manualCode,
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => onSelected(
+                          r.swatch.id == selected ? null : r.swatch.id,
+                        ),
+                        child: Container(
+                          margin: const EdgeInsets.only(right: 6),
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: r.swatch.id == selected
+                                  ? AppColors.text
+                                  : Colors.transparent,
+                              width: 3,
+                            ),
+                          ),
+                          child: SwatchDot(
+                            number: r.swatch.number,
+                            color: r.color,
+                            size: 36,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The colour filtered: its steps, what paints together, the session.
+class _ColourPanel extends StatelessWidget {
+  const _ColourPanel({
+    required this.progress,
+    required this.review,
+    required this.onSession,
+    required this.onClear,
+  });
+
+  final KitProgress progress;
+  final SwatchReview review;
+  final VoidCallback onSession;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    const secondary = TextStyle(fontSize: 13, color: AppColors.textSecondary);
+    final session = ColourSession(progress, review.swatch.id);
+    final code = review.swatch.manualCode;
+    final steps = [
+      for (final s in progress.stepsUsing(review.swatch.id)) '${s.step.number}',
+    ];
+    final ready = [
+      for (final c in session.colours)
+        if (session.groupOf(c) == SessionGroup.ready) c,
+    ];
+    final after = [
+      for (final c in session.colours)
+        if (session.groupOf(c) == SessionGroup.after) c,
+    ];
+    final available = after.where(session.canTick).length;
+    final done = session.colours.where((c) => c.isPainted).length;
+    final marks = session.marks.length;
+    String parts(int n) => n == 1 ? '1 pièce' : '$n pièces';
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: ListView(
+                children: [
+                  Text(
+                    'COULEUR FILTRÉE',
+                    style: secondary.copyWith(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      SwatchDot(
+                        number: review.swatch.number,
+                        color: review.color,
+                        size: 40,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          _StepPanel._colourName(review),
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    steps.length == 1
+                        ? 'Étape ${steps.single}'
+                        : 'Étapes ${steps.join(', ')}',
+                    style: secondary,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    ready.isEmpty
+                        ? 'Rien à peindre avant montage.'
+                        : 'Se peignent ensemble, avant montage : '
+                              '${frenchList([for (final c in ready) '${c.partLabel} (étape ${progress.numberOf(c.stepId)})'])}.',
+                  ),
+                  if (after.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Après montage : ${parts(after.length)}, '
+                      '${available == after.length ? 'toutes disponibles' : '$available disponible${available > 1 ? 's' : ''}'}.',
+                    ),
+                  ],
+                  if (marks > 0) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      marks == 1
+                          ? '1 marque sans pièce, sans case.'
+                          : '$marks marques sans pièce, sans case.',
+                      style: secondary,
+                    ),
+                  ],
+                  const SizedBox(height: 8),
+                  Text('Déjà peint : ${parts(done)}.', style: secondary),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: UnderlineButton(
+                onPressed: onClear,
+                label: 'Retirer le filtre',
+              ),
+            ),
+            const SizedBox(height: 8),
+            SwatchButton(onPressed: onSession, label: 'Ouvrir la séance $code'),
+          ],
+        ),
       ),
     );
   }

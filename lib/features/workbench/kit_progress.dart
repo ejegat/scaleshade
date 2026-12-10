@@ -146,6 +146,24 @@ class KitProgress {
     return list;
   }
 
+  /// Placed colours of swatch [swatchId], all steps.
+  List<PlacedSwatch> coloursOf(int swatchId) => [
+    for (final p in _placements)
+      if (p.swatchId == swatchId) p,
+  ];
+
+  /// Colour marks of swatch [swatchId], all steps.
+  List<ColourMark> marksOfSwatch(int swatchId) => [
+    for (final m in _marks)
+      if (m.swatchId == swatchId) m,
+  ];
+
+  /// Steps using swatch [swatchId] (placed or marked), in Eric's order.
+  List<StepWithZones> stepsUsing(int swatchId) => [
+    for (final s in ordered)
+      if (swatchesOn(s.step.id).contains(swatchId)) s,
+  ];
+
   /// Colour marks boxed on [stepId].
   List<ColourMark> marksOf(int stepId) => [
     for (final m in _marks)

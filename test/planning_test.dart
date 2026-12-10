@@ -1,14 +1,19 @@
 import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:scaleshade/core/database/app_database.dart' hide Paint;
+import 'package:scaleshade/core/database/database_provider.dart';
+import 'package:scaleshade/core/theme/app_theme.dart';
 import 'package:scaleshade/features/kits/kit_repository.dart';
 import 'package:scaleshade/features/palette/palette_repository.dart';
 import 'package:scaleshade/features/placements/placement_repository.dart';
 import 'package:scaleshade/features/steps/step_links.dart';
 import 'package:scaleshade/features/steps/step_repository.dart';
+import 'package:scaleshade/features/workbench/colour_session.dart';
 import 'package:scaleshade/features/workbench/finish_step.dart';
 import 'package:scaleshade/features/workbench/kit_progress.dart';
+import 'package:scaleshade/features/workbench/painted_parts.dart';
 
 /// Ergonomics lot 8: steps finished out of order, own assembly order, paint
 /// after assembly unlocked by the step finished.
@@ -241,5 +246,155 @@ void main() {
     await tester.tap(find.text('Terminer 6, 7 et 8'));
     await tester.pumpAndSettle();
     expect(answer, FinishChoice.all);
+  });
+
+  /// H12 on B5 (step 3), D1 (step 7), A3 (step 1, painted) before
+  /// assembly, and on C3 after step 6, in sub-assembly 5–6.
+  Future<Map<String, int>> blackParts() async {
+    await subassembly();
+    final ids = <String, int>{};
+    for (final (part, step) in [('B5', 3), ('D1', 7), ('A3', 1), ('C3', 6)]) {
+      ids[part] = await placements.addPlacement(
+        kitId: kitId,
+        stepId: await stepId(step),
+        pageId: pageId,
+        swatchId: black,
+        partReference: part,
+        x: 0.5,
+        y: step / 8,
+      );
+    }
+    await placements.setColours(
+      ids['C3']!,
+      {black},
+      paintAfter: {black: await stepId(6)},
+    );
+    final a3 = (await placements.watchPlacements(kitId).first).firstWhere(
+      (c) => c.partLabel == 'A3',
+    );
+    await placements.setPainted([a3.id], true);
+    return ids;
+  }
+
+  test('session: ready on every step, after once its step is done', () async {
+    await blackParts();
+    var p = await progress();
+    var session = ColourSession(p, black);
+    String groupOf(String part) => session
+        .groupOf(session.colours.firstWhere((c) => c.partLabel == part))
+        .name;
+    expect(
+      [for (final c in session.colours) c.partLabel],
+      ['A3', 'B5', 'C3', 'D1'],
+    );
+    expect(
+      [groupOf('A3'), groupOf('B5'), groupOf('C3'), groupOf('D1')],
+      ['done', 'ready', 'after', 'ready'],
+    );
+    final c3 = session.colours.firstWhere((c) => c.partLabel == 'C3');
+    expect(session.canTick(c3), isFalse);
+    expect(session.stepText(c3), 'après l’étape 6');
+
+    // Screen 8: C3 waits for step 6, « après l'étape 6 ».
+    var parts = PaintedParts(
+      progress: p,
+      placements: await placements.watchPlacements(kitId).first,
+      sprues: const [],
+      swatches: await PaletteRepository(db).watchSwatches(kitId).first,
+    );
+    var c3Part = parts.parts.firstWhere((x) => x.reference == 'C3');
+    expect(c3Part.state, PartState.afterStep);
+    expect(c3Part.waitingFor, 6);
+    expect(
+      parts.parts.firstWhere((x) => x.reference == 'B5').state,
+      PartState.later,
+    );
+
+    // 6 finished before 3: C3 can be ticked, and is no longer waiting.
+    await steps.setDone(await stepId(6), true);
+    p = await progress();
+    session = ColourSession(p, black);
+    expect(session.canTick(session.colours[2]), isTrue);
+    parts = PaintedParts(
+      progress: p,
+      placements: await placements.watchPlacements(kitId).first,
+      sprues: const [],
+      swatches: await PaletteRepository(db).watchSwatches(kitId).first,
+    );
+    c3Part = parts.parts.firstWhere((x) => x.reference == 'C3');
+    expect(c3Part.state, PartState.later);
+  });
+
+  testWidgets('session: tick, tick all, undo; ticked parts stay in place', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(blackParts);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(db)],
+        child: MaterialApp(
+          theme: buildAppTheme(),
+          home: ColourSessionScreen(kitId: kitId, swatchId: black),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Séance H12'), findsOneWidget);
+    expect(find.text('PRÊT À PEINDRE · 2 pièces, toutes étapes'), findsOne);
+    expect(find.text('APRÈS MONTAGE · 1'), findsOneWidget);
+    expect(find.text('DÉJÀ PEINT · 1'), findsOneWidget);
+
+    /// Lets the database answer, then the screen redraw.
+    Future<void> settle() async {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<bool> painted(String part) async {
+      final all = await tester.runAsync(
+        () => placements.watchPlacements(kitId).first,
+      );
+      return all!.firstWhere((c) => c.partLabel == part).isPainted;
+    }
+
+    // C3 waits for step 6: a touch does nothing.
+    await tester.tap(find.text('C3'));
+    await settle();
+    expect(await painted('C3'), isFalse);
+
+    // B5 ticked: it stays in « Prêt à peindre ».
+    await tester.tap(find.text('B5'));
+    await settle();
+    expect(await painted('B5'), isTrue);
+    expect(find.text('étape 3 · cochée à l’instant'), findsOneWidget);
+    expect(find.text('DÉJÀ PEINT · 1'), findsOneWidget);
+    expect(find.text('PRÊT À PEINDRE · 2 pièces, toutes étapes'), findsOne);
+
+    // « Tout marquer peint » ticks D1, « Annuler » takes it back.
+    await tester.tap(find.text('Tout marquer peint'));
+    await settle();
+    expect(await painted('D1'), isTrue);
+    expect(find.text('1 pièce marquée peinte en H12'), findsOneWidget);
+    await tester.tap(find.text('Annuler'));
+    await settle();
+    expect(await painted('D1'), isFalse);
+    expect(await painted('B5'), isTrue);
+
+    // A second touch unticks B5.
+    await tester.tap(find.text('B5'));
+    await settle();
+    expect(await painted('B5'), isFalse);
+    await tester.tap(find.text('Terminer la séance'));
+    await settle();
+    // The last notice goes by itself (lot 1); unmount so drift stream
+    // queries are cancelled before the test ends.
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(Duration.zero);
   });
 }

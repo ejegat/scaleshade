@@ -20,6 +20,10 @@ enum PartState {
   /// Its colours are for later steps.
   later,
 
+  /// Its colours left are painted after the assembly of a step not
+  /// finished yet: « après l'étape N » (ergonomics lot 8).
+  afterStep,
+
   /// No colour placed on it (a part of a declared sprue).
   none,
 }
@@ -27,26 +31,54 @@ enum PartState {
 /// One part and the colours placed on it (only the filtered colour, when a
 /// filter is set).
 class PartProgress {
-  PartProgress(this.reference, this.placements, {required Set<int> dueNow})
-    : state = _stateOf(placements, dueNow);
+  PartProgress(
+    this.reference,
+    this.placements, {
+    required Set<int> dueNow,
+    Map<int, int> waiting = const {},
+  }) : state = _stateOf(placements, dueNow, waiting),
+       waitingFor = _waitingFor(placements, waiting);
 
   final String reference;
   final List<PlacedSwatch> placements;
   final PartState state;
 
+  /// For [PartState.afterStep]: the number of the first step to finish
+  /// before its colours can be painted.
+  final int? waitingFor;
+
   int get painted => placements.where((p) => p.isPainted).length;
   int get total => placements.length;
 
   /// [dueNow]: ids of the colours to paint before assembling the current
-  /// step ([KitProgress.dueOnArrival]).
-  static PartState _stateOf(List<PlacedSwatch> placements, Set<int> dueNow) {
+  /// step ([KitProgress.dueOnArrival]). [waiting]: colours painted after a
+  /// step not finished, with that step's number.
+  static PartState _stateOf(
+    List<PlacedSwatch> placements,
+    Set<int> dueNow,
+    Map<int, int> waiting,
+  ) {
     if (placements.isEmpty) return PartState.none;
     final painted = placements.where((p) => p.isPainted).length;
     if (painted == placements.length) return PartState.painted;
     if (placements.any((p) => dueNow.contains(p.id))) {
       return PartState.blocking;
     }
-    return painted > 0 ? PartState.partial : PartState.later;
+    if (painted > 0) return PartState.partial;
+    return placements.every((p) => waiting.containsKey(p.id))
+        ? PartState.afterStep
+        : PartState.later;
+  }
+
+  static int? _waitingFor(
+    List<PlacedSwatch> placements,
+    Map<int, int> waiting,
+  ) {
+    final numbers = [
+      for (final p in placements)
+        if (!p.isPainted) ?waiting[p.id],
+    ]..sort();
+    return numbers.firstOrNull;
   }
 }
 
@@ -108,6 +140,14 @@ class PaintedParts {
       for (final p in progress.dueOnArrival(step.step.id)) p.id,
   };
 
+  /// Colours painted after a step not finished yet, with its number.
+  late final Map<int, int> _waiting = {
+    for (final p in _placements)
+      if (!p.isPainted && !progress.isAvailable(p))
+        if (progress.paintAfterOf(p) case final after?)
+          p.id: progress.numberOf(after),
+  };
+
   /// Placed parts, in reading order.
   late final List<PartProgress> parts = _partsOf(_placements);
 
@@ -118,7 +158,7 @@ class PaintedParts {
     }
     final list = [
       for (final MapEntry(:key, :value) in byPart.entries)
-        PartProgress(key, value, dueNow: _dueNow),
+        PartProgress(key, value, dueNow: _dueNow, waiting: _waiting),
     ];
     return list
       ..sort((a, b) => comparePartReferences(a.reference, b.reference));

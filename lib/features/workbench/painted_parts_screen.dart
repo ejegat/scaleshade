@@ -386,6 +386,7 @@ class _PaintedPartsScreenState extends ConsumerState<PaintedPartsScreen> {
     PartState.blocking => 'Bloquante pour l’étape en cours',
     PartState.partial => 'Partielle (couleurs)',
     PartState.later => 'À peindre plus tard',
+    PartState.afterStep => 'Après montage (étape à terminer)',
     PartState.none => 'Sans couleur posée',
   };
 }
@@ -552,7 +553,8 @@ class _PartChip extends StatelessWidget {
     PartState.painted => (AppColors.inStock, AppColors.inStockText),
     PartState.blocking => (AppColors.missing, AppColors.missingText),
     PartState.partial => (AppColors.partial, AppColors.partialText),
-    PartState.later => (const Color(0xFFEFECE6), const Color(0xFF3A3F44)),
+    PartState.later ||
+    PartState.afterStep => (const Color(0xFFEFECE6), const Color(0xFF3A3F44)),
     PartState.none => (AppColors.surface, AppColors.textSecondary),
   };
 
@@ -562,6 +564,7 @@ class _PartChip extends StatelessWidget {
       PartState.painted => p.reference,
       PartState.blocking => '${p.reference} · étape $blockingStep',
       PartState.partial => '${p.reference} · ${p.painted}/${p.total}',
+      PartState.afterStep => '${p.reference} · après ét. ${p.waitingFor}',
       PartState.later || PartState.none => p.reference,
     };
   }
@@ -605,6 +608,10 @@ class _PartChip extends StatelessWidget {
                 if (state == PartState.painted) ...[
                   const SizedBox(width: 4),
                   Icon(Icons.check, size: 16, color: foreground),
+                ],
+                if (state == PartState.afterStep) ...[
+                  const SizedBox(width: 4),
+                  Icon(Icons.call_merge, size: 16, color: foreground),
                 ],
                 // Several colours: one small dot each, full when painted,
                 // hollow when still to paint.
@@ -716,6 +723,7 @@ class _PartsTable extends StatelessWidget {
                 PartState.blocking => Icons.priority_high,
                 PartState.partial => Icons.timelapse,
                 PartState.later => Icons.schedule,
+                PartState.afterStep => Icons.call_merge,
                 PartState.none => Icons.remove,
               },
             ),
