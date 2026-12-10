@@ -14,7 +14,10 @@ import '../../core/widgets/nuancier_buttons.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/swatch_dot.dart';
 import '../palette/palette_review.dart';
+import '../palette/scheme.dart';
 import '../placements/placement_summary.dart' show frenchList;
+import '../shopping/purchase_list.dart';
+import '../shopping/shopping_screen.dart' show openShoppingList;
 import '../steps/assembly_tree.dart';
 import '../steps/step_repository.dart';
 import 'ahead_panel.dart';
@@ -54,6 +57,16 @@ double _topOf(int row) => _top + row * _rowPitch;
 /// Height of a tree of [rows] rows, padding included.
 double _treeHeight(int rows) =>
     _topOf(rows) - _rowPitch + _boxHeight + 8 + 2 * _treePadding;
+
+/// The steps only filter: « Assemblage seul » (lot 11), « Bloquées »
+/// (lot 12).
+enum _Only { assembly, blocked }
+
+/// An icon of the band's legend.
+InlineSpan _legendIcon(IconData icon) => WidgetSpan(
+  alignment: PlaceholderAlignment.middle,
+  child: Icon(icon, size: 13, color: AppColors.textSecondary),
+);
 
 /// « 6–8 », or « 11 » for a one-step sub-assembly.
 String _span(KitProgress progress, Subassembly sub) {
@@ -105,9 +118,9 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
   /// Colour filter: steps using it stand out (lot 8b).
   int? _swatchId;
 
-  /// « Assemblage seul » (lot 11): paint-free steps stand out; one choice
-  /// with the colours.
-  bool _assemblyOnly = false;
+  /// « Assemblage seul » (lot 11) or « Bloquées » (lot 12): those steps
+  /// stand out; one choice with the colours. Null: none.
+  _Only? _only;
 
   /// The panel shows the filtered colour rather than the chosen step.
   bool _onColour = false;
@@ -217,6 +230,7 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
     if (!inUse.contains(_swatchId)) _swatchId = null;
     final swatchId = _swatchId;
     final counts = {for (final c in progress.perSwatch) c.swatch.id: c};
+    final ordered = _orderedOf(ref, widget.kitId);
 
     void openSession(int id) => Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -246,11 +260,8 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
       kitId: widget.kitId,
       onSession: openSession,
       onOpenStep: widget.onOpenStep,
-      onShowAssembly: () => setState(() {
-        _assemblyOnly = true;
-        _swatchId = null;
-        _onColour = false;
-      }),
+      onShowAssembly: () => setState(() => _showOnly(_Only.assembly)),
+      onShowBlocked: () => setState(() => _showOnly(_Only.blocked)),
     );
     final portrait = MediaQuery.orientationOf(context) == Orientation.portrait;
     const gap = SizedBox(
@@ -265,20 +276,17 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
           swatches: [for (final id in inUse) reviews[id]!],
           counts: counts,
           selected: swatchId,
-          assemblyOnly: _assemblyOnly,
+          only: _only,
           onSelected: (id) => setState(() {
             _swatchId = id;
             _onColour = id != null;
-            _assemblyOnly = false;
+            _only = null;
           }),
-          onAssemblyOnly: () => setState(() {
-            _assemblyOnly = !_assemblyOnly;
-            _swatchId = null;
-            _onColour = false;
-          }),
+          onOnly: (only) =>
+              setState(() => _showOnly(_only == only ? null : only)),
         ),
         const SizedBox(height: NuancierMetrics.gapM),
-        _band(progress, layout, reviews, chosen, current, swatchId),
+        _band(progress, layout, reviews, chosen, current, swatchId, ordered),
         const SizedBox(height: NuancierMetrics.gapM),
         Expanded(
           child: portrait
@@ -303,6 +311,25 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
     );
   }
 
+  /// A paint to buy of the kit's active scheme already in « Commandé »
+  /// (« à la place » too, lot 12).
+  static bool Function(int swatchId) _orderedOf(WidgetRef ref, int kitId) {
+    final scheme = ref.watch(resolvedSchemeProvider(kitId));
+    final list = ref.watch(purchaseListProvider);
+    return (swatchId) {
+      final paint = scheme?.byId[swatchId]?.paint;
+      return paint != null &&
+          (list?.lineOfPaint(paint.paint.id)?.isOrdered ?? false);
+    };
+  }
+
+  /// « Assemblage seul », « Bloquées » or none: the colour filter goes.
+  void _showOnly(_Only? only) {
+    _only = only;
+    _swatchId = null;
+    _onColour = false;
+  }
+
   /// The tree in a white band of fixed height, dragged sideways with the
   /// finger (native scrolling, with momentum); the page itself does not
   /// scroll, so nothing else takes the drag.
@@ -313,6 +340,7 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
     int chosen,
     int? current,
     int? swatchId,
+    bool Function(int swatchId) ordered,
   ) {
     const secondary = TextStyle(fontSize: 12, color: AppColors.textSecondary);
     final height = _treeHeight(
@@ -333,12 +361,11 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
             child: Row(
               children: [
                 Text(
-                  _assemblyOnly
-                      ? 'Assemblage seul : ${paintFreeText(progress)} · '
-                            '${layout.rowCount > _maxRowsShown ? '↔ ↕' : '↔'}'
-                      : 'Glisser pour parcourir les ${progress.steps.length} '
-                            'étapes '
-                            '${layout.rowCount > _maxRowsShown ? '↔ ↕' : '↔'}',
+                  '${switch (_only) {
+                    _Only.assembly => 'Assemblage seul : ${paintFreeText(progress)}',
+                    _Only.blocked => 'Bloquées : ${blockedText(progress)}',
+                    null => 'Glisser pour parcourir les ${progress.steps.length} étapes',
+                  }} ${layout.rowCount > _maxRowsShown ? '↔ ↕' : '↔'}',
                   style: secondary,
                 ),
                 const SizedBox(width: NuancierMetrics.gapL),
@@ -346,21 +373,26 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
                   child: Text.rich(
                     TextSpan(
                       children: [
-                        const WidgetSpan(
-                          alignment: PlaceholderAlignment.middle,
-                          child: Icon(
-                            assemblyIcon,
-                            size: 13,
-                            color: AppColors.textSecondary,
+                        if (_only != _Only.blocked) ...[
+                          _legendIcon(assemblyIcon),
+                          TextSpan(
+                            text: _only == _Only.assembly
+                                ? ' sans peinture · prêt = prêt à monter · '
+                                : ' sans peinture · ',
                           ),
-                        ),
+                        ],
+                        if (_only != _Only.assembly) ...[
+                          _legendIcon(Icons.close),
+                          const TextSpan(text: ' manque · '),
+                          _legendIcon(Icons.local_shipping_outlined),
+                          const TextSpan(text: ' commandée · '),
+                        ],
                         TextSpan(
-                          text: _assemblyOnly
-                              ? ' sans peinture · prêt = prêt à monter · '
-                                    'contour orange = choisie'
-                              : ' sans peinture · contour orange = choisie · '
+                          text: _only == null
+                              ? 'contour orange = choisie · '
                                     'tirets = sous-ensemble · '
-                                    '6–8 → 9 : repris à l’étape 9',
+                                    '6–8 → 9 : repris à l’étape 9'
+                              : 'contour orange = choisie',
                         ),
                       ],
                     ),
@@ -432,7 +464,8 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
                           reviews: reviews,
                           chosen: chosen,
                           filter: swatchId,
-                          assemblyOnly: _assemblyOnly,
+                          only: _only,
+                          ordered: ordered,
                           onChoose: (id) {
                             setState(() => _onColour = false);
                             widget.onChoose(id);
@@ -513,7 +546,8 @@ class _Tree extends StatelessWidget {
     required this.chosen,
     required this.onChoose,
     this.filter,
-    this.assemblyOnly = false,
+    this.only,
+    required this.ordered,
   });
 
   final KitProgress progress;
@@ -525,8 +559,11 @@ class _Tree extends StatelessWidget {
   /// Colour filtered: steps without it are dimmed.
   final int? filter;
 
-  /// « Assemblage seul »: steps with paint before assembly are dimmed.
-  final bool assemblyOnly;
+  /// « Assemblage seul » or « Bloquées »: the other steps are dimmed.
+  final _Only? only;
+
+  /// A paint to buy already ordered (« Commandé »).
+  final bool Function(int swatchId) ordered;
 
   static const _labelStyle = TextStyle(
     fontSize: 11,
@@ -641,9 +678,20 @@ class _Tree extends StatelessWidget {
                 dimmed:
                     (filter != null &&
                         !progress.swatchesOn(s.step.id).contains(filter)) ||
-                    (assemblyOnly && !progress.paintFree(s.step.id)),
+                    switch (only) {
+                      _Only.assembly => !progress.paintFree(s.step.id),
+                      _Only.blocked => progress.blockedBy(s.step.id).isEmpty,
+                      null => false,
+                    },
                 paintFree: progress.paintFree(s.step.id),
                 ready: progress.readyToMount(s.step.id),
+                missing: [
+                  for (final sw in progress.blockingSwatchesOf(s.step.id))
+                    sw.manualCode,
+                ],
+                ordered: progress
+                    .blockingSwatchesOf(s.step.id)
+                    .every((sw) => ordered(sw.id)),
                 number: s.step.number,
                 done: s.step.isDone,
                 current: s.step.id == current,
@@ -714,6 +762,8 @@ class _StepBox extends StatelessWidget {
     this.dashed = false,
     this.paintFree = false,
     this.ready = false,
+    this.missing = const [],
+    this.ordered = false,
     required this.number,
     required this.done,
     required this.current,
@@ -742,6 +792,11 @@ class _StepBox extends StatelessWidget {
   /// words do not fit the box; the band's legend says them).
   final bool ready;
 
+  /// « Bloquée » (lot 12): codes of the paints to buy; « ✕ 99 », « ✕ 2 »
+  /// beyond one, with the truck when they are all [ordered].
+  final List<String> missing;
+  final bool ordered;
+
   @override
   Widget build(BuildContext context) {
     // Three dots fit in the box; more: two and « +N ».
@@ -759,6 +814,8 @@ class _StepBox extends StatelessWidget {
         'Étape $number, $state',
         if (paintFree) 'assemblage sans peinture',
         if (ready) 'prêt à monter',
+        if (missing.isNotEmpty)
+          '${ordered ? 'commandée' : 'manque'} ${frenchList(missing)}',
       ].join(', '),
       child: GestureDetector(
         onTap: onTap,
@@ -775,7 +832,7 @@ class _StepBox extends StatelessWidget {
               height: _boxHeight,
               // « prêt » takes a third line: tighter, so that it fits
               // inside the 2 px ink frame of the step in progress.
-              padding: ready
+              padding: ready || missing.isNotEmpty
                   ? const EdgeInsets.fromLTRB(0, 3, 0, 4)
                   : const EdgeInsets.fromLTRB(0, 5, 0, 7),
               decoration: BoxDecoration(
@@ -859,7 +916,32 @@ class _StepBox extends StatelessWidget {
               ),
           ],
         ),
-        if (ready)
+        if (missing.isNotEmpty)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                ordered ? Icons.local_shipping_outlined : Icons.close,
+                size: 10,
+                color: ordered ? AppColors.text : AppColors.missingText,
+              ),
+              const SizedBox(width: 2),
+              Flexible(
+                child: Text(
+                  missing.length == 1 ? missing.single : '${missing.length}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10,
+                    height: 1,
+                    fontWeight: FontWeight.w600,
+                    color: ordered ? AppColors.text : AppColors.missingText,
+                  ),
+                ),
+              ),
+            ],
+          )
+        else if (ready)
           const Text(
             'prêt',
             style: TextStyle(
@@ -1051,10 +1133,14 @@ class _StepPanel extends ConsumerWidget {
                     ),
                     const SizedBox(height: NuancierMetrics.gapS),
                   ],
-                  if (progress.paintFree(stepId)) ...[
+                  if (progress.blockedBy(stepId).isNotEmpty) ...[
+                    _blockedLine(context, ref),
+                    const SizedBox(height: NuancierMetrics.gapM),
+                  ] else if (progress.paintFree(stepId)) ...[
                     _assemblyLine(),
                     const SizedBox(height: NuancierMetrics.gapM),
                   ],
+                  ..._unlinkedLine(ref),
                   ..._colours(context),
                   ..._sameColours(),
                   if (sub != null) _place(context, ref, sub),
@@ -1121,6 +1207,74 @@ class _StepPanel extends ConsumerWidget {
         ),
       ],
     );
+  }
+
+  /// « Bloquée : il manque 99 (avant montage) · 302 commandée » (lot 12),
+  /// with « Voir la liste d'achats »: never a hard stop, « Ouvrir l'étape
+  /// N » stays the main action.
+  Widget _blockedLine(BuildContext context, WidgetRef ref) {
+    final ordered = _PlanningViewState._orderedOf(ref, kitId);
+    // One entry per colour and moment: « 99 (avant montage) ».
+    final missing = <String>{};
+    final onOrder = <String>{};
+    for (final p in progress.blockedBy(stepId)) {
+      final code = reviews[p.swatchId]?.swatch.manualCode ?? '?';
+      final after = progress.paintAfterOf(p);
+      final text =
+          '$code (${after == null ? 'avant montage' : 'après l’étape ${progress.numberOf(after)}'})';
+      (ordered(p.swatchId) ? onOrder : missing).add(text);
+    }
+    final parts = [
+      if (missing.isNotEmpty) 'il manque ${frenchList(missing.toList())}',
+      if (onOrder.isNotEmpty)
+        '${frenchList(onOrder.toList())} '
+            '${onOrder.length == 1 ? 'commandée' : 'commandées'}',
+    ];
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Icon(
+            missing.isEmpty ? Icons.local_shipping_outlined : Icons.close,
+            size: 18,
+            color: missing.isEmpty ? AppColors.text : AppColors.missingText,
+          ),
+        ),
+        const SizedBox(width: NuancierMetrics.gapS),
+        Expanded(
+          child: Text(
+            'Bloquée : ${parts.join(' · ')}',
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+        const SizedBox(width: NuancierMetrics.gapS),
+        UnderlineButton(
+          onPressed: () => openShoppingList(context),
+          label: 'Voir la liste d’achats',
+        ),
+      ],
+    );
+  }
+
+  /// « Code sans peinture : C215 » (lot 12): to link to the catalogue, not
+  /// to buy, so it blocks nothing.
+  List<Widget> _unlinkedLine(WidgetRef ref) {
+    final scheme = ref.watch(resolvedSchemeProvider(kitId));
+    final codes = [
+      for (final id in progress.swatchesOn(stepId))
+        if (scheme?.byId[id] case final r? when r.isUnlinkedCode) r,
+    ]..sort((a, b) => a.swatch.number.compareTo(b.swatch.number));
+    if (codes.isEmpty) return const [];
+    return [
+      Text(
+        '${codes.length == 1 ? 'Code sans peinture' : 'Codes sans peinture'} : '
+        '${codes.map((r) => r.swatch.manualCode).join(', ')} · '
+        'à lier au catalogue (Palette)',
+        style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+      ),
+      const SizedBox(height: NuancierMetrics.gapM),
+    ];
   }
 
   /// « avant montage », « après montage » or « après l'étape 9 ».
@@ -1334,8 +1488,8 @@ class _StepPanel extends ConsumerWidget {
   }
 }
 
-/// « Couleur » : « Toutes », « Assemblage seul » (lot 11, one choice with
-/// the colours), then one swatch per colour used, with its code
+/// « Couleur » : « Toutes », « Assemblage seul » (lot 11), « Bloquées »
+/// (lot 12; one choice with the colours), then one swatch per colour used, with its code
 /// and painted/total (the former « Peinture » card, lot 10). A touch
 /// filters the tree on it, a second touch takes the filter off. The row
 /// scrolls sideways when the colours do not fit.
@@ -1345,8 +1499,8 @@ class _ColourFilter extends StatelessWidget {
     required this.counts,
     required this.selected,
     required this.onSelected,
-    required this.assemblyOnly,
-    required this.onAssemblyOnly,
+    required this.only,
+    required this.onOnly,
   });
 
   final List<SwatchReview> swatches;
@@ -1357,14 +1511,15 @@ class _ColourFilter extends StatelessWidget {
   final int? selected;
   final ValueChanged<int?> onSelected;
 
-  /// « Assemblage seul » (lot 11), right after « Toutes ».
-  final bool assemblyOnly;
-  final VoidCallback onAssemblyOnly;
+  /// « Assemblage seul » (lot 11) and « Bloquées » (lot 12), right after
+  /// « Toutes ».
+  final _Only? only;
+  final ValueChanged<_Only> onOnly;
 
   @override
   Widget build(BuildContext context) {
     final style = context.nuancier;
-    final all = selected == null && !assemblyOnly;
+    final all = selected == null && only == null;
 
     /// An underlined tab, as « Toutes ».
     Widget tab({
@@ -1425,10 +1580,17 @@ class _ColourFilter extends StatelessWidget {
                 tab(on: all, onTap: () => onSelected(null), label: 'Toutes'),
                 const SizedBox(width: NuancierMetrics.gapS),
                 tab(
-                  on: assemblyOnly,
-                  onTap: onAssemblyOnly,
+                  on: only == _Only.assembly,
+                  onTap: () => onOnly(_Only.assembly),
                   label: 'Assemblage seul',
                   icon: assemblyIcon,
+                ),
+                const SizedBox(width: NuancierMetrics.gapS),
+                tab(
+                  on: only == _Only.blocked,
+                  onTap: () => onOnly(_Only.blocked),
+                  label: 'Bloquées',
+                  icon: Icons.close,
                 ),
                 Container(
                   width: 1,

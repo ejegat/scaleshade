@@ -34,7 +34,9 @@ class KitProgress {
     this._marks = const [],
     List<PlacedPart>? parts,
     this._links = const [],
-  }) : _swatches = {for (final s in swatches) s.id: s},
+    bool Function(int swatchId)? toBuy,
+  }) : _toBuy = toBuy ?? _nothingToBuy,
+       _swatches = {for (final s in swatches) s.id: s},
        _parts = parts ?? placedPartsOf(_placements);
 
   /// Steps in the manual's order.
@@ -51,6 +53,11 @@ class KitProgress {
   /// with or without a part.
   final List<ColourMark> _marks;
   final Map<int, PaletteSwatch> _swatches;
+
+  /// A colour of the active scheme with nothing in stock and a catalogue
+  /// paint to buy ([SwatchReview.toBuy], from `resolveScheme`; lot 12).
+  final bool Function(int swatchId) _toBuy;
+  static bool _nothingToBuy(int swatchId) => false;
 
   late final Map<int, int> _stepNumbers = {
     for (final s in steps) s.step.id: s.step.number,
@@ -210,8 +217,10 @@ class KitProgress {
   /// painted before counts as to paint, unless a part of the step has that
   /// colour (the mark is then the printed reminder of that part, whose
   /// timing decides; revised with Eric on 10/12/2026 on the Shelby).
+  /// Lot 12: a step [blockedBy] a paint to buy is not paint-free either.
   bool paintFree(int stepId) {
     if (isDone(stepId)) return false;
+    if (blockedBy(stepId).isNotEmpty) return false;
     final placed = {for (final p in placementsOf(stepId)) p.swatchId};
     if (marksOf(
       stepId,
@@ -227,14 +236,73 @@ class KitProgress {
   /// nothing painted after a finished step left to paint before fitting it
   /// ([dueOnArrival]). Only the steps right before: one finished out of
   /// order (« seulement celle-ci ») counts.
-  bool readyToMount(int stepId) {
-    if (!paintFree(stepId)) return false;
-    final before = [
+  bool readyToMount(int stepId) =>
+      paintFree(stepId) && reachable(stepId) && dueOnArrival(stepId).isEmpty;
+
+  /// Not finished, and the steps right before it finished: the one it goes
+  /// on from in its chain, the end of each sub-assembly it takes up (none
+  /// for the start of a sub-assembly). Lot 12, out of [readyToMount].
+  bool reachable(int stepId) {
+    if (isDone(stepId)) return false;
+    return [
       ?tree.previousOf(stepId),
       for (final s in tree.takenUpAt(stepId)) s.end,
-    ];
-    return before.every(isDone) && dueOnArrival(stepId).isEmpty;
+    ].every(isDone);
   }
+
+  /// « Bloquée par une peinture manquante » (lot 12): for a [reachable]
+  /// step, the colours due before assembling it ([dueOnArrival]) with a
+  /// paint to buy, by part then swatch; empty when it is not blocked.
+  List<PlacedSwatch> blockedBy(int stepId) => _blocked.putIfAbsent(
+    stepId,
+    () => reachable(stepId)
+        ? [
+            for (final p in dueOnArrival(stepId))
+              if (_toBuy(p.swatchId)) p,
+          ]
+        : const [],
+  );
+  late final Map<int, List<PlacedSwatch>> _blocked = {};
+
+  /// Swatches [stepId] is [blockedBy], once each, by swatch number.
+  List<PaletteSwatch> blockingSwatchesOf(int stepId) {
+    final ids = {for (final p in blockedBy(stepId)) p.swatchId};
+    return [for (final id in ids) ?_swatches[id]]
+      ..sort((a, b) => a.number.compareTo(b.number));
+  }
+
+  /// [reachable] steps, in Eric's order.
+  late final List<StepWithZones> reachableSteps = [
+    for (final s in ordered)
+      if (reachable(s.step.id)) s,
+  ];
+
+  /// Steps [blockedBy] a paint to buy, in Eric's order.
+  late final List<StepWithZones> blockedSteps = [
+    for (final s in ordered)
+      if (blockedBy(s.step.id).isNotEmpty) s,
+  ];
+
+  /// What each paint to buy unblocks: its swatch and the steps (numbers,
+  /// sorted) it blocks; most steps first, then by swatch number.
+  late final List<({PaletteSwatch swatch, List<int> steps})> unblocks = () {
+    final steps = <int, Set<int>>{};
+    for (final s in blockedSteps) {
+      for (final p in blockedBy(s.step.id)) {
+        steps.putIfAbsent(p.swatchId, () => {}).add(s.step.number);
+      }
+    }
+    final list = [
+      for (final MapEntry(:key, :value) in steps.entries)
+        if (_swatches[key] case final swatch?)
+          (swatch: swatch, steps: value.toList()..sort()),
+    ];
+    return list..sort((a, b) {
+      final byCount = b.steps.length.compareTo(a.steps.length);
+      if (byCount != 0) return byCount;
+      return a.swatch.number.compareTo(b.swatch.number);
+    });
+  }();
 
   /// [paintFree] steps, in Eric's order.
   late final List<StepWithZones> paintFreeSteps = [

@@ -1,7 +1,8 @@
 /// « À prévoir », right panel of the workbench planning (ergonomics lot 10):
 /// the former « À faire maintenant », shorter. Missing colours on one line,
 /// what to paint before the step in progress, what can be painted ahead,
-/// and the steps to assemble without waiting (lot 11).
+/// and the steps to assemble without waiting (lot 11). Lot 12: the paints
+/// to buy say which blocked steps they unblock.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +13,7 @@ import '../../core/theme/nuancier_style.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 import '../../core/widgets/swatch_dot.dart';
 import '../palette/palette_review.dart';
+import '../palette/palette_screen.dart';
 import '../palette/scheme.dart';
 import '../placements/placement_summary.dart' show frenchList;
 import '../shopping/purchase_list.dart';
@@ -43,53 +45,31 @@ String paintFreeText(KitProgress progress) {
   };
 }
 
-/// Colours of the active scheme with nothing in stock, needed by the step
-/// in progress or the next one: [colours] in swatch order, the [steps]
-/// numbers needing them, and how many of them are [ordered] already.
-typedef MissingColours = ({
-  List<SwatchReview> colours,
-  List<int> steps,
-  int ordered,
-});
+/// « 3 étapes attendent un achat » (lot 12).
+String blockedText(KitProgress progress) =>
+    switch (progress.blockedSteps.length) {
+      0 => 'aucune étape n’attend un achat',
+      1 => '1 étape attend un achat',
+      final n => '$n étapes attendent un achat',
+    };
 
-/// Gathers the missing colours of the step in progress and the next one
-/// in one line (lot 10) instead of one line per colour. [isOrdered] tells
-/// a colour already ordered (shopping list).
-MissingColours missingColours(
-  KitProgress progress,
-  ResolvedScheme scheme, {
-  bool Function(SwatchReview review)? isOrdered,
+/// What a paint to buy unblocks (lot 12): « 99 débloque les étapes 1 et
+/// 2 » for the first, « 302 (commandée) l'étape 2 » for the others.
+String unblockText(
+  String code,
+  List<int> steps, {
+  bool first = true,
+  bool ordered = false,
 }) {
-  final colours = <int, SwatchReview>{};
-  final steps = <int>{};
-  for (final step in progress.currentAndNext) {
-    for (final id in progress.swatchesOn(step.step.id)) {
-      final review = scheme.byId[id];
-      if (review == null || review.status != SwatchStatus.missing) continue;
-      colours[id] = review;
-      steps.add(step.step.number);
-    }
-  }
-  final list = colours.values.toList()
-    ..sort((a, b) => a.swatch.number.compareTo(b.swatch.number));
-  return (
-    colours: list,
-    steps: steps.toList()..sort(),
-    ordered: isOrdered == null ? 0 : list.where(isOrdered).length,
-  );
-}
-
-/// « 3 couleurs manquent pour les étapes 1 et 2 ».
-String missingText(MissingColours missing) {
-  final n = missing.colours.length;
-  final steps = missing.steps;
   final where = steps.length == 1
       ? 'l’étape ${steps.single}'
       : 'les étapes ${frenchList([for (final s in steps) '$s'])}';
-  return n == 1
-      ? '1 couleur manque pour $where'
-      : '$n couleurs manquent pour $where';
+  return '$code${ordered ? ' (commandée)' : ''} '
+      '${first ? 'débloque ' : ''}$where';
 }
+
+/// Paints shown in the « débloque » line; « et N autres » for the rest.
+const unblocksShown = 3;
 
 /// Colours to paint now, each with « Séance »: before the step in
 /// progress when something blocks it, and ahead (later steps, the same
@@ -101,6 +81,7 @@ class AheadPanel extends ConsumerWidget {
     required this.onSession,
     required this.onOpenStep,
     required this.onShowAssembly,
+    required this.onShowBlocked,
   });
 
   final int kitId;
@@ -113,6 +94,9 @@ class AheadPanel extends ConsumerWidget {
 
   /// « Voir les N étapes sans peinture »: the « Assemblage seul » filter.
   final VoidCallback onShowAssembly;
+
+  /// « et N autres » of the paints to buy: the « Bloquées » filter.
+  final VoidCallback onShowBlocked;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -141,7 +125,11 @@ class AheadPanel extends ConsumerWidget {
         children: [
           Text('À prévoir', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: NuancierMetrics.gapM),
-          _Missing(kitId: kitId, progress: progress),
+          _Missing(
+            kitId: kitId,
+            progress: progress,
+            onShowBlocked: onShowBlocked,
+          ),
           if (current == null)
             const _Hint('Toutes les étapes sont terminées.')
           else if (blocking.isEmpty)
@@ -197,61 +185,125 @@ class AheadPanel extends ConsumerWidget {
       steps.startsWith('après') ? steps : 'pour $steps';
 }
 
-/// The missing colours on one line, with a single « Liste d'achats ».
+/// The paints to buy for the steps blocked (lot 12), most steps unblocked
+/// first, with a single « Liste d'achats »; codes without a catalogue
+/// paint on a line of their own (to link, not to buy).
 class _Missing extends ConsumerWidget {
-  const _Missing({required this.kitId, required this.progress});
+  const _Missing({
+    required this.kitId,
+    required this.progress,
+    required this.onShowBlocked,
+  });
 
   final int kitId;
   final KitProgress progress;
+  final VoidCallback onShowBlocked;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = ref.watch(resolvedSchemeProvider(kitId));
     final list = ref.watch(purchaseListProvider);
     if (scheme == null) return const SizedBox();
-    final missing = missingColours(
-      progress,
-      scheme,
-      isOrdered: (r) =>
-          r.paint != null &&
-          (list?.lineOfPaint(r.paint!.paint.id)?.isOrdered ?? false),
-    );
-    if (missing.colours.isEmpty) return const SizedBox();
-    final codes = [for (final r in missing.colours) r.swatch.manualCode];
-    final ordered = missing.ordered;
+    bool ordered(int swatchId) {
+      final paint = scheme.byId[swatchId]?.paint;
+      return paint != null &&
+          (list?.lineOfPaint(paint.paint.id)?.isOrdered ?? false);
+    }
+
+    final unblocks = progress.unblocks;
+    final shown = unblocks.take(unblocksShown).toList();
+    final others = unblocks.length - shown.length;
+    final unlinked = {
+      for (final s in progress.reachableSteps)
+        for (final id in progress.swatchesOn(s.step.id))
+          if (scheme.byId[id] case final r? when r.isUnlinkedCode) r,
+    }.toList()..sort((a, b) => a.swatch.number.compareTo(b.swatch.number));
+    if (unblocks.isEmpty && unlinked.isEmpty) return const SizedBox();
+    const figures = TextStyle(fontFeatures: [FontFeature.tabularFigures()]);
+
     return Container(
       margin: const EdgeInsets.only(bottom: NuancierMetrics.gapM),
       padding: const EdgeInsets.only(bottom: NuancierMetrics.gapM),
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: AppColors.borderLight)),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Icon(Icons.close, size: 18, color: AppColors.missingText),
-          const SizedBox(width: NuancierMetrics.gapS),
-          Expanded(
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(text: missingText(missing)),
-                  TextSpan(
-                    text:
-                        ' (${codes.join(', ')})'
-                        '${ordered == 0 ? '' : ' · ${ordered == 1 ? '1 commandée' : '$ordered commandées'}'}',
+          if (unblocks.isNotEmpty)
+            Row(
+              children: [
+                Icon(
+                  shown.every((u) => ordered(u.swatch.id))
+                      ? Icons.local_shipping_outlined
+                      : Icons.close,
+                  size: 18,
+                  color: AppColors.missingText,
+                ),
+                const SizedBox(width: NuancierMetrics.gapS),
+                Expanded(
+                  child: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        [
+                          for (final (i, u) in shown.indexed)
+                            unblockText(
+                              u.swatch.manualCode,
+                              u.steps,
+                              first: i == 0,
+                              ordered: ordered(u.swatch.id),
+                            ),
+                        ].join(' · '),
+                        style: figures,
+                      ),
+                      if (others > 0) ...[
+                        const SizedBox(width: NuancierMetrics.gapS),
+                        UnderlineButton(
+                          onPressed: onShowBlocked,
+                          label: others == 1
+                              ? 'et 1 autre'
+                              : 'et $others autres',
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: NuancierMetrics.gapS),
+                UnderlineButton(
+                  onPressed: () => openShoppingList(context),
+                  label: 'Liste d’achats',
+                ),
+              ],
+            ),
+          if (unlinked.isNotEmpty)
+            Row(
+              children: [
+                const Icon(
+                  Icons.link_off,
+                  size: 18,
+                  color: AppColors.textSecondary,
+                ),
+                const SizedBox(width: NuancierMetrics.gapS),
+                Expanded(
+                  child: Text(
+                    '${unlinked.length == 1 ? 'Code sans peinture' : 'Codes sans peinture'} : '
+                    '${unlinked.map((r) => r.swatch.manualCode).join(', ')} · '
+                    'à lier au catalogue',
                     style: const TextStyle(color: AppColors.textSecondary),
                   ),
-                ],
-              ),
-              style: const TextStyle(
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
+                ),
+                const SizedBox(width: NuancierMetrics.gapS),
+                UnderlineButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => PaletteScreen(kitId: kitId),
+                    ),
+                  ),
+                  label: 'Palette',
+                ),
+              ],
             ),
-          ),
-          const SizedBox(width: NuancierMetrics.gapS),
-          UnderlineButton(
-            onPressed: () => openShoppingList(context),
-            label: 'Liste d’achats',
-          ),
         ],
       ),
     );

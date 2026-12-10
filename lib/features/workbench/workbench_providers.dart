@@ -4,15 +4,19 @@ import '../catalog/catalog_repository.dart';
 import '../catalog/match_repository.dart';
 import '../palette/palette_repository.dart';
 import '../palette/palette_review.dart';
+import '../palette/scheme.dart';
 import '../placements/placement_repository.dart';
 import '../steps/step_links.dart';
 import '../steps/step_repository.dart';
 import 'kit_progress.dart';
 
 /// Progress of a kit: steps, step references, placements, colour marks and
-/// palette, kept up to date.
+/// palette, kept up to date; the paints to buy come from the active scheme
+/// (`resolveScheme`, lot 12).
 final kitProgressProvider = Provider.family<KitProgress, int>((ref, kitId) {
+  final scheme = ref.watch(resolvedSchemeProvider(kitId));
   return KitProgress(
+    toBuy: (swatchId) => scheme?.byId[swatchId]?.toBuy ?? false,
     steps: ref.watch(stepsProvider(kitId)).value ?? const [],
     placements: ref.watch(placementsProvider(kitId)).value ?? const [],
     swatches: ref.watch(swatchesProvider(kitId)).value ?? const [],

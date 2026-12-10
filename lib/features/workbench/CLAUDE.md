@@ -9,8 +9,8 @@
   (`PlanningView`) et `PaintedPartsView` (`painted_parts_view.dart`, `PartsView` : par grappe, par couleur, liste ;
   ex-écran 8). Garde l'étape choisie (`_chosen`) : `openStep` (`step_screen.dart`) rend l'étape montrée au retour
   (flèche « Retour au planning », `PopScope` pour le retour système). « À prévoir » (`ahead_panel.dart`) :
-  `missingColours` / `missingText` (couleurs manquantes de l'étape en cours et de la suivante via
-  `resolveScheme`, sur une ligne), `blocking`, puis `meanwhile` ou `upcoming` avec « Séance ».
+  `_Missing` (lot 12 : ce que débloque chaque peinture à acheter, `unblockText`, `unblocksShown` = 3 puis « et N
+  autres » ; codes sans peinture à part), `blocking`, puis `meanwhile` ou `upcoming` avec « Séance ».
 - Compte les couleurs via `placementsProvider` (`PlacedSwatch`, une entrée par couleur) ; `KitProgress` reçoit
   aussi `placedPartsProvider` (pièces montées sans couleur).
 - Avant / après montage (lot 6) : `KitProgress.paintAfterOf` / `markPaintAfterOf`, `beforeOf`, `afterOf` (reports
@@ -42,3 +42,10 @@
   et « Voir les N étapes sans peinture » (`onShowAssembly`). `planning_view.dart` : `_assemblyOnly` (choix unique
   avec `_swatchId`), onglet « Assemblage seul » dans `_ColourFilter`, `_StepBox.paintFree` / `ready` (« prêt »),
   `_StepPanel._assemblyLine`.
+- Étapes bloquées (lot 12) : `kitProgressProvider` passe `toBuy` (`SwatchReview.toBuy` du schéma actif, jamais
+  mélange ni code sans peinture) ; `KitProgress.reachable` / `reachableSteps`, `blockedBy` (couleurs de
+  `dueOnArrival` à acheter, étape atteignable), `blockingSwatchesOf`, `blockedSteps`, `unblocks` ; `paintFree` est
+  faux pour une étape bloquée. « Commandée » se lit à l'affichage (`_orderedOf` dans `planning_view.dart`,
+  `lineOfPaint(...).isOrdered`). `planning_view.dart` : filtre `_Only` (assembly, blocked) avec `_swatchId`, onglet
+  « Bloquées », `_StepBox.missing` / `ordered` (« ✕ 99 »), `_StepPanel._blockedLine`, `_unlinkedLine` ;
+  `blockedText` dans `ahead_panel.dart`.

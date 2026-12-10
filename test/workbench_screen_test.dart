@@ -7,6 +7,9 @@ import 'package:scaleshade/core/database/app_database.dart' hide Paint;
 import 'package:scaleshade/core/database/database_provider.dart';
 import 'package:scaleshade/core/theme/app_theme.dart';
 import 'package:scaleshade/features/kits/kit_repository.dart';
+import 'package:scaleshade/features/placements/placement_repository.dart';
+import 'package:scaleshade/features/palette/palette_repository.dart';
+import 'package:scaleshade/features/catalog/catalog_repository.dart';
 import 'package:scaleshade/features/steps/step_links.dart';
 import 'package:scaleshade/features/steps/step_repository.dart';
 import 'package:scaleshade/features/workbench/workbench_screen.dart';
@@ -216,5 +219,65 @@ void main() {
     await tester.tap(find.text('Assemblage seul'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Assemblage seul :'), findsOneWidget);
+  });
+
+  testWidgets('lot 12: « Bloquées », what each paint unblocks', (tester) async {
+    await tester.runAsync(() async {
+      final steps = StepRepository(db);
+      final all = await steps.watchSteps(kitId).first;
+      int id(int number) =>
+          all.firstWhere((s) => s.step.number == number).step.id;
+      // 22 and 24 finished out of order: 20, 23 and 25 are reachable.
+      await steps.setStepsDone([id(22), id(24)], true);
+      final paints = (await CatalogRepository(
+        db,
+      ).watchCatalog().first).take(4).toList();
+      final palette = PaletteRepository(db);
+      final placements = PlacementRepository(db);
+      final pageId = (await db.select(db.manualPages).get()).single.id;
+      // Four paints to buy: two at 20, one at 23, one at 25.
+      for (final (i, (step, paint)) in [
+        (20, paints[0]),
+        (20, paints[1]),
+        (23, paints[2]),
+        (25, paints[3]),
+      ].indexed) {
+        final swatch = await palette.addSwatch(
+          kitId: kitId,
+          manualCode: paint.paint.code,
+          manualPaintId: paint.paint.id,
+        );
+        await placements.addPlacement(
+          kitId: kitId,
+          stepId: id(step),
+          pageId: pageId,
+          swatchId: swatch,
+          partReference: 'A$i',
+          x: 0.5,
+          y: 0.5,
+        );
+      }
+    });
+    await pumpWorkbench(tester);
+    expect(tester.takeException(), isNull);
+
+    // Step 20, in progress: blocked, the shopping list at hand.
+    expect(find.textContaining('Bloquée : il manque'), findsOneWidget);
+    expect(find.text('Voir la liste d’achats'), findsOneWidget);
+    // Three paints shown, « et 1 autre » turns the filter on.
+    expect(find.textContaining('débloque l’étape 20'), findsOneWidget);
+    await tester.tap(find.text('et 1 autre'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Bloquées : 3 étapes attendent un achat'),
+      findsOneWidget,
+    );
+    // « Toutes » takes it off, the tab puts it back.
+    await tester.tap(find.text('Toutes'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Bloquées :'), findsNothing);
+    await tester.tap(find.text('Bloquées'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Bloquées : 3 étapes'), findsOneWidget);
   });
 }

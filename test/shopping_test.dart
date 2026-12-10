@@ -20,6 +20,10 @@ import 'package:scaleshade/features/shopping/shopping_list.dart';
 import 'package:scaleshade/features/shopping/purchase_list.dart';
 import 'package:scaleshade/features/shopping/purchase_repository.dart';
 import 'package:scaleshade/features/stock/stock_repository.dart';
+import 'package:scaleshade/features/placements/placement_repository.dart';
+import 'package:scaleshade/features/steps/step_repository.dart';
+import 'package:scaleshade/features/workbench/kit_progress.dart';
+import 'package:scaleshade/features/workbench/workbench_providers.dart';
 
 void main() {
   late AppDatabase db;
@@ -411,4 +415,74 @@ void main() {
       '| Code | Nom |\n| --- | --- |\n| XF\\|1 | Flat \\*Black\\* |\n| 33 |  |',
     );
   });
+
+  test(
+    'lot 12: a step blocked by a paint to buy, ordered, then received',
+    () async {
+      final pageId = await db
+          .into(db.manualPages)
+          .insert(
+            ManualPagesCompanion.insert(
+              kitId: kitId,
+              pageNumber: 1,
+              imagePath: 'p1.jpg',
+            ),
+          );
+      await StepRepository(db)
+          .addStep(kitId, pageId, (left: 0, top: 0, width: 1, height: 1));
+      final step = (await StepRepository(
+        db,
+      ).watchSteps(kitId).first).single.step.id;
+      final swatch = await addSwatch('XF-64');
+      await PlacementRepository(db).addPlacement(
+        kitId: kitId,
+        stepId: step,
+        pageId: pageId,
+        swatchId: swatch,
+        partReference: 'A1',
+        x: 0.5,
+        y: 0.5,
+      );
+
+      Future<(KitProgress, PurchaseList)> now() async {
+        final container = ProviderContainer(
+          overrides: [databaseProvider.overrideWithValue(db)],
+        );
+        final progress = container.listen(
+          kitProgressProvider(kitId),
+          (_, _) {},
+        );
+        final list = container.listen(purchaseListProvider, (_, _) {});
+        final scheme = container.listen(
+          resolvedSchemeProvider(kitId),
+          (_, _) {},
+        );
+        try {
+          for (var i = 0; i < 400; i++) {
+            if (list.read() != null &&
+                scheme.read() != null &&
+                progress.read().placedCount > 0) {
+              break;
+            }
+            await Future<void>.delayed(const Duration(milliseconds: 1));
+          }
+          return (progress.read(), list.read()!);
+        } finally {
+          container.dispose();
+        }
+      }
+
+      var (progress, list) = await now();
+      expect(progress.blockedBy(step), hasLength(1));
+      await purchases.order(list.toBuy.single);
+      (progress, list) = await now();
+      // Ordered: still blocked, shown « commandée ».
+      expect(progress.blockedBy(step), hasLength(1));
+      expect(list.lineOfPaint(await paintId('XF-64'))!.isOrdered, isTrue);
+      await purchases.receive(list.ordered.single.mark!, pots: 1);
+      (progress, list) = await now();
+      expect(progress.blockedBy(step), isEmpty);
+      expect(progress.readyToMount(step), isFalse); // A1 still to paint
+    },
+  );
 }

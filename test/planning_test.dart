@@ -581,4 +581,82 @@ void main() {
     expect(await readyNumbers(), [1, 6, 3]);
     expect(p.paintFreeSteps, hasLength(8));
   });
+
+  // Ergonomics lot 12: steps blocked by a paint to buy.
+
+  Future<KitProgress> progressBuying(Set<int> toBuy) async => KitProgress(
+    steps: await steps.watchSteps(kitId).first,
+    placements: await placements.watchPlacements(kitId).first,
+    swatches: await PaletteRepository(db).watchSwatches(kitId).first,
+    marks: await placements.watchColourMarks(kitId).first,
+    parts: await placements.watchPlacedParts(kitId).first,
+    links: await links.watchLinks(kitId).first,
+    toBuy: toBuy.contains,
+  );
+
+  test('blocked: only reachable steps, never paint-free as well', () async {
+    await twoSubassemblies();
+    // Black to buy: before at 1, 4 and 6; after 3 at 3.
+    for (final (n, ref) in [(1, 'A1'), (4, 'B4'), (6, 'C6')]) {
+      await placeBlack(n, ref);
+    }
+    await placeBlack(3, 'B3', after: 3);
+    var p = await progressBuying({black});
+    expect([for (final s in p.blockedSteps) s.step.number], [1, 6]);
+    // 4 is not reachable (3 not finished): no marker.
+    expect(p.blockedBy(await stepId(4)), isEmpty);
+    expect(p.paintFree(await stepId(3)), isTrue);
+    expect(
+      [for (final s in p.blockingSwatchesOf(await stepId(1))) s.manualCode],
+      ['H12'],
+    );
+
+    // 3 finished: 4 is reachable and blocked; 5 is not reachable yet.
+    await steps.setDone(await stepId(3), true);
+    p = await progressBuying({black});
+    expect([for (final s in p.blockedSteps) s.step.number], [1, 4, 6]);
+
+    // 4 painted, 4 finished out of order (2 is not): its colour after 3,
+    // due on fitting 3–4, blocks nothing at 5 while 2 is not finished.
+    await steps.setDone(await stepId(4), true);
+    p = await progressBuying({black});
+    expect(p.reachable(await stepId(5)), isFalse);
+    await steps.setStepsDone([await stepId(1), await stepId(2)], true);
+    p = await progressBuying({black});
+    // 5 has nothing of its own, but B3 (after 3) is due and to buy:
+    // blocked, so neither paint-free nor ready.
+    expect(p.blockedBy(await stepId(5)).single.partLabel, 'B3');
+    expect(p.paintFree(await stepId(5)), isFalse);
+    expect(p.readyToMount(await stepId(5)), isFalse);
+    // Nothing to buy: no step is blocked.
+    p = await progressBuying({});
+    expect(p.blockedSteps, isEmpty);
+    expect(p.paintFree(await stepId(5)), isTrue);
+  });
+
+  test('unblocks: most steps first, then by swatch number', () async {
+    await twoSubassemblies();
+    final red = await PaletteRepository(db)
+        .addSwatch(kitId: kitId, manualCode: 'H3');
+    await placeBlack(1, 'A1');
+    final s6 = await stepId(6);
+    for (final (n, ref) in [(3, 'B3'), (6, 'C6')]) {
+      await placements.addPlacement(
+        kitId: kitId,
+        stepId: await stepId(n),
+        pageId: pageId,
+        swatchId: red,
+        partReference: ref,
+        x: 0.3,
+        y: n / 8,
+      );
+    }
+    await placeBlack(6, 'C7');
+    final p = await progressBuying({black, red});
+    expect(p.blockedBy(s6), hasLength(2));
+    expect(
+      [for (final u in p.unblocks) '${u.swatch.manualCode} ${u.steps}'],
+      ['H12 [1, 6]', 'H3 [3, 6]'],
+    );
+  });
 }

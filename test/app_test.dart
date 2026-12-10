@@ -473,12 +473,15 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Étape 1'), findsOneWidget);
-    // « À prévoir »: the missing colour on one line, what blocks step 1,
-    // and what can be painted ahead.
+    // « À prévoir »: XF-62 has no catalogue paint here, so it is a code to
+    // link, not a paint to buy (lot 12), in « À prévoir » and in the
+    // panel of step 1; then what blocks step 1 and what can be painted
+    // ahead.
     expect(
-      find.textContaining('1 couleur manque pour les étapes 1 et 2'),
-      findsOneWidget,
+      find.textContaining('Code sans peinture : XF-62 · à lier au catalogue'),
+      findsNWidgets(2),
     );
+    expect(find.textContaining('débloque'), findsNothing);
     expect(find.text('À peindre avant l’étape 1'), findsOneWidget);
     expect(find.text('XF-62 · C8 et C9'), findsOneWidget);
     expect(find.text('XF-62 · D4, pour l’étape 2'), findsOneWidget);

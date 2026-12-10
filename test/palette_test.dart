@@ -208,4 +208,35 @@ void main() {
     expect(near.map((e) => e.paint.code), isNot(contains('70.950')));
     expect(colorDistance(0xFF000000, 0xFF000000), 0);
   });
+
+  // Ergonomics lot 12: what is to buy, what is only to link.
+
+  test('to buy: an empty pot is to buy, an owned equivalent is not', () async {
+    await addSwatch('XF-63');
+    await own('XF-63');
+    await stock.finishPot(await paintId('XF-63'));
+    expect((await review()).single.toBuy, isTrue);
+
+    await own('70.887');
+    await matches.savePersonal(
+      await paintId('XF-63'),
+      await paintId('70.887'),
+      MatchConfidence.close,
+    );
+    final r = (await review()).single;
+    expect(r.status, SwatchStatus.equivalent);
+    expect(r.toBuy, isFalse);
+  });
+
+  test('to buy: never a mix, two coats or a code without paint', () async {
+    for (final code in ['302 + 378 (50/50)', '99 PUIS 731', 'C215']) {
+      await palette.addSwatch(kitId: kitId, manualCode: code);
+    }
+    final reviews = await review();
+    expect([
+      for (final r in reviews) r.status,
+    ], everyElement(SwatchStatus.missing));
+    expect([for (final r in reviews) r.toBuy], [false, false, false]);
+    expect([for (final r in reviews) r.isUnlinkedCode], [false, false, true]);
+  });
 }

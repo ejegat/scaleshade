@@ -9,6 +9,7 @@ import '../../core/database/app_database.dart';
 import '../../core/utils/color_distance.dart';
 import '../catalog/catalog_repository.dart';
 import '../catalog/match_repository.dart';
+import '../reading/flag_table.dart' show isCoatsCode, isMixCode;
 import '../stock/pot_count.dart';
 
 /// Result of the comparison for one colour.
@@ -52,6 +53,20 @@ class SwatchReview {
 
   /// True when Eric picked the paint himself.
   bool get isChosen => swatch.paintId != null;
+
+  /// Nothing in stock and a catalogue paint to buy (ergonomics lot 12).
+  /// Never true for a mix, two coats or a code without a catalogue paint:
+  /// they have no [paint] (« Mélanges jamais comptés manquants »).
+  bool get toBuy => status == SwatchStatus.missing && paint != null;
+
+  /// A code the catalogue does not know (« C215 »), neither a mix nor two
+  /// coats: to link to the catalogue, not to buy (lot 12).
+  bool get isUnlinkedCode {
+    if (paint != null) return false;
+    // Codes are stored in capitals: "99 PUIS 731".
+    final code = swatch.manualCode.toLowerCase();
+    return !isMixCode(code) && !isCoatsCode(code);
+  }
 
   /// Colour shown on the swatch: the paint used, or the manual's one.
   int? get color => (paint ?? manualPaint)?.paint.color;

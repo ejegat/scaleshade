@@ -163,6 +163,19 @@ décisions ici (datées), et ne remonter dans `CLAUDE.md` que la règle courte. 
   (choix unique avec les couleurs), ligne en tête du panneau de l'étape, groupe « À monter sans attendre » dans
   « À prévoir » (3 étapes, sans l'étape en cours, puis « Voir les N étapes sans peinture » qui active le filtre).
   Une couleur avant montage manquante au stock n'est pas signalée dans ce lot (lot 12, « Bloquées »).
+- **Lot 12, étapes bloquées par une peinture à acheter (plan validé le 10/12/2026)** : aucune migration ;
+  `KitProgress` reçoit `toBuy` depuis `resolveScheme` (seule source, comme la liste d'achats). **À acheter**
+  (`SwatchReview.toBuy`) = statut manquant **et** une peinture du catalogue : jamais un mélange ni deux couches, ni
+  un code sans peinture (`isUnlinkedCode`, « à lier au catalogue », affiché à part, ne bloque rien ; confirmé par
+  Eric). Cela corrige « À prévoir », qui comptait mélanges et codes sans peinture comme manquants. **Atteignable**
+  = non terminée, étapes juste avant terminées (extrait de « prêt à monter »). **Bloquée** = atteignable et une
+  couleur de `dueOnArrival` est à acheter ; une étape bloquée n'est ni « sans peinture » ni « prête ». « Commandée »
+  (ligne dans « Commandé », « à la place » comprise) se décide à l'affichage : l'étape reste bloquée. Case de
+  l'arbre : « ✕ 99 » (« ✕ 2 » au-delà d'une couleur), camion si tout est commandé (« manque 99 » ne tient pas en
+  52 px ; accord d'Eric). Onglet « Bloquées » après « Assemblage seul » ; panneau : « Bloquée : il manque 99 (avant
+  montage) · 302 commandée » et « Voir la liste d'achats » ; « À prévoir » : ce que débloque chaque achat, calculé
+  sur les étapes bloquées (et non plus l'étape en cours et la suivante), trié par nombre d'étapes, 3 au plus puis
+  « et N autres » qui active le filtre.
 
 ## Variantes de schéma (détail : `docs/specs_variantes.md`)
 
