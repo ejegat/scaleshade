@@ -105,7 +105,7 @@ Règles clés :
 ## Base et fichiers (pièges transverses)
 
 - Après une modification de `lib/core/database/tables.dart` : `dart run build_runner build`, monter
-  `schemaVersion` (30 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
+  `schemaVersion` (31 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
   coupées pendant `onUpgrade`. Tester une migration sur une copie de la vraie base avant la tablette
   (`test/migration_test.dart`).
 - `KitStatus` est stocké par son nom (ajouter une valeur ne demande pas de migration).
@@ -129,7 +129,7 @@ Règles clés :
 ## Décisions en bref (détail : `docs/decisions.md` ; ne pas rediscuter sans Eric)
 
 - **Catalogue** : Vallejo, Tamiya, Mr. Hobby (codes `C28`), Revell Email Color (code = nombre seul, jamais lié à
-  une autre marque) : 2 115 peintures importées ; Humbrol (catalogue de départ seul). Correspondances sans références pivot (FS/RAL/RLM) ; en V1 :
+  une autre marque), Citadel (code = nom, nom affiché une fois : `paintNameAfterCode`) : 2 489 peintures importées ; Humbrol (catalogue de départ seul). Correspondances sans références pivot (FS/RAL/RLM) ; en V1 :
   perso + « teintes voisines » (indicatif).
 - **Stock** : un écran par ajout (« Suivant » / « Terminé ») ; ouverture d'un pot toujours manuelle.
 - **Achats (brique 8)** : liste **calculée, non stockée** = besoins (`resolveScheme` des maquettes en préparation ou
@@ -169,7 +169,7 @@ Anciens widgets : `PillButton` pour interrupteurs et choix dans une ligne seulem
 | --- | --- | --- |
 | 0 à 8 | Socle, catalogue et stock, maquettes, notice, découpage, palette, établi, lecture guidée (7a–7e), achats (8.1–8.4) | validées |
 | Ergonomie | lots 1 à 12 (liste : `docs/ergonomie.md`) | validés, build 15 (10/12/2026) |
-| Catalogue | catalogue complet (2 115 peintures, Revell compris), pastilles reliées au catalogue | livré (migrations 29 et 30) |
+| Catalogue | catalogue complet (2 489 peintures, Revell et Citadel compris), pastilles reliées au catalogue | livré (migrations 29 à 31), build 16 |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire |
 
 Suite, dans l'ordre convenu :
