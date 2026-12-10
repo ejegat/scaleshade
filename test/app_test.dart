@@ -98,6 +98,15 @@ void main() {
     );
     expect(scrollable.position.maxScrollExtent, 0);
     expect(top('Apprentissage') - top('Commandé'), greaterThan(80));
+    // Icons and labels are centred in the rail.
+    final railCentre = tester.getCenter(rail).dx;
+    for (final label in ['En cours', 'Stock', 'Apprentissage']) {
+      final text = find.descendant(of: rail, matching: find.text(label));
+      expect(
+        tester.getCenter(text).dx,
+        moreOrLessEquals(railCentre, epsilon: 1),
+      );
+    }
     // Every entry is at least 44 px high.
     for (final label in order.where(
       (l) => l != 'Maquettes' && l != 'Peintures',

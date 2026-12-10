@@ -172,6 +172,7 @@ Anciens widgets : `PillButton` pour interrupteurs et choix dans une ligne seulem
 | Ergonomie | lots 1 à 6 (bandeaux, Apprentissage, pastilles en zoom, notes à la pose, Commandé, avant / après montage) | livrés le 09/12/2026 |
 | Ergonomie | lot 7 renvois d'étape et « Sous-ensemble à part » | validé le 10/12/2026 (build 7) |
 | Ergonomie | lot 8 planning en arbre et séances par couleur (8a, 8b) | validé le 10/12/2026 (build 9) |
+| Ergonomie | lot 9 rail regroupé par famille (En cours, Réserve ; Peintures) | validé le 10/12/2026 (build 12) |
 | Catalogue | catalogue complet (2 115 peintures, Revell compris), migration 29 ; pastilles reliées, migration 30 | livré le 10/12/2026 (builds 10 et 11) |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire |
 

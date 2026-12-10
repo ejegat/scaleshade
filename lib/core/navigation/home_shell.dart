@@ -307,6 +307,7 @@ class _RailEntry extends StatelessWidget {
             minHeight: NuancierMetrics.minTouchTarget,
           ),
           child: Stack(
+            alignment: Alignment.topCenter,
             children: [
               if (selected)
                 const Positioned(

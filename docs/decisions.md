@@ -164,7 +164,7 @@ Technique de peinture, peindre une pièce que la notice ne peint pas, scan des c
   `lib/core/app_info.dart` (`appBuild` augmenté de 1 à chaque lot livré, reporté dans `pubspec.yaml`) ; date par
   `--dart-define=BUILD_DATE` (« dev » si absente), écrite avant chaque lancement VS Code par la tâche « build
   date » (`.vscode/tasks.json` → `.dart_tool/build_info.json`, lu par `launch.json`).
-- **Rail regroupé par famille** (lot 9, 10/12/2026, build 12) : deux familles à petit titre gris non cliquable,
+- **Rail regroupé par famille** (lot 9, 10/12/2026, build 12, validé sur la tablette) : deux familles à petit titre gris non cliquable,
   « Maquettes » (En cours, Réserve) puis « Peintures » (Stock, Catalogue, Achats, Commandé : ce que j'ai, ce qui
   existe, ce qui manque, ce qui arrive), Apprentissage en bas au-dessus de la version ; traits fins de 1 px.
   Sélection : trait orange de 3 px à gauche, icône et libellé blancs, plus de fond arrondi. Rail fait maison

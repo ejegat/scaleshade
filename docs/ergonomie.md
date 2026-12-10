@@ -7,7 +7,7 @@ Maquettes : copies dans `docs/screens/*_lot*.dc.html`.
 
 ## Lots livrés
 
-Lots 1 à 8 livrés et validés ; leur détail est dans `docs/decisions.md` et `docs/screens/`.
+Lots 1 à 9 livrés et validés ; leur détail est dans `docs/decisions.md` et `docs/screens/`.
 
 | Lot | Contenu | Livré | Repères |
 | --- | --- | --- | --- |
@@ -19,53 +19,7 @@ Lots 1 à 8 livrés et validés ; leur détail est dans `docs/decisions.md` et `
 | 6 | Peinture avant ou après montage, choix par couleur à la pose ; établi en trois temps | 09/12/2026, build 6 | `paintAfterStepId`, migration 25 → 26 |
 | 7 | Renvois d'étape saisis à la pose (outil « Étape », « ↩ 8 » de taille fixe), case « Sous-ensemble à part », rappel à l'établi ; marques de couleur déplaçables ; classe `step_ref` à l'export | 10/12/2026, build 7, validé | `StepLinks`, `startsSubassembly`, migration 26 → 27 ; `PastillesEtape_lot7.dc.html` |
 | 8 | Planning en arbre de montage déduit des renvois (Revell et Platz, sous-ensemble repris plusieurs fois), étapes terminées dans le désordre avec garde-fou, ordre de montage personnel ; filtre par couleur, séance d'une couleur, état « après l'étape N » | 10/12/2026, build 9, validé | `mountAfterStepId`, migration 27 → 28 ; `assembly_tree.dart`, `planning_view.dart`, `colour_session.dart` ; `Planning_lot8`, `PlanningAvance_lot8`, `Seance_lot8` |
-
-## Lot 9 — Rail regroupé par famille
-
-Codé le 10/12/2026 (build 12), à valider sur la tablette.
-
-Demandé par Eric le 10/12/2026. Constat : le rail (Apprentissage, Maquettes, Stock, Achats, Commandé, Catalogue)
-fait fourre-tout, sans ordre lisible. Proposition validée par Eric telle quelle : deux familles, Apprentissage
-en bas.
-
-```
-[logo]
-Maquettes            ← petit titre gris
-  En cours           (ex-« Maquettes »)
-  Réserve            (nouveau)
-────────
-Peintures            ← petit titre gris
-  Stock
-  Catalogue
-  Achats
-  Commandé  [n]
-   … espace …
-────────
-  Apprentissage
-  v1.0.0 · build · date
-```
-
-- [ ] **Titres de groupe** « Maquettes » et « Peintures » : petits libellés gris, même style que les titres de
-      filtres (« Type », « Marque », « État ») de l'écran Stock. Trait fin (1 px) entre les groupes, pas
-      d'encadré. Les titres ne sont pas cliquables.
-- [ ] **Ordre** : Maquettes → « En cours », « Réserve » ; Peintures → Stock, Catalogue, Achats, Commandé (ce que
-      j'ai, ce qui existe, ce qui manque, ce qui arrive). Achats et Commandé restent dans Peintures tant que la
-      liste d'achats ne contient pas de maquettes.
-- [ ] **Apprentissage** descend en bas du rail, au-dessus de la version, séparé par un trait fin.
-- [ ] **Sélection** : trait orange de 3 px sur le bord gauche + icône et libellé en blanc, à la place du fond
-      arrondi actuel (règle Nuancier : pas de pilule, orange réservé à la sélection et à l'action principale).
-      Les entrées non choisies restent gris clair. Zone de toucher ≥ 44 px par entrée.
-- [ ] **« Maquettes » devient « En cours »** : même écran qu'aujourd'hui, limité aux maquettes commencées.
-- [ ] **« Réserve »** : les boîtes achetées mais pas commencées. À vérifier au plan : existe-t-il déjà un état
-      de maquette (non commencée / en cours / terminée) ? Si oui, « Réserve » ouvre la liste des maquettes
-      filtrée sur « non commencée » (même écran, pas de nouvelle donnée) ; sinon, proposer le champ et la
-      migration. Commencer une maquette de la réserve la fait passer dans « En cours ». Où vont les maquettes
-      terminées : à trancher au plan.
-- [ ] **Chiffre de « Commandé »** conservé (lot 5), placé en haut à droite de l'icône.
-- [ ] Hauteur : le rail doit tenir sans défiler en paysage 1280×800 ; sinon réduire les espacements, pas les
-      zones de toucher.
-- [ ] Les bandeaux restent retirés en changeant d'entrée du rail (lot 1).
-- [ ] Mettre à jour `docs/screens.md` (rail), `docs/decisions.md`, et la maquette : le rail est dessiné dans `docs/screens/Etabli_lot10.dc.html`.
+| 9 | Rail regroupé par famille : « Maquettes » (En cours, Réserve) et « Peintures » (Stock, Catalogue, Achats, Commandé), Apprentissage en bas ; sélection par trait orange de 3 px ; terminées en onglet d'En cours ; « stock de boîtes » devient « réserve » | 10/12/2026, build 12, validé | `home_shell.dart`, `KitsScope` ; rail de `Etabli_lot10.dc.html` |
 
 ## Lot 10 — Établi refondu : on entre par le planning
 
