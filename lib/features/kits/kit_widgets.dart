@@ -29,8 +29,7 @@ class KitStatusChip extends StatelessWidget {
       KitStatus.finished => (AppColors.inStockText, Icons.check),
     };
     final text =
-        label ??
-        (status == KitStatus.notStarted ? 'Stock de boîtes' : status.label);
+        label ?? (status == KitStatus.notStarted ? 'En réserve' : status.label);
     return Align(
       alignment: Alignment.centerLeft,
       child: Semantics(

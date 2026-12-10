@@ -10,6 +10,7 @@ import 'package:scaleshade/app.dart';
 import 'package:scaleshade/core/database/app_database.dart';
 import 'package:scaleshade/core/database/database_provider.dart';
 import 'package:scaleshade/core/files/photo_store.dart';
+import 'package:scaleshade/core/navigation/home_shell.dart';
 import 'package:scaleshade/core/widgets/nuancier_buttons.dart';
 import 'package:scaleshade/features/parts/parts_repository.dart';
 import 'package:scaleshade/features/manual/annotations.dart';
@@ -52,27 +53,75 @@ void main() {
     addTearDown(() => disposeApp(tester));
   }
 
-  testWidgets('rail shows the four sections and opens Kits first', (
+  Future<void> tapRail(WidgetTester tester, String label) async {
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(HomeShell.railKey),
+        matching: find.text(label),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('rail groups its entries and opens on the kits in progress', (
     tester,
   ) async {
     await pumpApp(tester);
 
-    for (final label in ['Maquettes', 'Stock', 'Achats', 'Catalogue']) {
-      expect(find.widgetWithText(NavigationRail, label), findsOneWidget);
+    final rail = find.byKey(HomeShell.railKey);
+    double top(String label) => tester
+        .getTopLeft(find.descendant(of: rail, matching: find.text(label)))
+        .dy;
+    // Family titles, then entries in order; Apprentissage at the bottom.
+    final order = [
+      'Maquettes',
+      'En cours',
+      'Réserve',
+      'Peintures',
+      'Stock',
+      'Catalogue',
+      'Achats',
+      'Commandé',
+      'Apprentissage',
+    ];
+    for (var i = 1; i < order.length; i++) {
+      expect(top(order[i]), greaterThan(top(order[i - 1])), reason: order[i]);
     }
+    // The rail fits a 1280×800 tablet without scrolling, with room to spare
+    // for the Android bars.
+    final scroll = tester.widget<SingleChildScrollView>(
+      find.descendant(of: rail, matching: find.byType(SingleChildScrollView)),
+    );
+    expect(scroll.controller, isNull);
+    final scrollable = tester.state<ScrollableState>(
+      find.descendant(of: rail, matching: find.byType(Scrollable)),
+    );
+    expect(scrollable.position.maxScrollExtent, 0);
+    expect(top('Apprentissage') - top('Commandé'), greaterThan(80));
+    // Every entry is at least 44 px high.
+    for (final label in order.where(
+      (l) => l != 'Maquettes' && l != 'Peintures',
+    )) {
+      final entry = find.ancestor(
+        of: find.descendant(of: rail, matching: find.text(label)),
+        matching: find.byType(InkWell),
+      );
+      expect(tester.getSize(entry).height, greaterThanOrEqualTo(44));
+    }
+
     expect(
-      find.text(
-        '0 en cours · 0 en préparation · 0 dans le stock de boîtes · '
-        '0 terminée',
-      ),
+      find.text('0 en cours · 0 en préparation · 0 terminée'),
       findsOneWidget,
     );
+    await tapRail(tester, 'Réserve');
+    expect(find.text('0 boîte pas encore commencée'), findsOneWidget);
   });
 
   testWidgets('a new kit joins the box stash and a second one warns', (
     tester,
   ) async {
     await pumpApp(tester);
+    await tapRail(tester, 'Réserve');
 
     Future<void> fillKit() async {
       await tester.tap(find.text('Maquette'));
@@ -94,25 +143,17 @@ void main() {
     }
 
     await fillKit();
-    expect(find.text('Pas commencée · stock de boîtes'), findsOneWidget);
+    expect(find.text('Pas commencée · en réserve'), findsOneWidget);
     await tester.tap(find.text('Enregistrer'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text(
-        '0 en cours · 0 en préparation · 1 dans le stock de boîtes · '
-        '0 terminée',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('1 boîte pas encore commencée'), findsOneWidget);
     expect(find.text('Spitfire Mk.I'), findsOneWidget);
 
     // Same reference again: the duplicate alert shows up while typing.
     await fillKit();
     expect(
-      find.text(
-        'Cette référence est déjà dans votre stock de boîtes (1 exemplaire).',
-      ),
+      find.text('Cette référence est déjà dans votre réserve (1 exemplaire).'),
       findsOneWidget,
     );
     await tester.tap(find.text('Enregistrer et ouvrir la boîte'));
@@ -131,30 +172,27 @@ void main() {
     expect(find.text('Préparer la maquette'), findsNothing);
     await tester.tap(find.byTooltip('Retour'));
     await tester.pumpAndSettle();
-    expect(
-      find.text(
-        '0 en cours · 1 en préparation · 1 dans le stock de boîtes · '
-        '0 terminée',
-      ),
-      findsOneWidget,
-    );
+    // The opened box left the stash for "En cours".
+    expect(find.text('1 boîte pas encore commencée'), findsOneWidget);
 
-    // A kit of the box stash (listed after the one in preparation) is
-    // prepared from its manual.
-    await tester.tap(find.text('Spitfire Mk.I').last);
+    // A kit of the box stash is prepared from its manual.
+    await tester.tap(find.text('Spitfire Mk.I'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Préparer la maquette'));
     await tester.pumpAndSettle();
     expect(find.text('Préparer la maquette'), findsNothing);
     await tester.tap(find.byTooltip('Retour'));
     await tester.pumpAndSettle();
+    expect(find.text('0 boîte pas encore commencée'), findsOneWidget);
+    expect(find.textContaining('Aucune boîte en réserve.'), findsOneWidget);
+
+    // Both are now listed in "En cours".
+    await tapRail(tester, 'En cours');
     expect(
-      find.text(
-        '0 en cours · 2 en préparation · 0 dans le stock de boîtes · '
-        '0 terminée',
-      ),
+      find.text('0 en cours · 2 en préparation · 0 terminée'),
       findsOneWidget,
     );
+    expect(find.text('Spitfire Mk.I'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 
@@ -183,6 +221,7 @@ void main() {
           ),
         );
     await pumpApp(tester);
+    await tapRail(tester, 'Réserve');
     await tester.tap(find.text('Zero'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('7 Palette et bilan'));
@@ -269,6 +308,7 @@ void main() {
     await PartsRepository(db).addSprue(kitId, 'B', 14);
 
     await pumpApp(tester);
+    await tapRail(tester, 'Réserve');
     await tester.tap(find.text('Zero'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('6 Pastilles'));
@@ -524,6 +564,7 @@ void main() {
           ),
         );
     await pumpApp(tester);
+    await tapRail(tester, 'Réserve');
     await tester.tap(find.text('Zero'));
     await tester.pumpAndSettle();
     // The manual tab keeps the pages only.
@@ -595,6 +636,7 @@ void main() {
           ),
         );
     await pumpApp(tester);
+    await tapRail(tester, 'Réserve');
     await tester.tap(find.text('Zero'));
     await tester.pumpAndSettle();
     // The Notice tab leads on to the colours; the steps have their tab.
@@ -647,6 +689,7 @@ void main() {
           ),
         );
     await pumpApp(tester);
+    await tapRail(tester, 'Réserve');
     await tester.tap(find.text('Audi R8'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('4 Pièces'));
@@ -714,6 +757,7 @@ void main() {
           ),
         );
     await pumpApp(tester);
+    await tapRail(tester, 'Réserve');
 
     // Tapping a kit opens its manual; its form is behind "1 Fiche".
     await tester.tap(find.text('Tiger I'));
@@ -727,11 +771,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Retour'));
     await tester.pumpAndSettle();
+    // Now in progress, it left the stash for "En cours".
+    expect(find.text('Tiger I'), findsNothing);
+    await tapRail(tester, 'En cours');
     expect(
-      find.text(
-        '1 en cours · 0 en préparation · 0 dans le stock de boîtes · '
-        '0 terminée',
-      ),
+      find.text('1 en cours · 0 en préparation · 0 terminée'),
       findsOneWidget,
     );
 
@@ -755,7 +799,7 @@ void main() {
 
     await tester.tap(
       find.descendant(
-        of: find.byType(NavigationRail),
+        of: find.byKey(HomeShell.railKey),
         matching: find.text('Stock'),
       ),
     );
@@ -769,7 +813,7 @@ void main() {
     await pumpApp(tester);
     await tester.tap(
       find.descendant(
-        of: find.byType(NavigationRail),
+        of: find.byKey(HomeShell.railKey),
         matching: find.text('Catalogue'),
       ),
     );
@@ -813,7 +857,7 @@ void main() {
     await pumpApp(tester);
     await tester.tap(
       find.descendant(
-        of: find.byType(NavigationRail),
+        of: find.byKey(HomeShell.railKey),
         matching: find.text('Catalogue'),
       ),
     );
@@ -853,7 +897,7 @@ void main() {
     await pumpApp(tester);
     await tester.tap(
       find.descendant(
-        of: find.byType(NavigationRail),
+        of: find.byKey(HomeShell.railKey),
         matching: find.text('Catalogue'),
       ),
     );
@@ -884,7 +928,7 @@ void main() {
     await pumpApp(tester);
     await tester.tap(
       find.descendant(
-        of: find.byType(NavigationRail),
+        of: find.byKey(HomeShell.railKey),
         matching: find.text('Stock'),
       ),
     );
@@ -912,7 +956,7 @@ void main() {
     await pumpApp(tester);
     await tester.tap(
       find.descendant(
-        of: find.byType(NavigationRail),
+        of: find.byKey(HomeShell.railKey),
         matching: find.text('Stock'),
       ),
     );

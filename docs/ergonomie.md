@@ -22,6 +22,8 @@ Lots 1 à 8 livrés et validés ; leur détail est dans `docs/decisions.md` et `
 
 ## Lot 9 — Rail regroupé par famille
 
+Codé le 10/12/2026 (build 12), à valider sur la tablette.
+
 Demandé par Eric le 10/12/2026. Constat : le rail (Apprentissage, Maquettes, Stock, Achats, Commandé, Catalogue)
 fait fourre-tout, sans ordre lisible. Proposition validée par Eric telle quelle : deux familles, Apprentissage
 en bas.

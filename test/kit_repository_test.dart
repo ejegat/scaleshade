@@ -79,7 +79,7 @@ void main() {
     var kits = await repo.watchKits().first;
     expect(
       duplicateMessage(kits, manufacturer: 'tamiya'),
-      'Cette référence est déjà dans votre stock de boîtes (1 exemplaire).',
+      'Cette référence est déjà dans votre réserve (1 exemplaire).',
     );
     expect(
       duplicateMessage(kits, manufacturer: 'Revell'),
@@ -90,14 +90,14 @@ void main() {
     kits = await repo.watchKits().first;
     expect(
       duplicateMessage(kits, manufacturer: ''),
-      'Vous avez déjà cette maquette : 1 dans le stock de boîtes, 1 en cours.',
+      'Vous avez déjà cette maquette : 1 en réserve, 1 en cours.',
     );
 
     await add('C', status: KitStatus.preparing);
     kits = await repo.watchKits().first;
     expect(
       duplicateMessage(kits, manufacturer: ''),
-      'Vous avez déjà cette maquette : 1 dans le stock de boîtes, '
+      'Vous avez déjà cette maquette : 1 en réserve, '
       '1 en préparation, 1 en cours.',
     );
   });

@@ -245,7 +245,7 @@ class _PrepareBar extends ConsumerWidget {
     return _Bar(
       icon: Icons.inventory_2_outlined,
       text: const Text(
-        'Cette maquette est dans le stock de boîtes. Préparez-la quand '
+        'Cette maquette est dans la réserve. Préparez-la quand '
         'vous ouvrez la boîte : notice, couleurs, grappes et étapes.',
         style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
       ),

@@ -15,8 +15,13 @@ Quand un fichier `_lot` existe, il remplace la maquette d'origine du même écra
 - États : en stock / peinte `#E3F1EA` (texte `#1F5A3F`) ; équivalent proche `#E6EEF8` ; approchant ou partiel
   `#FBEFD6` ; manquant / bloquant `#FBE4E1` (texte `#8A231A`) ; à vérifier `#FBEBD9` (texte `#7A3A0C`).
 - Pastille = cercle numéroté de la teinte de la peinture. Pastille pré-placée à vérifier = contour pointillé orange.
-- Navigation principale : rail vertical sombre à gauche (Apprentissage, Maquettes, Stock, Achats, Commandé,
-  Catalogue), version et date du build en bas.
+- Navigation principale (lot 9, dessin : rail de `docs/screens/Etabli_lot10.dc.html`) : rail vertical sombre
+  à gauche, 112 px, regroupé par famille. Logo ; petit titre gris « Maquettes » (non cliquable) : En cours,
+  Réserve ; trait fin de 1 px ; « Peintures » : Stock, Catalogue, Achats, Commandé (chiffre en attente en haut à
+  droite de l'icône) ; espace ; trait fin ; Apprentissage ; version et date du build. Entrée choisie : trait
+  orange de 3 px sur le bord gauche, icône et libellé blancs (pas de fond arrondi) ; les autres en gris clair.
+  Entrées de 60 px (toucher ≥ 44 px) ; le rail tient sans défiler en 1280 × 800 (environ 605 px) et défile
+  seulement sur un écran plus bas. L'appli s'ouvre sur « En cours ».
 
 ### Style « Nuancier » (choisi par Eric le 07/12/2026)
 
@@ -64,7 +69,7 @@ passés au style « Nuancier » (07/12/2026).
 
 | Écran | Brique | Contenu clé |
 | --- | --- | --- |
-| Maquettes | 2 | liste des maquettes avec filtres par statut en onglets (Toutes, En cours, En préparation, Stock de boîtes, Terminées, avec leur nombre), statut de chaque maquette en étiquette (icône + trait), « + Maquette » ; toucher une maquette ouvre sa notice, ou sa Reprise si elle est en cours |
+| En cours, Réserve | 2, lot 9 | même écran de liste pour les deux entrées du rail. **En cours** : maquettes commencées, onglets Commencées (en préparation et en cours, par défaut), En préparation, Terminées, avec leur nombre ; « Gérer les marques ». **Réserve** : boîtes pas commencées, recherche seule, « + Maquette » (on ajoute une maquette à l'achat de la boîte) ; préparer une boîte la fait passer dans En cours. Statut de chaque maquette en étiquette (icône + trait, « En réserve » pour une boîte pas commencée) ; toucher une maquette ouvre sa notice, ou sa Reprise si elle est en cours |
 | Marques de maquettes | 2 | liste modifiable des fabricants de boîtes (« Gérer les marques ») |
 | Catalogue | 1, 5 | références par marque et gamme, correspondances perso (colonne « Corresp. ») |
 | Gérer le catalogue | 1 | ajout, modification, suppression de marques, gammes et références |

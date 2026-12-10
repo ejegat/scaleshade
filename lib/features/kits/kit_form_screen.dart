@@ -439,7 +439,7 @@ class _KitFormScreenState extends ConsumerState<KitFormScreen> {
                           const SizedBox(width: 10),
                           const KitStatusChip(
                             KitStatus.notStarted,
-                            label: 'Pas commencée · stock de boîtes',
+                            label: 'Pas commencée · en réserve',
                           ),
                         ],
                       )

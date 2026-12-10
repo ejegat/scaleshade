@@ -180,7 +180,7 @@ List<Kit> findDuplicates(
 }
 
 /// Alert shown on the kit form, e.g. "Cette référence est déjà dans votre
-/// stock de boîtes (1 exemplaire)." When the duplicates have another
+/// réserve (1 exemplaire)." When the duplicates have another
 /// manufacturer than [manufacturer], it names them so Eric checks the brand.
 String duplicateMessage(List<Kit> duplicates, {required String manufacturer}) {
   final brand = searchKey(manufacturer);
@@ -205,11 +205,11 @@ String duplicateMessage(List<Kit> duplicates, {required String manufacturer}) {
   final inProgress = count(KitStatus.inProgress);
   final finished = count(KitStatus.finished);
   if (preparing == 0 && inProgress == 0 && finished == 0) {
-    return 'Cette référence est déjà dans votre stock de boîtes '
+    return 'Cette référence est déjà dans votre réserve '
         '(${plural(stash, 'exemplaire')}).';
   }
   final parts = [
-    if (stash > 0) '$stash dans le stock de boîtes',
+    if (stash > 0) '$stash en réserve',
     if (preparing > 0) '$preparing en préparation',
     if (inProgress > 0) '$inProgress en cours',
     if (finished > 0) '$finished terminée${finished > 1 ? 's' : ''}',

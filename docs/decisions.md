@@ -164,3 +164,15 @@ Technique de peinture, peindre une pièce que la notice ne peint pas, scan des c
   `lib/core/app_info.dart` (`appBuild` augmenté de 1 à chaque lot livré, reporté dans `pubspec.yaml`) ; date par
   `--dart-define=BUILD_DATE` (« dev » si absente), écrite avant chaque lancement VS Code par la tâche « build
   date » (`.vscode/tasks.json` → `.dart_tool/build_info.json`, lu par `launch.json`).
+- **Rail regroupé par famille** (lot 9, 10/12/2026, build 12) : deux familles à petit titre gris non cliquable,
+  « Maquettes » (En cours, Réserve) puis « Peintures » (Stock, Catalogue, Achats, Commandé : ce que j'ai, ce qui
+  existe, ce qui manque, ce qui arrive), Apprentissage en bas au-dessus de la version ; traits fins de 1 px.
+  Sélection : trait orange de 3 px à gauche, icône et libellé blancs, plus de fond arrondi. Rail fait maison
+  (le `NavigationRail` de Flutter ne sait pas afficher de titres de groupe), 112 px comme la maquette ; il défile
+  seulement si l'écran est trop bas. Achats et Commandé restent dans Peintures tant que la liste d'achats ne
+  contient pas de maquettes.
+- **Réserve et En cours** (lot 9) : pas de nouvelle donnée, l'état `KitStatus` existant suffit. Réserve =
+  `notStarted` ; En cours = `preparing` et `inProgress` ; les **terminées** sont dans un onglet « Terminées »
+  d'En cours (pas d'entrée de rail à part). Le bouton « + Maquette » n'est que dans la Réserve. « Stock de
+  boîtes » devient « réserve » partout (étiquette « En réserve », alerte de doublon, barre « Préparer »), pour
+  ne pas confondre avec le stock de peintures.

@@ -12,7 +12,8 @@ abstract final class AppColors {
 
   // Navigation rail.
   static const rail = Color(0xFF1E2124);
-  static const railSelected = Color(0xFF3A3F44);
+  static const railDivider = Color(0xFF3A3F44);
+  static const railGroupTitle = Color(0xFF8E9297);
   static const railText = Color(0xFFB9BCC0);
   static const railTextSelected = Color(0xFFF4F2EE);
 

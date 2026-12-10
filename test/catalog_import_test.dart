@@ -191,10 +191,7 @@ void main() {
         (mercedes, '302'),
         (mercedes, 'C215'),
       ])
-        '$code@$kitId': await palette.addSwatch(
-          kitId: kitId,
-          manualCode: code,
-        ),
+        '$code@$kitId': await palette.addSwatch(kitId: kitId, manualCode: code),
     };
     final linked = await palette.addSwatch(
       kitId: mercedes,
