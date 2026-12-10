@@ -105,7 +105,7 @@ Règles clés :
 ## Base et fichiers (pièges transverses)
 
 - Après une modification de `lib/core/database/tables.dart` : `dart run build_runner build`, monter
-  `schemaVersion` (27 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
+  `schemaVersion` (28 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
   coupées pendant `onUpgrade`. Tester une migration sur une copie de la vraie base avant la tablette
   (`test/migration_test.dart`).
 - `KitStatus` est stocké par son nom (ajouter une valeur ne demande pas de migration).
@@ -140,9 +140,12 @@ Règles clés :
 - **Notice** : saisie guidée ; la pose automatique des couleurs est abandonnée ; décalcomanies ignorées en V1.
 - **Avant / après montage** (lot 6) : choix par couleur à la pose (« Avant » par défaut), report à une étape plus
   loin ; étape cible supprimée → étape de la pose ; établi en trois temps (avant / à assembler / après).
-- **Sous-ensembles et planning** (lot 7 validé, lot 8 à coder) : renvois d'étape saisis à la pose (outil « Étape ») ; une étape sans renvoi
-  suit la précédente, « Sous-ensemble à part » marque un début ; planning en arbre de montage, ordre de montage
-  personnel, étapes validables dans le désordre, séances par couleur (sans dates, une maquette à la fois).
+- **Sous-ensembles et planning** (lots 7 et 8 validés) : renvois d'étape saisis à la pose (outil « Étape ») ;
+  l'arbre se déduit des renvois (une étape démarre à part quand celle d'avant est reprise plus loin ; case
+  « Sous-ensemble à part » pour la Platz ; un sous-ensemble peut être repris plusieurs fois) ; onglet Planning de
+  l'écran 8, ordre de montage personnel (`mountAfterStepId`), étapes validables dans le désordre avec garde-fou,
+  « après montage » débloqué quand l'étape cible est terminée, séances par couleur (sans dates, une maquette à la
+  fois).
 - **Variantes** : écarts seulement (remplacer, scinder), 4 au plus, un seul schéma actif (`Kits.activeVariantId`).
 - **Après la V1** : technique de peinture, peindre une pièce que la notice ne peint pas, scan des codes-barres.
 
@@ -167,16 +170,15 @@ Anciens widgets : `PillButton` pour interrupteurs et choix dans une ligne seulem
 | 8 | Achats : 8.1 stock et consommables, 8.2 besoins, 8.3 liste calculée, 8.4 export | validée (08/12/2026) |
 | Ergonomie | lots 1 à 6 (bandeaux, Apprentissage, pastilles en zoom, notes à la pose, Commandé, avant / après montage) | livrés le 09/12/2026 |
 | Ergonomie | lot 7 renvois d'étape et « Sous-ensemble à part » | validé le 10/12/2026 (build 7) |
-| Ergonomie | lot 8 planning en arbre et séances par couleur | à faire (`docs/ergonomie.md`) |
+| Ergonomie | lot 8 planning en arbre et séances par couleur (8a, 8b) | validé le 10/12/2026 (build 9) |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire |
 
 Suite, dans l'ordre convenu :
-1. **Ergonomie, lot 8** (`docs/ergonomie.md`), quand Eric le lance.
-2. **Brique 9** : variantes (9a, 9b, 9c). À confirmer au début de la 9a : `baseScheme`, variante = couleur
+1. **Brique 9** : variantes (9a, 9b, 9c). À confirmer au début de la 9a : `baseScheme`, variante = couleur
    demandée, pastilles scindées numérotées 5a, 5b.
-3. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**
+2. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**
    marques et pièces dans l'écran de pose.
-4. **Reconstruction du catalogue** avec Revell Email Color (quand Eric le décide).
+3. **Reconstruction du catalogue** avec Revell Email Color (quand Eric le décide).
 
 En attente : ergonomie de la pose guidée (« un peu bizarre ») ; passage de `placement_screen` et de ses dialogues
 au style « Nuancier ».

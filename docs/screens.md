@@ -50,7 +50,8 @@ garder leur disposition et leurs textes, mais leur apparence est remplacée par 
 | 5 | Reprise | Reprise de la maquette | assemblage (étape N/total) et peinture (couleurs posées) côte à côte, « À faire maintenant » |
 | 6 | ArriveeEtape | Arrivée sur une étape | dialogue : couleurs non marquées peintes, « Elle est peinte » / « À peindre » ; rappels du lot 7 (« Reprend l'étape 8 : avoir le sous-ensemble prêt », « Sous-ensemble : ne continue pas l'étape précédente ») |
 | 7 | Etape | Étape en cours | page avec pastilles (peintes estompées + coche), rappels du lot 7 en tête du panneau, panneau en trois temps (à peindre avant / à assembler / à peindre après assemblage), cases par couleur de pièce, Pot ouvert / Pot terminé, Notes, Étape terminée |
-| 8 | PiecesPeintes | Pièces peintes et grappes | vue par grappe (états colorés), bascule Par couleur / Liste, filtre par pastille |
+| 8 | PiecesPeintes, Planning_lot8, PlanningAvance_lot8 | Pièces peintes et grappes | onglets Planning (par défaut) / Par grappe / Par couleur / Liste. **Planning** (lot 8) : filtre « Couleur » (pastilles, étapes sans la couleur estompées), arbre de montage défilant à l'horizontale (ligne principale en haut, sous-ensembles dessous avec « Sous-ensemble 6–8 » et « avancé », flèche vers chaque étape qui reprend ; case = numéro, ✓ si terminée, pastilles des couleurs ; en cours = cadre encre, choisie = anneau orange), légende, « Ton ordre de montage » et « Revenir à l'ordre de la notice » ; panneau de l'étape choisie (place dans l'arbre, couleurs avant / après montage avec « Séance », « même couleur à l'étape N », « Avancer le sous-ensemble 6–8 », « Marquer terminée », « Ouvrir l'étape N ») ou de la couleur filtrée (étapes, ce qui se peint ensemble, « Ouvrir la séance »). Autres vues : états peinte, bloquante, partielle, plus tard, **après l'étape N** (gris + icône), sans couleur |
+| 8b | Seance_lot8 | Séance d'une couleur | groupes Prêt à peindre (toutes étapes, « Tout marquer peint »), Après montage (grisé « après l'étape N » tant que l'étape n'est pas terminée), Déjà peint ; un toucher coche ou décoche, la pièce reste à sa place, bandeau « Annuler » ; marques sans pièce par étape, sans case ; pot de la couleur ; « Terminer la séance » |
 | 9 | Stock | Stock de peintures et consommables (**écran de référence du style Nuancier**) | recherche, filtres en onglets (peintures ou consommables, marque, pots), cartes (teinte, code, marque · nom, état), pots fermés et ouverts avec − / +, total (« vide » à 0), Ajouter |
 | 10 | AjoutStock | Ajouter au stock | marque et gamme en onglets, recherche de la référence (ou « Autre marque », ou un consommable nommé), pots fermés et ouverts (− valeur +), Terminé / Suivant |
 | 11 | Achats, Achats_lot5 | Liste d'achats (tablette) | « N à acheter », lignes par marque avec origine, Partager PDF/Markdown, panneau « Je ne trouve pas » ; plus de section « Commandé » |
@@ -73,15 +74,15 @@ passés au style « Nuancier » (07/12/2026).
 | Apprentissage | ergonomie lot 2 | `Apprentissage_lot2` : pages prêtes par maquette et au total, notices complètes, « Exporter N pages (.zip) » |
 | Pièces | 7c | onglet de la préparation : numérotation « Par grappe » ou « Numéro simple » ; ligne d'ajout d'une grappe (lettre suivante proposée, nombre de pièces, exemplaires) ; liste des grappes ; à droite, grille des pièces (inutilisée barrée, retirer, ajouter) |
 
-À venir : onglet Planning en arbre de montage et
-séance d'une couleur dans l'écran 8 (lot 8, `Planning_lot8`, `PlanningAvance_lot8`, `Seance_lot8`), écran Schémas
-(brique 9, `docs/specs_variantes.md`).
+À venir : écran Schémas (brique 9, `docs/specs_variantes.md`).
 
 ## Enchaînements
 
 - Préparation (revue le 06/12/2026) : 1 → 2 (import) → Tableau des couleurs → Pièces → 2b → 4 → Schémas et 3
   (schéma, palette, bilan) → Lancer la maquette.
-- À l'établi : 5 → 6 (si couleurs non peintes) → 7 ; 5 et 7 → 8.
+- À l'établi : 5 → 6 (si couleurs non peintes) → 7 ; 5 et 7 → 8 (Planning) → 8b (séance) ; « Ouvrir l'étape N »
+  du Planning → 6 → 7 sur n'importe quelle étape ; « Étape terminée » → étape suivante non terminée dans l'ordre
+  de montage personnel.
 - Stock : 9 → 10 (en boucle avec Suivant) → 9.
 - Lecture du tableau : 2 → Tableau des couleurs → 2 (les lignes validées deviennent des pastilles, écran 3).
 - Achats : 11 → partage → 12 ; « Je ne trouve pas » remplace la ligne par l'équivalent choisi ; « Commandé » fait

@@ -16,8 +16,9 @@ va dans `docs/decisions.md`). Maquettes : https://claude.ai/artifact/NZnAztg41jn
 | 5 | Écran « Commandé » séparé de la liste d'achats (chiffre sur le rail, réception par ligne ou par commande) ; export limité aux articles à acheter | 09/12/2026 | `Achats_lot5.dc.html`, `Commande_lot5.dc.html` |
 | 6 | Peinture avant ou après montage, choix par couleur à la pose ; établi en trois temps | 09/12/2026, build 6 | `paintAfterStepId`, migration 25 → 26 |
 | 7 | Renvois d'étape saisis à la pose (outil « Étape », « ↩ 8 » de taille fixe), case « Sous-ensemble à part », rappel à l'établi ; marques de couleur déplaçables ; classe `step_ref` à l'export | 10/12/2026, build 7, validé | `StepLinks`, `startsSubassembly`, migration 26 → 27 ; `PastillesEtape_lot7.dc.html` |
+| 8 | Planning en arbre de montage déduit des renvois (Revell et Platz, sous-ensemble repris plusieurs fois), étapes terminées dans le désordre avec garde-fou, ordre de montage personnel ; filtre par couleur, séance d'une couleur, état « après l'étape N » | 10/12/2026, build 9, validé | `mountAfterStepId`, migration 27 → 28 ; `assembly_tree.dart`, `planning_view.dart`, `colour_session.dart` ; `Planning_lot8`, `PlanningAvance_lot8`, `Seance_lot8` |
 
-## Lot 8 — Planning en arbre de montage et séances de peinture par couleur (écran 8)
+## Lot 8 — Planning en arbre de montage et séances de peinture par couleur (écran 8) — livré et validé le 10/12/2026
 
 Demandé par Eric le 09/12/2026, à faire après le lot 7. Constat : les étapes posées donnent tout ce qu'il faut pour
 s'organiser ; Eric veut voir la structure du montage, cliquer sur une étape, **anticiper** (peindre en une fois des
@@ -32,15 +33,15 @@ notices de **20 à 40 étapes**, le défilement horizontal convient.
 Maquettes dans `docs/screens/` : `Planning_lot8` (ordre de la notice, étape 8 choisie, « Marquer terminée »),
 `PlanningAvance_lot8` (6–8 avancé et terminé avant la 4, filtre H12), `Seance_lot8` (séance H12).
 
-- [ ] Écran 8 : nouvel onglet **« Planning »** à côté de « Par grappe | Par couleur | Liste » (ouvert par défaut ?
+- [x] Écran 8 : nouvel onglet **« Planning »** à côté de « Par grappe | Par couleur | Liste » (ouvert par défaut ?
       à trancher au plan). **Arbre de montage** : ligne principale en haut, sous-ensembles en dessous (renvois et
       « Sous-ensemble à part » du lot 7) avec une flèche vers l'étape qui les reprend. Chaque étape est une case
       cliquable : numéro de notice, petites pastilles de ses couleurs, état (terminée, en cours, à faire), choisie
       = contour orange. **Défilement horizontal** ; l'étape en cours est visible à l'ouverture.
-- [ ] Panneau de l'étape choisie : ses couleurs (avant / après montage), « même couleur à l'étape N »,
+- [x] Panneau de l'étape choisie : ses couleurs (avant / après montage), « même couleur à l'étape N »,
       « Avancer … après l'étape… » (si elle fait partie d'un sous-ensemble), « Ouvrir l'étape N », et
       **« Marquer terminée »** pour n'importe quelle étape, quel que soit l'ordre.
-- [ ] **Étapes terminées dans le désordre** (demandé par Eric le 10/12/2026) : Eric peut monter et valider
+- [x] **Étapes terminées dans le désordre** (demandé par Eric le 10/12/2026) : Eric peut monter et valider
       l'étape 8 avant la 4. L'avancement ne se lit plus « jusqu'à l'étape en cours » mais **étape par étape** :
       l'arbre montre la 8 terminée pendant que la 4 est en cours ; l'« étape en cours » de l'établi devient la
       première étape non terminée dans l'ordre de montage personnel, et « Ouvrir l'étape N » permet de travailler
@@ -48,26 +49,26 @@ Maquettes dans `docs/screens/` : `Planning_lot8` (ordre de la notice, étape 8 c
       ou étape reprise par un renvoi), l'appli le signale et propose de les valider aussi, sans bloquer. La
       question à l'arrivée sur une étape (couleurs non peintes) vaut pour toute étape ouverte, pas seulement la
       suivante.
-- [ ] **Filtre par couleur** au-dessus de l'arbre : fait ressortir les étapes qui utilisent cette couleur ; le
+- [x] **Filtre par couleur** au-dessus de l'arbre : fait ressortir les étapes qui utilisent cette couleur ; le
       panneau résume ce qui se peint ensemble et ouvre la séance.
-- [ ] **Ordre de montage personnel** : « Avancer 6–8 après l'étape… » déplace un sous-ensemble **en bloc** et ne
+- [x] **Ordre de montage personnel** : « Avancer 6–8 après l'étape… » déplace un sous-ensemble **en bloc** et ne
       propose que les places possibles (avant l'étape qui le reprend). Les étapes gardent leur numéro de notice
       (mention « avancé ») ; l'établi suit l'ordre personnel ; ligne « Ton ordre de montage » avec « Revenir à
       l'ordre de la notice ». Les reports « après montage » suivent leur étape.
-- [ ] **Séance d'une couleur** (depuis le filtre ou le panneau) en trois groupes : **Prêt à peindre** (couleur
+- [x] **Séance d'une couleur** (depuis le filtre ou le panneau) en trois groupes : **Prêt à peindre** (couleur
       « avant montage » non peinte, toutes étapes, y compris futures) ; **Après montage** (disponible dès que **l'étape
       cible est terminée**, quel que soit l'ordre ; sinon grisé avec « après l'étape N ») ; **Déjà peint**. Un toucher sur une
       pièce coche ou décoche cette couleur (plus de boîte de dialogue) ; une pièce cochée reste à sa place jusqu'à
       la fin de la séance ; « Tout marquer peint » (souligné) sur « Prêt à peindre », avec bandeau « Annuler » ;
       action principale « Terminer la séance ». Même coche qu'aujourd'hui (`PlacementColours.isPainted`) : l'établi
       voit ces pièces comme peintes en arrivant à leur étape (`dueOnArrival`, `arrival_dialog.dart`).
-- [ ] Marques de couleur sans pièce (`ColourMarks`) : visibles dans le panneau et la séance (« sous-ensemble,
+- [x] Marques de couleur sans pièce (`ColourMarks`) : visibles dans le panneau et la séance (« sous-ensemble,
       étape N »), sans case à cocher (lot 6).
-- [ ] Corriger aussi les autres vues de l'écran 8 pour le lot 6 : une couleur « après montage » dont l'étape
+- [x] Corriger aussi les autres vues de l'écran 8 pour le lot 6 : une couleur « après montage » dont l'étape
       cible n'est pas terminée n'est plus « plus tard » mais « après l'étape N » (nouvel état ou libellé, à trancher au plan ;
       la légende du panneau suit).
-- [ ] Données : arbre, filtre et séance sont calculés (`painted_parts.dart`, `KitProgress`) ; seul l'ordre de
+- [x] Données : arbre, filtre et séance sont calculés (`painted_parts.dart`, `KitProgress`) ; seul l'ordre de
       montage personnel ajoute un champ sur l'étape (vide = ordre de la notice), donc une migration. « Terminée »
       existe déjà par étape (`BuildStep`) : vérifier au plan tout ce qui suppose aujourd'hui une progression dans
       l'ordre (`KitProgress.current`, `dueOnArrival`, `blocking`, `meanwhile`, `upcoming`, Reprise).
-- [ ] Mettre à jour `lib/features/workbench/CLAUDE.md`, `docs/decisions.md` et `docs/screens.md` (écran 8).
+- [x] Mettre à jour `lib/features/workbench/CLAUDE.md`, `docs/decisions.md` et `docs/screens.md` (écran 8).

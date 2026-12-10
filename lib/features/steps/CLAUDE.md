@@ -11,3 +11,10 @@
   `stepReminders` (établi), `boxAround` / `scaledBox`. Cascade sur les deux étapes ; `mergeSteps` rattache les
   renvois à l'étape gardée (renvoi vers lui-même supprimé, case de la première étape) ; `splitZone` les répartit
   par le centre du cadre ; `hasOwnSteps` compte marques, renvois et cases.
+- Arbre de montage (lot 8, `assembly_tree.dart`, Dart pur, testé sur la Shelby et la Platz) : `assemblyTree(steps,
+  links)` → `AssemblyTree` (`mainLine`, `subassemblies` avec `takers` : un sous-ensemble peut être repris par
+  plusieurs étapes, `previousOf`, `takenUpAt`, `prerequisitesOf`, `blockOf`) ; règle dans `docs/decisions.md`.
+  `AssemblyOrder` : ordre personnel à partir de `BuildSteps.mountAfterStepId` (première étape d'un sous-ensemble,
+  version 28), `placesFor`, `manualPlaceOf`, `movedAfter`. `StepRepository.setStepsDone`, `setMountAfter`,
+  `resetMountOrder` / `restoreMountOrder` ; `releasePaintAfter` vide aussi les places vers une étape supprimée,
+  `mergeSteps` les passe sur l'étape gardée, `setStartsSubassembly(false)` vide la place.

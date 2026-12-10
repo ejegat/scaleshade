@@ -81,13 +81,19 @@ décisions ici (datées), et ne remonter dans `CLAUDE.md` que la règle courte. 
   `PageMarkers` et `ManualPages.verifiedAt` sont **gardées sans migration** (84 repères tracés à la main sur
   l'Audi, pages 2 et 3, toujours exportés en lecture seule).
 
-## Sous-ensembles et planning (lots 7 et 8 d'ergonomie, décidés le 09/12/2026 ; lot 7 livré et validé le 10/12/2026)
+## Sous-ensembles et planning (lots 7 et 8 d'ergonomie, décidés le 09/12/2026 ; lots 7 et 8 validés le 10/12/2026)
 
 - Les **renvois d'étape** imprimés sur la notice se saisissent à la pose (outil « Étape ») ; rien n'est deviné.
-- Une étape sans renvoi **suit directement celle d'avant** ; la case « Sous-ensemble à part » marque le début d'un
-  sous-ensemble. Un sous-ensemble va de cette étape jusqu'à l'étape reprise par un renvoi ; il peut être monté
-  n'importe où avant l'étape qui le reprend. L'étape qui suit un sous-ensemble repris continue la dernière étape
-  d'avant ce sous-ensemble. Une étape « Sous-ensemble à part » jamais reprise reste la suite de l'étape précédente.
+- **Structure déduite des renvois** (règle revue avec Eric le 10/12/2026 sur la Shelby : Revell imprime un renvoi
+  sur chaque étape qui assemble, sans case « Sous-ensemble à part ») : un renvoi dit que l'étape reprend l'étape
+  citée ; un renvoi vers l'étape juste avant continue la chaîne. Une étape continue le dernier assemblage resté
+  ouvert, **sauf s'il est repris par un renvoi plus loin** : elle part alors de pièces libres (4 reprise à 6, donc
+  5 démarre à part). La case « Sous-ensemble à part » fait toujours démarrer à part (notices Platz, où l'étape
+  d'avant n'est reprise nulle part) ; un sous-ensemble ainsi commencé et jamais repris reste la suite de l'étape
+  précédente. Une étape qui ne fait que reprendre continue celle commencée le plus tôt, les autres sont des
+  sous-ensembles qu'elle reprend. Un sous-ensemble peut être **repris par plusieurs étapes** (les quatre roues de
+  l'étape 16, montées à l'avant à 21 et à l'arrière à 22) : une flèche vers chacune, monté avant la première.
+  Un sous-ensemble se monte n'importe où avant l'étape qui le reprend.
 - Planning de l'écran 8 en **arbre de montage** (pas de grille couleurs × étapes), défilement horizontal (notices
   de 20 à 40 étapes) ; **ordre de montage personnel** par déplacement d'un sous-ensemble en bloc, numéros de notice
   gardés, établi qui suit cet ordre.
@@ -96,6 +102,20 @@ décisions ici (datées), et ne remonter dans `CLAUDE.md` que la règle courte. 
   des étapes de plus petit numéro (la 8 avant la 4). L'avancement se lit étape par étape ; une couleur « après
   montage » se débloque quand son étape cible est terminée, pas quand l'établi l'atteint dans l'ordre. Valider une
   étape dont dépendent des étapes non terminées : signalé, proposé, jamais bloqué.
+- **Lot 8, choix du plan (10/12/2026)** : deux sous-lots, 8a (arbre, panneau de l'étape, « Marquer terminée »
+  dans le désordre, ordre personnel, établi qui suit cet ordre) et 8b (filtre par couleur, séance, état « après
+  l'étape N »). Ordre personnel : `BuildSteps.mountAfterStepId` (version 28) sur la **première étape d'un
+  sous-ensemble** seulement, « monté juste après l'étape X », vide = ordre de la notice, sans clé étrangère ; une
+  place devenue impossible ou égale à celle de la notice se lit « ordre de la notice » ; supprimer l'étape X vide
+  le champ, une fusion le passe sur l'étape gardée, décocher la case le vide. Places proposées : les étapes de la
+  chaîne qui reprend le sous-ensemble, avant elle, à partir de l'étape en cours (place de la notice marquée
+  « notice »). Étape en cours = première non terminée dans l'ordre personnel ; « Étape terminée » mène à la
+  suivante non terminée. « Après montage » : disponible dès que l'étape cible est terminée ; bloquant à l'arrivée
+  seulement sur une étape montée sur elle. Garde-fou à « Marquer terminée » et « Étape terminée » : « L'étape 8
+  se monte sur les étapes 6 et 7, pas encore terminées », Annuler / Seulement l'étape 8 / Terminer 6, 7 et 8,
+  jamais bloquant, couleurs non cochées. Onglet Planning ouvert par défaut sur l'étape d'où l'on vient. Écran 8 :
+  nouvel état « après l'étape N » (option A : gris avec icône, « Après montage (étape à terminer) »). Séance : une
+  pièce cochée reste dans son groupe jusqu'à la fin ; marques sans pièce regroupées par étape, sans case.
 - **Lot 7, choix du plan (10/12/2026)** : table `StepLinks` avec la page du renvoi (une étape peut tenir sur
   deux pages) et `BuildSteps.startsSubassembly` (version 27). Le numéro « ↩ 8 » se lit de l'étape reprise ; un
   renvoi dont l'étape ne vient plus avant après renumérotation est gardé « à vérifier ». Fusion : renvois sur
