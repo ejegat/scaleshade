@@ -21,6 +21,7 @@ import '../palette/palette_review.dart';
 import '../placements/placement_repository.dart';
 import '../placements/placement_summary.dart' show frenchList;
 import '../placements/step_page_view.dart';
+import '../steps/step_links.dart';
 import '../steps/step_repository.dart';
 import 'arrival_dialog.dart';
 import '../shopping/purchase_list.dart';
@@ -44,12 +45,15 @@ Future<bool> arriveAtStep(
   // after an earlier step (ergonomics lot 6).
   final unpainted = progress.dueOnArrival(stepId);
   if (unpainted.isEmpty) return true;
+  final step = progress.steps.where((s) => s.step.id == stepId).firstOrNull;
   final painted = await showArrivalDialog(
     context,
     stepNumber: progress.numberOf(stepId),
     unpainted: unpainted,
     progress: progress,
     reviews: ref.read(swatchReviewsProvider(kitId)),
+    kitId: kitId,
+    step: step?.step,
   );
   if (painted == null) return false;
   if (painted.isNotEmpty) {
@@ -148,6 +152,7 @@ class _StepScreenState extends ConsumerState<StepScreen> {
         ref.watch(manualPagesProvider(widget.kitId)).value ??
         const <ManualPage>[];
     final store = ref.watch(photoStoreProvider).value;
+    final links = ref.watch(stepLinksProvider(widget.kitId)).value ?? const [];
     final index = progress.steps.indexWhere((s) => s.step.id == _stepId);
     if (kit == null || index < 0) return const Scaffold();
 
@@ -208,7 +213,22 @@ class _StepScreenState extends ConsumerState<StepScreen> {
                       ),
                     ),
                   ),
-                  SizedBox(width: 340, child: _panel(progress, step, reviews)),
+                  SizedBox(
+                    width: 340,
+                    child: _panel(
+                      progress,
+                      step,
+                      reviews,
+                      stepReminders(
+                        step: step.step,
+                        links: links,
+                        numberOfStep: {
+                          for (final s in progress.steps)
+                            s.step.id: s.step.number,
+                        },
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -392,6 +412,7 @@ class _StepScreenState extends ConsumerState<StepScreen> {
     KitProgress progress,
     StepWithZones step,
     Map<int, SwatchReview> reviews,
+    List<String> reminders,
   ) {
     final stepId = step.step.id;
     final before = progress.beforeOf(stepId);
@@ -424,6 +445,12 @@ class _StepScreenState extends ConsumerState<StepScreen> {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
+                // Ergonomics lot 7: sub-assemblies taken up, step apart.
+                for (final reminder in reminders)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: StepReminder(reminder),
+                  ),
                 if (before.isEmpty &&
                     after.isEmpty &&
                     marksAfter.isEmpty &&

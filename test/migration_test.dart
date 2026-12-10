@@ -8,10 +8,20 @@ import 'package:scaleshade/features/kits/kit_repository.dart';
 import 'package:scaleshade/features/palette/palette_repository.dart';
 import 'package:scaleshade/features/parts/parts_repository.dart';
 import 'package:scaleshade/features/placements/placement_repository.dart';
+import 'package:scaleshade/features/steps/step_links.dart';
 import 'package:scaleshade/features/steps/step_repository.dart';
+
+/// Back to version 26: no step references, no step starting apart.
+Future<void> _undo27(AppDatabase db) async {
+  await db.customStatement('DROP TABLE step_links');
+  await db.customStatement(
+    'ALTER TABLE build_steps DROP COLUMN starts_subassembly',
+  );
+}
 
 /// Back to version 25: no "paint after" step on colours and marks.
 Future<void> _undo26(AppDatabase db) async {
+  await _undo27(db);
   await db.customStatement(
     'ALTER TABLE placement_colours DROP COLUMN paint_after_step_id',
   );
@@ -791,4 +801,79 @@ void main() {
     );
     await db.close();
   });
+
+  test(
+    '26 → 27: step references, steps going on from the one before',
+    () async {
+      final file = File('${dir.path}/db.sqlite');
+      var db = AppDatabase(NativeDatabase(file));
+      final kitId = await KitRepository(db).addKit(
+        name: 'Shelby GT 350 H',
+        manufacturer: 'Revell',
+        reference: '07242',
+        scale: '1/24',
+        status: KitStatus.inProgress,
+      );
+      final pageId = await db
+          .into(db.manualPages)
+          .insert(
+            ManualPagesCompanion.insert(
+              kitId: kitId,
+              pageNumber: 6,
+              imagePath: 'p6.jpg',
+            ),
+          );
+      final steps = StepRepository(db);
+      await steps.addStep(kitId, pageId, (
+        left: 0,
+        top: 0,
+        width: 0.5,
+        height: 1,
+      ));
+      await steps.addStep(kitId, pageId, (
+        left: 0.5,
+        top: 0,
+        width: 0.5,
+        height: 1,
+      ));
+      final black = await PaletteRepository(db)
+          .addSwatch(kitId: kitId, manualCode: '302');
+      final first = (await steps.watchSteps(kitId).first).first.step;
+      await PlacementRepository(db).addColourMark(
+        stepId: first.id,
+        pageId: pageId,
+        swatchId: black,
+        left: 0.1,
+        top: 0.1,
+        width: 0.02,
+        height: 0.02,
+      );
+      await _undo27(db);
+      await db.customStatement('PRAGMA user_version = 26');
+      await db.close();
+
+      db = AppDatabase(NativeDatabase(file));
+      final steps2 = StepRepository(db);
+      final all = await steps2.watchSteps(kitId).first;
+      expect([for (final s in all) s.step.number], [1, 2]);
+      expect(all.every((s) => !s.step.startsSubassembly), isTrue);
+      expect(await StepLinkRepository(db).watchLinks(kitId).first, isEmpty);
+      expect(
+        await PlacementRepository(db).watchColourMarks(kitId).first,
+        hasLength(1),
+      );
+      // The new table works.
+      await StepLinkRepository(db).addLink(
+        stepId: all[1].step.id,
+        fromStepId: all[0].step.id,
+        pageId: pageId,
+        box: (left: 0.6, top: 0.2, width: 0.04, height: 0.03),
+      );
+      expect(
+        await StepLinkRepository(db).watchLinks(kitId).first,
+        hasLength(1),
+      );
+      await db.close();
+    },
+  );
 }

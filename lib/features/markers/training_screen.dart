@@ -117,7 +117,8 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
               'l’onglet Pastilles. Une page qui ne contient que le tableau des '
               'couleurs est prête quand le tableau n’a plus de ligne à '
               'vérifier. L’export contient les pages prêtes de toutes les '
-              'maquettes.',
+              'maquettes. Depuis la version 7, il contient aussi les renvois '
+              'd’étape (classe step_ref) : réexportez après les avoir posés.',
               style: TextStyle(
                 fontSize: 13,
                 height: 1.5,

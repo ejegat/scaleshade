@@ -7,7 +7,8 @@ import '../../core/widgets/pill_button.dart';
 
 /// "Pièce" tool of the placement screen: the declared sprues (the last one
 /// used stays chosen) and a number pad. Eric types 28, then touches the
-/// part's printed reference on the page.
+/// part's printed reference on the page. Also the pad of the "Étape" tool
+/// (ergonomics lot 7): no sprue, the step taken up shown as « ↩ 8 ».
 class PartKeypad extends StatelessWidget {
   const PartKeypad({
     super.key,
@@ -18,6 +19,9 @@ class PartKeypad extends StatelessWidget {
     required this.declared,
     required this.onSprue,
     required this.onKey,
+    this.placeholder = 'Numéro de la pièce',
+    this.hint,
+    this.enabled = true,
   });
 
   /// Sprues to choose from; empty for a kit in plain numbers.
@@ -39,6 +43,15 @@ class PartKeypad extends StatelessWidget {
   /// A key touched: a digit, "C" (clear) or "<" (last digit off); see
   /// [applyKey].
   final ValueChanged<String> onKey;
+
+  /// Shown while nothing is typed.
+  final String placeholder;
+
+  /// Small text at the right of the display (« étapes 1 à 8 »).
+  final String? hint;
+
+  /// False to grey the keys out (step 1 takes up no step).
+  final bool enabled;
 
   /// The number after [key] on [digits].
   static String applyKey(String digits, String key) => switch (key) {
@@ -113,7 +126,7 @@ class PartKeypad extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              reference ?? 'Numéro de la pièce',
+              reference ?? placeholder,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontFamily: empty ? null : AppFonts.title,
@@ -124,6 +137,17 @@ class PartKeypad extends StatelessWidget {
               ),
             ),
           ),
+          if (hint case final hint?)
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Text(
+                hint,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
           if (!empty && !declared)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -173,8 +197,13 @@ class PartKeypad extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
-          onTap: () => onKey(key),
-          child: SizedBox(height: 48, child: Center(child: label)),
+          onTap: enabled ? () => onKey(key) : null,
+          child: SizedBox(
+            height: 48,
+            child: Center(
+              child: Opacity(opacity: enabled ? 1 : 0.4, child: label),
+            ),
+          ),
         ),
       ),
     );

@@ -239,10 +239,40 @@ class BuildSteps extends Table {
   IntColumn get number => integer()();
   BoolColumn get isDone => boolean().withDefault(const Constant(false))();
 
+  /// The step starts a sub-assembly from loose parts instead of going on
+  /// from the step before (ergonomics lot 7).
+  BoolColumn get startsSubassembly =>
+      boolean().withDefault(const Constant(false))();
+
   @override
   List<Set<Column>> get uniqueKeys => [
     {kitId, number},
   ];
+}
+
+/// A step reference printed on the manual (ergonomics lot 7): the step
+/// [stepId] takes up the sub-assembly built at the earlier step
+/// [fromStepId] (circled ③, arrow « from step 3 »). Entered by hand with the
+/// « Étape » tool; nothing is guessed.
+class StepLinks extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// The step that takes the sub-assembly up.
+  IntColumn get stepId =>
+      integer().references(BuildSteps, #id, onDelete: KeyAction.cascade)();
+
+  /// The earlier step taken up.
+  IntColumn get fromStepId =>
+      integer().references(BuildSteps, #id, onDelete: KeyAction.cascade)();
+  IntColumn get pageId =>
+      integer().references(ManualPages, #id, onDelete: KeyAction.cascade)();
+
+  /// Box of the printed reference, in fractions of the page.
+  RealColumn get left => real()();
+  RealColumn get top => real()();
+  RealColumn get width => real()();
+  RealColumn get height => real()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
 /// Rectangle covering a step on one page. A step spanning two pages has two

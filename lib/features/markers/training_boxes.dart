@@ -39,6 +39,9 @@ enum TrainingSource {
 
   /// A mark of the colour table.
   colourTable,
+
+  /// A step reference of the guided entry (ergonomics lot 7).
+  stepLink,
 }
 
 typedef TrainingBox = ({MarkerKind kind, ZoneRect rect, TrainingSource source});
@@ -182,6 +185,9 @@ Future<Map<int, PageTraining>> kitTraining(AppDatabase db, int kitId) async {
   final marks = await (db.select(
     db.colourMarks,
   )..where((m) => m.pageId.isIn(pageIds))).get();
+  final links = await (db.select(
+    db.stepLinks,
+  )..where((l) => l.pageId.isIn(pageIds))).get();
   final placedRows = await (db.select(db.placements).join([
     innerJoin(db.parts, db.parts.id.equalsExp(db.placements.partId)),
   ])..where(db.placements.pageId.isIn(pageIds))).get();
@@ -218,6 +224,13 @@ Future<Map<int, PageTraining>> kitTraining(AppDatabase db, int kitId) async {
             kind: MarkerKind.colourMarker,
             rect: (left: m.left, top: m.top, width: m.width, height: m.height),
             source: TrainingSource.colourMark,
+          ),
+      for (final l in links)
+        if (l.pageId == page.id)
+          (
+            kind: MarkerKind.stepRef,
+            rect: (left: l.left, top: l.top, width: l.width, height: l.height),
+            source: TrainingSource.stepLink,
           ),
     ];
     final partsWithoutBox = <String>[];
@@ -352,6 +365,7 @@ final kitTrainingProvider = StreamProvider.family<Map<int, PageTraining>, int>((
       db.buildSteps,
       db.pageMarkers,
       db.colourMarks,
+      db.stepLinks,
       db.placements,
       db.placementLabels,
       db.parts,

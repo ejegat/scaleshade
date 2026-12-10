@@ -27,13 +27,20 @@ Affichage :
   la page. Les notes (`NotesLayer`, `manual/notes.dart`) couvrent la page entière (traits enregistrés dans le calque
   de la page, quelle que soit la zone) ; avec `notes` (`NotesInput`), le stylet écrit, `onTapPage` et les repères
   ne réagissent plus.
+- Renvois d'étape (lot 7) : `links` (`StepLinkLook` : renvoi, « ↩ 8 », à vérifier) ; cadre à l'encre à l'échelle
+  de la page (`_LinkFrame`), « ↩ 8 » de taille fixe au coin haut droit (`_LinkBadge`, couche à `1 / zoom`) ;
+  `highlightedMarkId` / `highlightedLinkId` en orange pendant un déplacement.
 
 Saisie guidée (7d-2) :
-- `placement_screen.dart` : outils « Peinture | Pièce | Notes » (`FilterTabs`), interrupteurs « Pastilles » et
+- `placement_screen.dart` : outils « Peinture | Pièce | Étape | Notes » (`FilterTabs`), interrupteurs « Pastilles » et
   « Mes notes » (`LabeledSwitch`) ; avec Notes, `NotesToolbar` en haut à gauche de la page et le panneau garde les
   couleurs de la notice. Liste de l'étape, « Étape vérifiée » passe à la suivante,
   « Reprendre l'étape », bouton « Pièces » vers l'onglet. « Toute l'étape après montage » sous le titre de la
   liste (le panneau fait 300 px : pas sur la ligne du titre) ; marque touchée → « Peindre après montage… ».
+  Outil Étape (lot 7) : `_stepDigits` sur `PartKeypad` (sans grappes, `placeholder`, `hint` « étapes 1 à N »,
+  `enabled`), `stepLinkRefusal` puis `StepLinkRepository.addLink` (`steps/step_links.dart`) ; renvoi touché →
+  Déplacer / Agrandir / Réduire / Retirer ; marque de couleur touchée → aussi « Déplacer le repère »
+  (`_movingMark`, `_movingLink`, `_stopMoving`). Panneau : `_LinkRow` par renvoi, `_SubassemblyBox`.
   Pas encore passé au style « Nuancier ».
 - `part_keypad.dart` (`PartKeypad.applyKey`) ; `colour_selector_dialog.dart` (`showColourSelector` →
   `ColoursChosen(swatchIds, paintAfter)` ou `PlacedActionChosen` ; lignes « Quand peindre » sous la grille,

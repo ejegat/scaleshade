@@ -34,6 +34,7 @@ const yoloClassNames = [
   'flag_tip',
   'decal_marker',
   'subassembly',
+  'step_ref',
 ];
 
 /// The label file of a page: one line `class cx cy w h` per box, clipped

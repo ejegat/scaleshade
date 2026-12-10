@@ -203,7 +203,25 @@ class StepRepository {
         _db.buildSteps.id.equalsExp(_db.placements.stepId),
       ),
     ])..where(_db.buildSteps.kitId.equals(kitId))).get();
-    return placed.isNotEmpty;
+    if (placed.isNotEmpty) return true;
+    // Colour marks, step references and sub-assemblies are Eric's too.
+    final stepIds = _db.selectOnly(_db.buildSteps)
+      ..addColumns([_db.buildSteps.id])
+      ..where(_db.buildSteps.kitId.equals(kitId));
+    final marked = await (_db.select(
+      _db.colourMarks,
+    )..where((m) => m.stepId.isInQuery(stepIds))).get();
+    if (marked.isNotEmpty) return true;
+    final linked = await (_db.select(
+      _db.stepLinks,
+    )..where((l) => l.stepId.isInQuery(stepIds))).get();
+    if (linked.isNotEmpty) return true;
+    final starts =
+        await (_db.select(_db.buildSteps)..where(
+              (s) => s.kitId.equals(kitId) & s.startsSubassembly.equals(true),
+            ))
+            .get();
+    return starts.isNotEmpty;
   }
 
   /// Replaces the kit's steps by the ones the reading proposes (zones by page
@@ -313,6 +331,24 @@ class StepRepository {
       await (_db.update(_db.colourMarks)
             ..where((m) => m.paintAfterStepId.equals(other.id)))
           .write(ColourMarksCompanion(paintAfterStepId: Value(keep.id)));
+      // Step references (lot 7): those of the merged step join the one
+      // kept, those taking it up take up the one kept; one that would take
+      // up its own step goes.
+      await (_db.update(_db.stepLinks)..where((l) => l.stepId.equals(other.id)))
+          .write(StepLinksCompanion(stepId: Value(keep.id)));
+      await (_db.update(_db.stepLinks)
+            ..where((l) => l.fromStepId.equals(other.id)))
+          .write(StepLinksCompanion(fromStepId: Value(keep.id)));
+      await (_db.delete(
+        _db.stepLinks,
+      )..where((l) => l.stepId.equalsExp(l.fromStepId))).go();
+      // The merged step starts a sub-assembly if the first of the two did.
+      final first = keep.number <= other.number ? keep : other;
+      await (_db.update(
+        _db.buildSteps,
+      )..where((s) => s.id.equals(keep.id))).write(
+        BuildStepsCompanion(startsSubassembly: Value(first.startsSubassembly)),
+      );
       await setStepVerified(keep.id, false);
       await (_db.delete(
         _db.buildSteps,
@@ -399,6 +435,17 @@ class StepRepository {
                 centre.isBiggerOrEqualValue(at),
           ))
           .write(ColourMarksCompanion(stepId: Value(newId)));
+      // Step references too (lot 7), by the centre of their box.
+      final linkCentre = horizontal
+          ? _db.stepLinks.top + _db.stepLinks.height / const Constant(2.0)
+          : _db.stepLinks.left + _db.stepLinks.width / const Constant(2.0);
+      await (_db.update(_db.stepLinks)..where(
+            (l) =>
+                l.stepId.equals(step.id) &
+                l.pageId.equals(zone.pageId) &
+                linkCentre.isBiggerOrEqualValue(at),
+          ))
+          .write(StepLinksCompanion(stepId: Value(newId)));
       await setStepVerified(step.id, false);
       ids.insert(ids.indexOf(step.id) + 1, newId);
       await _renumber(step.kitId, ids);

@@ -3304,8 +3304,29 @@ class $BuildStepsTable extends BuildSteps
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _startsSubassemblyMeta = const VerificationMeta(
+    'startsSubassembly',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, kitId, number, isDone];
+  late final GeneratedColumn<bool> startsSubassembly = GeneratedColumn<bool>(
+    'starts_subassembly',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("starts_subassembly" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kitId,
+    number,
+    isDone,
+    startsSubassembly,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3343,6 +3364,15 @@ class $BuildStepsTable extends BuildSteps
         isDone.isAcceptableOrUnknown(data['is_done']!, _isDoneMeta),
       );
     }
+    if (data.containsKey('starts_subassembly')) {
+      context.handle(
+        _startsSubassemblyMeta,
+        startsSubassembly.isAcceptableOrUnknown(
+          data['starts_subassembly']!,
+          _startsSubassemblyMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3372,6 +3402,10 @@ class $BuildStepsTable extends BuildSteps
         DriftSqlType.bool,
         data['${effectivePrefix}is_done'],
       )!,
+      startsSubassembly: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}starts_subassembly'],
+      )!,
     );
   }
 
@@ -3386,11 +3420,16 @@ class BuildStep extends DataClass implements Insertable<BuildStep> {
   final int kitId;
   final int number;
   final bool isDone;
+
+  /// The step starts a sub-assembly from loose parts instead of going on
+  /// from the step before (ergonomics lot 7).
+  final bool startsSubassembly;
   const BuildStep({
     required this.id,
     required this.kitId,
     required this.number,
     required this.isDone,
+    required this.startsSubassembly,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3399,6 +3438,7 @@ class BuildStep extends DataClass implements Insertable<BuildStep> {
     map['kit_id'] = Variable<int>(kitId);
     map['number'] = Variable<int>(number);
     map['is_done'] = Variable<bool>(isDone);
+    map['starts_subassembly'] = Variable<bool>(startsSubassembly);
     return map;
   }
 
@@ -3408,6 +3448,7 @@ class BuildStep extends DataClass implements Insertable<BuildStep> {
       kitId: Value(kitId),
       number: Value(number),
       isDone: Value(isDone),
+      startsSubassembly: Value(startsSubassembly),
     );
   }
 
@@ -3421,6 +3462,7 @@ class BuildStep extends DataClass implements Insertable<BuildStep> {
       kitId: serializer.fromJson<int>(json['kitId']),
       number: serializer.fromJson<int>(json['number']),
       isDone: serializer.fromJson<bool>(json['isDone']),
+      startsSubassembly: serializer.fromJson<bool>(json['startsSubassembly']),
     );
   }
   @override
@@ -3431,22 +3473,32 @@ class BuildStep extends DataClass implements Insertable<BuildStep> {
       'kitId': serializer.toJson<int>(kitId),
       'number': serializer.toJson<int>(number),
       'isDone': serializer.toJson<bool>(isDone),
+      'startsSubassembly': serializer.toJson<bool>(startsSubassembly),
     };
   }
 
-  BuildStep copyWith({int? id, int? kitId, int? number, bool? isDone}) =>
-      BuildStep(
-        id: id ?? this.id,
-        kitId: kitId ?? this.kitId,
-        number: number ?? this.number,
-        isDone: isDone ?? this.isDone,
-      );
+  BuildStep copyWith({
+    int? id,
+    int? kitId,
+    int? number,
+    bool? isDone,
+    bool? startsSubassembly,
+  }) => BuildStep(
+    id: id ?? this.id,
+    kitId: kitId ?? this.kitId,
+    number: number ?? this.number,
+    isDone: isDone ?? this.isDone,
+    startsSubassembly: startsSubassembly ?? this.startsSubassembly,
+  );
   BuildStep copyWithCompanion(BuildStepsCompanion data) {
     return BuildStep(
       id: data.id.present ? data.id.value : this.id,
       kitId: data.kitId.present ? data.kitId.value : this.kitId,
       number: data.number.present ? data.number.value : this.number,
       isDone: data.isDone.present ? data.isDone.value : this.isDone,
+      startsSubassembly: data.startsSubassembly.present
+          ? data.startsSubassembly.value
+          : this.startsSubassembly,
     );
   }
 
@@ -3456,13 +3508,14 @@ class BuildStep extends DataClass implements Insertable<BuildStep> {
           ..write('id: $id, ')
           ..write('kitId: $kitId, ')
           ..write('number: $number, ')
-          ..write('isDone: $isDone')
+          ..write('isDone: $isDone, ')
+          ..write('startsSubassembly: $startsSubassembly')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, kitId, number, isDone);
+  int get hashCode => Object.hash(id, kitId, number, isDone, startsSubassembly);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3470,7 +3523,8 @@ class BuildStep extends DataClass implements Insertable<BuildStep> {
           other.id == this.id &&
           other.kitId == this.kitId &&
           other.number == this.number &&
-          other.isDone == this.isDone);
+          other.isDone == this.isDone &&
+          other.startsSubassembly == this.startsSubassembly);
 }
 
 class BuildStepsCompanion extends UpdateCompanion<BuildStep> {
@@ -3478,17 +3532,20 @@ class BuildStepsCompanion extends UpdateCompanion<BuildStep> {
   final Value<int> kitId;
   final Value<int> number;
   final Value<bool> isDone;
+  final Value<bool> startsSubassembly;
   const BuildStepsCompanion({
     this.id = const Value.absent(),
     this.kitId = const Value.absent(),
     this.number = const Value.absent(),
     this.isDone = const Value.absent(),
+    this.startsSubassembly = const Value.absent(),
   });
   BuildStepsCompanion.insert({
     this.id = const Value.absent(),
     required int kitId,
     required int number,
     this.isDone = const Value.absent(),
+    this.startsSubassembly = const Value.absent(),
   }) : kitId = Value(kitId),
        number = Value(number);
   static Insertable<BuildStep> custom({
@@ -3496,12 +3553,14 @@ class BuildStepsCompanion extends UpdateCompanion<BuildStep> {
     Expression<int>? kitId,
     Expression<int>? number,
     Expression<bool>? isDone,
+    Expression<bool>? startsSubassembly,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (kitId != null) 'kit_id': kitId,
       if (number != null) 'number': number,
       if (isDone != null) 'is_done': isDone,
+      if (startsSubassembly != null) 'starts_subassembly': startsSubassembly,
     });
   }
 
@@ -3510,12 +3569,14 @@ class BuildStepsCompanion extends UpdateCompanion<BuildStep> {
     Value<int>? kitId,
     Value<int>? number,
     Value<bool>? isDone,
+    Value<bool>? startsSubassembly,
   }) {
     return BuildStepsCompanion(
       id: id ?? this.id,
       kitId: kitId ?? this.kitId,
       number: number ?? this.number,
       isDone: isDone ?? this.isDone,
+      startsSubassembly: startsSubassembly ?? this.startsSubassembly,
     );
   }
 
@@ -3534,6 +3595,9 @@ class BuildStepsCompanion extends UpdateCompanion<BuildStep> {
     if (isDone.present) {
       map['is_done'] = Variable<bool>(isDone.value);
     }
+    if (startsSubassembly.present) {
+      map['starts_subassembly'] = Variable<bool>(startsSubassembly.value);
+    }
     return map;
   }
 
@@ -3543,7 +3607,8 @@ class BuildStepsCompanion extends UpdateCompanion<BuildStep> {
           ..write('id: $id, ')
           ..write('kitId: $kitId, ')
           ..write('number: $number, ')
-          ..write('isDone: $isDone')
+          ..write('isDone: $isDone, ')
+          ..write('startsSubassembly: $startsSubassembly')
           ..write(')'))
         .toString();
   }
@@ -4100,6 +4165,562 @@ class StepZonesCompanion extends UpdateCompanion<StepZone> {
           ..write('height: $height, ')
           ..write('isProposed: $isProposed, ')
           ..write('isVerified: $isVerified')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $StepLinksTable extends StepLinks
+    with TableInfo<$StepLinksTable, StepLink> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StepLinksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _stepIdMeta = const VerificationMeta('stepId');
+  @override
+  late final GeneratedColumn<int> stepId = GeneratedColumn<int>(
+    'step_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES build_steps (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _fromStepIdMeta = const VerificationMeta(
+    'fromStepId',
+  );
+  @override
+  late final GeneratedColumn<int> fromStepId = GeneratedColumn<int>(
+    'from_step_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES build_steps (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _pageIdMeta = const VerificationMeta('pageId');
+  @override
+  late final GeneratedColumn<int> pageId = GeneratedColumn<int>(
+    'page_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES manual_pages (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _leftMeta = const VerificationMeta('left');
+  @override
+  late final GeneratedColumn<double> left = GeneratedColumn<double>(
+    'left',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _topMeta = const VerificationMeta('top');
+  @override
+  late final GeneratedColumn<double> top = GeneratedColumn<double>(
+    'top',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _widthMeta = const VerificationMeta('width');
+  @override
+  late final GeneratedColumn<double> width = GeneratedColumn<double>(
+    'width',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _heightMeta = const VerificationMeta('height');
+  @override
+  late final GeneratedColumn<double> height = GeneratedColumn<double>(
+    'height',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    stepId,
+    fromStepId,
+    pageId,
+    left,
+    top,
+    width,
+    height,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'step_links';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StepLink> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('step_id')) {
+      context.handle(
+        _stepIdMeta,
+        stepId.isAcceptableOrUnknown(data['step_id']!, _stepIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stepIdMeta);
+    }
+    if (data.containsKey('from_step_id')) {
+      context.handle(
+        _fromStepIdMeta,
+        fromStepId.isAcceptableOrUnknown(
+          data['from_step_id']!,
+          _fromStepIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_fromStepIdMeta);
+    }
+    if (data.containsKey('page_id')) {
+      context.handle(
+        _pageIdMeta,
+        pageId.isAcceptableOrUnknown(data['page_id']!, _pageIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pageIdMeta);
+    }
+    if (data.containsKey('left')) {
+      context.handle(
+        _leftMeta,
+        left.isAcceptableOrUnknown(data['left']!, _leftMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_leftMeta);
+    }
+    if (data.containsKey('top')) {
+      context.handle(
+        _topMeta,
+        top.isAcceptableOrUnknown(data['top']!, _topMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_topMeta);
+    }
+    if (data.containsKey('width')) {
+      context.handle(
+        _widthMeta,
+        width.isAcceptableOrUnknown(data['width']!, _widthMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_widthMeta);
+    }
+    if (data.containsKey('height')) {
+      context.handle(
+        _heightMeta,
+        height.isAcceptableOrUnknown(data['height']!, _heightMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_heightMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  StepLink map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StepLink(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      stepId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}step_id'],
+      )!,
+      fromStepId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}from_step_id'],
+      )!,
+      pageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}page_id'],
+      )!,
+      left: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}left'],
+      )!,
+      top: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}top'],
+      )!,
+      width: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}width'],
+      )!,
+      height: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}height'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $StepLinksTable createAlias(String alias) {
+    return $StepLinksTable(attachedDatabase, alias);
+  }
+}
+
+class StepLink extends DataClass implements Insertable<StepLink> {
+  final int id;
+
+  /// The step that takes the sub-assembly up.
+  final int stepId;
+
+  /// The earlier step taken up.
+  final int fromStepId;
+  final int pageId;
+
+  /// Box of the printed reference, in fractions of the page.
+  final double left;
+  final double top;
+  final double width;
+  final double height;
+  final DateTime createdAt;
+  const StepLink({
+    required this.id,
+    required this.stepId,
+    required this.fromStepId,
+    required this.pageId,
+    required this.left,
+    required this.top,
+    required this.width,
+    required this.height,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['step_id'] = Variable<int>(stepId);
+    map['from_step_id'] = Variable<int>(fromStepId);
+    map['page_id'] = Variable<int>(pageId);
+    map['left'] = Variable<double>(left);
+    map['top'] = Variable<double>(top);
+    map['width'] = Variable<double>(width);
+    map['height'] = Variable<double>(height);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  StepLinksCompanion toCompanion(bool nullToAbsent) {
+    return StepLinksCompanion(
+      id: Value(id),
+      stepId: Value(stepId),
+      fromStepId: Value(fromStepId),
+      pageId: Value(pageId),
+      left: Value(left),
+      top: Value(top),
+      width: Value(width),
+      height: Value(height),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory StepLink.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StepLink(
+      id: serializer.fromJson<int>(json['id']),
+      stepId: serializer.fromJson<int>(json['stepId']),
+      fromStepId: serializer.fromJson<int>(json['fromStepId']),
+      pageId: serializer.fromJson<int>(json['pageId']),
+      left: serializer.fromJson<double>(json['left']),
+      top: serializer.fromJson<double>(json['top']),
+      width: serializer.fromJson<double>(json['width']),
+      height: serializer.fromJson<double>(json['height']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'stepId': serializer.toJson<int>(stepId),
+      'fromStepId': serializer.toJson<int>(fromStepId),
+      'pageId': serializer.toJson<int>(pageId),
+      'left': serializer.toJson<double>(left),
+      'top': serializer.toJson<double>(top),
+      'width': serializer.toJson<double>(width),
+      'height': serializer.toJson<double>(height),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  StepLink copyWith({
+    int? id,
+    int? stepId,
+    int? fromStepId,
+    int? pageId,
+    double? left,
+    double? top,
+    double? width,
+    double? height,
+    DateTime? createdAt,
+  }) => StepLink(
+    id: id ?? this.id,
+    stepId: stepId ?? this.stepId,
+    fromStepId: fromStepId ?? this.fromStepId,
+    pageId: pageId ?? this.pageId,
+    left: left ?? this.left,
+    top: top ?? this.top,
+    width: width ?? this.width,
+    height: height ?? this.height,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  StepLink copyWithCompanion(StepLinksCompanion data) {
+    return StepLink(
+      id: data.id.present ? data.id.value : this.id,
+      stepId: data.stepId.present ? data.stepId.value : this.stepId,
+      fromStepId: data.fromStepId.present
+          ? data.fromStepId.value
+          : this.fromStepId,
+      pageId: data.pageId.present ? data.pageId.value : this.pageId,
+      left: data.left.present ? data.left.value : this.left,
+      top: data.top.present ? data.top.value : this.top,
+      width: data.width.present ? data.width.value : this.width,
+      height: data.height.present ? data.height.value : this.height,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StepLink(')
+          ..write('id: $id, ')
+          ..write('stepId: $stepId, ')
+          ..write('fromStepId: $fromStepId, ')
+          ..write('pageId: $pageId, ')
+          ..write('left: $left, ')
+          ..write('top: $top, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    stepId,
+    fromStepId,
+    pageId,
+    left,
+    top,
+    width,
+    height,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StepLink &&
+          other.id == this.id &&
+          other.stepId == this.stepId &&
+          other.fromStepId == this.fromStepId &&
+          other.pageId == this.pageId &&
+          other.left == this.left &&
+          other.top == this.top &&
+          other.width == this.width &&
+          other.height == this.height &&
+          other.createdAt == this.createdAt);
+}
+
+class StepLinksCompanion extends UpdateCompanion<StepLink> {
+  final Value<int> id;
+  final Value<int> stepId;
+  final Value<int> fromStepId;
+  final Value<int> pageId;
+  final Value<double> left;
+  final Value<double> top;
+  final Value<double> width;
+  final Value<double> height;
+  final Value<DateTime> createdAt;
+  const StepLinksCompanion({
+    this.id = const Value.absent(),
+    this.stepId = const Value.absent(),
+    this.fromStepId = const Value.absent(),
+    this.pageId = const Value.absent(),
+    this.left = const Value.absent(),
+    this.top = const Value.absent(),
+    this.width = const Value.absent(),
+    this.height = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  StepLinksCompanion.insert({
+    this.id = const Value.absent(),
+    required int stepId,
+    required int fromStepId,
+    required int pageId,
+    required double left,
+    required double top,
+    required double width,
+    required double height,
+    this.createdAt = const Value.absent(),
+  }) : stepId = Value(stepId),
+       fromStepId = Value(fromStepId),
+       pageId = Value(pageId),
+       left = Value(left),
+       top = Value(top),
+       width = Value(width),
+       height = Value(height);
+  static Insertable<StepLink> custom({
+    Expression<int>? id,
+    Expression<int>? stepId,
+    Expression<int>? fromStepId,
+    Expression<int>? pageId,
+    Expression<double>? left,
+    Expression<double>? top,
+    Expression<double>? width,
+    Expression<double>? height,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (stepId != null) 'step_id': stepId,
+      if (fromStepId != null) 'from_step_id': fromStepId,
+      if (pageId != null) 'page_id': pageId,
+      if (left != null) 'left': left,
+      if (top != null) 'top': top,
+      if (width != null) 'width': width,
+      if (height != null) 'height': height,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  StepLinksCompanion copyWith({
+    Value<int>? id,
+    Value<int>? stepId,
+    Value<int>? fromStepId,
+    Value<int>? pageId,
+    Value<double>? left,
+    Value<double>? top,
+    Value<double>? width,
+    Value<double>? height,
+    Value<DateTime>? createdAt,
+  }) {
+    return StepLinksCompanion(
+      id: id ?? this.id,
+      stepId: stepId ?? this.stepId,
+      fromStepId: fromStepId ?? this.fromStepId,
+      pageId: pageId ?? this.pageId,
+      left: left ?? this.left,
+      top: top ?? this.top,
+      width: width ?? this.width,
+      height: height ?? this.height,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (stepId.present) {
+      map['step_id'] = Variable<int>(stepId.value);
+    }
+    if (fromStepId.present) {
+      map['from_step_id'] = Variable<int>(fromStepId.value);
+    }
+    if (pageId.present) {
+      map['page_id'] = Variable<int>(pageId.value);
+    }
+    if (left.present) {
+      map['left'] = Variable<double>(left.value);
+    }
+    if (top.present) {
+      map['top'] = Variable<double>(top.value);
+    }
+    if (width.present) {
+      map['width'] = Variable<double>(width.value);
+    }
+    if (height.present) {
+      map['height'] = Variable<double>(height.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StepLinksCompanion(')
+          ..write('id: $id, ')
+          ..write('stepId: $stepId, ')
+          ..write('fromStepId: $fromStepId, ')
+          ..write('pageId: $pageId, ')
+          ..write('left: $left, ')
+          ..write('top: $top, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
@@ -9445,6 +10066,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ManualPagesTable manualPages = $ManualPagesTable(this);
   late final $BuildStepsTable buildSteps = $BuildStepsTable(this);
   late final $StepZonesTable stepZones = $StepZonesTable(this);
+  late final $StepLinksTable stepLinks = $StepLinksTable(this);
   late final $SpruesTable sprues = $SpruesTable(this);
   late final $PartsTable parts = $PartsTable(this);
   late final $PaletteSwatchesTable paletteSwatches = $PaletteSwatchesTable(
@@ -9479,6 +10101,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     manualPages,
     buildSteps,
     stepZones,
+    stepLinks,
     sprues,
     parts,
     paletteSwatches,
@@ -9548,6 +10171,27 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('step_zones', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'build_steps',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('step_links', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'build_steps',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('step_links', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'manual_pages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('step_links', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -13121,6 +13765,24 @@ final class $$ManualPagesTableReferences
     );
   }
 
+  static MultiTypedResultKey<$StepLinksTable, List<StepLink>>
+  _stepLinksRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.stepLinks,
+    aliasName: 'manual_pages__id__step_links__page_id',
+  );
+
+  $$StepLinksTableProcessedTableManager get stepLinksRefs {
+    final manager = $$StepLinksTableTableManager(
+      $_db,
+      $_db.stepLinks,
+    ).filter((f) => f.pageId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_stepLinksRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$PlacementsTable, List<Placement>>
   _placementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.placements,
@@ -13297,6 +13959,31 @@ class $$ManualPagesTableFilterComposer
           }) => $$StepZonesTableFilterComposer(
             $db: $db,
             $table: $db.stepZones,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> stepLinksRefs(
+    Expression<bool> Function($$StepLinksTableFilterComposer f) f,
+  ) {
+    final $$StepLinksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.stepLinks,
+      getReferencedColumn: (t) => t.pageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StepLinksTableFilterComposer(
+            $db: $db,
+            $table: $db.stepLinks,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -13588,6 +14275,31 @@ class $$ManualPagesTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> stepLinksRefs<T extends Object>(
+    Expression<T> Function($$StepLinksTableAnnotationComposer a) f,
+  ) {
+    final $$StepLinksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.stepLinks,
+      getReferencedColumn: (t) => t.pageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StepLinksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.stepLinks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> placementsRefs<T extends Object>(
     Expression<T> Function($$PlacementsTableAnnotationComposer a) f,
   ) {
@@ -13730,6 +14442,7 @@ class $$ManualPagesTableTableManager
           PrefetchHooks Function({
             bool kitId,
             bool stepZonesRefs,
+            bool stepLinksRefs,
             bool placementsRefs,
             bool colourMarksRefs,
             bool pageReadingsRefs,
@@ -13800,6 +14513,7 @@ class $$ManualPagesTableTableManager
               ({
                 kitId = false,
                 stepZonesRefs = false,
+                stepLinksRefs = false,
                 placementsRefs = false,
                 colourMarksRefs = false,
                 pageReadingsRefs = false,
@@ -13810,6 +14524,7 @@ class $$ManualPagesTableTableManager
                   db: db,
                   explicitlyWatchedTables: [
                     if (stepZonesRefs) db.stepZones,
+                    if (stepLinksRefs) db.stepLinks,
                     if (placementsRefs) db.placements,
                     if (colourMarksRefs) db.colourMarks,
                     if (pageReadingsRefs) db.pageReadings,
@@ -13864,6 +14579,26 @@ class $$ManualPagesTableTableManager
                                 table,
                                 p0,
                               ).stepZonesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'page_id',
+                          typedResults: items,
+                        ),
+                      if (stepLinksRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ManualPage,
+                          $ManualPagesTable,
+                          StepLink,
+                          $StepLinksTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ManualPagesTableReferences
+                              ._stepLinksRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ManualPagesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).stepLinksRefs,
                           currentColumn: 'id',
                           referencedColumn: 'page_id',
                           typedResults: items,
@@ -13991,6 +14726,7 @@ typedef $$ManualPagesTableProcessedTableManager =
       PrefetchHooks Function({
         bool kitId,
         bool stepZonesRefs,
+        bool stepLinksRefs,
         bool placementsRefs,
         bool colourMarksRefs,
         bool pageReadingsRefs,
@@ -14003,12 +14739,14 @@ typedef $$BuildStepsTableCreateCompanionBuilder = BuildStepsCompanion Function({
   required int kitId,
   required int number,
   Value<bool> isDone,
+  Value<bool> startsSubassembly,
 });
 typedef $$BuildStepsTableUpdateCompanionBuilder = BuildStepsCompanion Function({
   Value<int> id,
   Value<int> kitId,
   Value<int> number,
   Value<bool> isDone,
+  Value<bool> startsSubassembly,
 });
 
 final class $$BuildStepsTableReferences
@@ -14108,6 +14846,11 @@ class $$BuildStepsTableFilterComposer
 
   ColumnFilters<bool> get isDone => $composableBuilder(
     column: $table.isDone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get startsSubassembly => $composableBuilder(
+    column: $table.startsSubassembly,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -14234,6 +14977,11 @@ class $$BuildStepsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get startsSubassembly => $composableBuilder(
+    column: $table.startsSubassembly,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$KitsTableOrderingComposer get kitId {
     final $$KitsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -14275,6 +15023,11 @@ class $$BuildStepsTableAnnotationComposer
 
   GeneratedColumn<bool> get isDone =>
       $composableBuilder(column: $table.isDone, builder: (column) => column);
+
+  GeneratedColumn<bool> get startsSubassembly => $composableBuilder(
+    column: $table.startsSubassembly,
+    builder: (column) => column,
+  );
 
   $$KitsTableAnnotationComposer get kitId {
     final $$KitsTableAnnotationComposer composer = $composerBuilder(
@@ -14412,11 +15165,13 @@ class $$BuildStepsTableTableManager
                 Value<int> kitId = const Value.absent(),
                 Value<int> number = const Value.absent(),
                 Value<bool> isDone = const Value.absent(),
+                Value<bool> startsSubassembly = const Value.absent(),
               }) => BuildStepsCompanion(
                 id: id,
                 kitId: kitId,
                 number: number,
                 isDone: isDone,
+                startsSubassembly: startsSubassembly,
               ),
           createCompanionCallback:
               ({
@@ -14424,11 +15179,13 @@ class $$BuildStepsTableTableManager
                 required int kitId,
                 required int number,
                 Value<bool> isDone = const Value.absent(),
+                Value<bool> startsSubassembly = const Value.absent(),
               }) => BuildStepsCompanion.insert(
                 id: id,
                 kitId: kitId,
                 number: number,
                 isDone: isDone,
+                startsSubassembly: startsSubassembly,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -15041,6 +15798,558 @@ typedef $$StepZonesTableProcessedTableManager =
       (StepZone, $$StepZonesTableReferences),
       StepZone,
       PrefetchHooks Function({bool stepId, bool pageId})
+    >;
+typedef $$StepLinksTableCreateCompanionBuilder = StepLinksCompanion Function({
+  Value<int> id,
+  required int stepId,
+  required int fromStepId,
+  required int pageId,
+  required double left,
+  required double top,
+  required double width,
+  required double height,
+  Value<DateTime> createdAt,
+});
+typedef $$StepLinksTableUpdateCompanionBuilder = StepLinksCompanion Function({
+  Value<int> id,
+  Value<int> stepId,
+  Value<int> fromStepId,
+  Value<int> pageId,
+  Value<double> left,
+  Value<double> top,
+  Value<double> width,
+  Value<double> height,
+  Value<DateTime> createdAt,
+});
+
+final class $$StepLinksTableReferences
+    extends BaseReferences<_$AppDatabase, $StepLinksTable, StepLink> {
+  $$StepLinksTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $BuildStepsTable _stepIdTable(_$AppDatabase db) =>
+      db.buildSteps.createAlias('step_links__step_id__build_steps__id');
+
+  $$BuildStepsTableProcessedTableManager get stepId {
+    final $_column = $_itemColumn<int>('step_id')!;
+
+    final manager = $$BuildStepsTableTableManager(
+      $_db,
+      $_db.buildSteps,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_stepIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $BuildStepsTable _fromStepIdTable(_$AppDatabase db) =>
+      db.buildSteps.createAlias('step_links__from_step_id__build_steps__id');
+
+  $$BuildStepsTableProcessedTableManager get fromStepId {
+    final $_column = $_itemColumn<int>('from_step_id')!;
+
+    final manager = $$BuildStepsTableTableManager(
+      $_db,
+      $_db.buildSteps,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_fromStepIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ManualPagesTable _pageIdTable(_$AppDatabase db) =>
+      db.manualPages.createAlias('step_links__page_id__manual_pages__id');
+
+  $$ManualPagesTableProcessedTableManager get pageId {
+    final $_column = $_itemColumn<int>('page_id')!;
+
+    final manager = $$ManualPagesTableTableManager(
+      $_db,
+      $_db.manualPages,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_pageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$StepLinksTableFilterComposer
+    extends Composer<_$AppDatabase, $StepLinksTable> {
+  $$StepLinksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get left => $composableBuilder(
+    column: $table.left,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get top => $composableBuilder(
+    column: $table.top,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get width => $composableBuilder(
+    column: $table.width,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get height => $composableBuilder(
+    column: $table.height,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$BuildStepsTableFilterComposer get stepId {
+    final $$BuildStepsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.stepId,
+      referencedTable: $db.buildSteps,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BuildStepsTableFilterComposer(
+            $db: $db,
+            $table: $db.buildSteps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$BuildStepsTableFilterComposer get fromStepId {
+    final $$BuildStepsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fromStepId,
+      referencedTable: $db.buildSteps,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BuildStepsTableFilterComposer(
+            $db: $db,
+            $table: $db.buildSteps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ManualPagesTableFilterComposer get pageId {
+    final $$ManualPagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pageId,
+      referencedTable: $db.manualPages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ManualPagesTableFilterComposer(
+            $db: $db,
+            $table: $db.manualPages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$StepLinksTableOrderingComposer
+    extends Composer<_$AppDatabase, $StepLinksTable> {
+  $$StepLinksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get left => $composableBuilder(
+    column: $table.left,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get top => $composableBuilder(
+    column: $table.top,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get width => $composableBuilder(
+    column: $table.width,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get height => $composableBuilder(
+    column: $table.height,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$BuildStepsTableOrderingComposer get stepId {
+    final $$BuildStepsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.stepId,
+      referencedTable: $db.buildSteps,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BuildStepsTableOrderingComposer(
+            $db: $db,
+            $table: $db.buildSteps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$BuildStepsTableOrderingComposer get fromStepId {
+    final $$BuildStepsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fromStepId,
+      referencedTable: $db.buildSteps,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BuildStepsTableOrderingComposer(
+            $db: $db,
+            $table: $db.buildSteps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ManualPagesTableOrderingComposer get pageId {
+    final $$ManualPagesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pageId,
+      referencedTable: $db.manualPages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ManualPagesTableOrderingComposer(
+            $db: $db,
+            $table: $db.manualPages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$StepLinksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $StepLinksTable> {
+  $$StepLinksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<double> get left =>
+      $composableBuilder(column: $table.left, builder: (column) => column);
+
+  GeneratedColumn<double> get top =>
+      $composableBuilder(column: $table.top, builder: (column) => column);
+
+  GeneratedColumn<double> get width =>
+      $composableBuilder(column: $table.width, builder: (column) => column);
+
+  GeneratedColumn<double> get height =>
+      $composableBuilder(column: $table.height, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$BuildStepsTableAnnotationComposer get stepId {
+    final $$BuildStepsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.stepId,
+      referencedTable: $db.buildSteps,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BuildStepsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.buildSteps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$BuildStepsTableAnnotationComposer get fromStepId {
+    final $$BuildStepsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fromStepId,
+      referencedTable: $db.buildSteps,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BuildStepsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.buildSteps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ManualPagesTableAnnotationComposer get pageId {
+    final $$ManualPagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pageId,
+      referencedTable: $db.manualPages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ManualPagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.manualPages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$StepLinksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $StepLinksTable,
+          StepLink,
+          $$StepLinksTableFilterComposer,
+          $$StepLinksTableOrderingComposer,
+          $$StepLinksTableAnnotationComposer,
+          $$StepLinksTableCreateCompanionBuilder,
+          $$StepLinksTableUpdateCompanionBuilder,
+          (StepLink, $$StepLinksTableReferences),
+          StepLink,
+          PrefetchHooks Function({bool stepId, bool fromStepId, bool pageId})
+        > {
+  $$StepLinksTableTableManager(_$AppDatabase db, $StepLinksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StepLinksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$StepLinksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$StepLinksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> stepId = const Value.absent(),
+                Value<int> fromStepId = const Value.absent(),
+                Value<int> pageId = const Value.absent(),
+                Value<double> left = const Value.absent(),
+                Value<double> top = const Value.absent(),
+                Value<double> width = const Value.absent(),
+                Value<double> height = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => StepLinksCompanion(
+                id: id,
+                stepId: stepId,
+                fromStepId: fromStepId,
+                pageId: pageId,
+                left: left,
+                top: top,
+                width: width,
+                height: height,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int stepId,
+                required int fromStepId,
+                required int pageId,
+                required double left,
+                required double top,
+                required double width,
+                required double height,
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => StepLinksCompanion.insert(
+                id: id,
+                stepId: stepId,
+                fromStepId: fromStepId,
+                pageId: pageId,
+                left: left,
+                top: top,
+                width: width,
+                height: height,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$StepLinksTable, StepLink>(table),
+                  $$StepLinksTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({stepId = false, fromStepId = false, pageId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (stepId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.stepId,
+                            referencedTable: $$StepLinksTableReferences
+                                ._stepIdTable(db),
+                            referencedColumn: $$StepLinksTableReferences
+                                ._stepIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (fromStepId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.fromStepId,
+                            referencedTable: $$StepLinksTableReferences
+                                ._fromStepIdTable(db),
+                            referencedColumn: $$StepLinksTableReferences
+                                ._fromStepIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (pageId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.pageId,
+                            referencedTable: $$StepLinksTableReferences
+                                ._pageIdTable(db),
+                            referencedColumn: $$StepLinksTableReferences
+                                ._pageIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$StepLinksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $StepLinksTable,
+      StepLink,
+      $$StepLinksTableFilterComposer,
+      $$StepLinksTableOrderingComposer,
+      $$StepLinksTableAnnotationComposer,
+      $$StepLinksTableCreateCompanionBuilder,
+      $$StepLinksTableUpdateCompanionBuilder,
+      (StepLink, $$StepLinksTableReferences),
+      StepLink,
+      PrefetchHooks Function({bool stepId, bool fromStepId, bool pageId})
     >;
 typedef $$SpruesTableCreateCompanionBuilder = SpruesCompanion Function({
   Value<int> id,
@@ -20633,6 +21942,8 @@ class $AppDatabaseManager {
       $$BuildStepsTableTableManager(_db, _db.buildSteps);
   $$StepZonesTableTableManager get stepZones =>
       $$StepZonesTableTableManager(_db, _db.stepZones);
+  $$StepLinksTableTableManager get stepLinks =>
+      $$StepLinksTableTableManager(_db, _db.stepLinks);
   $$SpruesTableTableManager get sprues =>
       $$SpruesTableTableManager(_db, _db.sprues);
   $$PartsTableTableManager get parts =>

@@ -53,7 +53,7 @@ est `B28` ou `28`.
 
 Écran Pastilles (écran 4), en paysage : la notice à gauche, la zone de l'étape N mise en avant ; à droite,
 la palette et le pavé de saisie. On avance étape par étape (Étape précédente / suivante). Outils :
-**Peinture | Pièce | Notes** (lot 4) ; **Étape** à venir (lot 7, renvois d'étape et « Sous-ensemble à part »).
+**Peinture | Pièce | Étape | Notes** (Notes : lot 4 ; Étape : lot 7, renvois d'étape et « Sous-ensemble à part »).
 
 ### 5.1 Outil « Peinture » (anciennement « Pastille »)
 Eric touche une pastille de la palette (couleurs lues en 7b), puis touche **sur la notice le repère couleur
@@ -102,6 +102,29 @@ notes » pour voir la page nue.
 Avec l'outil Notes, le stylet dessine sur le calque d'annotations de la page (barre Stylo, Surligneur, Gomme,
 couleurs, Annuler posée sur la page) ; le doigt zoome. Traits d'épaisseur fixe à l'écran.
 
+### 5.8 Renvois d'étape et sous-ensembles (lot 7)
+Les notices redessinent un sous-ensemble monté plus tôt là où il est rattaché, avec son **renvoi** (③ cerclé,
+flèche « de l'étape 3 »). Avec l'outil **Étape**, Eric tape le numéro de l'étape reprise sur le pavé numérique
+(celui de l'outil Pièce, sans grappes ; « étapes 1 à N−1 » à droite), puis touche le renvoi imprimé : un renvoi
+est créé dans l'étape en cours, cadre carré de 4,5 % de la largeur de page centré sur le toucher. Le numéro reste
+tapé (un second renvoi est possible). Refus par un message : rien de tapé, étape inexistante (« Il n'y a pas
+d'étape 15 : la notice en compte 12. »), étape non antérieure (« … tapez un numéro de 1 à 8. ») ; à l'étape 1 le
+pavé est grisé. Rien n'est deviné.
+
+Sur la page : cadre fin à l'encre, à l'échelle de la page, et repère « ↩ 8 » (bloc encre, chiffres blancs) de
+taille fixe à l'écran au coin haut droit du cadre ; masqués par l'interrupteur « Pastilles ». Toucher un renvoi
+(outil Étape) : Déplacer (le toucher suivant le repose), Agrandir / Réduire le cadre, Retirer (avec « Annuler »).
+Les **marques de couleur** se déplacent de la même façon (« Déplacer le repère »). Un renvoi dont l'étape reprise
+ne vient plus avant (étapes renumérotées) est gardé, « à vérifier ».
+
+Panneau « Dans cette étape » : une ligne « ↩ 8 Reprend l'étape 8 » par renvoi (toucher = aller à l'étape 8,
+« Retirer »), puis la case **« Sous-ensemble à part »** (pas à l'étape 1) : l'étape part de pièces en vrac et ne
+continue pas la précédente. Une étape sans renvoi suit celle d'avant ; règle du planning : `docs/decisions.md`.
+
+Établi (étape en cours et question à l'arrivée) : « Reprend l'étape 8 : avoir le sous-ensemble prêt », et
+« Sous-ensemble : ne continue pas l'étape précédente » sur une étape cochée. L'ordre des étapes ne change pas
+(lot 8).
+
 ## 6. Données (drift)
 
 Migrations, `schemaVersion` + 1. Réutiliser les tables existantes chaque fois que possible (vérifier
@@ -123,11 +146,20 @@ Migrations, `schemaVersion` + 1. Réutiliser les tables existantes chaque fois q
   clé étrangère : une étape disparue, ou passée avant l'étape de la pose après renumérotation, se lit « fin de
   l'étape de la pose ». Migration : tout en « avant ».
 - `StepZones.isVerified` : booléen.
+- `StepLinks` (lot 7, version 27) : `stepId` (étape qui reprend), `fromStepId` (étape reprise), `pageId`,
+  rectangle (`left`, `top`, `width`, `height` en fractions de la page), `createdAt` ; clés étrangères en cascade
+  sur les deux étapes et la page. Le numéro affiché se lit de l'étape reprise (suit les renumérotations).
+- `BuildSteps.startsSubassembly` (lot 7) : « Sous-ensemble à part », faux par défaut.
 
 **Règles :**
 - Supprimer une étape supprime ses marques et ses poses (cascade) ; les couleurs reportées vers elle reviennent
   sur l'étape de leur pose, toujours après montage. Fusionner : les reports vers l'étape absorbée passent sur
   l'étape gardée.
+- Renvois (lot 7) : supprimer l'une des deux étapes supprime le renvoi. Fusionner : les renvois de l'étape
+  absorbée et ceux qui la reprenaient passent sur l'étape gardée, un renvoi qui se reprendrait lui-même est
+  supprimé, la case « Sous-ensemble à part » est celle de la première des deux. Couper : les renvois de la seconde
+  partie (centre du cadre) suivent la nouvelle étape. Renvois et case comptent comme saisie d'Eric
+  (`hasOwnSteps`).
 - Établi (lot 6) : l'étape se lit en trois temps, **À peindre avant** (couleurs « avant » de l'étape),
   **À assembler** (pièces posées, celles montées à nu signalées : sans couleur ou toutes « après »),
   **À peindre après assemblage** (couleurs reportées à l'étape, y compris depuis des étapes précédentes, et marques
@@ -143,7 +175,8 @@ Migrations, `schemaVersion` + 1. Réutiliser les tables existantes chaque fois q
 
 **Export (7e)** : seules les pages vérifiées (§5.5) sont exportées, en `.zip` au format YOLO, partagé par le
 menu Android. Boîtes : `step_number` (zones 7a), `colour_marker` (`ColourMarks`), `part_label`
-(`Placements`), et les repères du tableau des couleurs. Les notices restent chez Eric. Il se lance depuis
+(`Placements`), les repères du tableau des couleurs et, depuis le lot 7, `step_ref` (`StepLinks`, classe 7 ; les
+classes 0 à 6 ne bougent pas, réexporter les pages après la pose des renvois). Les notices restent chez Eric. Il se lance depuis
 l'**écran Apprentissage** (entrée du rail tout en haut, lot 2) : pages prêtes par maquette et au total, notices
 complètes (10 à 20 conseillées), ce qui reste à faire, « Exporter N pages (.zip) ». Une page de tableau seul est
 prête quand le tableau n'a plus de ligne à vérifier. Les repères tracés à la main avant le lot 2 restent exportés.

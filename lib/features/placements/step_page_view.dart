@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/app_database.dart'
-    show ColourMark, ManualPage, PlacementLabel, StepZone;
+    show ColourMark, ManualPage, PlacementLabel, StepLink, StepZone;
 import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/swatch_dot.dart';
@@ -12,6 +12,10 @@ import 'placement_repository.dart';
 
 /// Number and colour of a palette swatch, as drawn on the page.
 typedef SwatchLook = ({int number, int? color});
+
+/// A step reference as drawn on the page (ergonomics lot 7): « ↩ 8 », and
+/// whether it is to check (the step taken up no longer comes before).
+typedef StepLinkLook = ({StepLink link, String label, bool toCheck});
 
 /// The part of a manual page covered by one step (its zone), with the
 /// parts placed on it and their colours, and the colour marks boxed on it.
@@ -34,9 +38,13 @@ class StepPageView extends StatelessWidget {
     this.onTapLabel,
     this.marks = const [],
     this.onTapMark,
+    this.links = const [],
+    this.onTapLink,
     this.strokes = const [],
     this.notes,
     this.highlightedId,
+    this.highlightedMarkId,
+    this.highlightedLinkId,
     this.compact = false,
     this.showOverlays = true,
   });
@@ -67,6 +75,11 @@ class StepPageView extends StatelessWidget {
   final List<ColourMark> marks;
   final ValueChanged<ColourMark>? onTapMark;
 
+  /// Step references of this step on this page: their box follows the page,
+  /// their « ↩ 8 » keeps its size on screen.
+  final List<StepLinkLook> links;
+  final ValueChanged<StepLink>? onTapLink;
+
   /// Smaller, half-transparent placed parts, so the printed page stays
   /// readable while Eric enters the step (placement screen).
   final bool compact;
@@ -82,6 +95,10 @@ class StepPageView extends StatelessWidget {
 
   /// Placed part drawn with an outline (being moved).
   final int? highlightedId;
+
+  /// Colour mark or step reference being moved (« Déplacer »).
+  final int? highlightedMarkId;
+  final int? highlightedLinkId;
 
   /// A page with an unknown size is shown as A4 portrait.
   double get _pageRatio {
@@ -139,7 +156,17 @@ class StepPageView extends StatelessWidget {
           size: size,
           child: _MarkBox(
             look: looks[mark.swatchId],
+            highlighted: mark.id == highlightedMarkId,
             onTap: onTapMark == null ? null : () => onTapMark!(mark),
+          ),
+        ),
+      for (final look in links)
+        _LinkFrame.positioned(
+          link: look.link,
+          size: size,
+          child: _LinkFrame(
+            highlighted: look.link.id == highlightedLinkId,
+            onTap: onTapLink == null ? null : () => onTapLink!(look.link),
           ),
         ),
       // Placed parts keep their size on screen whatever the zoom: only
@@ -152,6 +179,13 @@ class StepPageView extends StatelessWidget {
           ),
         ),
       ),
+      // « ↩ 8 » keeps its size on screen; its corner follows the page.
+      if (links.isNotEmpty)
+        Positioned.fill(
+          child: Builder(
+            builder: (context) => _linkBadges(size, 1 / ZoomScope.of(context)),
+          ),
+        ),
     ];
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -191,6 +225,30 @@ class StepPageView extends StatelessWidget {
               ...overlays,
         ],
       ),
+    );
+  }
+
+  /// The « ↩ 8 » of the step references, at [scale] of their full size,
+  /// above the top right corner of their box.
+  Widget _linkBadges(Size size, double scale) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        for (final look in links)
+          Positioned(
+            left: (look.link.left + look.link.width) * size.width,
+            top: look.link.top * size.height - _LinkBadge.height * scale,
+            child: Transform.scale(
+              scale: scale,
+              alignment: Alignment.topLeft,
+              child: _LinkBadge(
+                label: look.label,
+                toCheck: look.toCheck,
+                onTap: onTapLink == null ? null : () => onTapLink!(look.link),
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -588,7 +646,11 @@ class _ColourDot extends StatelessWidget {
 /// marker, never a fill, so the marker stays readable; its swatch number
 /// sits small at the top right corner.
 class _MarkBox extends StatelessWidget {
-  const _MarkBox({required this.look, required this.onTap});
+  const _MarkBox({
+    required this.look,
+    required this.onTap,
+    this.highlighted = false,
+  });
 
   /// Room around the box that still catches a touch.
   static const double margin = 8;
@@ -611,11 +673,16 @@ class _MarkBox extends StatelessWidget {
   final SwatchLook? look;
   final VoidCallback? onTap;
 
+  /// Being moved: outlined in orange, as a placed part.
+  final bool highlighted;
+
   @override
   Widget build(BuildContext context) {
     final paint = look?.color == null ? null : Color(look!.color!);
     // A white or very light paint would vanish in its white halo.
-    final colour = paint == null || paint.computeLuminance() > 0.8
+    final colour = highlighted
+        ? AppColors.accent
+        : paint == null || paint.computeLuminance() > 0.8
         ? AppColors.textSecondary
         : paint;
     return Semantics(
@@ -650,6 +717,99 @@ class _MarkBox extends StatelessWidget {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Box of a step reference (ergonomics lot 7): an ink outline at the scale
+/// of the page, around the printed circled number.
+class _LinkFrame extends StatelessWidget {
+  const _LinkFrame({required this.onTap, this.highlighted = false});
+
+  static const double margin = 8;
+
+  static Widget positioned({
+    required StepLink link,
+    required Size size,
+    required _LinkFrame child,
+  }) {
+    return Positioned(
+      left: link.left * size.width - margin,
+      top: link.top * size.height - margin,
+      width: link.width * size.width + 2 * margin,
+      height: link.height * size.height + 2 * margin,
+      child: child,
+    );
+  }
+
+  final VoidCallback? onTap;
+  final bool highlighted;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.translucent,
+      child: Padding(
+        padding: const EdgeInsets.all(margin),
+        child: IgnorePointer(
+          child: CustomPaint(
+            painter: _OutlinePainter(
+              highlighted ? AppColors.accent : AppColors.text,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// « ↩ 8 »: ink block, white figures (charte « Nuancier »); « à vérifier »
+/// colours when the step taken up no longer comes before.
+class _LinkBadge extends StatelessWidget {
+  const _LinkBadge({
+    required this.label,
+    required this.toCheck,
+    required this.onTap,
+  });
+
+  static const double height = 26;
+
+  final String label;
+  final bool toCheck;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: onTap != null,
+      label: 'Renvoi $label',
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Opacity(
+          opacity: 0.9,
+          child: Container(
+            height: height,
+            padding: const EdgeInsets.symmetric(horizontal: 7),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: toCheck ? AppColors.toCheck : AppColors.text,
+              borderRadius: BorderRadius.circular(4),
+              border: toCheck ? Border.all(color: AppColors.toCheckText) : null,
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: toCheck ? AppColors.toCheckText : AppColors.surface,
+              ),
+            ),
+          ),
         ),
       ),
     );

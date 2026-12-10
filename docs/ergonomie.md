@@ -15,41 +15,7 @@ va dans `docs/decisions.md`). Maquettes : https://claude.ai/artifact/NZnAztg41jn
 | 4 | Notes prises pendant la pose (outils « Peinture \| Pièce \| Notes », barre de notes sur la page) ; onglet Notice réduit à l'import ; notes modifiables à l'établi ; traits d'épaisseur fixe | 09/12/2026, build 4 | `lib/features/manual/notes.dart` ; `Pastilles_notes_lot4.dc.html`, `Notice_lot4.dc.html` |
 | 5 | Écran « Commandé » séparé de la liste d'achats (chiffre sur le rail, réception par ligne ou par commande) ; export limité aux articles à acheter | 09/12/2026 | `Achats_lot5.dc.html`, `Commande_lot5.dc.html` |
 | 6 | Peinture avant ou après montage, choix par couleur à la pose ; établi en trois temps | 09/12/2026, build 6 | `paintAfterStepId`, migration 25 → 26 |
-
-## Lot 7 — Renvois d'étape et sous-ensembles dans la saisie des pastilles
-
-Demandé par Eric le 09/12/2026. Constat : certaines étapes (souvent des sous-ensembles : échappement, rétroviseurs,
-aileron) pourraient être montées bien plus tôt que leur numéro, par exemple en même temps que des pièces de même
-couleur d'une étape antérieure. Les notices dessinent déjà les dépendances : un sous-ensemble fait plus tôt
-réapparaît là où il est rattaché, avec son renvoi (③ cerclé, flèche « de l'étape 3 »). Eric veut **d'abord saisir
-ces renvois pendant la pose**, puis construire le planning dessus (lot 8). Rien n'est deviné.
-Maquette : `docs/screens/PastillesEtape_lot7.dc.html`.
-
-- [ ] Écran Pastilles : nouvel outil **« Étape »**, outils **« Peinture | Pièce | Étape | Notes »**. Avec « Étape »,
-      Eric tape le numéro de l'étape reprise sur le pavé numérique (le même que l'outil Pièce), puis touche
-      **le renvoi imprimé** sur la notice : un **renvoi** est créé dans l'étape en cours (« reprend l'étape 8 »).
-      Refusé avec un message clair si le numéro n'existe pas ou n'est pas antérieur à l'étape en cours. Un renvoi
-      se déplace et se supprime comme une marque de couleur.
-- [ ] Affichage du renvoi sur la page : petit repère carré « ↩ 8 », taille fixe à l'écran (comme les pastilles du
-      lot 3), masqué avec l'interrupteur « Pastilles ». Le cadre du renvoi reste à l'échelle de la page (il encadre
-      un élément imprimé).
-- [ ] Panneau « Dans cette étape » : ligne « Reprend l'étape 8 » par renvoi (toucher = aller à l'étape 8), et case
-      **« Sous-ensemble à part »** : l'étape part de pièces en vrac et ne continue pas la précédente. Une étape sans
-      renvoi suit directement celle d'avant (règle d'Eric) ; seule la case marque le début d'un sous-ensemble.
-- [ ] Établi (étape en cours, arrivée sur une étape) : rappel « Reprend l'étape 8 : avoir le sous-ensemble prêt »,
-      et sur une étape « Sous-ensemble à part », la mention « Sous-ensemble : ne continue pas l'étape précédente ».
-      Aucun changement d'ordre à ce lot.
-- [ ] Données (proposition, à confirmer au plan ; vérifier les noms réels des tables d'étapes, `paintAfterStepId`
-      pointe sur une étape) : nouvelle table `StepLinks` (`id`, `stepId` = étape qui reprend, `fromStepId` = étape
-      reprise, rectangle `x`, `y`, `w`, `h` en fractions de la page, `createdAt`), suppression en cascade avec l'une
-      ou l'autre étape ; booléen `startsSubassembly` sur l'étape (faux par défaut). Migration `schemaVersion` + 1,
-      sans effet sur les données existantes. Étapes fusionnées : renvois rattachés à l'étape gardée.
-- [ ] Règle des sous-ensembles pour le lot 8 : déjà notée dans `docs/decisions.md` (« Sous-ensembles et
-      planning ») ; rien à coder ici.
-- [ ] Export d'apprentissage : à trancher au plan, ajout ou non d'une classe `step_ref` pour les renvois (change le
-      format du `.zip`, à signaler dans l'écran Apprentissage si oui).
-- [ ] Mettre à jour `docs/specs_lecture_auto.md` (§5, §6), `docs/decisions.md`, les `CLAUDE.md` de `placements`,
-      `steps` et `workbench`.
+| 7 | Renvois d'étape saisis à la pose (outil « Étape », « ↩ 8 » de taille fixe), case « Sous-ensemble à part », rappel à l'établi ; marques de couleur déplaçables ; classe `step_ref` à l'export | 10/12/2026, build 7 | `StepLinks`, `startsSubassembly`, migration 26 → 27 ; `PastillesEtape_lot7.dc.html` |
 
 ## Lot 8 — Planning en arbre de montage et séances de peinture par couleur (écran 8)
 

@@ -21,7 +21,8 @@
   lectures ne sont plus lues.
 - `training_export.dart` (7e-2) : pages prêtes de **toutes** les maquettes ; `.zip` Ultralytics (`data.yaml`,
   `images/`, `labels/` `classe cx cy l h`, `pages.csv` pour séparer les notices entre entraînement et validation
-  sur le PC ; colonne `checked` = `markers` si vérifiée à la main, sinon `entry`), classe = `MarkerKind.index` ;
+  sur le PC ; colonne `checked` = `markers` si vérifiée à la main, sinon `entry`), classe = `MarkerKind.index`
+  (`stepRef` = 7, renvois `StepLinks` du lot 7, source `TrainingSource.stepLink` ; ajouter une classe à la fin) ;
   écrit dans un isolate (`archive`), partagé par `share_plus`.
 - Repère de pièce trouvé à la pose : voir `placements/label_box.dart`.
 - Détecteur à venir (§7 de `docs/specs_lecture_auto.md`) : il proposera marques et pièces dans l'écran de pose.

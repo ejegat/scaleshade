@@ -81,7 +81,7 @@ décisions ici (datées), et ne remonter dans `CLAUDE.md` que la règle courte. 
   `PageMarkers` et `ManualPages.verifiedAt` sont **gardées sans migration** (84 repères tracés à la main sur
   l'Audi, pages 2 et 3, toujours exportés en lecture seule).
 
-## Sous-ensembles et planning (lots 7 et 8 d'ergonomie, décidés le 09/12/2026, à coder)
+## Sous-ensembles et planning (lots 7 et 8 d'ergonomie, décidés le 09/12/2026 ; lot 7 livré le 10/12/2026)
 
 - Les **renvois d'étape** imprimés sur la notice se saisissent à la pose (outil « Étape ») ; rien n'est deviné.
 - Une étape sans renvoi **suit directement celle d'avant** ; la case « Sous-ensemble à part » marque le début d'un
@@ -96,6 +96,13 @@ décisions ici (datées), et ne remonter dans `CLAUDE.md` que la règle courte. 
   des étapes de plus petit numéro (la 8 avant la 4). L'avancement se lit étape par étape ; une couleur « après
   montage » se débloque quand son étape cible est terminée, pas quand l'établi l'atteint dans l'ordre. Valider une
   étape dont dépendent des étapes non terminées : signalé, proposé, jamais bloqué.
+- **Lot 7, choix du plan (10/12/2026)** : table `StepLinks` avec la page du renvoi (une étape peut tenir sur
+  deux pages) et `BuildSteps.startsSubassembly` (version 27). Le numéro « ↩ 8 » se lit de l'étape reprise ; un
+  renvoi dont l'étape ne vient plus avant après renumérotation est gardé « à vérifier ». Fusion : renvois sur
+  l'étape gardée, renvoi vers lui-même supprimé, case de la première des deux étapes ; coupe : par le centre du
+  cadre. Les marques de couleur se déplacent désormais comme les renvois (« Déplacer », demandé par Eric). Rappel à
+  l'établi sans mention « pas encore terminée » (Eric : à l'établi, l'étape reprise est déjà terminée). Export
+  d'apprentissage : classe `step_ref` ajoutée en 7, les classes existantes gardent leur numéro.
 
 ## Variantes de schéma (détail : `docs/specs_variantes.md`)
 

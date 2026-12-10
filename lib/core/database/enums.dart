@@ -43,4 +43,8 @@ enum MarkerKind {
 
   /// A sub-assembly number (large bold number with no frame): set aside.
   subassembly,
+
+  /// A step reference (circled ③, arrow « from step 3 »): the step takes up
+  /// a sub-assembly built earlier (ergonomics lot 7, [StepLinks]).
+  stepRef,
 }

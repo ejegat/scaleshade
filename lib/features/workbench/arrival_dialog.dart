@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/nuancier_buttons.dart';
@@ -6,7 +7,9 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/swatch_dot.dart';
 import '../palette/palette_review.dart';
+import '../../core/database/app_database.dart' show BuildStep;
 import '../placements/placement_repository.dart';
+import '../steps/step_links.dart';
 import 'kit_progress.dart';
 
 /// Screen 6: arriving on a step whose colours are not all ticked painted.
@@ -18,6 +21,8 @@ Future<Set<int>?> showArrivalDialog(
   required List<PlacedSwatch> unpainted,
   required KitProgress progress,
   required Map<int, SwatchReview> reviews,
+  required int kitId,
+  BuildStep? step,
 }) {
   return showDialog<Set<int>>(
     context: context,
@@ -26,34 +31,54 @@ Future<Set<int>?> showArrivalDialog(
       unpainted: unpainted,
       progress: progress,
       reviews: reviews,
+      kitId: kitId,
+      step: step,
     ),
   );
 }
 
-class _ArrivalDialog extends StatefulWidget {
+class _ArrivalDialog extends ConsumerStatefulWidget {
   const _ArrivalDialog({
     required this.stepNumber,
     required this.unpainted,
     required this.progress,
     required this.reviews,
+    required this.kitId,
+    required this.step,
   });
 
   final int stepNumber;
+
+  /// The step arrived at, for its reminders (ergonomics lot 7).
+  final int kitId;
+  final BuildStep? step;
   final List<PlacedSwatch> unpainted;
   final KitProgress progress;
   final Map<int, SwatchReview> reviews;
 
   @override
-  State<_ArrivalDialog> createState() => _ArrivalDialogState();
+  ConsumerState<_ArrivalDialog> createState() => _ArrivalDialogState();
 }
 
-class _ArrivalDialogState extends State<_ArrivalDialog> {
+class _ArrivalDialogState extends ConsumerState<_ArrivalDialog> {
   /// Answer per colour: true "Elle est peinte", false "À peindre".
   final _answers = <int, bool>{};
 
   @override
   Widget build(BuildContext context) {
     final count = widget.unpainted.length;
+    // Sub-assemblies taken up, step starting apart (ergonomics lot 7).
+    final links = ref.watch(stepLinksProvider(widget.kitId)).value ?? const [];
+    final reminders = switch (widget.step) {
+      final step? => stepReminders(
+        step: step,
+        links: links,
+        numberOfStep: {
+          for (final s in widget.progress.steps) s.step.id: s.step.number,
+        },
+      ),
+      null => const <String>[],
+    };
     return AlertDialog(
       icon: const Icon(
         Icons.format_paint_outlined,
@@ -79,6 +104,11 @@ class _ArrivalDialogState extends State<_ArrivalDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            for (final reminder in reminders)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: StepReminder(reminder),
+              ),
             const Text(
               'Oubli de cocher, ou pièce à peindre avant l’assemblage ?',
               textAlign: TextAlign.center,
@@ -157,6 +187,38 @@ class _ArrivalDialogState extends State<_ArrivalDialog> {
             label: 'À peindre',
             selected: _answers[id] == false,
             onTap: () => setState(() => _answers[id] = false),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A reminder of the step (ergonomics lot 7): « Reprend l'étape 8 : avoir
+/// le sous-ensemble prêt ». Ink outline, nothing to tick.
+class StepReminder extends StatelessWidget {
+  const StepReminder(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: AppColors.text, width: 1.5),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.call_merge, size: 20, color: AppColors.text),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(fontSize: 14, color: AppColors.text),
+            ),
           ),
         ],
       ),

@@ -84,13 +84,14 @@ Commandes : `flutter pub get` ; `dart run build_runner build` ; `dart format .` 
 | Marque d'achat | `PurchaseMark` | commandé (`orderedAt`, à la place de `insteadOfPaintId`), article libre (`addedByHand`), note | une peinture ou un libellé |
 | Maquette | `Kit` | nom, marque, référence, échelle, statut, numérotation des pièces (`partNumbering`) | pages, étapes, grappes, pièces, pastilles |
 | Page de notice | `ManualPage` | numéro, image, calque d'annotations | une maquette |
-| Étape | `BuildStep` | numéro, terminée | zones `StepZones` (une par page) |
+| Étape | `BuildStep` | numéro, terminée, sous-ensemble à part (`startsSubassembly`) | zones `StepZones` (une par page) |
 | Grappe | `Sprue` | nom (lettre ou nom libre), nb de pièces, exemplaires, ordre | une maquette |
 | Pièce | `Part` | numéro, grappe (ou aucune), nom affiché (`B12`, `26`), inutilisée | une maquette |
 | Pastille | `PaletteSwatch` | numéro, code de la notice, schéma | une maquette, une peinture |
 | Pose | `Placement` | position du repère de la pièce sur la page | une étape, une page, une pièce |
 | Couleur de pose | `PlacementColour` | **peinte oui/non**, peinte après l'étape (`paintAfterStepId`, vide = avant montage) | une pose, une pastille (une pose peut n'en avoir aucune) |
 | Marque de couleur | `ColourMark` | boîte du repère couleur imprimé, `paintAfterStepId` | une étape, une page, une pastille |
+| Renvoi d'étape | `StepLink` | boîte du renvoi imprimé (③ cerclé) ; l'étape reprend un sous-ensemble | une étape, l'étape reprise, une page |
 
 Règles clés :
 - Catalogue séparé du stock (l'appli connaît des peintures non possédées, pour proposer des équivalents).
@@ -104,7 +105,7 @@ Règles clés :
 ## Base et fichiers (pièges transverses)
 
 - Après une modification de `lib/core/database/tables.dart` : `dart run build_runner build`, monter
-  `schemaVersion` (26 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
+  `schemaVersion` (27 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
   coupées pendant `onUpgrade`. Tester une migration sur une copie de la vraie base avant la tablette
   (`test/migration_test.dart`).
 - `KitStatus` est stocké par son nom (ajouter une valeur ne demande pas de migration).
@@ -139,7 +140,7 @@ Règles clés :
 - **Notice** : saisie guidée ; la pose automatique des couleurs est abandonnée ; décalcomanies ignorées en V1.
 - **Avant / après montage** (lot 6) : choix par couleur à la pose (« Avant » par défaut), report à une étape plus
   loin ; étape cible supprimée → étape de la pose ; établi en trois temps (avant / à assembler / après).
-- **Sous-ensembles et planning** (lots 7-8, à coder) : renvois d'étape saisis à la pose ; une étape sans renvoi
+- **Sous-ensembles et planning** (lot 7 livré, lot 8 à coder) : renvois d'étape saisis à la pose (outil « Étape ») ; une étape sans renvoi
   suit la précédente, « Sous-ensemble à part » marque un début ; planning en arbre de montage, ordre de montage
   personnel, étapes validables dans le désordre, séances par couleur (sans dates, une maquette à la fois).
 - **Variantes** : écarts seulement (remplacer, scinder), 4 au plus, un seul schéma actif (`Kits.activeVariantId`).
@@ -165,11 +166,12 @@ Anciens widgets : `PillButton` pour interrupteurs et choix dans une ligne seulem
 | 7a–7e | Lecture des étapes et du tableau, parcours, déclaration des pièces, pose guidée, export YOLO | validées (7d : ergonomie à revoir plus tard) |
 | 8 | Achats : 8.1 stock et consommables, 8.2 besoins, 8.3 liste calculée, 8.4 export | validée (08/12/2026) |
 | Ergonomie | lots 1 à 6 (bandeaux, Apprentissage, pastilles en zoom, notes à la pose, Commandé, avant / après montage) | livrés le 09/12/2026 |
-| Ergonomie | lot 7 renvois d'étape, lot 8 planning en arbre et séances par couleur | à faire (`docs/ergonomie.md`) |
+| Ergonomie | lot 7 renvois d'étape et « Sous-ensemble à part » | livré le 10/12/2026 (build 7), à tester |
+| Ergonomie | lot 8 planning en arbre et séances par couleur | à faire (`docs/ergonomie.md`) |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire |
 
 Suite, dans l'ordre convenu :
-1. **Ergonomie, lots 7 puis 8** (`docs/ergonomie.md`).
+1. **Ergonomie, lot 8** (`docs/ergonomie.md`), après validation du lot 7 sur la tablette.
 2. **Brique 9** : variantes (9a, 9b, 9c). À confirmer au début de la 9a : `baseScheme`, variante = couleur
    demandée, pastilles scindées numérotées 5a, 5b.
 3. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**

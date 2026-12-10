@@ -12,6 +12,7 @@ import '../../core/database/app_database.dart'
         PartNumbering,
         PlacementLabel,
         Sprue,
+        StepLink,
         StepZone;
 import '../../core/database/parts_upkeep.dart' show partLabel;
 import '../../core/files/photo_store.dart';
@@ -36,6 +37,7 @@ import '../palette/palette_repository.dart';
 import '../palette/palette_review.dart';
 import '../parts/parts_repository.dart' show partsRepositoryProvider;
 import '../reading/colour_table_repository.dart';
+import '../steps/step_links.dart';
 import '../steps/step_repository.dart';
 import 'colour_selector_dialog.dart';
 import 'guided_entry.dart';
@@ -49,8 +51,10 @@ import 'step_page_view.dart';
 /// colour, then each of its markers printed in the step. Tool "Pièce": the
 /// part's number on the pad, then its printed reference; its colours are
 /// chosen right after. Tool "Notes" (lot 4): the stylus writes on the page,
-/// with the note tools in a bar laid on it. "Étape vérifiée" when the step
-/// is complete.
+/// with the note tools in a bar laid on it. Tool "Étape" (lot 7): the
+/// number of an earlier step on the pad, then its printed reference: the
+/// step takes up that sub-assembly. "Étape vérifiée" when the step is
+/// complete.
 class PlacementScreen extends ConsumerStatefulWidget {
   const PlacementScreen({super.key, required this.kitId});
 
@@ -60,7 +64,7 @@ class PlacementScreen extends ConsumerStatefulWidget {
   ConsumerState<PlacementScreen> createState() => _PlacementScreenState();
 }
 
-enum _Tool { swatch, part, notes }
+enum _Tool { swatch, part, step, notes }
 
 /// The part typed on the pad: its name, the declared part when there is
 /// one, and the sprue chosen.
@@ -82,6 +86,7 @@ class _StepView {
     required this.sprues,
     required this.declared,
     required this.stepNumbers,
+    required this.links,
   });
 
   final Kit kit;
@@ -103,6 +108,12 @@ class _StepView {
 
   /// Number of every step of the kit, by id.
   final Map<int, int> stepNumbers;
+
+  /// Step references of this step, every page (lot 7).
+  final List<StepLink> links;
+
+  /// « ↩ 8 » of a reference, « ↩ ? » when its step is gone.
+  String linkLabel(StepLink link) => '↩ ${stepNumbers[link.fromStepId] ?? '?'}';
 
   /// The steps a colour of this step can be painted after: this one, then
   /// the later ones (ergonomics lot 6).
@@ -175,6 +186,13 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
   /// Placed part waiting for its new point after "Déplacer".
   PlacedPart? _moving;
 
+  /// Colour mark or step reference waiting for its new point (lot 7).
+  ColourMark? _movingMark;
+  StepLink? _movingLink;
+
+  /// Number of the step taken up, typed with the "Étape" tool.
+  String _stepDigits = '';
+
   _StepView? _view;
 
   PlacementRepository get _repo => ref.read(placementRepositoryProvider);
@@ -183,8 +201,20 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     _stepIndex = index;
     _pageId = null;
     _moving = null;
+    _movingMark = null;
+    _movingLink = null;
     _digits = '';
+    _stepDigits = '';
   });
+
+  /// Nothing waits for a new point any more.
+  void _stopMoving() {
+    _moving = null;
+    _movingMark = null;
+    _movingLink = null;
+  }
+
+  StepLinkRepository get _links => ref.read(stepLinkRepositoryProvider);
 
   void _snack(String text, {VoidCallback? onUndo}) =>
       ScaffoldMessenger.of(context).showNotice(text, onUndo: onUndo);
@@ -239,14 +269,123 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
       await _boxLabel(moving.placement.id, moving.partLabel);
       return;
     }
+    final at = (x: point.dx, y: point.dy);
+    if (_movingMark case final mark?) {
+      setState(() => _movingMark = null);
+      await _repo.updateColourMark(
+        mark.id,
+        box: boxAround(at, (width: mark.width, height: mark.height)),
+      );
+      return;
+    }
+    if (_movingLink case final link?) {
+      setState(() => _movingLink = null);
+      await _links.updateBox(
+        link.id,
+        boxAround(at, (width: link.width, height: link.height)),
+      );
+      return;
+    }
     switch (_tool) {
       case _Tool.swatch:
         await _addMark(view, point);
       case _Tool.part:
         await _placeTyped(view, point);
+      case _Tool.step:
+        await _addLink(view, point);
       case _Tool.notes:
         return;
     }
+  }
+
+  /// The step typed on the pad of the "Étape" tool is taken up here: its
+  /// printed reference is boxed, centred on the touch.
+  Future<void> _addLink(_StepView view, Offset point) async {
+    final current = view.step.step.number;
+    final typed = int.tryParse(_stepDigits);
+    final refusal = stepLinkRefusal(
+      typed: typed,
+      current: current,
+      stepCount: view.stepNumbers.length,
+    );
+    if (refusal != null) {
+      _snack(refusal);
+      return;
+    }
+    final fromStepId = view.stepNumbers.entries
+        .firstWhere((e) => e.value == typed)
+        .key;
+    await _links.addLink(
+      stepId: view.step.step.id,
+      fromStepId: fromStepId,
+      pageId: view.zone.pageId,
+      box: boxAround(
+        (x: point.dx, y: point.dy),
+        (width: stepLinkWidth, height: stepLinkWidth * view.pageRatio),
+      ),
+    );
+  }
+
+  /// A step reference touched: move it, resize its box, or remove it.
+  Future<void> _tapLink(StepLink link) async {
+    final view = _view;
+    if (view == null) return;
+    final action = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text('Renvoi ${view.linkLabel(link)}'),
+        children: [
+          for (final (value, icon, label) in const [
+            ('move', Icons.open_with, 'Déplacer le renvoi'),
+            ('bigger', Icons.zoom_out_map, 'Agrandir le cadre'),
+            ('smaller', Icons.zoom_in_map, 'Réduire le cadre'),
+            ('delete', Icons.delete_outline, 'Retirer le renvoi'),
+          ])
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, value),
+              child: SizedBox(
+                height: kMinTouchTarget,
+                child: Row(
+                  children: [
+                    Icon(icon),
+                    const SizedBox(width: 16),
+                    Text(label, style: const TextStyle(fontSize: 16)),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    final box = (
+      left: link.left,
+      top: link.top,
+      width: link.width,
+      height: link.height,
+    );
+    switch (action) {
+      case 'move':
+        setState(() {
+          _stopMoving();
+          _movingLink = link;
+        });
+      case 'bigger':
+        await _links.updateBox(link.id, scaledBox(box, 1.25));
+      case 'smaller':
+        await _links.updateBox(link.id, scaledBox(box, 0.8));
+      case 'delete':
+        await _removeLink(view, link);
+    }
+  }
+
+  Future<void> _removeLink(_StepView view, StepLink link) async {
+    await _links.deleteLink(link.id);
+    if (!mounted) return;
+    _snack(
+      'Renvoi ${view.linkLabel(link)} retiré',
+      onUndo: () => _links.restoreLink(link),
+    );
   }
 
   /// Boxes the colour marker touched, centred on the touch.
@@ -473,7 +612,10 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
           );
         }
       case PlacedActionChosen(action: PlacedAction.move):
-        setState(() => _moving = placed);
+        setState(() {
+          _stopMoving();
+          _moving = placed;
+        });
       case PlacedActionChosen(action: PlacedAction.remove):
         await _repo.deletePlacement(placed.placement.id);
         _snack(
@@ -540,6 +682,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
             else
               ('before', Icons.format_paint_outlined, 'Peindre avant montage'),
             ('swatch', Icons.palette_outlined, 'Changer la couleur'),
+            ('move', Icons.open_with, 'Déplacer le repère'),
             ('bigger', Icons.zoom_out_map, 'Agrandir le cadre'),
             ('smaller', Icons.zoom_in_map, 'Réduire le cadre'),
             ('delete', Icons.delete_outline, 'Retirer le repère'),
@@ -567,6 +710,11 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
         if (stepId != null) await _repo.setMarkPaintAfter(mark.id, stepId);
       case 'before':
         await _repo.setMarkPaintAfter(mark.id, null);
+      case 'move':
+        setState(() {
+          _stopMoving();
+          _movingMark = mark;
+        });
       case 'swatch':
         final id = await _chooseSwatch(view.swatches, mark.swatchId);
         if (id != null) await _repo.updateColourMark(mark.id, swatchId: id);
@@ -726,6 +874,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     final allSwatches = ref.watch(swatchesProvider(kitId)).value ?? const [];
     final placed = ref.watch(placedPartsProvider(kitId)).value ?? const [];
     final marks = ref.watch(colourMarksProvider(kitId)).value ?? const [];
+    final links = ref.watch(stepLinksProvider(kitId)).value ?? const [];
     final rows = ref.watch(colourTableRowsProvider(kitId)).value ?? const [];
     final declared = ref.watch(partsProvider(kitId)).value ?? const <Part>[];
     final sprues = ref.watch(spruesProvider(kitId)).value ?? const <Sprue>[];
@@ -771,6 +920,10 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
             sprues: sprues,
             declared: declared,
             stepNumbers: {for (final s in steps) s.step.id: s.step.number},
+            links: [
+              for (final l in links)
+                if (l.stepId == step.step.id) l,
+            ],
           );
     _view = view;
 
@@ -879,6 +1032,18 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
         for (final m in view.marks)
           if (m.pageId == zone.pageId) m,
       ],
+      links: [
+        for (final l in view.links)
+          if (l.pageId == zone.pageId)
+            (
+              link: l,
+              label: view.linkLabel(l),
+              toCheck: isOutOfOrder(l, view.stepNumbers),
+            ),
+      ],
+      onTapLink: _tool == _Tool.step ? _tapLink : null,
+      highlightedMarkId: _movingMark?.id,
+      highlightedLinkId: _movingLink?.id,
       looks: view.looks,
       strokes: _showNotes || writing ? _notes.strokesOf(page) : const [],
       notes: writing
@@ -970,7 +1135,10 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
             PillButton(
               label: 'page ${pageNumbers[z.pageId] ?? '?'}',
               selected: z.id == view.zone.id,
-              onTap: () => setState(() => _pageId = z.pageId),
+              onTap: () => setState(() {
+                _pageId = z.pageId;
+                _stopMoving();
+              }),
             ),
             const SizedBox(width: 8),
           ],
@@ -1000,9 +1168,20 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
   Widget _hint(_StepView view) {
     final swatch = view.swatches.where((s) => s.id == _swatchId).firstOrNull;
     final typed = _typed(view);
-    final (text, icon, background, colour) = switch ((_moving, _tool)) {
-      (final moving?, _) => (
+    final movingText = switch ((_moving, _movingMark, _movingLink)) {
+      (final moving?, _, _) =>
         'Touchez le nouvel emplacement de la pièce ${moving.partLabel}.',
+      (_, final mark?, _) =>
+        'Touchez le nouvel emplacement du repère de la couleur '
+            '${view.looks[mark.swatchId]?.number ?? ''}.',
+      (_, _, final link?) =>
+        'Touchez le nouvel emplacement du renvoi ${view.linkLabel(link)}.',
+      _ => null,
+    };
+    final current = view.step.step.number;
+    final (text, icon, background, colour) = switch ((movingText, _tool)) {
+      (final moving?, _) => (
+        moving,
         Icons.open_with,
         AppColors.toCheck,
         AppColors.toCheckText,
@@ -1022,6 +1201,18 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
             ? 'Tapez le numéro de la pièce à droite, puis touchez son repère '
                   'imprimé sur la page.'
             : 'Touchez le repère imprimé de la pièce ${typed.reference}.',
+        Icons.touch_app_outlined,
+        AppColors.background,
+        AppColors.textSecondary,
+      ),
+      (null, _Tool.step) => (
+        current <= 1
+            ? 'L’étape 1 ne reprend aucune étape.'
+            : _stepDigits.isEmpty
+            ? 'Tapez le numéro de l’étape reprise à droite, puis touchez son '
+                  'renvoi imprimé sur la page.'
+            : 'Touchez le renvoi imprimé de l’étape $_stepDigits sur la page.'
+                  '${view.links.isEmpty ? '' : ' Un second renvoi est possible.'}',
         Icons.touch_app_outlined,
         AppColors.background,
         AppColors.textSecondary,
@@ -1073,12 +1264,13 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                       options: const [
                         FilterOption(_Tool.swatch, 'Peinture'),
                         FilterOption(_Tool.part, 'Pièce'),
+                        FilterOption(_Tool.step, 'Étape'),
                         FilterOption(_Tool.notes, 'Notes'),
                       ],
                       selected: _tool,
                       onSelected: (tool) => setState(() {
                         _tool = tool;
-                        _moving = null;
+                        _stopMoving();
                         // Notes are written where they can be seen.
                         if (tool == _Tool.notes) _showNotes = true;
                       }),
@@ -1095,7 +1287,11 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                             ?.copyWith(color: AppColors.textSecondary),
                       ),
                     ),
-                  if (_tool == _Tool.part) _keypad(view) else _palette(view),
+                  switch (_tool) {
+                    _Tool.part => _keypad(view),
+                    _Tool.step => _stepKeypad(view),
+                    _ => _palette(view),
+                  },
                   const SizedBox(height: 20),
                   const Divider(),
                   const SizedBox(height: 12),
@@ -1191,6 +1387,41 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     );
   }
 
+  /// Pad of the "Étape" tool: the number of the step taken up.
+  Widget _stepKeypad(_StepView view) {
+    final current = view.step.step.number;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Étape reprise',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+        ),
+        const SizedBox(height: 8),
+        PartKeypad(
+          sprues: const [],
+          sprue: null,
+          digits: _stepDigits,
+          reference: _stepDigits.isEmpty ? null : '↩ $_stepDigits',
+          declared: true,
+          placeholder: current <= 1
+              ? 'Aucune étape avant'
+              : 'Numéro de l’étape reprise',
+          hint: switch (current) {
+            <= 1 => null,
+            2 => 'étape 1',
+            _ => 'étapes 1 à ${current - 1}',
+          },
+          enabled: current > 1,
+          onSprue: (_) {},
+          onKey: (key) => setState(
+            () => _stepDigits = PartKeypad.applyKey(_stepDigits, key),
+          ),
+        ),
+      ],
+    );
+  }
+
   /// What the step holds, always in view: parts, marks, marks to check.
   Widget _stepSummary(_StepView view) {
     final loose = marksWithoutPart(view.marks, view.parts).length;
@@ -1243,7 +1474,30 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
           ),
         ),
       const SizedBox(height: 8),
-      if (parts.isEmpty && loose.isEmpty)
+      // Ergonomics lot 7: steps taken up, and a step starting apart.
+      for (final link in view.links)
+        _LinkRow(
+          label: view.linkLabel(link),
+          title: switch (view.stepNumbers[link.fromStepId]) {
+            final n? => 'Reprend l’étape $n',
+            null => 'Étape reprise disparue',
+          },
+          note: isOutOfOrder(link, view.stepNumbers)
+              ? 'à vérifier : elle ne vient plus avant'
+              : null,
+          onTap: switch (view.stepNumbers[link.fromStepId]) {
+            final n? => () => _goToStep(n - 1),
+            null => null,
+          },
+          onRemove: () => _removeLink(view, link),
+        ),
+      if (view.step.step.number > 1)
+        _SubassemblyBox(
+          value: view.step.step.startsSubassembly,
+          onChanged: (starts) =>
+              _links.setStartsSubassembly(view.step.step.id, starts),
+        ),
+      if (parts.isEmpty && loose.isEmpty && view.links.isEmpty)
         const Padding(
           padding: EdgeInsets.symmetric(vertical: 8),
           child: Text(
@@ -1267,6 +1521,146 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
           onTap: () => _tapMark(m),
         ),
     ];
+  }
+}
+
+/// A step reference in the step's list: « ↩ 8 Reprend l'étape 8 »
+/// (touched: on to step 8) and « Retirer ».
+class _LinkRow extends StatelessWidget {
+  const _LinkRow({
+    required this.label,
+    required this.title,
+    required this.onTap,
+    required this.onRemove,
+    this.note,
+  });
+
+  final String label;
+  final String title;
+  final String? note;
+  final VoidCallback? onTap;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final toCheck = note != null;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Material(
+        color: toCheck ? AppColors.toCheck : Colors.transparent,
+        borderRadius: BorderRadius.circular(4),
+        child: Row(
+          children: [
+            Expanded(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(4),
+                onTap: onTap,
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: kMinTouchTarget),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        height: 24,
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: AppColors.text,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          label,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.surface,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(title, style: const TextStyle(fontSize: 15)),
+                            if (note case final note?)
+                              Text(
+                                note,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.toCheckText,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            UnderlineButton(onPressed: onRemove, label: 'Retirer'),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// « Sous-ensemble à part »: the step starts from loose parts instead of
+/// going on from the step before.
+class _SubassemblyBox extends StatelessWidget {
+  const _SubassemblyBox({required this.value, required this.onChanged});
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(4),
+      onTap: () => onChanged(!value),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Checkbox(
+              value: value,
+              activeColor: AppColors.text,
+              onChanged: (v) => onChanged(v ?? false),
+            ),
+            const SizedBox(width: 4),
+            const Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(top: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Sous-ensemble à part',
+                      style: TextStyle(fontSize: 15),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'L’étape part de pièces en vrac, sans continuer l’étape '
+                      'précédente.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

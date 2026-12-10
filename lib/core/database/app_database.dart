@@ -26,6 +26,7 @@ part 'app_database.g.dart';
     ManualPages,
     BuildSteps,
     StepZones,
+    StepLinks,
     Sprues,
     Parts,
     PaletteSwatches,
@@ -75,8 +76,10 @@ class AppDatabase extends _$AppDatabase {
   /// 24. Brick 8.2: needs added by hand.
   /// 25. Brick 8.3: the shopping list is computed; shopping lines give way
   ///     to purchase marks (ordered, free articles).
+  /// 26. Ergonomics lot 6: colours and marks painted after assembly.
+  /// 27. Ergonomics lot 7: step references, steps starting a sub-assembly.
   @override
-  int get schemaVersion => 26;
+  int get schemaVersion => 27;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -251,6 +254,11 @@ class AppDatabase extends _$AppDatabase {
       if (from >= 21 && from < 26) {
         await m.addColumn(placementColours, placementColours.paintAfterStepId);
         await m.addColumn(colourMarks, colourMarks.paintAfterStepId);
+      }
+      // Ergonomics lot 7: step references and sub-assemblies.
+      if (from < 27) {
+        await m.addColumn(buildSteps, buildSteps.startsSubassembly);
+        await m.createTable(stepLinks);
       }
     },
     beforeOpen: (details) async {
