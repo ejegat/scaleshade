@@ -452,8 +452,13 @@ void main() {
     final steps = await db.select(db.buildSteps).get();
     expect(steps.map((s) => s.isDone), [true, false]);
 
-    // Screen 8 from the step: D4 blocks step 2; tick it from the list.
+    // Screen 8 from the step: the planning opens on step 2 (lot 8).
     await tester.tap(find.text('Pièces peintes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Étape 2 · En cours'), findsOneWidget);
+    expect(find.text('Marquer terminée'), findsOneWidget);
+    // D4 blocks step 2; tick it from the list.
+    await tester.tap(find.text('Par grappe'));
     await tester.pumpAndSettle();
     expect(find.text('D4 · étape 2'), findsOneWidget);
     await tester.tap(find.text('Par couleur'));

@@ -244,6 +244,13 @@ class BuildSteps extends Table {
   BoolColumn get startsSubassembly =>
       boolean().withDefault(const Constant(false))();
 
+  /// Eric's own assembly order (ergonomics lot 8), set on the first step of
+  /// a sub-assembly only: the whole sub-assembly is built right after this
+  /// step. Null keeps the manual's order. No foreign key, like
+  /// [PlacementColours.paintAfterStepId]: a step gone, or no longer before
+  /// the step taking the sub-assembly up, reads as the manual's order.
+  IntColumn get mountAfterStepId => integer().nullable()();
+
   @override
   List<Set<Column>> get uniqueKeys => [
     {kitId, number},

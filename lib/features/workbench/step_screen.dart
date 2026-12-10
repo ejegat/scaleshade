@@ -24,6 +24,7 @@ import '../placements/step_page_view.dart';
 import '../steps/step_links.dart';
 import '../steps/step_repository.dart';
 import 'arrival_dialog.dart';
+import 'finish_step.dart';
 import '../shopping/purchase_list.dart';
 import '../shopping/shopping_screen.dart' show openShoppingList;
 import 'kit_progress.dart';
@@ -31,19 +32,21 @@ import 'painted_parts_screen.dart';
 import 'pot_actions.dart';
 import 'workbench_providers.dart';
 
-/// Arrives on a step: when some of its colours are not ticked painted,
-/// asks first (screen 6). Returns once the answers are saved; false when
-/// Eric closed the question without answering.
+/// Arrives on a step, any step (ergonomics lot 8): when some of its
+/// colours are not ticked painted, asks first (screen 6). Returns once the
+/// answers are saved; false when Eric closed the question without
+/// answering. [alsoDone]: steps just finished, maybe not read back yet.
 Future<bool> arriveAtStep(
   BuildContext context,
   WidgetRef ref,
   int kitId,
-  int stepId,
-) async {
+  int stepId, {
+  Set<int> alsoDone = const {},
+}) async {
   final progress = ref.read(kitProgressProvider(kitId));
   // Colours painted before this step's assembly, and those to paint
-  // after an earlier step (ergonomics lot 6).
-  final unpainted = progress.dueOnArrival(stepId);
+  // after a step assembled into it and finished (lots 6 and 8).
+  final unpainted = progress.dueOnArrival(stepId, alsoDone: alsoDone);
   if (unpainted.isEmpty) return true;
   final step = progress.steps.where((s) => s.step.id == stepId).firstOrNull;
   final painted = await showArrivalDialog(
@@ -121,22 +124,45 @@ class _StepScreenState extends ConsumerState<StepScreen> {
     setState(() => _potSwatchId = placed.swatchId);
   }
 
-  /// "Étape terminée": next step, with the arrival question. No question
-  /// about the step just finished (spec).
+  /// "Étape terminée": the next step not finished in Eric's order (lot 8),
+  /// with the arrival question. No question about the colours of the step
+  /// just finished (spec); steps it is assembled on, not finished, are
+  /// offered too ([finishStep]).
   Future<void> _finish(KitProgress progress) async {
-    await ref.read(stepRepositoryProvider).setDone(_stepId, true);
-    if (!mounted) return;
-    final index = progress.steps.indexWhere((s) => s.step.id == _stepId);
-    final next = index + 1 < progress.steps.length
-        ? progress.steps[index + 1]
-        : null;
+    final done = await finishStep(context, ref, progress, _stepId, undo: false);
+    if (done == null || !mounted) return;
+    final next = progress.nextAfter(_stepId, alsoDone: done);
     if (next == null) {
-      ScaffoldMessenger.of(context).showNotice('Dernière étape terminée.');
+      ScaffoldMessenger.of(context)
+          .showNotice('Toutes les étapes sont terminées.');
       Navigator.pop(context);
       return;
     }
     _show(next.step.id);
-    await arriveAtStep(context, ref, widget.kitId, next.step.id);
+    await arriveAtStep(
+      context,
+      ref,
+      widget.kitId,
+      next.step.id,
+      alsoDone: done,
+    );
+  }
+
+  /// Screen 8, planning on this step; « Ouvrir l'étape N » there comes back
+  /// here with that step (lot 8), and its arrival question.
+  Future<void> _openPlanning() async {
+    final stepId = await Navigator.of(context).push<int>(
+      MaterialPageRoute<int>(
+        builder: (_) => PaintedPartsScreen(
+          kitId: widget.kitId,
+          fromStep: true,
+          stepId: _stepId,
+        ),
+      ),
+    );
+    if (stepId == null || !mounted) return;
+    if (stepId != _stepId) _show(stepId);
+    await arriveAtStep(context, ref, widget.kitId, stepId);
   }
 
   @override
@@ -357,12 +383,7 @@ class _StepScreenState extends ConsumerState<StepScreen> {
               const SizedBox(width: 8),
             ],
           UnderlineButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) =>
-                    PaintedPartsScreen(kitId: widget.kitId, fromStep: true),
-              ),
-            ),
+            onPressed: _openPlanning,
             icon: Icons.view_module_outlined,
             label: 'Pièces peintes',
           ),

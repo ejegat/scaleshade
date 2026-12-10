@@ -5,11 +5,12 @@ import '../catalog/match_repository.dart';
 import '../palette/palette_repository.dart';
 import '../palette/palette_review.dart';
 import '../placements/placement_repository.dart';
+import '../steps/step_links.dart';
 import '../steps/step_repository.dart';
 import 'kit_progress.dart';
 
-/// Progress of a kit: steps, placements, colour marks and palette, kept up
-/// to date.
+/// Progress of a kit: steps, step references, placements, colour marks and
+/// palette, kept up to date.
 final kitProgressProvider = Provider.family<KitProgress, int>((ref, kitId) {
   return KitProgress(
     steps: ref.watch(stepsProvider(kitId)).value ?? const [],
@@ -17,6 +18,7 @@ final kitProgressProvider = Provider.family<KitProgress, int>((ref, kitId) {
     swatches: ref.watch(swatchesProvider(kitId)).value ?? const [],
     marks: ref.watch(colourMarksProvider(kitId)).value ?? const [],
     parts: ref.watch(placedPartsProvider(kitId)).value,
+    links: ref.watch(stepLinksProvider(kitId)).value ?? const [],
   );
 });
 

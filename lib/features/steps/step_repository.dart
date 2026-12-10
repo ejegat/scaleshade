@@ -164,9 +164,45 @@ class StepRepository {
   }
 
   /// Marks a step as finished (or not) on the workbench.
-  Future<void> setDone(int stepId, bool done) {
-    return (_db.update(_db.buildSteps)..where((s) => s.id.equals(stepId)))
-        .write(BuildStepsCompanion(isDone: Value(done)));
+  Future<void> setDone(int stepId, bool done) => setStepsDone([stepId], done);
+
+  /// Marks steps as finished (or not), in any order (ergonomics lot 8).
+  Future<void> setStepsDone(Iterable<int> stepIds, bool done) {
+    return (_db.update(_db.buildSteps)..where((s) => s.id.isIn(stepIds))).write(
+      BuildStepsCompanion(isDone: Value(done)),
+    );
+  }
+
+  /// Own assembly order (ergonomics lot 8): the sub-assembly starting at
+  /// [startStepId] is built right after [afterStepId]; null puts it back in
+  /// the manual's order. Checks on the places are [AssemblyOrder.placesFor].
+  Future<void> setMountAfter(int startStepId, int? afterStepId) {
+    return (_db.update(_db.buildSteps)..where((s) => s.id.equals(startStepId)))
+        .write(BuildStepsCompanion(mountAfterStepId: Value(afterStepId)));
+  }
+
+  /// Every sub-assembly of the kit back in the manual's order. Returns the
+  /// places cleared, by start step, for « Annuler ».
+  Future<Map<int, int>> resetMountOrder(int kitId) {
+    return _db.transaction(() async {
+      final moved =
+          await (_db.select(_db.buildSteps)..where(
+                (s) => s.kitId.equals(kitId) & s.mountAfterStepId.isNotNull(),
+              ))
+              .get();
+      await (_db.update(_db.buildSteps)..where((s) => s.kitId.equals(kitId)))
+          .write(const BuildStepsCompanion(mountAfterStepId: Value(null)));
+      return {for (final s in moved) s.id: s.mountAfterStepId!};
+    });
+  }
+
+  /// Puts back the places cleared by [resetMountOrder].
+  Future<void> restoreMountOrder(Map<int, int> places) {
+    return _db.transaction(() async {
+      for (final MapEntry(:key, :value) in places.entries) {
+        await setMountAfter(key, value);
+      }
+    });
   }
 
   /// Moves or resizes a zone. A proposed zone becomes Eric's.
@@ -342,13 +378,24 @@ class StepRepository {
       await (_db.delete(
         _db.stepLinks,
       )..where((l) => l.stepId.equalsExp(l.fromStepId))).go();
-      // The merged step starts a sub-assembly if the first of the two did.
+      // The merged step starts a sub-assembly if the first of the two did,
+      // built where the first one was (lot 8); those built after the
+      // merged step are built after the one kept.
       final first = keep.number <= other.number ? keep : other;
       await (_db.update(
         _db.buildSteps,
       )..where((s) => s.id.equals(keep.id))).write(
-        BuildStepsCompanion(startsSubassembly: Value(first.startsSubassembly)),
+        BuildStepsCompanion(
+          startsSubassembly: Value(first.startsSubassembly),
+          mountAfterStepId: Value(first.mountAfterStepId),
+        ),
       );
+      await (_db.update(_db.buildSteps)
+            ..where((s) => s.mountAfterStepId.equals(other.id)))
+          .write(BuildStepsCompanion(mountAfterStepId: Value(keep.id)));
+      await (_db.update(_db.buildSteps)
+            ..where((s) => s.mountAfterStepId.equalsExp(s.id)))
+          .write(const BuildStepsCompanion(mountAfterStepId: Value(null)));
       await setStepVerified(keep.id, false);
       await (_db.delete(
         _db.buildSteps,
@@ -535,11 +582,17 @@ final stepsProvider = StreamProvider.family<List<StepWithZones>, int>(
 );
 
 /// Before [stepIds] are deleted: the colours and marks to paint after one
-/// of them are painted after their own step instead (ergonomics lot 6).
-/// Rows placed on these steps go with them anyway.
+/// of them are painted after their own step instead (ergonomics lot 6), and
+/// the sub-assemblies built after one of them go back to the manual's order
+/// (lot 8). Rows placed on these steps go with them anyway.
 Future<void> releasePaintAfter(AppDatabase db, List<int> stepIds) async {
   if (stepIds.isEmpty) return;
   final ids = stepIds.join(', ');
+  await db.customUpdate(
+    'UPDATE build_steps SET mount_after_step_id = NULL '
+    'WHERE mount_after_step_id IN ($ids)',
+    updates: {db.buildSteps},
+  );
   await db.customUpdate(
     'UPDATE placement_colours SET paint_after_step_id = '
     '(SELECT p.step_id FROM placements p WHERE p.id = placement_id) '

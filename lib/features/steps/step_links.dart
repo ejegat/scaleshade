@@ -1,8 +1,8 @@
 /// Step references (ergonomics lot 7): a step takes up the sub-assembly
 /// built at an earlier step, as the manual prints it (circled ③, arrow
 /// « from step 3 »). Entered by hand with the « Étape » tool of the
-/// placement screen; nothing is guessed. The order of the steps does not
-/// change with them yet (lot 8).
+/// placement screen; nothing is guessed. The assembly tree is deduced from
+/// them (`assembly_tree.dart`, lot 8).
 library;
 
 import 'package:drift/drift.dart';
@@ -114,10 +114,13 @@ class StepLinkRepository {
       (_db.delete(_db.stepLinks)..where((l) => l.id.equals(linkId))).go();
 
   /// The step starts a sub-assembly from loose parts, or goes on from the
-  /// step before.
+  /// step before (then it is no longer built elsewhere, lot 8).
   Future<void> setStartsSubassembly(int stepId, bool starts) =>
       (_db.update(_db.buildSteps)..where((s) => s.id.equals(stepId))).write(
-        BuildStepsCompanion(startsSubassembly: Value(starts)),
+        BuildStepsCompanion(
+          startsSubassembly: Value(starts),
+          mountAfterStepId: starts ? const Value.absent() : const Value(null),
+        ),
       );
 }
 

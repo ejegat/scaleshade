@@ -3319,6 +3319,17 @@ class $BuildStepsTable extends BuildSteps
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _mountAfterStepIdMeta = const VerificationMeta(
+    'mountAfterStepId',
+  );
+  @override
+  late final GeneratedColumn<int> mountAfterStepId = GeneratedColumn<int>(
+    'mount_after_step_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3326,6 +3337,7 @@ class $BuildStepsTable extends BuildSteps
     number,
     isDone,
     startsSubassembly,
+    mountAfterStepId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3373,6 +3385,15 @@ class $BuildStepsTable extends BuildSteps
         ),
       );
     }
+    if (data.containsKey('mount_after_step_id')) {
+      context.handle(
+        _mountAfterStepIdMeta,
+        mountAfterStepId.isAcceptableOrUnknown(
+          data['mount_after_step_id']!,
+          _mountAfterStepIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3406,6 +3427,10 @@ class $BuildStepsTable extends BuildSteps
         DriftSqlType.bool,
         data['${effectivePrefix}starts_subassembly'],
       )!,
+      mountAfterStepId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}mount_after_step_id'],
+      ),
     );
   }
 
@@ -3424,12 +3449,20 @@ class BuildStep extends DataClass implements Insertable<BuildStep> {
   /// The step starts a sub-assembly from loose parts instead of going on
   /// from the step before (ergonomics lot 7).
   final bool startsSubassembly;
+
+  /// Eric's own assembly order (ergonomics lot 8), set on the first step of
+  /// a sub-assembly only: the whole sub-assembly is built right after this
+  /// step. Null keeps the manual's order. No foreign key, like
+  /// [PlacementColours.paintAfterStepId]: a step gone, or no longer before
+  /// the step taking the sub-assembly up, reads as the manual's order.
+  final int? mountAfterStepId;
   const BuildStep({
     required this.id,
     required this.kitId,
     required this.number,
     required this.isDone,
     required this.startsSubassembly,
+    this.mountAfterStepId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3439,6 +3472,9 @@ class BuildStep extends DataClass implements Insertable<BuildStep> {
     map['number'] = Variable<int>(number);
     map['is_done'] = Variable<bool>(isDone);
     map['starts_subassembly'] = Variable<bool>(startsSubassembly);
+    if (!nullToAbsent || mountAfterStepId != null) {
+      map['mount_after_step_id'] = Variable<int>(mountAfterStepId);
+    }
     return map;
   }
 
@@ -3449,6 +3485,9 @@ class BuildStep extends DataClass implements Insertable<BuildStep> {
       number: Value(number),
       isDone: Value(isDone),
       startsSubassembly: Value(startsSubassembly),
+      mountAfterStepId: mountAfterStepId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mountAfterStepId),
     );
   }
 
@@ -3463,6 +3502,7 @@ class BuildStep extends DataClass implements Insertable<BuildStep> {
       number: serializer.fromJson<int>(json['number']),
       isDone: serializer.fromJson<bool>(json['isDone']),
       startsSubassembly: serializer.fromJson<bool>(json['startsSubassembly']),
+      mountAfterStepId: serializer.fromJson<int?>(json['mountAfterStepId']),
     );
   }
   @override
@@ -3474,6 +3514,7 @@ class BuildStep extends DataClass implements Insertable<BuildStep> {
       'number': serializer.toJson<int>(number),
       'isDone': serializer.toJson<bool>(isDone),
       'startsSubassembly': serializer.toJson<bool>(startsSubassembly),
+      'mountAfterStepId': serializer.toJson<int?>(mountAfterStepId),
     };
   }
 
@@ -3483,12 +3524,16 @@ class BuildStep extends DataClass implements Insertable<BuildStep> {
     int? number,
     bool? isDone,
     bool? startsSubassembly,
+    Value<int?> mountAfterStepId = const Value.absent(),
   }) => BuildStep(
     id: id ?? this.id,
     kitId: kitId ?? this.kitId,
     number: number ?? this.number,
     isDone: isDone ?? this.isDone,
     startsSubassembly: startsSubassembly ?? this.startsSubassembly,
+    mountAfterStepId: mountAfterStepId.present
+        ? mountAfterStepId.value
+        : this.mountAfterStepId,
   );
   BuildStep copyWithCompanion(BuildStepsCompanion data) {
     return BuildStep(
@@ -3499,6 +3544,9 @@ class BuildStep extends DataClass implements Insertable<BuildStep> {
       startsSubassembly: data.startsSubassembly.present
           ? data.startsSubassembly.value
           : this.startsSubassembly,
+      mountAfterStepId: data.mountAfterStepId.present
+          ? data.mountAfterStepId.value
+          : this.mountAfterStepId,
     );
   }
 
@@ -3509,13 +3557,21 @@ class BuildStep extends DataClass implements Insertable<BuildStep> {
           ..write('kitId: $kitId, ')
           ..write('number: $number, ')
           ..write('isDone: $isDone, ')
-          ..write('startsSubassembly: $startsSubassembly')
+          ..write('startsSubassembly: $startsSubassembly, ')
+          ..write('mountAfterStepId: $mountAfterStepId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, kitId, number, isDone, startsSubassembly);
+  int get hashCode => Object.hash(
+    id,
+    kitId,
+    number,
+    isDone,
+    startsSubassembly,
+    mountAfterStepId,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3524,7 +3580,8 @@ class BuildStep extends DataClass implements Insertable<BuildStep> {
           other.kitId == this.kitId &&
           other.number == this.number &&
           other.isDone == this.isDone &&
-          other.startsSubassembly == this.startsSubassembly);
+          other.startsSubassembly == this.startsSubassembly &&
+          other.mountAfterStepId == this.mountAfterStepId);
 }
 
 class BuildStepsCompanion extends UpdateCompanion<BuildStep> {
@@ -3533,12 +3590,14 @@ class BuildStepsCompanion extends UpdateCompanion<BuildStep> {
   final Value<int> number;
   final Value<bool> isDone;
   final Value<bool> startsSubassembly;
+  final Value<int?> mountAfterStepId;
   const BuildStepsCompanion({
     this.id = const Value.absent(),
     this.kitId = const Value.absent(),
     this.number = const Value.absent(),
     this.isDone = const Value.absent(),
     this.startsSubassembly = const Value.absent(),
+    this.mountAfterStepId = const Value.absent(),
   });
   BuildStepsCompanion.insert({
     this.id = const Value.absent(),
@@ -3546,6 +3605,7 @@ class BuildStepsCompanion extends UpdateCompanion<BuildStep> {
     required int number,
     this.isDone = const Value.absent(),
     this.startsSubassembly = const Value.absent(),
+    this.mountAfterStepId = const Value.absent(),
   }) : kitId = Value(kitId),
        number = Value(number);
   static Insertable<BuildStep> custom({
@@ -3554,6 +3614,7 @@ class BuildStepsCompanion extends UpdateCompanion<BuildStep> {
     Expression<int>? number,
     Expression<bool>? isDone,
     Expression<bool>? startsSubassembly,
+    Expression<int>? mountAfterStepId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -3561,6 +3622,7 @@ class BuildStepsCompanion extends UpdateCompanion<BuildStep> {
       if (number != null) 'number': number,
       if (isDone != null) 'is_done': isDone,
       if (startsSubassembly != null) 'starts_subassembly': startsSubassembly,
+      if (mountAfterStepId != null) 'mount_after_step_id': mountAfterStepId,
     });
   }
 
@@ -3570,6 +3632,7 @@ class BuildStepsCompanion extends UpdateCompanion<BuildStep> {
     Value<int>? number,
     Value<bool>? isDone,
     Value<bool>? startsSubassembly,
+    Value<int?>? mountAfterStepId,
   }) {
     return BuildStepsCompanion(
       id: id ?? this.id,
@@ -3577,6 +3640,7 @@ class BuildStepsCompanion extends UpdateCompanion<BuildStep> {
       number: number ?? this.number,
       isDone: isDone ?? this.isDone,
       startsSubassembly: startsSubassembly ?? this.startsSubassembly,
+      mountAfterStepId: mountAfterStepId ?? this.mountAfterStepId,
     );
   }
 
@@ -3598,6 +3662,9 @@ class BuildStepsCompanion extends UpdateCompanion<BuildStep> {
     if (startsSubassembly.present) {
       map['starts_subassembly'] = Variable<bool>(startsSubassembly.value);
     }
+    if (mountAfterStepId.present) {
+      map['mount_after_step_id'] = Variable<int>(mountAfterStepId.value);
+    }
     return map;
   }
 
@@ -3608,7 +3675,8 @@ class BuildStepsCompanion extends UpdateCompanion<BuildStep> {
           ..write('kitId: $kitId, ')
           ..write('number: $number, ')
           ..write('isDone: $isDone, ')
-          ..write('startsSubassembly: $startsSubassembly')
+          ..write('startsSubassembly: $startsSubassembly, ')
+          ..write('mountAfterStepId: $mountAfterStepId')
           ..write(')'))
         .toString();
   }
@@ -14740,6 +14808,7 @@ typedef $$BuildStepsTableCreateCompanionBuilder = BuildStepsCompanion Function({
   required int number,
   Value<bool> isDone,
   Value<bool> startsSubassembly,
+  Value<int?> mountAfterStepId,
 });
 typedef $$BuildStepsTableUpdateCompanionBuilder = BuildStepsCompanion Function({
   Value<int> id,
@@ -14747,6 +14816,7 @@ typedef $$BuildStepsTableUpdateCompanionBuilder = BuildStepsCompanion Function({
   Value<int> number,
   Value<bool> isDone,
   Value<bool> startsSubassembly,
+  Value<int?> mountAfterStepId,
 });
 
 final class $$BuildStepsTableReferences
@@ -14851,6 +14921,11 @@ class $$BuildStepsTableFilterComposer
 
   ColumnFilters<bool> get startsSubassembly => $composableBuilder(
     column: $table.startsSubassembly,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get mountAfterStepId => $composableBuilder(
+    column: $table.mountAfterStepId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -14982,6 +15057,11 @@ class $$BuildStepsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get mountAfterStepId => $composableBuilder(
+    column: $table.mountAfterStepId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$KitsTableOrderingComposer get kitId {
     final $$KitsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -15026,6 +15106,11 @@ class $$BuildStepsTableAnnotationComposer
 
   GeneratedColumn<bool> get startsSubassembly => $composableBuilder(
     column: $table.startsSubassembly,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get mountAfterStepId => $composableBuilder(
+    column: $table.mountAfterStepId,
     builder: (column) => column,
   );
 
@@ -15166,12 +15251,14 @@ class $$BuildStepsTableTableManager
                 Value<int> number = const Value.absent(),
                 Value<bool> isDone = const Value.absent(),
                 Value<bool> startsSubassembly = const Value.absent(),
+                Value<int?> mountAfterStepId = const Value.absent(),
               }) => BuildStepsCompanion(
                 id: id,
                 kitId: kitId,
                 number: number,
                 isDone: isDone,
                 startsSubassembly: startsSubassembly,
+                mountAfterStepId: mountAfterStepId,
               ),
           createCompanionCallback:
               ({
@@ -15180,12 +15267,14 @@ class $$BuildStepsTableTableManager
                 required int number,
                 Value<bool> isDone = const Value.absent(),
                 Value<bool> startsSubassembly = const Value.absent(),
+                Value<int?> mountAfterStepId = const Value.absent(),
               }) => BuildStepsCompanion.insert(
                 id: id,
                 kitId: kitId,
                 number: number,
                 isDone: isDone,
                 startsSubassembly: startsSubassembly,
+                mountAfterStepId: mountAfterStepId,
               ),
           withReferenceMapper: (p0) => p0
               .map(

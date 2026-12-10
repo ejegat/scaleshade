@@ -78,8 +78,9 @@ class AppDatabase extends _$AppDatabase {
   ///     to purchase marks (ordered, free articles).
   /// 26. Ergonomics lot 6: colours and marks painted after assembly.
   /// 27. Ergonomics lot 7: step references, steps starting a sub-assembly.
+  /// 28. Ergonomics lot 8: own assembly order of the sub-assemblies.
   @override
-  int get schemaVersion => 27;
+  int get schemaVersion => 28;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -259,6 +260,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 27) {
         await m.addColumn(buildSteps, buildSteps.startsSubassembly);
         await m.createTable(stepLinks);
+      }
+      // Ergonomics lot 8: own assembly order; empty keeps the manual's.
+      if (from < 28) {
+        await m.addColumn(buildSteps, buildSteps.mountAfterStepId);
       }
     },
     beforeOpen: (details) async {

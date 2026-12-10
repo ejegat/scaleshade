@@ -11,8 +11,16 @@ import 'package:scaleshade/features/placements/placement_repository.dart';
 import 'package:scaleshade/features/steps/step_links.dart';
 import 'package:scaleshade/features/steps/step_repository.dart';
 
+/// Back to version 27: no own assembly order.
+Future<void> _undo28(AppDatabase db) async {
+  await db.customStatement(
+    'ALTER TABLE build_steps DROP COLUMN mount_after_step_id',
+  );
+}
+
 /// Back to version 26: no step references, no step starting apart.
 Future<void> _undo27(AppDatabase db) async {
+  await _undo28(db);
   await db.customStatement('DROP TABLE step_links');
   await db.customStatement(
     'ALTER TABLE build_steps DROP COLUMN starts_subassembly',
@@ -876,4 +884,46 @@ void main() {
       await db.close();
     },
   );
+
+  test('27 → 28: sub-assemblies in the manual\'s order', () async {
+    final file = File('${dir.path}/db.sqlite');
+    var db = AppDatabase(NativeDatabase(file));
+    final kitId = await KitRepository(db).addKit(
+      name: 'Audi R8 LMS GT3',
+      manufacturer: 'Platz',
+      reference: 'PN24001',
+      scale: '1/24',
+      status: KitStatus.inProgress,
+    );
+    final pageId = await db
+        .into(db.manualPages)
+        .insert(
+          ManualPagesCompanion.insert(
+            kitId: kitId,
+            pageNumber: 3,
+            imagePath: 'p3.jpg',
+          ),
+        );
+    final steps = StepRepository(db);
+    for (final left in [0.0, 0.5]) {
+      await steps.addStep(kitId, pageId, (
+        left: left,
+        top: 0,
+        width: 0.5,
+        height: 1,
+      ));
+    }
+    final second = (await steps.watchSteps(kitId).first)[1].step;
+    await StepLinkRepository(db).setStartsSubassembly(second.id, true);
+    await _undo28(db);
+    await db.customStatement('PRAGMA user_version = 27');
+    await db.close();
+
+    db = AppDatabase(NativeDatabase(file));
+    final all = await StepRepository(db).watchSteps(kitId).first;
+    expect([for (final s in all) s.step.number], [1, 2]);
+    expect(all[1].step.startsSubassembly, isTrue);
+    expect(all.every((s) => s.step.mountAfterStepId == null), isTrue);
+    await db.close();
+  });
 }

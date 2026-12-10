@@ -17,18 +17,24 @@ import '../palette/palette_review.dart';
 import '../placements/placement_repository.dart';
 import '../steps/step_repository.dart';
 import 'painted_parts.dart';
+import 'planning_view.dart';
 import 'step_screen.dart';
 import 'workbench_providers.dart';
 
-enum _View { bySprue, byColour, list }
+enum _View { planning, bySprue, byColour, list }
 
-/// Screen 8: painted parts by sprue, by colour or as a list, with a colour
-/// filter to paint one colour across all steps in one session.
+/// Screen 8: the planning (assembly tree, ergonomics lot 8), and painted
+/// parts by sprue, by colour or as a list, with a colour filter to paint
+/// one colour across all steps in one session.
+///
+/// Opened from a step screen, it pops with the id of a step to open
+/// instead (« Ouvrir l'étape N »), or nothing.
 class PaintedPartsScreen extends ConsumerStatefulWidget {
   const PaintedPartsScreen({
     super.key,
     required this.kitId,
     this.fromStep = false,
+    this.stepId,
   });
 
   final int kitId;
@@ -36,12 +42,27 @@ class PaintedPartsScreen extends ConsumerStatefulWidget {
   /// Opened from a step screen: the bottom button goes back to it.
   final bool fromStep;
 
+  /// The step chosen at first in the planning; null for the one in
+  /// progress.
+  final int? stepId;
+
   @override
   ConsumerState<PaintedPartsScreen> createState() => _PaintedPartsScreenState();
 }
 
 class _PaintedPartsScreenState extends ConsumerState<PaintedPartsScreen> {
-  _View _view = _View.bySprue;
+  _View _view = _View.planning;
+
+  /// « Ouvrir l'étape N » from the planning: back to the step screen with
+  /// it, or open it with the arrival question.
+  void _openStep(int stepId) {
+    if (widget.fromStep) {
+      Navigator.pop(context, stepId);
+    } else {
+      openStep(context, ref, widget.kitId, stepId);
+    }
+  }
+
   int? _swatchId;
 
   @override
@@ -76,72 +97,81 @@ class _PaintedPartsScreenState extends ConsumerState<PaintedPartsScreen> {
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(32, 24, 32, 24),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      child: placements.isEmpty && sprues.isEmpty
-                          ? const _Empty()
-                          : switch (_view) {
-                              _View.bySprue => _CardsView(
-                                children: [
-                                  for (final g in data.bySprue)
-                                    _GroupCard(
-                                      title: Text(g.title),
-                                      count: g.toPaint == 0
-                                          ? 'aucune couleur posée'
-                                          : '${g.painted} sur ${g.toPaint} '
-                                                'peintes',
-                                      parts: g.parts,
-                                      data: data,
-                                      reviews: reviews,
-                                    ),
-                                ],
-                              ),
-                              _View.byColour => _CardsView(
-                                children: [
-                                  for (final c in data.byColour)
-                                    _GroupCard(
-                                      title: Row(
-                                        children: [
-                                          SwatchDot(
-                                            number: c.swatch.number,
-                                            color: reviews[c.swatch.id]?.color,
+                child: _view == _View.planning
+                    ? PlanningView(
+                        kitId: widget.kitId,
+                        initialStepId: widget.stepId,
+                        onOpenStep: _openStep,
+                      )
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: placements.isEmpty && sprues.isEmpty
+                                ? const _Empty()
+                                : switch (_view) {
+                                    _View.planning ||
+                                    _View.bySprue => _CardsView(
+                                      children: [
+                                        for (final g in data.bySprue)
+                                          _GroupCard(
+                                            title: Text(g.title),
+                                            count: g.toPaint == 0
+                                                ? 'aucune couleur posée'
+                                                : '${g.painted} sur ${g.toPaint} '
+                                                      'peintes',
+                                            parts: g.parts,
+                                            data: data,
+                                            reviews: reviews,
                                           ),
-                                          const SizedBox(width: 10),
-                                          Flexible(
-                                            child: Text(
-                                              _colourTitle(
-                                                c.swatch.manualCode,
-                                                reviews[c.swatch.id],
-                                              ),
-                                              overflow: TextOverflow.ellipsis,
+                                      ],
+                                    ),
+                                    _View.byColour => _CardsView(
+                                      children: [
+                                        for (final c in data.byColour)
+                                          _GroupCard(
+                                            title: Row(
+                                              children: [
+                                                SwatchDot(
+                                                  number: c.swatch.number,
+                                                  color: reviews[c.swatch.id]
+                                                      ?.color,
+                                                ),
+                                                const SizedBox(width: 10),
+                                                Flexible(
+                                                  child: Text(
+                                                    _colourTitle(
+                                                      c.swatch.manualCode,
+                                                      reviews[c.swatch.id],
+                                                    ),
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                ),
+                                              ],
                                             ),
+                                            count:
+                                                '${c.painted} sur ${c.parts.length} '
+                                                'peintes',
+                                            parts: c.parts,
+                                            data: data,
+                                            reviews: reviews,
                                           ),
-                                        ],
-                                      ),
-                                      count:
-                                          '${c.painted} sur ${c.parts.length} '
-                                          'peintes',
-                                      parts: c.parts,
+                                      ],
+                                    ),
+                                    _View.list => _PartsTable(
                                       data: data,
                                       reviews: reviews,
                                     ),
-                                ],
-                              ),
-                              _View.list => _PartsTable(
-                                data: data,
-                                reviews: reviews,
-                              ),
-                            },
-                    ),
-                    const SizedBox(width: 24),
-                    SizedBox(
-                      width: 300,
-                      child: _sidePanel(inUse, reviews, progress.current),
-                    ),
-                  ],
-                ),
+                                  },
+                          ),
+                          const SizedBox(width: 24),
+                          SizedBox(
+                            width: 300,
+                            child: _sidePanel(inUse, reviews, progress.current),
+                          ),
+                        ],
+                      ),
               ),
             ),
           ],
@@ -197,6 +227,7 @@ class _PaintedPartsScreenState extends ConsumerState<PaintedPartsScreen> {
           ),
           FilterTabs<_View>(
             options: const [
+              FilterOption(_View.planning, 'Planning'),
               FilterOption(_View.bySprue, 'Par grappe'),
               FilterOption(_View.byColour, 'Par couleur'),
               FilterOption(_View.list, 'Liste'),
