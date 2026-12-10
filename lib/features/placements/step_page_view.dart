@@ -231,16 +231,32 @@ class StepPageView extends StatelessWidget {
   /// The « ↩ 8 » of the step references, at [scale] of their full size,
   /// above the top right corner of their box.
   Widget _linkBadges(Size size, double scale) {
+    final zoneRect = Rect.fromLTWH(
+      zone.left * size.width,
+      zone.top * size.height,
+      zone.width * size.width,
+      zone.height * size.height,
+    );
     return Stack(
       clipBehavior: Clip.none,
       children: [
         for (final look in links)
-          Positioned(
-            left: (look.link.left + look.link.width) * size.width,
-            top: look.link.top * size.height - _LinkBadge.height * scale,
-            child: Transform.scale(
-              scale: scale,
-              alignment: Alignment.topLeft,
+          Positioned.fromRect(
+            rect:
+                linkBadgeOrigin(
+                  box: Rect.fromLTWH(
+                    look.link.left * size.width,
+                    look.link.top * size.height,
+                    look.link.width * size.width,
+                    look.link.height * size.height,
+                  ),
+                  visible: zoneRect,
+                  badge:
+                      const Size(_LinkBadge.width, _LinkBadge.height) * scale,
+                ) &
+                const Size(_LinkBadge.width, _LinkBadge.height) * scale,
+            child: FittedBox(
+              fit: BoxFit.fill,
               child: _LinkBadge(
                 label: look.label,
                 toCheck: look.toCheck,
@@ -768,6 +784,27 @@ class _LinkFrame extends StatelessWidget {
 
 /// « ↩ 8 »: ink block, white figures (charte « Nuancier »); « à vérifier »
 /// colours when the step taken up no longer comes before.
+/// Where the « ↩ 8 » of a step reference goes, of size [badge], for a
+/// reference boxed in [box]: above its top right corner, else below it, else
+/// on its left, and always inside [visible] (the step's zone; what is
+/// outside is cut off). A printed reference can sit on the zone's edge.
+Offset linkBadgeOrigin({
+  required Rect box,
+  required Rect visible,
+  required Size badge,
+}) {
+  var left = box.right;
+  var top = box.top - badge.height;
+  if (top < visible.top) top = box.bottom;
+  if (left + badge.width > visible.right) left = box.left - badge.width;
+  double fit(double v, double min, double max) =>
+      max < min ? min : v.clamp(min, max);
+  return Offset(
+    fit(left, visible.left, visible.right - badge.width),
+    fit(top, visible.top, visible.bottom - badge.height),
+  );
+}
+
 class _LinkBadge extends StatelessWidget {
   const _LinkBadge({
     required this.label,
@@ -776,6 +813,7 @@ class _LinkBadge extends StatelessWidget {
   });
 
   static const double height = 26;
+  static const double width = 52;
 
   final String label;
   final bool toCheck;
@@ -793,7 +831,8 @@ class _LinkBadge extends StatelessWidget {
           opacity: 0.9,
           child: Container(
             height: height,
-            padding: const EdgeInsets.symmetric(horizontal: 7),
+            width: width,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: toCheck ? AppColors.toCheck : AppColors.text,

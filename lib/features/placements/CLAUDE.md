@@ -28,7 +28,9 @@ Affichage :
   de la page, quelle que soit la zone) ; avec `notes` (`NotesInput`), le stylet écrit, `onTapPage` et les repères
   ne réagissent plus.
 - Renvois d'étape (lot 7) : `links` (`StepLinkLook` : renvoi, « ↩ 8 », à vérifier) ; cadre à l'encre à l'échelle
-  de la page (`_LinkFrame`), « ↩ 8 » de taille fixe au coin haut droit (`_LinkBadge`, couche à `1 / zoom`) ;
+  de la page (`_LinkFrame`), « ↩ 8 » de taille fixe au coin haut droit (`_LinkBadge`, couche à `1 / zoom`), sinon
+  dessous ou à gauche, toujours dans la zone de l'étape (`linkBadgeOrigin` : un renvoi imprimé à cheval sur le bord
+  de la zone, Shelby étape 6, avait son repère coupé) ;
   `highlightedMarkId` / `highlightedLinkId` en orange pendant un déplacement.
 
 Saisie guidée (7d-2) :

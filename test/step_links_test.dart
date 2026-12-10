@@ -1,10 +1,12 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scaleshade/core/database/app_database.dart';
 import 'package:scaleshade/features/manual/manual_repository.dart';
 import 'package:scaleshade/features/markers/training_boxes.dart';
 import 'package:scaleshade/features/markers/training_export.dart';
+import 'package:scaleshade/features/placements/step_page_view.dart';
 import 'package:scaleshade/features/steps/step_links.dart';
 import 'package:scaleshade/features/steps/step_repository.dart';
 
@@ -263,4 +265,39 @@ void main() {
     expect(yoloClassNames.indexOf('subassembly'), 6);
     expect(yoloLabels(refs), startsWith('7 '));
   });
+
+  test(
+    '« ↩ 8 » stays inside the step zone, even for a reference on its edge',
+    () {
+      const zone = Rect.fromLTWH(100, 100, 800, 400);
+      const badge = Size(52, 26);
+      // Room above: above the top right corner.
+      expect(
+        linkBadgeOrigin(
+          box: const Rect.fromLTWH(300, 300, 40, 40),
+          visible: zone,
+          badge: badge,
+        ),
+        const Offset(340, 274),
+      );
+      // Reference across the top edge (Shelby, step 6): below it.
+      expect(
+        linkBadgeOrigin(
+          box: const Rect.fromLTWH(700, 90, 40, 40),
+          visible: zone,
+          badge: badge,
+        ),
+        const Offset(740, 130),
+      );
+      // At the right edge: on its left.
+      expect(
+        linkBadgeOrigin(
+          box: const Rect.fromLTWH(860, 300, 40, 40),
+          visible: zone,
+          badge: badge,
+        ),
+        const Offset(808, 274),
+      );
+    },
+  );
 }
