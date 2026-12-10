@@ -13,7 +13,7 @@ import 'kit_brands_screen.dart';
 import 'kit_form_screen.dart';
 import 'kit_repository.dart';
 import '../manual/manual_screen.dart';
-import '../workbench/resume_screen.dart';
+import '../workbench/workbench_screen.dart';
 import 'kit_widgets.dart';
 
 /// Which kits a [KitsScreen] lists (ergonomics lot 9).
@@ -62,7 +62,7 @@ class _KitsScreenState extends ConsumerState<KitsScreen> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => kit.status == KitStatus.inProgress
-            ? ResumeScreen(kitId: kit.id)
+            ? WorkbenchScreen(kitId: kit.id)
             : ManualScreen(kitId: kit.id),
       ),
     );

@@ -28,7 +28,6 @@ import 'finish_step.dart';
 import '../shopping/purchase_list.dart';
 import '../shopping/shopping_screen.dart' show openShoppingList;
 import 'kit_progress.dart';
-import 'painted_parts_screen.dart';
 import 'pot_actions.dart';
 import 'workbench_providers.dart';
 
@@ -66,16 +65,20 @@ Future<bool> arriveAtStep(
 }
 
 /// Opens a step at the workbench, with the arrival question first.
-Future<void> openStep(
+///
+/// Returns the step shown when Eric comes back (he may have gone on to the
+/// next ones), so the planning chooses it (ergonomics lot 10); null when
+/// the step was not opened.
+Future<int?> openStep(
   BuildContext context,
   WidgetRef ref,
   int kitId,
   int stepId,
 ) async {
-  if (!await arriveAtStep(context, ref, kitId, stepId)) return;
-  if (!context.mounted) return;
-  await Navigator.of(context).push(
-    MaterialPageRoute<void>(
+  if (!await arriveAtStep(context, ref, kitId, stepId)) return null;
+  if (!context.mounted) return null;
+  return Navigator.of(context).push<int>(
+    MaterialPageRoute<int>(
       builder: (_) => StepScreen(kitId: kitId, stepId: stepId),
     ),
   );
@@ -135,7 +138,7 @@ class _StepScreenState extends ConsumerState<StepScreen> {
     if (next == null) {
       ScaffoldMessenger.of(context)
           .showNotice('Toutes les étapes sont terminées.');
-      Navigator.pop(context);
+      _back();
       return;
     }
     _show(next.step.id);
@@ -148,22 +151,8 @@ class _StepScreenState extends ConsumerState<StepScreen> {
     );
   }
 
-  /// Screen 8, planning on this step; « Ouvrir l'étape N » there comes back
-  /// here with that step (lot 8), and its arrival question.
-  Future<void> _openPlanning() async {
-    final stepId = await Navigator.of(context).push<int>(
-      MaterialPageRoute<int>(
-        builder: (_) => PaintedPartsScreen(
-          kitId: widget.kitId,
-          fromStep: true,
-          stepId: _stepId,
-        ),
-      ),
-    );
-    if (stepId == null || !mounted) return;
-    if (stepId != _stepId) _show(stepId);
-    await arriveAtStep(context, ref, widget.kitId, stepId);
-  }
+  /// Back to the workbench, with the step shown (lot 10).
+  void _back() => Navigator.pop(context, _stepId);
 
   @override
   Widget build(BuildContext context) {
@@ -194,71 +183,78 @@ class _StepScreenState extends ConsumerState<StepScreen> {
         key: (number: value.swatch.number, color: value.color),
     };
 
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            _header(kit.name, progress, index, step, zone, pageNumbers),
-            Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Card(
-                        clipBehavior: Clip.antiAlias,
-                        child: page == null || zone == null || store == null
-                            ? const SizedBox()
-                            : Stack(
-                                children: [
-                                  Positioned.fill(
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(12),
-                                      child: _pageView(
-                                        page,
-                                        zone,
-                                        store,
-                                        placements,
-                                        looks,
+    return PopScope<int>(
+      // The system back gesture comes back with the step shown too.
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              _header(kit.name, progress, index, step, zone, pageNumbers),
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Card(
+                          clipBehavior: Clip.antiAlias,
+                          child: page == null || zone == null || store == null
+                              ? const SizedBox()
+                              : Stack(
+                                  children: [
+                                    Positioned.fill(
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(12),
+                                        child: _pageView(
+                                          page,
+                                          zone,
+                                          store,
+                                          placements,
+                                          looks,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  if (_writing)
-                                    Positioned(
-                                      left: 12,
-                                      top: 12,
-                                      bottom: 12,
-                                      child: Align(
-                                        alignment: Alignment.topLeft,
-                                        child: _notesBar(page),
+                                    if (_writing)
+                                      Positioned(
+                                        left: 12,
+                                        top: 12,
+                                        bottom: 12,
+                                        child: Align(
+                                          alignment: Alignment.topLeft,
+                                          child: _notesBar(page),
+                                        ),
                                       ),
-                                    ),
-                                ],
-                              ),
+                                  ],
+                                ),
+                        ),
                       ),
                     ),
-                  ),
-                  SizedBox(
-                    width: 340,
-                    child: _panel(
-                      progress,
-                      step,
-                      reviews,
-                      stepReminders(
-                        step: step.step,
-                        links: links,
-                        numberOfStep: {
-                          for (final s in progress.steps)
-                            s.step.id: s.step.number,
-                        },
+                    SizedBox(
+                      width: 340,
+                      child: _panel(
+                        progress,
+                        step,
+                        reviews,
+                        stepReminders(
+                          step: step.step,
+                          links: links,
+                          numberOfStep: {
+                            for (final s in progress.steps)
+                              s.step.id: s.step.number,
+                          },
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -329,9 +325,9 @@ class _StepScreenState extends ConsumerState<StepScreen> {
       child: Row(
         children: [
           IconButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: _back,
             icon: const Icon(Icons.arrow_back),
-            tooltip: 'Retour à la reprise',
+            tooltip: 'Retour au planning',
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -382,12 +378,6 @@ class _StepScreenState extends ConsumerState<StepScreen> {
               ),
               const SizedBox(width: 8),
             ],
-          UnderlineButton(
-            onPressed: _openPlanning,
-            icon: Icons.view_module_outlined,
-            label: 'Pièces peintes',
-          ),
-          const SizedBox(width: 8),
           PillButton(
             label: 'Notes',
             selected: _writing,

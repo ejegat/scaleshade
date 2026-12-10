@@ -1,5 +1,6 @@
-/// « Planning » tab of screen 8 (ergonomics lot 8): the assembly tree,
-/// Eric's own order and the panel of the step chosen.
+/// The planning, first tab of the workbench (ergonomics lots 8 and 10):
+/// the colour filter, the assembly tree in a band dragged sideways, the
+/// panel of the step chosen (or of the colour filtered) and « À prévoir ».
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/nuancier_style.dart';
 import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 import '../../core/widgets/pill_button.dart';
@@ -15,6 +17,7 @@ import '../palette/palette_review.dart';
 import '../placements/placement_summary.dart' show frenchList;
 import '../steps/assembly_tree.dart';
 import '../steps/step_repository.dart';
+import 'ahead_panel.dart';
 import 'colour_session.dart';
 import 'finish_step.dart';
 import 'kit_progress.dart';
@@ -23,15 +26,34 @@ import 'workbench_providers.dart';
 
 /// Size of a step's box and spacing of the tree.
 const _boxWidth = 52.0;
-const _boxHeight = 64.0;
+const _boxHeight = 52.0;
 const _columnPitch = 61.0;
-const _rowPitch = 114.0;
+
+/// From one row of the tree to the next: the box and the sub-assembly's
+/// label above it (lot 10: tighter, the band is about 180 px high).
+const _rowPitch = 74.0;
 
 /// Room above the main line, for « en cours ».
-const _top = 18.0;
+const _top = 20.0;
+
+/// Padding of the tree in the band: room for the orange ring of the
+/// chosen step.
+const _treePadding = 8.0;
+
+/// Width of the fade on the right edge of the band.
+const _fadeWidth = 48.0;
+
+/// The band shows the main line and one sub-assembly row (about 180 px,
+/// seen on the Shelby: more left the panels too small); further rows
+/// scroll up and down inside it, with a fade at the bottom.
+const _maxRowsShown = 2;
 
 double _left(int column) => column * _columnPitch;
 double _topOf(int row) => _top + row * _rowPitch;
+
+/// Height of a tree of [rows] rows, padding included.
+double _treeHeight(int rows) =>
+    _topOf(rows) - _rowPitch + _boxHeight + 8 + 2 * _treePadding;
 
 /// « 6–8 », or « 11 » for a one-step sub-assembly.
 String _span(KitProgress progress, Subassembly sub) {
@@ -49,54 +71,105 @@ String _takenText(KitProgress progress, Subassembly sub) {
       : 'repris aux étapes ${frenchList(numbers)}';
 }
 
-/// The tree on the left, the chosen step's panel on the right.
+/// The colour filter, the tree band, then the chosen step's panel on the
+/// left and « À prévoir » on the right (one under the other in portrait).
 class PlanningView extends ConsumerStatefulWidget {
   const PlanningView({
     super.key,
     required this.kitId,
+    required this.chosenStepId,
+    required this.onChoose,
     required this.onOpenStep,
-    this.initialStepId,
+    this.onFinishKit,
   });
 
   final int kitId;
 
-  /// Step chosen at first; null for the step in progress.
-  final int? initialStepId;
+  /// Step chosen; null for the step in progress. Kept by the workbench, so
+  /// coming back from a step chooses it.
+  final int? chosenStepId;
+  final ValueChanged<int> onChoose;
 
   /// « Ouvrir l'étape N ».
   final void Function(int stepId) onOpenStep;
+
+  /// « Marquer la maquette terminée », once every step is finished; null
+  /// otherwise.
+  final VoidCallback? onFinishKit;
 
   @override
   ConsumerState<PlanningView> createState() => _PlanningViewState();
 }
 
 class _PlanningViewState extends ConsumerState<PlanningView> {
-  int? _chosen;
-
   /// Colour filter: steps using it stand out (lot 8b).
   int? _swatchId;
 
   /// The panel shows the filtered colour rather than the chosen step.
   bool _onColour = false;
   final _scroll = ScrollController();
-  bool _scrolled = false;
+
+  /// More steps on the right: the fade shows.
+  final _more = ValueNotifier(false);
+
+  /// Rows of sub-assemblies below the band: the bottom fade shows.
+  final _vScroll = ScrollController();
+  final _moreBelow = ValueNotifier(false);
+
+  /// Step last brought into view; null before the first frame.
+  int? _shown;
+
+  /// « Étape en cours »: centre the step rather than just reveal it.
+  bool _centreNext = false;
 
   @override
   void dispose() {
     _scroll.dispose();
+    _more.dispose();
+    _vScroll.dispose();
+    _moreBelow.dispose();
     super.dispose();
   }
 
-  /// At opening, the chosen step in the middle of the tree.
-  void _scrollTo(int column) {
-    if (_scrolled) return;
-    _scrolled = true;
+  void _updateMore() {
+    if (_scroll.hasClients) {
+      _more.value = _scroll.position.extentAfter > 1;
+    }
+    if (_vScroll.hasClients) {
+      _moreBelow.value = _vScroll.position.extentAfter > 1;
+    }
+  }
+
+  /// Brings the box of [column] into view after the frame: in the middle
+  /// at opening or with [centre], otherwise only when it is outside.
+  void _reveal(int column, {required bool centre, required bool animate}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_scroll.hasClients) return;
+      if (!mounted || !_scroll.hasClients) return;
       final position = _scroll.position;
-      final target =
-          _left(column) + _boxWidth / 2 - position.viewportDimension / 2;
-      _scroll.jumpTo(target.clamp(0, position.maxScrollExtent));
+      final left = _left(column) + _treePadding;
+      final right = left + _boxWidth;
+      final width = position.viewportDimension;
+      double? target;
+      if (centre) {
+        target = left + _boxWidth / 2 - width / 2;
+      } else if (left - _treePadding < position.pixels) {
+        target = left - _treePadding;
+      } else if (right + _fadeWidth > position.pixels + width) {
+        target = right + _fadeWidth - width;
+      }
+      if (target != null) {
+        final to = target.clamp(0.0, position.maxScrollExtent);
+        if (animate) {
+          _scroll.animateTo(
+            to,
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOutCubic,
+          );
+        } else {
+          _scroll.jumpTo(to);
+        }
+      }
+      _updateMore();
     });
   }
 
@@ -113,14 +186,22 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
       );
     }
     final known = {for (final s in progress.steps) s.step.id};
+    final current = progress.current?.step.id;
     final chosen = [
-      _chosen,
-      widget.initialStepId,
-      progress.current?.step.id,
+      widget.chosenStepId,
+      current,
       progress.ordered.first.step.id,
     ].firstWhere((id) => id != null && known.contains(id))!;
     final layout = PlanningLayout(progress.order);
-    _scrollTo(layout.columnOf[chosen]!);
+    if (_shown != chosen) {
+      _reveal(
+        layout.columnOf[chosen]!,
+        centre: _shown == null || _centreNext,
+        animate: _shown != null,
+      );
+      _shown = chosen;
+      _centreNext = false;
+    }
     final inUse =
         {for (final s in progress.steps) ...progress.swatchesOn(s.step.id)}
             .where(reviews.containsKey)
@@ -131,6 +212,7 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
           );
     if (!inUse.contains(_swatchId)) _swatchId = null;
     final swatchId = _swatchId;
+    final counts = {for (final c in progress.perSwatch) c.swatch.id: c};
 
     void openSession(int id) => Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -138,83 +220,241 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
       ),
     );
 
-    return Row(
+    final left = swatchId != null && _onColour
+        ? _ColourPanel(
+            progress: progress,
+            review: reviews[swatchId]!,
+            onSession: () => openSession(swatchId),
+            onClear: () => setState(() => _swatchId = null),
+          )
+        : _StepPanel(
+            kitId: widget.kitId,
+            progress: progress,
+            reviews: reviews,
+            stepId: chosen,
+            onOpenStep: widget.onOpenStep,
+            onFinishKit: widget.onFinishKit,
+            onSession: openSession,
+            filtered: swatchId == null ? null : reviews[swatchId],
+            onBackToColour: () => setState(() => _onColour = true),
+          );
+    final right = AheadPanel(kitId: widget.kitId, onSession: openSession);
+    final portrait = MediaQuery.orientationOf(context) == Orientation.portrait;
+    const gap = SizedBox(
+      width: NuancierMetrics.gapL,
+      height: NuancierMetrics.gapL,
+    );
+
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _ColourFilter(
+          swatches: [for (final id in inUse) reviews[id]!],
+          counts: counts,
+          selected: swatchId,
+          onSelected: (id) => setState(() {
+            _swatchId = id;
+            _onColour = id != null;
+          }),
+        ),
+        const SizedBox(height: NuancierMetrics.gapM),
+        _band(progress, layout, reviews, chosen, current, swatchId),
+        const SizedBox(height: NuancierMetrics.gapM),
         Expanded(
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _ColourFilter(
-                    swatches: [for (final id in inUse) reviews[id]!],
-                    selected: swatchId,
-                    onSelected: (id) => setState(() {
-                      _swatchId = id;
-                      _onColour = id != null;
-                    }),
+          child: portrait
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: left),
+                    gap,
+                    Expanded(child: right),
+                  ],
+                )
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: left),
+                    gap,
+                    Expanded(child: right),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+
+  /// The tree in a white band of fixed height, dragged sideways with the
+  /// finger (native scrolling, with momentum); the page itself does not
+  /// scroll, so nothing else takes the drag.
+  Widget _band(
+    KitProgress progress,
+    PlanningLayout layout,
+    Map<int, SwatchReview> reviews,
+    int chosen,
+    int? current,
+    int? swatchId,
+  ) {
+    const secondary = TextStyle(fontSize: 12, color: AppColors.textSecondary);
+    final height = _treeHeight(
+      layout.rowCount < _maxRowsShown ? layout.rowCount : _maxRowsShown,
+    );
+    return Container(
+      key: const Key('planning-band'),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.borderLight),
+        borderRadius: BorderRadius.circular(NuancierMetrics.radius),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 12, 0),
+            child: Row(
+              children: [
+                Text(
+                  'Glisser pour parcourir les ${progress.steps.length} '
+                  'étapes ${layout.rowCount > _maxRowsShown ? '↔ ↕' : '↔'}',
+                  style: secondary,
+                ),
+                const SizedBox(width: NuancierMetrics.gapL),
+                const Expanded(
+                  child: Text(
+                    'contour orange = choisie · tirets = sous-ensemble · '
+                    '6–8 → 9 : repris à l’étape 9',
+                    overflow: TextOverflow.ellipsis,
+                    style: secondary,
                   ),
-                  const SizedBox(height: 16),
-                  Expanded(
-                    child: Scrollbar(
-                      controller: _scroll,
-                      thumbVisibility: true,
+                ),
+                if (!progress.order.isManualOrder) ...[
+                  const Text('Ton ordre de montage ·', style: secondary),
+                  const SizedBox(width: NuancierMetrics.gapS),
+                  UnderlineButton(
+                    label: 'Revenir à l’ordre de la notice',
+                    onPressed: () async {
+                      final repository = ref.read(stepRepositoryProvider);
+                      final places = await repository.resetMountOrder(
+                        widget.kitId,
+                      );
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showNotice(
+                        'Ordre de la notice rétabli',
+                        onUndo: () => repository.restoreMountOrder(places),
+                      );
+                    },
+                  ),
+                ],
+                if (current != null && current != chosen) ...[
+                  const SizedBox(width: NuancierMetrics.gapL),
+                  UnderlineButton(
+                    label: 'Étape en cours',
+                    icon: Icons.my_location,
+                    onPressed: () {
+                      _centreNext = true;
+                      widget.onChoose(current);
+                    },
+                  ),
+                ],
+                // Keeps the row as high as when a button shows.
+                const SizedBox(height: NuancierMetrics.minTouchTarget),
+              ],
+            ),
+          ),
+          SizedBox(
+            height: height,
+            child: Stack(
+              children: [
+                NotificationListener<ScrollMetricsNotification>(
+                  onNotification: (_) {
+                    _updateMore();
+                    return false;
+                  },
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: (_) {
+                      _updateMore();
+                      return false;
+                    },
+                    // Vertical only when the tree has more rows than the
+                    // band shows.
+                    child: SingleChildScrollView(
+                      controller: _vScroll,
                       child: SingleChildScrollView(
-                        child: SingleChildScrollView(
-                          controller: _scroll,
-                          scrollDirection: Axis.horizontal,
-                          // Room for the orange ring of the chosen step.
-                          padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
-                          child: _Tree(
-                            progress: progress,
-                            layout: layout,
-                            reviews: reviews,
-                            chosen: chosen,
-                            filter: swatchId,
-                            onChoose: (id) => setState(() {
-                              _chosen = id;
-                              _onColour = false;
-                            }),
+                        key: const Key('planning-tree-scroll'),
+                        controller: _scroll,
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.all(_treePadding),
+                        child: _Tree(
+                          progress: progress,
+                          layout: layout,
+                          reviews: reviews,
+                          chosen: chosen,
+                          filter: swatchId,
+                          onChoose: (id) {
+                            setState(() => _onColour = false);
+                            widget.onChoose(id);
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 28,
+                  child: IgnorePointer(
+                    child: ValueListenableBuilder(
+                      valueListenable: _moreBelow,
+                      builder: (context, more, _) => AnimatedOpacity(
+                        opacity: more ? 1 : 0,
+                        duration: const Duration(milliseconds: 150),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                AppColors.surface.withValues(alpha: 0),
+                                AppColors.surface,
+                              ],
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  const _Legend(),
-                  if (!progress.order.isManualOrder) ...[
-                    const SizedBox(height: 16),
-                    _OwnOrder(kitId: widget.kitId, progress: progress),
-                  ],
-                ],
-              ),
+                ),
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  bottom: 0,
+                  width: _fadeWidth,
+                  child: IgnorePointer(
+                    child: ValueListenableBuilder(
+                      valueListenable: _more,
+                      builder: (context, more, _) => AnimatedOpacity(
+                        opacity: more ? 1 : 0,
+                        duration: const Duration(milliseconds: 150),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                AppColors.surface.withValues(alpha: 0),
+                                AppColors.surface,
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
-        const SizedBox(width: 24),
-        SizedBox(
-          width: 340,
-          child: swatchId != null && _onColour
-              ? _ColourPanel(
-                  progress: progress,
-                  review: reviews[swatchId]!,
-                  onSession: () => openSession(swatchId),
-                  onClear: () => setState(() => _swatchId = null),
-                )
-              : _StepPanel(
-                  kitId: widget.kitId,
-                  progress: progress,
-                  reviews: reviews,
-                  stepId: chosen,
-                  onOpenStep: widget.onOpenStep,
-                  onSession: openSession,
-                  filtered: swatchId == null ? null : reviews[swatchId],
-                  onBackToColour: () => setState(() => _onColour = true),
-                ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -240,10 +480,44 @@ class _Tree extends StatelessWidget {
   /// Colour filtered: steps without it are dimmed.
   final int? filter;
 
+  static const _labelStyle = TextStyle(
+    fontSize: 11,
+    color: AppColors.textSecondary,
+  );
+
+  /// A sub-assembly's label runs along its row up to the arrow of the first
+  /// step taking it up, never across it.
+  double _labelWidth(Subassembly sub, int first) {
+    final taker = sub.takers
+        .map((id) => layout.columnOf[id]!)
+        .reduce((a, b) => a < b ? a : b);
+    return _left(taker) + _boxWidth / 2 - 6 - _left(first);
+  }
+
+  /// « Sous-ensemble 6–8 → repris à l'étape 9 » when it fits, else
+  /// « 6–8 → 9 » (the legend of the band explains it).
+  String _subLabel(Subassembly sub, int first) {
+    final span = _span(progress, sub);
+    final long = 'Sous-ensemble $span → ${_takenText(progress, sub)}';
+    final painter = TextPainter(
+      text: TextSpan(text: long, style: _labelStyle),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    final fits = painter.width <= _labelWidth(sub, first);
+    painter.dispose();
+    if (fits) return long;
+    final takers = [for (final t in sub.takers) '${progress.numberOf(t)}'];
+    return '$span → ${takers.join(', ')}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final tree = progress.tree;
     final current = progress.current?.step.id;
+    int firstColumn(Subassembly sub) => sub.steps
+        .map((id) => layout.columnOf[id]!)
+        .reduce((a, b) => a < b ? a : b);
     Offset at(int stepId) =>
         Offset(_left(layout.columnOf[stepId]!), _topOf(layout.rowOf[stepId]!));
 
@@ -276,16 +550,13 @@ class _Tree extends StatelessWidget {
           ),
           for (final sub in tree.subassemblies)
             Positioned(
-              left: _left(
-                sub.steps
-                    .map((id) => layout.columnOf[id]!)
-                    .reduce((a, b) => a < b ? a : b),
-              ),
-              top: _topOf(layout.rowOfSub[sub]!) - 22,
+              left: _left(firstColumn(sub)),
+              top: _topOf(layout.rowOfSub[sub]!) - 17,
+              width: _labelWidth(sub, firstColumn(sub)),
               child: Text.rich(
                 TextSpan(
                   children: [
-                    TextSpan(text: 'Sous-ensemble ${_span(progress, sub)}'),
+                    TextSpan(text: _subLabel(sub, firstColumn(sub))),
                     if (progress.order.movedAfter(sub) != null)
                       const TextSpan(
                         text: ' avancé',
@@ -296,10 +567,9 @@ class _Tree extends StatelessWidget {
                       ),
                   ],
                 ),
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textSecondary,
-                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _labelStyle,
               ),
             ),
           if (current != null)
@@ -318,6 +588,8 @@ class _Tree extends StatelessWidget {
               left: at(s.step.id).dx,
               top: at(s.step.id).dy,
               child: _StepBox(
+                // Steps of a sub-assembly: dashed boxes (lot 10).
+                dashed: layout.rowOf[s.step.id]! > 0,
                 dimmed:
                     filter != null &&
                     !progress.swatchesOn(s.step.id).contains(filter),
@@ -388,6 +660,7 @@ class _LinesPainter extends CustomPainter {
 class _StepBox extends StatelessWidget {
   const _StepBox({
     this.dimmed = false,
+    this.dashed = false,
     required this.number,
     required this.done,
     required this.current,
@@ -405,6 +678,9 @@ class _StepBox extends StatelessWidget {
 
   /// Without the colour filtered.
   final bool dimmed;
+
+  /// A step of a sub-assembly: dashed outline, unless it is in progress.
+  final bool dashed;
 
   @override
   Widget build(BuildContext context) {
@@ -424,70 +700,80 @@ class _StepBox extends StatelessWidget {
         onTap: onTap,
         child: Opacity(
           opacity: dimmed ? 0.3 : 1,
-          child: Container(
-            width: _boxWidth,
-            height: _boxHeight,
-            padding: const EdgeInsets.fromLTRB(0, 6, 0, 8),
-            decoration: BoxDecoration(
-              color: done ? AppColors.background : AppColors.surface,
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(
-                color: current
-                    ? AppColors.text
-                    : done
-                    ? AppColors.borderLight
-                    : AppColors.border,
-                width: current ? 2 : 1,
+          child: CustomPaint(
+            foregroundPainter: dashed && !current
+                ? _DashedOutline(
+                    done ? AppColors.borderLight : AppColors.textSecondary,
+                  )
+                : null,
+            child: Container(
+              width: _boxWidth,
+              height: _boxHeight,
+              padding: const EdgeInsets.fromLTRB(0, 5, 0, 7),
+              decoration: BoxDecoration(
+                color: done ? AppColors.background : AppColors.surface,
+                borderRadius: BorderRadius.circular(4),
+                border: dashed && !current
+                    ? null
+                    : Border.all(
+                        color: current
+                            ? AppColors.text
+                            : done
+                            ? AppColors.borderLight
+                            : AppColors.border,
+                        width: current ? 2 : 1,
+                      ),
+                boxShadow: chosen
+                    ? const [
+                        BoxShadow(color: AppColors.background, spreadRadius: 3),
+                        BoxShadow(color: AppColors.accent, spreadRadius: 6),
+                      ]
+                    : null,
               ),
-              boxShadow: chosen
-                  ? const [
-                      BoxShadow(color: AppColors.background, spreadRadius: 3),
-                      BoxShadow(color: AppColors.accent, spreadRadius: 6),
-                    ]
-                  : null,
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  done ? '✓ $number' : '$number',
-                  style: TextStyle(
-                    fontFamily: AppFonts.title,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: done ? AppColors.textSecondary : AppColors.text,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    done ? '✓ $number' : '$number',
+                    style: TextStyle(
+                      fontFamily: AppFonts.title,
+                      fontSize: 16,
+                      height: 1.1,
+                      fontWeight: FontWeight.w600,
+                      color: done ? AppColors.textSecondary : AppColors.text,
+                    ),
                   ),
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    for (final c in shown)
-                      Container(
-                        width: 10,
-                        height: 10,
-                        margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: c.color == null
-                              ? AppColors.surface
-                              : Color(c.color!),
-                          border: Border.all(
-                            color: AppColors.border,
-                            width: 0.5,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (final c in shown)
+                        Container(
+                          width: 10,
+                          height: 10,
+                          margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: c.color == null
+                                ? AppColors.surface
+                                : Color(c.color!),
+                            border: Border.all(
+                              color: AppColors.border,
+                              width: 0.5,
+                            ),
                           ),
                         ),
-                      ),
-                    if (more > 0)
-                      Text(
-                        '+$more',
-                        style: const TextStyle(
-                          fontSize: 9,
-                          color: AppColors.textSecondary,
+                      if (more > 0)
+                        Text(
+                          '+$more',
+                          style: const TextStyle(
+                            fontSize: 9,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
-                      ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -496,121 +782,34 @@ class _StepBox extends StatelessWidget {
   }
 }
 
-class _Legend extends StatelessWidget {
-  const _Legend();
+/// Dashed outline of a sub-assembly's step box.
+class _DashedOutline extends CustomPainter {
+  const _DashedOutline(this.color);
+
+  final Color color;
 
   @override
-  Widget build(BuildContext context) {
-    Widget sample(Widget box, String text) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          width: _boxWidth / 2 + 8,
-          height: _boxHeight / 2 + 8,
-          child: FittedBox(
-            child: Padding(padding: const EdgeInsets.all(8), child: box),
-          ),
-        ),
-        const SizedBox(width: 6),
-        Text(text, style: const TextStyle(fontSize: 13)),
-        const SizedBox(width: 12),
-      ],
-    );
-    _StepBox box({
-      bool done = false,
-      bool current = false,
-      bool chosen = false,
-    }) => _StepBox(
-      number: 4,
-      done: done,
-      current: current,
-      chosen: chosen,
-      colours: const [],
-    );
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        sample(box(done: true), 'terminée'),
-        sample(box(current: true), 'en cours'),
-        sample(box(), 'à faire'),
-        sample(box(chosen: true), 'choisie'),
-        const Text(
-          '↑ rattaché à l’étape qui reprend le sous-ensemble',
-          style: TextStyle(fontSize: 13),
-        ),
-      ],
-    );
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+    final outline = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          Offset.zero & size,
+          const Radius.circular(NuancierMetrics.radius),
+        ).deflate(0.5),
+      );
+    for (final metric in outline.computeMetrics()) {
+      for (var d = 0.0; d < metric.length; d += 7) {
+        canvas.drawPath(metric.extractPath(d, d + 4), paint);
+      }
+    }
   }
-}
-
-/// « Ton ordre de montage », when it is not the manual's.
-class _OwnOrder extends ConsumerWidget {
-  const _OwnOrder({required this.kitId, required this.progress});
-
-  final int kitId;
-  final KitProgress progress;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'TON ORDRE DE MONTAGE',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.8,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
-              UnderlineButton(
-                label: 'Revenir à l’ordre de la notice',
-                onPressed: () async {
-                  final repository = ref.read(stepRepositoryProvider);
-                  final places = await repository.resetMountOrder(kitId);
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showNotice(
-                    'Ordre de la notice rétabli',
-                    onUndo: () => repository.restoreMountOrder(places),
-                  );
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 10,
-            runSpacing: 4,
-            children: [
-              for (final s in progress.ordered)
-                Text(
-                  s.step.isDone ? '✓${s.step.number}' : '${s.step.number}',
-                  style: TextStyle(
-                    fontFamily: AppFonts.title,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: s.step.isDone
-                        ? AppColors.textSecondary
-                        : AppColors.text,
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+  bool shouldRepaint(_DashedOutline old) => old.color != color;
 }
 
 /// The chosen step: where it sits in the tree, its colours, the same
@@ -623,6 +822,7 @@ class _StepPanel extends ConsumerWidget {
     required this.stepId,
     required this.onOpenStep,
     required this.onSession,
+    this.onFinishKit,
     this.filtered,
     this.onBackToColour,
   });
@@ -632,6 +832,10 @@ class _StepPanel extends ConsumerWidget {
   final Map<int, SwatchReview> reviews;
   final int stepId;
   final void Function(int stepId) onOpenStep;
+
+  /// Every step finished: « Marquer la maquette terminée » becomes the
+  /// main action.
+  final VoidCallback? onFinishKit;
 
   /// « Séance » of one of the step's colours (lot 8b).
   final void Function(int swatchId) onSession;
@@ -668,12 +872,79 @@ class _StepPanel extends ConsumerWidget {
         : 'À faire';
     final before = progress.unfinishedBefore(stepId);
 
+    final open = onFinishKit == null
+        ? SwatchButton(
+            onPressed: () => onOpenStep(stepId),
+            icon: Icons.arrow_forward,
+            label: 'Ouvrir l’étape $number',
+          )
+        : UnderlineButton(
+            onPressed: () => onOpenStep(stepId),
+            label: 'Ouvrir l’étape $number',
+          );
+    final title = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Étape $number', style: Theme.of(context).textTheme.titleLarge),
+        Text([state.toLowerCase(), ...where].join(' · '), style: secondary),
+      ],
+    );
+    // The only primary action of the screen (lot 10), beside the title so
+    // the colours keep the room below; under it when the panel is narrow.
+    final buttons = <Widget>[
+      if (!step.isDone)
+        UnderlineButton(
+          onPressed: () => finishStep(context, ref, progress, stepId),
+          label: 'Marquer terminée',
+        )
+      else
+        UnderlineButton(
+          onPressed: () =>
+              ref.read(stepRepositoryProvider).setDone(stepId, false),
+          label: 'Rouvrir l’étape',
+        ),
+      open,
+      if (onFinishKit case final finishKit?)
+        SwatchButton(
+          onPressed: finishKit,
+          icon: Icons.emoji_events_outlined,
+          label: 'Marquer la maquette terminée',
+        ),
+    ];
+
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(NuancierMetrics.gapL + 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Beside the title when they fit (140 px kept for it), under
+            // each other otherwise.
+            LayoutBuilder(
+              builder: (context, constraints) => Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: title),
+                  const SizedBox(width: NuancierMetrics.gapM),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: (constraints.maxWidth - 140).clamp(
+                        0,
+                        double.infinity,
+                      ),
+                    ),
+                    child: OverflowBar(
+                      spacing: NuancierMetrics.gapL,
+                      overflowSpacing: NuancierMetrics.gapS,
+                      overflowAlignment: OverflowBarAlignment.end,
+                      alignment: MainAxisAlignment.end,
+                      children: buttons,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: NuancierMetrics.gapM),
             Expanded(
               child: ListView(
                 children: [
@@ -686,61 +957,22 @@ class _StepPanel extends ConsumerWidget {
                         label: 'Couleur ${colour.swatch.manualCode}',
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: NuancierMetrics.gapS),
                   ],
-                  Text(
-                    'ÉTAPE CHOISIE',
-                    style: secondary.copyWith(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Étape $number · $state',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 4),
-                  for (final line in where) Text(line, style: secondary),
-                  const SizedBox(height: 16),
                   ..._colours(context),
                   ..._sameColours(),
                   if (sub != null) _place(context, ref, sub),
+                  if (!step.isDone && before.isNotEmpty) ...[
+                    const SizedBox(height: NuancierMetrics.gapS),
+                    Text(
+                      'Possible dans n’importe quel ordre. '
+                      '${frenchList([for (final s in before) '${s.step.number}'])} '
+                      '${before.length == 1 ? 'n’est pas faite' : 'ne sont pas faites'} : '
+                      'l’appli proposera de les valider aussi.',
+                      style: secondary,
+                    ),
+                  ],
                 ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            if (!step.isDone) ...[
-              Text(
-                before.isEmpty
-                    ? 'Possible dans n’importe quel ordre.'
-                    : 'Possible dans n’importe quel ordre. '
-                          '${frenchList([for (final s in before) '${s.step.number}'])} '
-                          '${before.length == 1 ? 'n’est pas faite' : 'ne sont pas faites'} : '
-                          'l’appli proposera de les valider aussi.',
-                style: secondary,
-              ),
-              const SizedBox(height: 8),
-              SwatchButton(
-                onPressed: () => finishStep(context, ref, progress, stepId),
-                label: 'Marquer terminée',
-              ),
-            ] else
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: UnderlineButton(
-                  onPressed: () =>
-                      ref.read(stepRepositoryProvider).setDone(stepId, false),
-                  icon: Icons.check_circle,
-                  label: 'Terminée · rouvrir l’étape',
-                ),
-              ),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: UnderlineButton(
-                onPressed: () => onOpenStep(stepId),
-                label: 'Ouvrir l’étape $number',
               ),
             ),
           ],
@@ -960,65 +1192,84 @@ class _StepPanel extends ConsumerWidget {
   }
 }
 
-/// « Couleur » : one dot per colour used; a touch filters the tree on it,
-/// a second touch takes the filter off.
+/// « Couleur » : « Toutes », then one swatch per colour used, with its code
+/// and painted/total (the former « Peinture » card, lot 10). A touch
+/// filters the tree on it, a second touch takes the filter off. The row
+/// scrolls sideways when the colours do not fit.
 class _ColourFilter extends StatelessWidget {
   const _ColourFilter({
     required this.swatches,
+    required this.counts,
     required this.selected,
     required this.onSelected,
   });
 
   final List<SwatchReview> swatches;
+
+  /// Painted and placed colours, by swatch id (none for a colour only
+  /// marked, without part).
+  final Map<int, SwatchCount> counts;
   final int? selected;
   final ValueChanged<int?> onSelected;
 
   @override
   Widget build(BuildContext context) {
     if (swatches.isEmpty) return const SizedBox();
+    final style = context.nuancier;
     return Row(
       children: [
-        const Text(
+        Text(
           'Couleur',
-          style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(color: style.mutedText),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: NuancierMetrics.gapM),
         Expanded(
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
+                Semantics(
+                  button: true,
+                  selected: selected == null,
+                  child: InkWell(
+                    onTap: () => onSelected(null),
+                    child: Container(
+                      height: NuancierMetrics.minTouchTarget,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(
+                            color: selected == null
+                                ? style.ink
+                                : Colors.transparent,
+                            width: NuancierMetrics.underlineWidth,
+                          ),
+                        ),
+                      ),
+                      child: Text(
+                        'Toutes',
+                        style: TextStyle(
+                          fontWeight: selected == null
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                          color: selected == null ? style.ink : style.mutedText,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: NuancierMetrics.gapS),
                 for (final r in swatches)
-                  Semantics(
-                    button: true,
-                    selected: r.swatch.id == selected,
-                    label: 'Couleur ${r.swatch.number}, ${r.swatch.manualCode}',
-                    excludeSemantics: true,
-                    child: Tooltip(
-                      message: r.swatch.manualCode,
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: () => onSelected(
-                          r.swatch.id == selected ? null : r.swatch.id,
-                        ),
-                        child: Container(
-                          margin: const EdgeInsets.only(right: 6),
-                          padding: const EdgeInsets.all(3),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: r.swatch.id == selected
-                                  ? AppColors.text
-                                  : Colors.transparent,
-                              width: 3,
-                            ),
-                          ),
-                          child: SwatchDot(
-                            number: r.swatch.number,
-                            color: r.color,
-                            size: 36,
-                          ),
-                        ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: NuancierMetrics.gapS),
+                    child: _FilterSwatch(
+                      review: r,
+                      count: counts[r.swatch.id],
+                      selected: r.swatch.id == selected,
+                      onTap: () => onSelected(
+                        r.swatch.id == selected ? null : r.swatch.id,
                       ),
                     ),
                   ),
@@ -1027,6 +1278,85 @@ class _ColourFilter extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// One colour of the filter: dot, code, painted/total; framed in ink
+/// when chosen.
+class _FilterSwatch extends StatelessWidget {
+  const _FilterSwatch({
+    required this.review,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final SwatchReview review;
+  final SwatchCount? count;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = this.count;
+    final complete = count != null && count.painted == count.total;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label:
+          'Couleur ${review.swatch.number}, ${review.swatch.manualCode}'
+          '${count == null ? '' : ', ${count.painted} sur ${count.total} peintes'}',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(NuancierMetrics.radius),
+        child: Container(
+          height: NuancierMetrics.minTouchTarget,
+          padding: const EdgeInsets.fromLTRB(6, 0, 10, 0),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(NuancierMetrics.radius),
+            border: Border.all(
+              color: selected ? AppColors.text : AppColors.borderLight,
+              width: selected ? 2 : 1,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SwatchDot(
+                number: review.swatch.number,
+                color: review.color,
+                size: 26,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                review.swatch.manualCode,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+              if (count != null) ...[
+                const SizedBox(width: 6),
+                Text(
+                  '${count.painted}/${count.total}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+              if (complete) ...[
+                const SizedBox(width: 2),
+                const Icon(Icons.check, size: 16, color: AppColors.inStockText),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1068,7 +1398,7 @@ class _ColourPanel extends StatelessWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(NuancierMetrics.gapL + 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -1141,16 +1471,19 @@ class _ColourPanel extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 12),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: UnderlineButton(
-                onPressed: onClear,
-                label: 'Retirer le filtre',
-              ),
+            const SizedBox(height: NuancierMetrics.gapM),
+            Wrap(
+              spacing: NuancierMetrics.gapL,
+              runSpacing: NuancierMetrics.gapS,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SwatchButton(
+                  onPressed: onSession,
+                  label: 'Ouvrir la séance $code',
+                ),
+                UnderlineButton(onPressed: onClear, label: 'Retirer le filtre'),
+              ],
             ),
-            const SizedBox(height: 8),
-            SwatchButton(onPressed: onSession, label: 'Ouvrir la séance $code'),
           ],
         ),
       ),

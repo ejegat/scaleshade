@@ -48,8 +48,8 @@ décisions ici (datées), et ne remonter dans `CLAUDE.md` que la règle courte. 
 - Onglet **Pièces** (7c) : par grappe (nom, nb de pièces, exemplaires → A1 à A30 créées) ou numéro simple (1 à N,
   Revell), choisi par maquette (`Kits.partNumbering`).
 - « Lancer la maquette » : couleurs manquantes du schéma actif avec la première étape où elles servent, envoi en
-  liste d'achats, **sans bloquer** ; passe la maquette en cours. La Reprise signale une couleur manquante pour
-  l'étape en cours ou la suivante.
+  liste d'achats, **sans bloquer** ; passe la maquette en cours. L'établi (« À prévoir », lot 10) signale les couleurs manquantes pour
+  l'étape en cours ou la suivante, sur une ligne.
 - Alerte « pièce non peinte » **en arrivant sur une étape** ; choix « elle est peinte » ou « à peindre ».
 
 ## Notice : saisie guidée (brique 7, détail : `docs/specs_lecture_auto.md`)
@@ -121,6 +121,24 @@ décisions ici (datées), et ne remonter dans `CLAUDE.md` que la règle courte. 
   jamais bloquant, couleurs non cochées. Onglet Planning ouvert par défaut sur l'étape d'où l'on vient. Écran 8 :
   nouvel état « après l'étape N » (option A : gris avec icône, « Après montage (étape à terminer) »). Séance : une
   pièce cochée reste dans son groupe jusqu'à la fin ; marques sans pièce regroupées par étape, sans case.
+- **Lot 10, établi refondu (10/12/2026, build 13, validé sur la tablette)** : on entre dans l'établi par le **planning** (variante A de
+  `docs/screens/Etabli_lot10.dc.html` : arbre en bandeau, deux panneaux dessous ; la variante B « étapes en
+  colonne » est écartée). L'ancienne Reprise (cartes Assemblage, Peinture, À faire maintenant) et l'écran 8 à
+  part disparaissent : un seul écran `WorkbenchScreen`, onglets Planning / Par grappe / Par couleur / Liste.
+  Choix du plan validés par Eric : **toujours rouvrir sur Planning** (vue non retenue par maquette ; gardée tant
+  que l'établi est ouvert) ; bouton souligné **« Étape en cours »** au-dessus de l'arbre quand une autre étape est
+  choisie ; **pas de « Cocher peinte »** dans « À prévoir » (la séance le fait, pièces sous les yeux) ; pas de
+  « Voir sur la notice » (hors du lot) ; l'établi reste en plein écran, **sans le rail** (dessiné sur la
+  maquette ; Eric le laisse ainsi, 10/12/2026). Couleurs manquantes regroupées sur une ligne (icône + libellé, plus de fond
+  rose) ; « Pendant que la couleur est sortie » fondu dans « Pour prendre de l'avance » ; « N pièces peintes en
+  avance » retiré. « Marquer la maquette terminée » devient l'action principale quand toutes les étapes sont
+  faites. Retour d'une étape : l'établi choisit l'étape montrée en dernier (`openStep` rend son id, retour système
+  compris) ; le bouton « Pièces peintes » de l'écran d'étape disparaît. Arbre : cases du lot 8 plus basses (52 × 52),
+  lignes resserrées (74 px) ; le bandeau montre la ligne principale et **une** ligne de sous-ensembles (≈ 180 px :
+  avec deux, vu sur la Shelby, les panneaux devenaient trop petits), les suivantes défilent en hauteur dans le
+  bandeau (fondu en bas, « ↔ ↕ ») ; sous-ensembles en cases à tirets ; étiquette « Sous-ensemble 6–8 → repris à
+  l'étape 9 » quand elle tient, sinon « 6–8 → 9 » (expliqué dans la légende), arrêtée avant la flèche. Panneau de
+  l'étape : boutons à côté du titre (empilés s'ils ne tiennent pas) pour laisser la place aux couleurs.
 - **Lot 7, choix du plan (10/12/2026)** : table `StepLinks` avec la page du renvoi (une étape peut tenir sur
   deux pages) et `BuildSteps.startsSubassembly` (version 27). Le numéro « ↩ 8 » se lit de l'étape reprise ; un
   renvoi dont l'étape ne vient plus avant après renumérotation est gardé « à vérifier ». Fusion : renvois sur

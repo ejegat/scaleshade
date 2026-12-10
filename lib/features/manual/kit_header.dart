@@ -17,7 +17,7 @@ import '../parts/parts_screen.dart';
 import '../placements/placement_screen.dart';
 import '../reading/colour_table_screen.dart';
 import '../steps/steps_screen.dart';
-import '../workbench/resume_screen.dart';
+import '../workbench/workbench_screen.dart';
 import 'manual_screen.dart';
 
 /// Opens a tab of the kit. The tabs are screens of the same kit: opening
@@ -284,7 +284,7 @@ class _NextStepBar extends ConsumerWidget {
         .setStatus(kit.id, KitStatus.inProgress);
     messenger.showNotice('Maquette lancée : elle est en cours.');
     await navigator.pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => ResumeScreen(kitId: kit.id)),
+      MaterialPageRoute<void>(builder: (_) => WorkbenchScreen(kitId: kit.id)),
       (route) => route.isFirst,
     );
   }

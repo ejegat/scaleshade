@@ -382,7 +382,9 @@ void main() {
     expect(find.text('Reprendre l’étape'), findsOneWidget);
   });
 
-  testWidgets('resume, arrival on a step, tick and finish it', (tester) async {
+  testWidgets('workbench, arrival on a step, tick and finish it', (
+    tester,
+  ) async {
     final kitId = await db
         .into(db.kits)
         .insert(
@@ -465,13 +467,22 @@ void main() {
     await pumpApp(tester);
     await tester.tap(find.text('Zero'));
     await tester.pumpAndSettle();
-    // A kit in progress opens on its resume screen.
-    expect(find.text('Bloquant pour l’étape 1'), findsOneWidget);
-    expect(find.text('C8 et C9 à peindre en XF-62'), findsOneWidget);
+    // A kit in progress opens on its workbench, on the planning (lot 10).
     expect(
-      find.text('1 autre pièce en XF-62 dans l’étape 2 : D4'),
+      find.text('Étape 1 sur 2 · 0 terminée · 0 couleur peinte sur 3'),
       findsOneWidget,
     );
+    expect(find.text('Étape 1'), findsOneWidget);
+    // « À prévoir »: the missing colour on one line, what blocks step 1,
+    // and what can be painted ahead.
+    expect(
+      find.textContaining('1 couleur manque pour les étapes 1 et 2'),
+      findsOneWidget,
+    );
+    expect(find.text('À peindre avant l’étape 1'), findsOneWidget);
+    expect(find.text('XF-62 · C8 et C9'), findsOneWidget);
+    expect(find.text('XF-62 · D4, pour l’étape 2'), findsOneWidget);
+    expect(find.text('Cocher peinte'), findsNothing);
 
     await tester.tap(find.text('Ouvrir l’étape 1'));
     await tester.pumpAndSettle();
@@ -501,12 +512,18 @@ void main() {
     final steps = await db.select(db.buildSteps).get();
     expect(steps.map((s) => s.isDone), [true, false]);
 
-    // Screen 8 from the step: the planning opens on step 2 (lot 8).
-    await tester.tap(find.text('Pièces peintes'));
+    // Back to the planning, on step 2, the step shown last.
+    await tester.tap(find.byTooltip('Retour au planning'));
     await tester.pumpAndSettle();
-    expect(find.text('Étape 2 · En cours'), findsOneWidget);
+    expect(find.text('Étape 2'), findsOneWidget);
+    expect(
+      find.text('Étape 2 sur 2 · 1 terminée · 2 couleurs peintes sur 3'),
+      findsOneWidget,
+    );
     expect(find.text('Marquer terminée'), findsOneWidget);
-    // D4 blocks step 2; tick it from the list.
+    expect(find.text('À peindre avant l’étape 2'), findsOneWidget);
+
+    // The other views are tabs of the workbench.
     await tester.tap(find.text('Par grappe'));
     await tester.pumpAndSettle();
     expect(find.text('D4 · étape 2'), findsOneWidget);
@@ -526,7 +543,14 @@ void main() {
     final painted = await db.select(db.placementColours).get();
     expect(painted.every((p) => p.isPainted), isTrue);
 
-    await tester.tap(find.text('Retour à l’étape'));
+    await tester.tap(find.text('Planning'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Rien à peindre avant l’étape 2 : vous pouvez l’assembler.'),
+      findsOneWidget,
+    );
+    // Nothing left to paint: step 2 opens without a question.
+    await tester.tap(find.text('Ouvrir l’étape 2'));
     await tester.pumpAndSettle();
     expect(find.text('1 sur 1 peinte'), findsOneWidget);
   });

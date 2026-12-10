@@ -7,7 +7,7 @@ Maquettes : copies dans `docs/screens/*_lot*.dc.html`.
 
 ## Lots livrés
 
-Lots 1 à 9 livrés et validés ; leur détail est dans `docs/decisions.md` et `docs/screens/`.
+Lots 1 à 10 livrés et validés ; leur détail est dans `docs/decisions.md` et `docs/screens/`.
 
 | Lot | Contenu | Livré | Repères |
 | --- | --- | --- | --- |
@@ -20,83 +20,7 @@ Lots 1 à 9 livrés et validés ; leur détail est dans `docs/decisions.md` et `
 | 7 | Renvois d'étape saisis à la pose (outil « Étape », « ↩ 8 » de taille fixe), case « Sous-ensemble à part », rappel à l'établi ; marques de couleur déplaçables ; classe `step_ref` à l'export | 10/12/2026, build 7, validé | `StepLinks`, `startsSubassembly`, migration 26 → 27 ; `PastillesEtape_lot7.dc.html` |
 | 8 | Planning en arbre de montage déduit des renvois (Revell et Platz, sous-ensemble repris plusieurs fois), étapes terminées dans le désordre avec garde-fou, ordre de montage personnel ; filtre par couleur, séance d'une couleur, état « après l'étape N » | 10/12/2026, build 9, validé | `mountAfterStepId`, migration 27 → 28 ; `assembly_tree.dart`, `planning_view.dart`, `colour_session.dart` ; `Planning_lot8`, `PlanningAvance_lot8`, `Seance_lot8` |
 | 9 | Rail regroupé par famille : « Maquettes » (En cours, Réserve) et « Peintures » (Stock, Catalogue, Achats, Commandé), Apprentissage en bas ; sélection par trait orange de 3 px ; terminées en onglet d'En cours ; « stock de boîtes » devient « réserve » | 10/12/2026, build 12, validé | `home_shell.dart`, `KitsScope` ; rail de `Etabli_lot10.dc.html` |
-
-## Lot 10 — Établi refondu : on entre par le planning
-
-Demandé par Eric le 10/12/2026. Constat : depuis le lot 8, l'écran d'accueil de l'établi (cartes « Assemblage »,
-« Peinture », « À faire maintenant ») ne colle plus à la façon de travailler. Le planning, qui est devenu la vue
-centrale, n'est accessible que par le lien « Pièces peintes et grappes », ce qui n'a aucune logique. Eric veut
-**entrer dans l'établi par le planning** et passer de là aux autres vues. Écran à refondre complètement, à faire
-après le lot 9.
-
-Maquette validée par Eric le 10/12/2026 : **variante A « arbre en bandeau, deux panneaux dessous »**
-(canevas https://claude.ai/artifact/KmQ1W8YgFak3GA8MpDVaKi, artboard A ; la variante B « étapes en colonne »
-est écartée). Copie dans `docs/screens/Etabli_lot10.dc.html` (rail du lot 9 compris).
-
-```
-← Shelby Mustang GT350H         Revell · 1/24      Fiche  Palette  Préparation
-  Étape 1 sur 27 · 0 terminée · 3 couleurs peintes sur 85
-  Planning | Par grappe | Par couleur | Liste          ← onglets de vue (FilterTabs)
-──────────────────────────────────────────────────────────────────────────
-Couleur : Toutes  ●99  ●302  ●90  ●9  ●91 …           ← filtre = pastilles + n/total
-┌ arbre de montage : glisser à gauche / à droite ──────────────────────────┐
-│ [1]──[2]──[3]──[4]──[5]──[9]──[10]──[11]──[12]──[13]──[16]── …           │
-│            ┊6┊──┊7┊──┊8┊───┘                ┊14┊──┊15┊──┘               │
-│            sous-ensemble 6–8 → repris à 9    sous-ensemble 14–15 → 16     │
-└──────────────────────────────────────────────────────────────────────────┘
-┌ Étape choisie (gauche) ─────────────┐ ┌ À prévoir (droite) ────────────┐
-│ Étape 1 · couleurs avant / après    │ │ 3 couleurs manquent (ét. 1–2)  │
-│ renvois, « même couleur à l'étape N »│ │   Liste d'achats               │
-│ [▌ Ouvrir l'étape 1 ]  (SwatchButton)│ │ Pour prendre de l'avance :     │
-│ Marquer terminée (souligné)          │ │   99 · pièce 30 (ét. 2) Séance │
-└──────────────────────────────────────┘ └────────────────────────────────┘
-```
-
-- [ ] **Vue d'entrée = Planning** : ouvrir une maquette mène directement à l'arbre de montage du lot 8, avec
-      l'étape en cours choisie et visible. L'ancien écran d'accueil (cartes Assemblage / Peinture / À faire
-      maintenant) disparaît. Réutiliser l'arbre, le panneau, le filtre et la séance du lot 8
-      (`assembly_tree.dart`, `planning_view.dart`, `colour_session.dart`) : c'est un changement de mise en page
-      et de navigation, pas un nouveau calcul.
-- [ ] **Onglets de vue en tête** : « Planning | Par grappe | Par couleur | Liste », en `FilterTabs`, juste sous
-      le titre. Ce sont les vues de l'écran 8, remontées au niveau de l'établi ; le lien « Pièces peintes et
-      grappes » est supprimé. La dernière vue choisie est-elle retenue par maquette ? À trancher au plan
-      (proposition : toujours rouvrir sur Planning).
-- [ ] **En-tête** : retour, nom de la maquette, marque · échelle, et une ligne d'avancement (« Étape 1 sur 27 ·
-      0 terminée · 3 couleurs peintes sur 85 ») qui remplace les grands chiffres des cartes. Fiche, Palette,
-      Préparation restent en actions soulignées à droite.
-- [ ] **Filtre couleur = pastilles de la palette** : la rangée de pastilles de l'ancienne carte « Peinture »
-      (numéro, code, peintes/total) devient le filtre par couleur au-dessus de l'arbre (lot 8). Toucher une
-      pastille fait ressortir ses étapes et propose « Ouvrir la séance ». La rangée défile aussi au doigt si
-      les couleurs ne tiennent pas sur une ligne.
-- [ ] **Arbre dans un bandeau qu'on fait glisser** (demandé par Eric) : le bandeau a une hauteur fixe (≈ 180 px)
-      et se parcourt **en glissant le doigt** à gauche et à droite (défilement horizontal natif, avec élan) ;
-      le glissement ne doit pas être capté par la page ni par les onglets. À l'ouverture, le bandeau est
-      positionné pour que l'étape en cours soit visible. Bord droit en fondu pour montrer qu'il y a une suite.
-      Toucher une case la choisit (contour orange) et met à jour le panneau de gauche. Option à trancher au
-      plan : bouton souligné « Étape en cours » pour y revenir après avoir défilé loin.
-- [ ] **Esprit d'arbre conservé** (demandé par Eric) : ligne principale en haut ; chaque sous-ensemble sur une
-      ligne en dessous, cases en tirets, placé sous les étapes qui précèdent sa reprise ; **un trait relie la
-      dernière étape du sous-ensemble à l'étape qui le reprend**, avec une flèche (ex. 8 → 9, 15 → 16), et une
-      légende « sous-ensemble 6–8 → repris à l'étape 9 ». Les étapes reprises par un renvoi (lot 7) et les
-      sous-ensembles « à part » viennent des données du lot 7 ; rien n'est deviné. À vérifier au plan : deux
-      sous-ensembles qui se chevauchent dans le temps passent sur deux lignes sous la ligne principale.
-- [ ] **Panneau de l'étape choisie** (gauche, sous l'arbre) : contenu du lot 8 (couleurs avant / après
-      montage, renvois, « même couleur à l'étape N », « Marquer terminée ») + l'action principale **« Ouvrir
-      l'étape N »**, seul `SwatchButton` de l'écran.
-- [ ] **Panneau « À prévoir »** (droite) : reprend « À faire maintenant » en plus court.
-      - Couleurs manquantes **regroupées** en une ligne (« 3 couleurs manquent pour les étapes 1 et 2 ») avec
-        un seul « Liste d'achats », au lieu d'une ligne rose par couleur. Statut porté par une icône +
-        libellé (`StatusTone.missing`), pas par un fond rose.
-      - « Pour prendre de l'avance » : une ligne par couleur avec « Séance » (ouvre la séance du lot 8) ; garder
-        « Cocher peinte » seulement si la séance ne couvre pas ce besoin (à trancher au plan).
-      - « Rien à peindre avant l'étape 1 : vous pouvez l'assembler » reste, en texte gris, quand c'est vrai.
-- [ ] **Paysage 1280×800** : l'arbre et les deux panneaux tiennent sans défilement vertical de la page ; chaque
-      panneau défile seul si besoin. Portrait : panneaux l'un sous l'autre.
-- [ ] Vérifier au plan tout ce qui pointait vers l'ancien accueil (navigation depuis la liste des maquettes,
-      Reprise, retour depuis une étape) et que la question à l'arrivée sur une étape (lot 8) se déclenche
-      toujours.
-- [ ] Mettre à jour `lib/features/workbench/CLAUDE.md`, `docs/screens.md` (établi, écran 8), `docs/decisions.md`
-      (la maquette `docs/screens/Etabli_lot10.dc.html` est déjà dans le dépôt).
+| 10 | Établi refondu : on entre par le planning (variante A) ; onglets Planning / Par grappe / Par couleur / Liste ; filtre en pastilles ; arbre en bandeau glissé au doigt (sous-ensembles en tirets, « 6–8 → 9 ») ; panneau de l'étape (« Ouvrir l'étape N ») et « À prévoir » ; Reprise et écran 8 à part supprimés | 10/12/2026, build 13, validé | `workbench_screen.dart`, `ahead_panel.dart`, `painted_parts_view.dart` ; `Etabli_lot10.dc.html` |
 
 ## Lot 11 — à venir
 

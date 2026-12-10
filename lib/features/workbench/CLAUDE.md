@@ -1,10 +1,16 @@
-# workbench/ — établi : reprise, arrivée sur une étape, étape en cours, pièces peintes
+# workbench/ — établi : planning, arrivée sur une étape, étape en cours, pièces peintes
 
 - `painted_parts.dart` : états peinte, bloquante, partielle, plus tard, après l'étape N (`afterStep`, `waitingFor` :
   couleurs « après » d'une étape pas terminée, lot 8), sans couleur. Une pièce est peinte quand toutes ses
   couleurs de pose le sont.
 - Alerte « pièce non peinte » en arrivant sur une étape (`arrival_dialog.dart`) : « elle est peinte » ou « à peindre ».
-- Reprise (`resume_screen.dart`) : couleurs manquantes de l'étape en cours et de la suivante via `resolveScheme`.
+- Établi (lot 10, `workbench_screen.dart`, `WorkbenchScreen`) : seul écran d'une maquette en cours (liste des
+  maquettes, « Lancer la maquette »). En-tête (`progressLine`), onglets `WorkbenchView` : Planning
+  (`PlanningView`) et `PaintedPartsView` (`painted_parts_view.dart`, `PartsView` : par grappe, par couleur, liste ;
+  ex-écran 8). Garde l'étape choisie (`_chosen`) : `openStep` (`step_screen.dart`) rend l'étape montrée au retour
+  (flèche « Retour au planning », `PopScope` pour le retour système). « À prévoir » (`ahead_panel.dart`) :
+  `missingColours` / `missingText` (couleurs manquantes de l'étape en cours et de la suivante via
+  `resolveScheme`, sur une ligne), `blocking`, puis `meanwhile` ou `upcoming` avec « Séance ».
 - Compte les couleurs via `placementsProvider` (`PlacedSwatch`, une entrée par couleur) ; `KitProgress` reçoit
   aussi `placedPartsProvider` (pièces montées sans couleur).
 - Avant / après montage (lot 6) : `KitProgress.paintAfterOf` / `markPaintAfterOf`, `beforeOf`, `afterOf` (reports
@@ -23,7 +29,9 @@
   `marksOfSwatch`, `stepsUsing`, `marksOf`. `finish_step.dart` : `finishStep` (garde-fou `FinishStepDialog`,
   `setStepsDone`, bandeau « Annuler »), utilisé par le panneau et par « Étape terminée ». `planning_layout.dart`
   (colonnes = ordre personnel, lignes des sous-ensembles sans chevauchement, testé) ; `planning_view.dart`
-  (`PlanningView` : filtre, arbre `_Tree` + `_LinesPainter`, `_OwnOrder`, `_StepPanel`, `_ColourPanel`) ;
+  (`PlanningView` : filtre `_ColourFilter` en pastilles, bandeau `_band` à hauteur fixe glissé à l'horizontale
+  (clé `planning-tree-scroll`, fondu à droite, `_reveal`, « Étape en cours »), arbre `_Tree` + `_LinesPainter`,
+  cases à tirets `_DashedOutline` pour les sous-ensembles, `_StepPanel` (« Ouvrir l'étape N » = action principale),
+  `_ColourPanel`) ;
   `colour_session.dart` (`ColourSession` : groupes ready / after / done ; `ColourSessionScreen` : groupe figé à la
-  première apparition, `setPainted` + « Annuler »). L'écran 8 ouvert depuis une étape revient avec l'étape à
-  ouvrir (`Navigator.pop(context, stepId)`).
+  première apparition, `setPainted` + « Annuler »).

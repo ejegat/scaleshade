@@ -4,74 +4,40 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/widgets/status_tag.dart';
 
 import '../../core/theme/nuancier_style.dart';
-import '../../core/widgets/filter_tabs.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 
 import '../../core/database/app_database.dart' show PaletteSwatch;
 import '../../core/theme/app_colors.dart';
-import '../../core/theme/app_theme.dart';
 import '../../core/widgets/list_table.dart';
 import '../../core/widgets/swatch_dot.dart';
-import '../kits/kit_repository.dart';
 import '../palette/palette_review.dart';
 import '../placements/placement_repository.dart';
 import '../steps/step_repository.dart';
 import 'painted_parts.dart';
-import 'planning_view.dart';
 import 'step_screen.dart';
 import 'workbench_providers.dart';
 
-enum _View { planning, bySprue, byColour, list }
+/// Views of the workbench besides the planning (ergonomics lot 10).
+enum PartsView { bySprue, byColour, list }
 
-/// Screen 8: the planning (assembly tree, ergonomics lot 8), and painted
-/// parts by sprue, by colour or as a list, with a colour filter to paint
-/// one colour across all steps in one session.
-///
-/// Opened from a step screen, it pops with the id of a step to open
-/// instead (« Ouvrir l'étape N »), or nothing.
-class PaintedPartsScreen extends ConsumerStatefulWidget {
-  const PaintedPartsScreen({
-    super.key,
-    required this.kitId,
-    this.fromStep = false,
-    this.stepId,
-  });
+/// Painted parts by sprue, by colour or as a list (former screen 8), with
+/// a colour filter to paint one colour across all steps in one session.
+/// A tab of the workbench (workbench_screen.dart).
+class PaintedPartsView extends ConsumerStatefulWidget {
+  const PaintedPartsView({super.key, required this.kitId, required this.view});
 
   final int kitId;
-
-  /// Opened from a step screen: the bottom button goes back to it.
-  final bool fromStep;
-
-  /// The step chosen at first in the planning; null for the one in
-  /// progress.
-  final int? stepId;
+  final PartsView view;
 
   @override
-  ConsumerState<PaintedPartsScreen> createState() => _PaintedPartsScreenState();
+  ConsumerState<PaintedPartsView> createState() => _PaintedPartsViewState();
 }
 
-class _PaintedPartsScreenState extends ConsumerState<PaintedPartsScreen> {
-  _View _view = _View.planning;
-
-  /// « Ouvrir l'étape N » from the planning: back to the step screen with
-  /// it, or open it with the arrival question.
-  void _openStep(int stepId) {
-    if (widget.fromStep) {
-      Navigator.pop(context, stepId);
-    } else {
-      openStep(context, ref, widget.kitId, stepId);
-    }
-  }
-
+class _PaintedPartsViewState extends ConsumerState<PaintedPartsView> {
   int? _swatchId;
 
   @override
   Widget build(BuildContext context) {
-    final kit = ref
-        .watch(kitsProvider)
-        .value
-        ?.where((k) => k.id == widget.kitId)
-        .firstOrNull;
     final progress = ref.watch(kitProgressProvider(widget.kitId));
     final reviews = ref.watch(swatchReviewsProvider(widget.kitId));
     final placements =
@@ -89,155 +55,71 @@ class _PaintedPartsScreenState extends ConsumerState<PaintedPartsScreen> {
       swatchId: _swatchId,
     );
 
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            _header(kit?.name ?? ''),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(32, 24, 32, 24),
-                child: _view == _View.planning
-                    ? PlanningView(
-                        kitId: widget.kitId,
-                        initialStepId: widget.stepId,
-                        onOpenStep: _openStep,
-                      )
-                    : Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            child: placements.isEmpty && sprues.isEmpty
-                                ? const _Empty()
-                                : switch (_view) {
-                                    _View.planning ||
-                                    _View.bySprue => _CardsView(
-                                      children: [
-                                        for (final g in data.bySprue)
-                                          _GroupCard(
-                                            title: Text(g.title),
-                                            count: g.toPaint == 0
-                                                ? 'aucune couleur posée'
-                                                : '${g.painted} sur ${g.toPaint} '
-                                                      'peintes',
-                                            parts: g.parts,
-                                            data: data,
-                                            reviews: reviews,
-                                          ),
-                                      ],
-                                    ),
-                                    _View.byColour => _CardsView(
-                                      children: [
-                                        for (final c in data.byColour)
-                                          _GroupCard(
-                                            title: Row(
-                                              children: [
-                                                SwatchDot(
-                                                  number: c.swatch.number,
-                                                  color: reviews[c.swatch.id]
-                                                      ?.color,
-                                                ),
-                                                const SizedBox(width: 10),
-                                                Flexible(
-                                                  child: Text(
-                                                    _colourTitle(
-                                                      c.swatch.manualCode,
-                                                      reviews[c.swatch.id],
-                                                    ),
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            count:
-                                                '${c.painted} sur ${c.parts.length} '
-                                                'peintes',
-                                            parts: c.parts,
-                                            data: data,
-                                            reviews: reviews,
-                                          ),
-                                      ],
-                                    ),
-                                    _View.list => _PartsTable(
-                                      data: data,
-                                      reviews: reviews,
-                                    ),
-                                  },
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: placements.isEmpty && sprues.isEmpty
+              ? const _Empty()
+              : switch (widget.view) {
+                  PartsView.bySprue => _CardsView(
+                    children: [
+                      for (final g in data.bySprue)
+                        _GroupCard(
+                          title: Text(g.title),
+                          count: g.toPaint == 0
+                              ? 'aucune couleur posée'
+                              : '${g.painted} sur ${g.toPaint} peintes',
+                          parts: g.parts,
+                          data: data,
+                          reviews: reviews,
+                        ),
+                    ],
+                  ),
+                  PartsView.byColour => _CardsView(
+                    children: [
+                      for (final c in data.byColour)
+                        _GroupCard(
+                          title: Row(
+                            children: [
+                              SwatchDot(
+                                number: c.swatch.number,
+                                color: reviews[c.swatch.id]?.color,
+                              ),
+                              const SizedBox(width: 10),
+                              Flexible(
+                                child: Text(
+                                  _colourTitle(
+                                    c.swatch.manualCode,
+                                    reviews[c.swatch.id],
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 24),
-                          SizedBox(
-                            width: 300,
-                            child: _sidePanel(inUse, reviews, progress.current),
-                          ),
-                        ],
-                      ),
-              ),
-            ),
-          ],
+                          count: '${c.painted} sur ${c.parts.length} peintes',
+                          parts: c.parts,
+                          data: data,
+                          reviews: reviews,
+                        ),
+                    ],
+                  ),
+                  PartsView.list => _PartsTable(data: data, reviews: reviews),
+                },
         ),
-      ),
+        const SizedBox(width: 24),
+        SizedBox(
+          width: 300,
+          child: _sidePanel(inUse, reviews, progress.current),
+        ),
+      ],
     );
   }
 
   static String _colourTitle(String code, SwatchReview? review) {
     final paint = review?.paint;
     return paint == null ? code : '$code · ${paint.paint.name}';
-  }
-
-  Widget _header(String kitName) {
-    return Container(
-      height: 76,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(bottom: BorderSide(color: AppColors.borderLight)),
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.arrow_back),
-            tooltip: 'Retour',
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  kitName,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const Text(
-                  'Pièces peintes',
-                  style: TextStyle(
-                    fontFamily: AppFonts.title,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 20,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          FilterTabs<_View>(
-            options: const [
-              FilterOption(_View.planning, 'Planning'),
-              FilterOption(_View.bySprue, 'Par grappe'),
-              FilterOption(_View.byColour, 'Par couleur'),
-              FilterOption(_View.list, 'Liste'),
-            ],
-            selected: _view,
-            onSelected: (v) => setState(() => _view = v),
-          ),
-        ],
-      ),
-    );
   }
 
   Widget _sidePanel(
@@ -367,12 +249,9 @@ class _PaintedPartsScreenState extends ConsumerState<PaintedPartsScreen> {
             if (current != null) ...[
               const SizedBox(height: 12),
               SwatchButton(
-                onPressed: () => widget.fromStep
-                    ? Navigator.pop(context)
-                    : openStep(context, ref, widget.kitId, current.step.id),
-                label: widget.fromStep
-                    ? 'Retour à l’étape'
-                    : 'Ouvrir l’étape ${current.step.number}',
+                onPressed: () =>
+                    openStep(context, ref, widget.kitId, current.step.id),
+                label: 'Ouvrir l’étape ${current.step.number}',
               ),
             ],
           ],
@@ -632,7 +511,7 @@ class _PartChip extends StatelessWidget {
     if (part == null) return box;
     return Semantics(
       button: onTap != null,
-      label: '${part!.reference}, ${_PaintedPartsScreenState._legend(state)}',
+      label: '${part!.reference}, ${_PaintedPartsViewState._legend(state)}',
       excludeSemantics: true,
       child: Material(
         color: Colors.transparent,
@@ -716,7 +595,7 @@ class _PartsTable extends StatelessWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: StatusTag.custom(
-              label: _PaintedPartsScreenState._legend(part.state),
+              label: _PaintedPartsViewState._legend(part.state),
               color: _PartChip.colorsOf(part.state).$2,
               icon: switch (part.state) {
                 PartState.painted => Icons.check,
