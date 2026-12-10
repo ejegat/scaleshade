@@ -2,7 +2,7 @@ name: scaleshade
 description: "Scale model build tracker: annotated manuals, painting plan per step, paint stock and cross-brand matches."
 publish_to: 'none'
 
-version: 1.0.0+9
+version: 1.0.0+10
 
 environment:
   sdk: ^3.14.0
@@ -45,9 +45,11 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
-  # App logo shown at the top of the navigation rail.
+  # App logo shown at the top of the navigation rail; full paint catalogue
+  # imported into the database (format: docs/catalogue.md).
   assets:
     - assets/images/logo.png
+    - assets/data/paints_catalog.json
 
   # Bundled so the app works offline (licences: assets/fonts/OFL-*.txt).
   fonts:

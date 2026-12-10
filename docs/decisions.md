@@ -5,9 +5,14 @@ décisions ici (datées), et ne remonter dans `CLAUDE.md` que la règle courte. 
 
 ## Peintures et achats
 
-- Marques du catalogue : Vallejo, Tamiya, Humbrol, Mr. Color (marque « Mr. Hobby », codes `C28`). Revell viendra
-  avec la **reconstruction du catalogue** ; d'ici là une pastille Revell garde son code sans peinture liée, et un
-  code Revell (nombre seul) n'est jamais lié à une autre marque.
+- Marques du catalogue : Vallejo, Tamiya, Humbrol, Mr. Color (marque « Mr. Hobby », codes `C28`), et depuis le
+  10/12/2026 Revell Email Color (catalogue complet ci-dessous). Un code Revell (nombre seul) n'est jamais lié à une
+  autre marque.
+- **Catalogue complet** (10/12/2026, migration 29) : `assets/data/paints_catalog.json` (2 115 peintures Tamiya,
+  Vallejo, Mr. Hobby, Revell ; format `docs/catalogue.md`) importé sans rien modifier d'existant ; les peintures
+  de départ supprimées reviennent (accepté par Eric) ; 70.882, 70.887, 70.889, 70.894 et C28 prennent les noms du
+  fichier. `finish` et `refs` restent dans le fichier : la future table `paint_standard_refs` pourra se remplir
+  avec `refs` (189 peintures, FS / RAL / RLM / BS / ANA).
 - Correspondances : tables des fabricants + tableaux de la communauté, **sans** références pivot (FS/RAL/RLM).
   En V1 pour l'instant : correspondances perso + « teintes voisines en stock » (aperçu indicatif). Source et
   format d'import des tables : chantier à part, non décidé. Les équivalences citées dans les specs sont illustratives.

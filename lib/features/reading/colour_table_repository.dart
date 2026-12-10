@@ -224,7 +224,7 @@ class ColourTableRepository {
 
   /// The catalogue paint of a code: in the profile's brand first. A bare
   /// number belongs to the profile's brand only: Revell 99 is not Humbrol
-  /// 99 (Revell not being in the catalogue yet, it then has no paint).
+  /// 99 (a code missing from the profile's brand then has no paint).
   Future<int?> _paintOf(String code, ColourCodeProfile profile) async {
     final query = _db.select(_db.paints).join([
       innerJoin(_db.brands, _db.brands.id.equalsExp(_db.paints.brandId)),

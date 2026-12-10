@@ -785,10 +785,10 @@ void main() {
 
     await tester.enterText(
       find.widgetWithText(TextField, 'Marque, code ou nom (70.887, olive…)'),
-      '70887',
+      '70893',
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('70.887'));
+    await tester.tap(find.text('70.893'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Proche'));
     await tester.pumpAndSettle();
@@ -802,7 +802,7 @@ void main() {
 
     await tester.tap(find.text('Fermer'));
     await tester.pumpAndSettle();
-    // XF-62 now shows one match in the table (70.887 is not in the
+    // XF-62 now shows one match in the table (70.893 is not in the
     // "olive" search).
     expect(find.text('1'), findsOneWidget);
   });

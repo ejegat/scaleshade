@@ -105,12 +105,14 @@ Règles clés :
 ## Base et fichiers (pièges transverses)
 
 - Après une modification de `lib/core/database/tables.dart` : `dart run build_runner build`, monter
-  `schemaVersion` (28 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
+  `schemaVersion` (29 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
   coupées pendant `onUpgrade`. Tester une migration sur une copie de la vraie base avant la tablette
   (`test/migration_test.dart`).
 - `KitStatus` est stocké par son nom (ajouter une valeur ne demande pas de migration).
-- Catalogue de départ : `lib/core/database/starter_catalog.dart`. Ajouter une marque à une base existante :
-  migration avec `seedStarterCatalog(this, brands: {...})` (exemple : 8 → 9 pour Mr. Color).
+- Catalogue : départ dans `lib/core/database/starter_catalog.dart` (Humbrol n'est que là), puis catalogue complet
+  `assets/data/paints_catalog.json` (format `docs/catalogue.md`) importé par `catalog_import.dart`
+  (`importCatalog`, ajoute sans rien modifier) à la création et à la migration 29. Les tests n'importent le
+  fichier que s'ils passent `catalogJson` à `AppDatabase`. Nouveau fichier : migration qui relance l'import.
 - Conflit de noms : la classe drift `Paint` masque celle de Flutter ; importer `app_database.dart` avec `show`
   dans un fichier qui dessine.
 - Positions sur une page (zones, poses, numéros lus) : fractions de la page entière (0 à 1).
@@ -126,9 +128,8 @@ Règles clés :
 
 ## Décisions en bref (détail et dates : `docs/decisions.md` ; ne pas rediscuter sans Eric)
 
-- **Catalogue** : Vallejo, Tamiya, Humbrol, Mr. Color (« Mr. Hobby », codes `C28`). Revell viendra avec la
-  reconstruction du catalogue ; d'ici là une pastille Revell garde son code sans peinture liée, et un code Revell
-  (nombre seul) n'est jamais lié à une autre marque. Correspondances sans références pivot (FS/RAL/RLM) ; en V1 :
+- **Catalogue** : Vallejo, Tamiya, Mr. Hobby (codes `C28`), Revell Email Color (code = nombre seul, jamais lié à
+  une autre marque) : 2 115 peintures importées (10/12/2026) ; Humbrol (catalogue de départ seul). Correspondances sans références pivot (FS/RAL/RLM) ; en V1 :
   perso + « teintes voisines » (indicatif).
 - **Stock** : un écran par ajout (« Suivant » / « Terminé ») ; ouverture d'un pot toujours manuelle.
 - **Achats (brique 8)** : liste **calculée, non stockée** = besoins (`resolveScheme` des maquettes en préparation ou
@@ -171,6 +172,7 @@ Anciens widgets : `PillButton` pour interrupteurs et choix dans une ligne seulem
 | Ergonomie | lots 1 à 6 (bandeaux, Apprentissage, pastilles en zoom, notes à la pose, Commandé, avant / après montage) | livrés le 09/12/2026 |
 | Ergonomie | lot 7 renvois d'étape et « Sous-ensemble à part » | validé le 10/12/2026 (build 7) |
 | Ergonomie | lot 8 planning en arbre et séances par couleur (8a, 8b) | validé le 10/12/2026 (build 9) |
+| Catalogue | catalogue complet (2 115 peintures, Revell compris), migration 29 | livré le 10/12/2026 (build 10) |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire |
 
 Suite, dans l'ordre convenu :
@@ -178,7 +180,7 @@ Suite, dans l'ordre convenu :
    demandée, pastilles scindées numérotées 5a, 5b.
 2. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**
    marques et pièces dans l'écran de pose.
-3. **Reconstruction du catalogue** avec Revell Email Color (quand Eric le décide).
+3. Catalogue : table `paint_standard_refs` (champ `refs` du fichier), finitions Revell, quand Eric le décide.
 
 En attente : ergonomie de la pose guidée (« un peu bizarre ») ; passage de `placement_screen` et de ses dialogues
 au style « Nuancier ».

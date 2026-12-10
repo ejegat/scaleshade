@@ -3,7 +3,8 @@
 ///
 /// Codes and names come from the manufacturers' colour charts; preview
 /// colours are approximations for on-screen recognition only. The full
-/// catalogue import is a separate data project (see CLAUDE.md).
+/// catalogue (`assets/data/paints_catalog.json`) is imported on top by
+/// `catalog_import.dart`; Humbrol is only here.
 library;
 
 import 'package:drift/drift.dart';
@@ -49,11 +50,11 @@ const List<_StarterRange> _starterCatalog = [
     brand: 'Vallejo',
     range: 'Model Color',
     paints: [
-      ('70.882', 'Middlestone', 0xFFB08A4E),
-      ('70.887', 'Brown Violet', 0xFF5B5A3E),
-      ('70.889', 'USA Olive Drab', 0xFF5E5A3D),
+      ('70.882', 'Middle Stone', 0xFFB08A4E),
+      ('70.887', 'US Olive Drab', 0xFF5B5A3E),
+      ('70.889', 'Olive Brown', 0xFF5E5A3D),
       ('70.893', 'US Dark Green', 0xFF3F4A34),
-      ('70.894', 'Russian Green', 0xFF4D5A3A),
+      ('70.894', 'Camouflage Olive Green', 0xFF4D5A3A),
       ('70.950', 'Black', 0xFF1A1A1A),
       ('70.951', 'White', 0xFFFAFAF7),
       ('70.953', 'Flat Yellow', 0xFFE6C230),
@@ -96,7 +97,7 @@ const List<_StarterRange> _starterCatalog = [
       ('C8', 'Silver', 0xFFBDBFC1),
       ('C10', 'Copper', 0xFFA0603A),
       ('C11', 'Light Gull Gray', 0xFFB4B6B4),
-      ('C28', 'Black Iron', 0xFF3A3B3D),
+      ('C28', 'Steel', 0xFF3A3B3D),
       ('C33', 'Flat Black', 0xFF1E1E1E),
       ('C47', 'Clear Red', 0xFFB0202A),
       ('C61', 'Burnt Iron', 0xFF55504A),
@@ -104,6 +105,16 @@ const List<_StarterRange> _starterCatalog = [
       ('C78', 'Metal Black', 0xFF2A2B2E),
     ],
   ),
+];
+
+/// Starter paints renamed at version 29 to their names in the catalogue file
+/// (brand, range, code, new name).
+const renamedStarterPaints = [
+  ('Vallejo', 'Model Color', '70.882', 'Middle Stone'),
+  ('Vallejo', 'Model Color', '70.887', 'US Olive Drab'),
+  ('Vallejo', 'Model Color', '70.889', 'Olive Brown'),
+  ('Vallejo', 'Model Color', '70.894', 'Camouflage Olive Green'),
+  ('Mr. Hobby', 'Mr. Color', 'C28', 'Steel'),
 ];
 
 /// Inserts the starter catalogue, or only the given [brands] (used by

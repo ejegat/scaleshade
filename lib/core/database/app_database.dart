@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import 'catalog_import.dart';
 import 'enums.dart';
 import 'parts_upkeep.dart';
 import 'starter_catalog.dart';
@@ -43,8 +44,20 @@ part 'app_database.g.dart';
 class AppDatabase extends _$AppDatabase {
   /// Opens the database file in the app's private folder, or uses [executor]
   /// (an in-memory database in tests).
-  AppDatabase([QueryExecutor? executor])
+  ///
+  /// [catalogJson] reads the full paint catalogue imported at creation and
+  /// at version 29 (the bundled asset in the app); without it, only the
+  /// starter catalogue is seeded, which keeps tests small and fast.
+  AppDatabase([QueryExecutor? executor, this.catalogJson])
     : super(executor ?? driftDatabase(name: 'scaleshade'));
+
+  /// Source of the full paint catalogue, see [importCatalog].
+  final Future<String> Function()? catalogJson;
+
+  Future<void> _importFullCatalog() async {
+    final source = catalogJson;
+    if (source != null) await importCatalog(this, await source());
+  }
 
   /// History:
   /// 1. Brick 0: tables of the V0 data model.
@@ -79,8 +92,10 @@ class AppDatabase extends _$AppDatabase {
   /// 26. Ergonomics lot 6: colours and marks painted after assembly.
   /// 27. Ergonomics lot 7: step references, steps starting a sub-assembly.
   /// 28. Ergonomics lot 8: own assembly order of the sub-assemblies.
+  /// 29. Full paint catalogue (data only): Revell and the other ranges;
+  ///     five starter names follow the makers' current charts.
   @override
-  int get schemaVersion => 28;
+  int get schemaVersion => 29;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -88,6 +103,7 @@ class AppDatabase extends _$AppDatabase {
       await m.createAll();
       await seedStarterCatalog(this);
       await seedKitBrands(this);
+      await _importFullCatalog();
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) await seedStarterCatalog(this);
@@ -264,6 +280,19 @@ class AppDatabase extends _$AppDatabase {
       // Ergonomics lot 8: own assembly order; empty keeps the manual's.
       if (from < 28) {
         await m.addColumn(buildSteps, buildSteps.mountAfterStepId);
+      }
+      if (from < 29) {
+        // Eric's choice (2026-12-10): starter names as in the catalogue file.
+        for (final (brand, range, code, name) in renamedStarterPaints) {
+          await customStatement(
+            'UPDATE paints SET name = ? WHERE range = ? AND code = ? AND '
+            'brand_id = (SELECT id FROM brands WHERE name = ?)',
+            [name, range, code, brand],
+          );
+        }
+        // Every paint of the file comes in, starter ones deleted included
+        // (Eric, 2026-12-10); existing paints are left as they are.
+        await _importFullCatalog();
       }
     },
     beforeOpen: (details) async {

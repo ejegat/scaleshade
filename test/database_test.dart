@@ -61,7 +61,7 @@ void main() {
               ..where((p) => p.brandId.equals(brand.id) & p.code.equals('C28')))
             .getSingle();
     expect(paint.range, 'Mr. Color');
-    expect(paint.name, 'Black Iron');
+    expect(paint.name, 'Steel');
   });
 
   test('seeding one brand again adds nothing to the others', () async {
