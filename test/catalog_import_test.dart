@@ -6,6 +6,8 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scaleshade/core/database/app_database.dart';
 import 'package:scaleshade/core/database/catalog_import.dart';
+import 'package:scaleshade/features/kits/kit_repository.dart';
+import 'package:scaleshade/features/palette/palette_repository.dart';
 
 /// A small catalogue: a new brand, a new paint in a starter brand, and a
 /// starter paint with another name and colour (must not change).
@@ -162,6 +164,64 @@ void main() {
     expect(await _paint(db, 'Tamiya', 'XF-1'), xf1);
     final stock = await db.select(db.stockItems).getSingle();
     expect((stock.paintId, stock.closedCount), (xf1.id, 2));
+    await db.close();
+  });
+  test('29 → 30: swatches without a paint get the catalogue one', () async {
+    final dir = Directory.systemTemp.createTempSync('scaleshade_db');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/db.sqlite');
+    var db = AppDatabase(NativeDatabase(file), () async => _realCatalog());
+    final kits = KitRepository(db);
+    final palette = PaletteRepository(db);
+    Future<int> kit(String maker) => kits.addKit(
+      name: maker,
+      manufacturer: maker,
+      reference: '1',
+      scale: '1/24',
+      status: KitStatus.preparing,
+    );
+    final shelby = await kit('Revell');
+    final mercedes = await kit('Tamiya');
+    final xf1 = await _paint(db, 'Tamiya', 'XF-1');
+    final swatches = {
+      for (final (kitId, code) in [
+        (shelby, '302'),
+        (shelby, '302 + 378 (50/50)'),
+        (mercedes, 'TS-76'),
+        (mercedes, '302'),
+        (mercedes, 'C215'),
+      ])
+        '$code@$kitId': await palette.addSwatch(
+          kitId: kitId,
+          manualCode: code,
+        ),
+    };
+    final linked = await palette.addSwatch(
+      kitId: mercedes,
+      manualCode: 'XF-2',
+      manualPaintId: xf1.id,
+    );
+    await db.customStatement('PRAGMA user_version = 29');
+    await db.close();
+
+    db = AppDatabase(NativeDatabase(file));
+    Future<int?> paintOf(int swatchId) async => (await (db.select(
+      db.paletteSwatches,
+    )..where((s) => s.id.equals(swatchId))).getSingle()).manualPaintId;
+    expect(
+      await paintOf(swatches['302@$shelby']!),
+      (await _paint(db, 'Revell', '302')).id,
+    );
+    expect(
+      await paintOf(swatches['TS-76@$mercedes']!),
+      (await _paint(db, 'Tamiya', 'TS-76')).id,
+    );
+    // A mix, a bare number outside a Revell kit, an unknown code: no paint.
+    expect(await paintOf(swatches['302 + 378 (50/50)@$shelby']!), isNull);
+    expect(await paintOf(swatches['302@$mercedes']!), isNull);
+    expect(await paintOf(swatches['C215@$mercedes']!), isNull);
+    // A swatch already linked keeps its paint.
+    expect(await paintOf(linked), xf1.id);
     await db.close();
   });
 }

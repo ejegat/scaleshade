@@ -94,8 +94,9 @@ class AppDatabase extends _$AppDatabase {
   /// 28. Ergonomics lot 8: own assembly order of the sub-assemblies.
   /// 29. Full paint catalogue (data only): Revell and the other ranges;
   ///     five starter names follow the makers' current charts.
+  /// 30. Swatches without a paint linked to the full catalogue (data only).
   @override
-  int get schemaVersion => 29;
+  int get schemaVersion => 30;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -294,6 +295,9 @@ class AppDatabase extends _$AppDatabase {
         // (Eric, 2026-12-10); existing paints are left as they are.
         await _importFullCatalog();
       }
+      // Swatches typed before their code was in the catalogue (Revell kits,
+      // Tamiya TS, more Mr. Color): Eric keeps his palettes (2026-12-10).
+      if (from < 30) await linkSwatchesToCatalog(this);
     },
     beforeOpen: (details) async {
       // SQLite ignores foreign keys unless asked to enforce them.

@@ -54,4 +54,7 @@ Reconstruire : cloner https://github.com/Arcturus5404/miniature-paints dans un d
   modifiée). Seuls `brand`, `range`, `code`, `name`, `hex` sont stockés.
 - À la création de la base : catalogue de départ (Humbrol compris) puis import complet. Migration 29 : renomme
   les 5 peintures ci-dessus, puis import complet (les peintures de départ supprimées reviennent : choix d'Eric).
-- Un nouveau fichier sur une base existante demande une migration qui relance `importCatalog`.
+- Migration 30 : `linkSwatchesToCatalog` relie les pastilles sans peinture à la peinture de leur code (même règle
+  que la lecture du tableau : nombre seul → Revell, et seulement sur une maquette Revell ; mélanges non reliés).
+- Un nouveau fichier sur une base existante demande une migration qui relance `importCatalog`, puis
+  `linkSwatchesToCatalog`.
