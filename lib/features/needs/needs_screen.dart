@@ -240,14 +240,14 @@ class _NeedsScreenState extends ConsumerState<NeedsScreen> {
         e.note == null ? 'ajouté' : 'ajouté : ${e.note}',
     ];
     return [
-      if (line.paint != null) line.paint!.paint.name,
+      ?line.paint?.shownName,
       if (numbers.isNotEmpty)
         '${numbers.length > 1 ? 'couleurs' : 'couleur'} ${numbers.join(', ')}',
       if (line.parts > 0) plural(line.parts, 'pièce'),
       if (line.insteadOf.isNotEmpty)
         'à la place de ${line.insteadOf.join(', ')}',
       ...notes,
-    ].join(' · ');
+    ].where((s) => s.isNotEmpty).join(' · ');
   }
 
   Widget _card(NeedLine line) {

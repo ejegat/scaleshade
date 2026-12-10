@@ -16,6 +16,7 @@ import '../steps/step_repository.dart';
 import 'painted_parts.dart';
 import 'step_screen.dart';
 import 'workbench_providers.dart';
+import '../../core/utils/paint_name.dart';
 
 /// Views of the workbench besides the planning (ergonomics lot 10).
 enum PartsView { bySprue, byColour, list }
@@ -119,7 +120,9 @@ class _PaintedPartsViewState extends ConsumerState<PaintedPartsView> {
 
   static String _colourTitle(String code, SwatchReview? review) {
     final paint = review?.paint;
-    return paint == null ? code : '$code · ${paint.paint.name}';
+    return paint == null
+        ? code
+        : joinShown([code, paintNameAfterCode(code, paint.paint.name)], ' · ');
   }
 
   Widget _sidePanel(
@@ -688,7 +691,7 @@ class _PartColoursDialog extends ConsumerWidget {
                   ),
                   subtitle: Text(
                     'étape ${stepNumber(p.placement.stepId)}'
-                    '${r.paint == null ? '' : ' · ${r.paint!.label} ${r.paint!.paint.name}'}',
+                    '${r.paint == null ? '' : ' · ${r.paint!.labelWithName}'}',
                   ),
                 ),
           ],

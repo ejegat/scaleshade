@@ -14,6 +14,7 @@ import 'catalog_repository.dart';
 import 'match_repository.dart';
 import 'paint_tile.dart';
 import '../stock/pot_count.dart';
+import '../../core/utils/paint_name.dart';
 
 /// Opens a catalogue paint: its matches with other paints, which Eric can
 /// add, change or forget, and access to the reference itself.
@@ -195,7 +196,7 @@ class _PaintMatchesDialogState extends ConsumerState<_PaintMatchesDialog> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${paint.label}  ${paint.paint.name}',
+                  joinShown([paint.label, paint.shownName], '  '),
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
@@ -308,7 +309,7 @@ class _PaintMatchesDialogState extends ConsumerState<_PaintMatchesDialog> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           MatchConfidencePanel(
-            title: '${paint.label} ↔ ${selected.label} ${selected.paint.name}',
+            title: '${paint.label} ↔ ${selected.labelWithName}',
             value: _confidence,
             onChanged: (c) => setState(() => _confidence = c),
           ),

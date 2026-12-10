@@ -91,7 +91,8 @@ Future<void> importCatalog(AppDatabase db, String json) async {
 /// Links the swatches that have no catalogue paint yet to the paint of their
 /// code, as the colour table reading does (`ColourTableRepository._paintOf`):
 /// a bare number ("302") only to a Revell paint and only in a Revell kit;
-/// another code to the paint of that code, the kit maker's brand first.
+/// another code to the paint of that code, the kit maker's brand first
+/// (Citadel for a Games Workshop kit: "nuln oil" finds "Nuln Oil").
 /// Mixes ("302 + 378 (50/50)") match no code and stay unlinked; a swatch
 /// already linked is left as it is.
 Future<void> linkSwatchesToCatalog(AppDatabase db) async {
@@ -113,7 +114,9 @@ Future<void> linkSwatchesToCatalog(AppDatabase db) async {
     'UPPER(palette_swatches.manual_code) ORDER BY CASE b.name WHEN (CASE '
     "WHEN $kitMaker LIKE '%tamiya%' THEN 'Tamiya' WHEN $kitMaker LIKE "
     "'%revell%' THEN 'Revell' WHEN $kitMaker LIKE '%platz%' OR $kitMaker "
-    "LIKE '%nunu%' THEN 'Mr. Hobby' END) THEN 0 ELSE 1 END, p.id LIMIT 1) "
+    "LIKE '%nunu%' THEN 'Mr. Hobby' WHEN $kitMaker LIKE '%games workshop%' "
+    "OR $kitMaker LIKE '%citadel%' OR $kitMaker LIKE '%warhammer%' THEN "
+    "'Citadel' END) THEN 0 ELSE 1 END, p.id LIMIT 1) "
     'WHERE manual_paint_id IS NULL AND NOT ($isBareNumber)',
   );
 }

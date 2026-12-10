@@ -187,7 +187,7 @@ class _CatalogList extends StatelessWidget {
                 paintColor: Color(entry.paint.color),
                 brand: entry.brand.name,
                 code: entry.paint.code,
-                name: entry.paint.name,
+                name: entry.shownName,
                 statusTone: stockTone(entry.stock),
                 statusLabel: stockText(entry.stock),
                 onTap: () => showPaintMatchesDialog(

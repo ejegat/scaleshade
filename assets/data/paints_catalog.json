@@ -8,9 +8,18 @@
   "addedVsArcturus: true marks entries absent from the Arcturus base.",
   "Tamiya X and XF share the 'Acrylic Mini' range, like the app's starter catalogue.",
   "Revell code is the plain number printed in manuals (e.g. '9', '302').",
+  "Citadel code is the colour name (e.g. 'Nuln Oil'); the GW reference is in sku.",
   "refs: FS/RAL/RLM/BS/ANA references, for the paint_standard_refs table."
  ],
  "counts": {
+  "Citadel / Air": 78,
+  "Citadel / Base": 57,
+  "Citadel / Contrast": 58,
+  "Citadel / Dry": 31,
+  "Citadel / Layer": 93,
+  "Citadel / Shade": 19,
+  "Citadel / Spray": 12,
+  "Citadel / Technical": 26,
   "Mr. Hobby / Acrysion": 90,
   "Mr. Hobby / Aqueous Hobby Color": 172,
   "Mr. Hobby / Mr. Color": 221,
@@ -39,7 +48,7 @@
   "Vallejo / Weathering FX": 26,
   "Vallejo / Xpress Color": 52
  },
- "total": 2115,
+ "total": 2489,
  "paints": [
   {
    "brand": "Tamiya",
@@ -19706,6 +19715,3720 @@
    "refs": [],
    "source": "revell.de+arcturus",
    "addedVsArcturus": true
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Abaddon Black",
+   "name": "Abaddon Black",
+   "hex": "#000000",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Administratum Grey",
+   "name": "Administratum Grey",
+   "hex": "#8F9690",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Air Caste Thinner",
+   "name": "Air Caste Thinner",
+   "hex": "#F9F9F9",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Angron Red Clear",
+   "name": "Angron Red Clear",
+   "hex": "#E21823",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Averland Sunset",
+   "name": "Averland Sunset",
+   "hex": "#FBB81C",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Balor Brown",
+   "name": "Balor Brown",
+   "hex": "#875408",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Balthasar Gold",
+   "name": "Balthasar Gold",
+   "hex": "#A77353",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Baneblade Brown",
+   "name": "Baneblade Brown",
+   "hex": "#8F7C68",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Caledor Sky",
+   "name": "Caledor Sky",
+   "hex": "#366699",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Calgar Blue",
+   "name": "Calgar Blue",
+   "hex": "#2A497F",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Caliban Green",
+   "name": "Caliban Green",
+   "hex": "#003D15",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Calth Blue Clear",
+   "name": "Calth Blue Clear",
+   "hex": "#0087D1",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Castellan Green",
+   "name": "Castellan Green",
+   "hex": "#264715",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Castellax Bronze",
+   "name": "Castellax Bronze",
+   "hex": "#C68351",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Chemos Purple",
+   "name": "Chemos Purple",
+   "hex": "#4F356C",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Corvus Black",
+   "name": "Corvus Black",
+   "hex": "#171314",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Dawnstone",
+   "name": "Dawnstone",
+   "hex": "#697068",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Death Korps Drab",
+   "name": "Death Korps Drab",
+   "hex": "#3D4539",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Deathclaw Brown",
+   "name": "Deathclaw Brown",
+   "hex": "#AF634F",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Deathshroud Clear",
+   "name": "Deathshroud Clear",
+   "hex": "#1C1C1B",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Deathworld Forest",
+   "name": "Deathworld Forest",
+   "hex": "#556229",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Dryad Bark",
+   "name": "Dryad Bark",
+   "hex": "#2B2A24",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Eidolon Purple Clear",
+   "name": "Eidolon Purple Clear",
+   "hex": "#7D4D99",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Elysian Green",
+   "name": "Elysian Green",
+   "hex": "#6B8C37",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Evil Sunz Scarlet",
+   "name": "Evil Sunz Scarlet",
+   "hex": "#C01411",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Fenrisian Grey",
+   "name": "Fenrisian Grey",
+   "hex": "#6D94B3",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Flash Gitz Yellow",
+   "name": "Flash Gitz Yellow",
+   "hex": "#FFF300",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Gal Vorbak Red",
+   "name": "Gal Vorbak Red",
+   "hex": "#4B213C",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Genestealer Purple",
+   "name": "Genestealer Purple",
+   "hex": "#7658A5",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Grey Knights Steel",
+   "name": "Grey Knights Steel",
+   "hex": "#B0BDC6",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Iron Hands Steel",
+   "name": "Iron Hands Steel",
+   "hex": "#B2A79F",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Ironbreaker",
+   "name": "Ironbreaker",
+   "hex": "#899092",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Kakophoni Purple",
+   "name": "Kakophoni Purple",
+   "hex": "#8869AE",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Kantor Blue",
+   "name": "Kantor Blue",
+   "hex": "#02134E",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Karak Stone",
+   "name": "Karak Stone",
+   "hex": "#B7945C",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Khorne Red",
+   "name": "Khorne Red",
+   "hex": "#650001",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Kislev Flesh",
+   "name": "Kislev Flesh",
+   "hex": "#D1A570",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Leadbelcher",
+   "name": "Leadbelcher",
+   "hex": "#969696",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Lothern Blue",
+   "name": "Lothern Blue",
+   "hex": "#2C9BCC",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Lupercal Green",
+   "name": "Lupercal Green",
+   "hex": "#002C2B",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Macragge Blue",
+   "name": "Macragge Blue",
+   "hex": "#0F3D7C",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Mechanicus Standard Grey",
+   "name": "Mechanicus Standard Grey",
+   "hex": "#39484A",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Mephiston Red",
+   "name": "Mephiston Red",
+   "hex": "#960C09",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Moot Green",
+   "name": "Moot Green",
+   "hex": "#3DAF44",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Mortarion Green Clear",
+   "name": "Mortarion Green Clear",
+   "hex": "#00832B",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Mournfang Brown",
+   "name": "Mournfang Brown",
+   "hex": "#490F06",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Night Lords Blue",
+   "name": "Night Lords Blue",
+   "hex": "#002B5C",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Nocturne Green",
+   "name": "Nocturne Green",
+   "hex": "#162A29",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Ogryn Camo",
+   "name": "Ogryn Camo",
+   "hex": "#96A648",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Phalanx Yellow",
+   "name": "Phalanx Yellow",
+   "hex": "#FFE200",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Phoenician Purple",
+   "name": "Phoenician Purple",
+   "hex": "#440052",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Pyroclast Orange Clear",
+   "name": "Pyroclast Orange Clear",
+   "hex": "#ED8022",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Relictor Gold",
+   "name": "Relictor Gold",
+   "hex": "#EAC58F",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Runefang Steel",
+   "name": "Runefang Steel",
+   "hex": "#C2C8CC",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Russ Grey",
+   "name": "Russ Grey",
+   "hex": "#507085",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Sigismund Yellow Clear",
+   "name": "Sigismund Yellow Clear",
+   "hex": "#FFE32F",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Sons of Horus Green",
+   "name": "Sons of Horus Green",
+   "hex": "#00545E",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Steel Legion Drab",
+   "name": "Steel Legion Drab",
+   "hex": "#584E2D",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Straken Green",
+   "name": "Straken Green",
+   "hex": "#597F1C",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Sybarite Green",
+   "name": "Sybarite Green",
+   "hex": "#17A166",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Tallarn Sand",
+   "name": "Tallarn Sand",
+   "hex": "#A07409",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Tau Light Ochre",
+   "name": "Tau Light Ochre",
+   "hex": "#BC6B10",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Temple Guard Blue",
+   "name": "Temple Guard Blue",
+   "hex": "#239489",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Terminatus Stone",
+   "name": "Terminatus Stone",
+   "hex": "#C8B79D",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Thallax Gold",
+   "name": "Thallax Gold",
+   "hex": "#E88F47",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "The Fang",
+   "name": "The Fang",
+   "hex": "#405B71",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Troll Slayer Orange",
+   "name": "Troll Slayer Orange",
+   "hex": "#F16C23",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Tuskgor Fur",
+   "name": "Tuskgor Fur",
+   "hex": "#863231",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Typhon Ash",
+   "name": "Typhon Ash",
+   "hex": "#E4D8C1",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Ulthuan Grey",
+   "name": "Ulthuan Grey",
+   "hex": "#C4DDD5",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Ushabti Bone",
+   "name": "Ushabti Bone",
+   "hex": "#ABA173",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Valdor Gold",
+   "name": "Valdor Gold",
+   "hex": "#CE8D51",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Vulkan Green",
+   "name": "Vulkan Green",
+   "hex": "#223C2E",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Warboss Green",
+   "name": "Warboss Green",
+   "hex": "#317E57",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "White Scar",
+   "name": "White Scar",
+   "hex": "#FFFFFF",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Word Bearers Red",
+   "name": "Word Bearers Red",
+   "hex": "#620104",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "XV-88",
+   "name": "XV-88",
+   "hex": "#6C4811",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Air",
+   "code": "Zandri Dust",
+   "name": "Zandri Dust",
+   "hex": "#988E56",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Abaddon Black",
+   "name": "Abaddon Black",
+   "hex": "#000000",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-25"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Averland Sunset",
+   "name": "Averland Sunset",
+   "hex": "#FBB81C",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-01"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Balthasar Gold",
+   "name": "Balthasar Gold",
+   "hex": "#A77353",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-29"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Barak-Nar Burgundy",
+   "name": "Barak-Nar Burgundy",
+   "hex": "#451636",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-49"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Bugman's Glow",
+   "name": "Bugman's Glow",
+   "hex": "#804C43",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "addedVsArcturus": true,
+   "sku": "CIT21-18"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Caledor Sky",
+   "name": "Caledor Sky",
+   "hex": "#366699",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-09"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Caliban Green",
+   "name": "Caliban Green",
+   "hex": "#003D15",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-12"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Castellan Green",
+   "name": "Castellan Green",
+   "hex": "#264715",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-14"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Catachan Flesh",
+   "name": "Catachan Flesh",
+   "hex": "#442B25",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "addedVsArcturus": true,
+   "sku": "CIT21-50"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Celestra Grey",
+   "name": "Celestra Grey",
+   "hex": "#8BA3A3",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-26"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Corax White",
+   "name": "Corax White",
+   "hex": "#FFFFFF",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-52"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Corvus Black",
+   "name": "Corvus Black",
+   "hex": "#171314",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-44"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Daemonette Hide",
+   "name": "Daemonette Hide",
+   "hex": "#655F81",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-06"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Death Guard Green",
+   "name": "Death Guard Green",
+   "hex": "#6D774D",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-37"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Death Korps Drab",
+   "name": "Death Korps Drab",
+   "hex": "#3D4539",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-40"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Death World Forest",
+   "name": "Death World Forest",
+   "hex": "#556229",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-15"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Dryad Bark",
+   "name": "Dryad Bark",
+   "hex": "#2B2A24",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-23"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Gal Vorbak Red",
+   "name": "Gal Vorbak Red",
+   "hex": "#4B213C",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-41"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Grey Knights Steel",
+   "name": "Grey Knights Steel",
+   "hex": "#B0BDC6",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-47"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Grey Seer",
+   "name": "Grey Seer",
+   "hex": "#A2A5A7",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-54"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Hobgrot Hide",
+   "name": "Hobgrot Hide",
+   "hex": "#9C823B",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-57"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Incubi Darkness",
+   "name": "Incubi Darkness",
+   "hex": "#082E32",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Ionrach Skin",
+   "name": "Ionrach Skin",
+   "hex": "#97A384",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-38"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Iron Hands Steel",
+   "name": "Iron Hands Steel",
+   "hex": "#B2A79F",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-46"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Iron Warriors",
+   "name": "Iron Warriors",
+   "hex": "#706E6B",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-48"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Jokaero Orange",
+   "name": "Jokaero Orange",
+   "hex": "#ED3814",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-02"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Kantor Blue",
+   "name": "Kantor Blue",
+   "hex": "#02134E",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-07"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Khorne Red",
+   "name": "Khorne Red",
+   "hex": "#650001",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-04"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Leadbelcher",
+   "name": "Leadbelcher",
+   "hex": "#969696",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-28"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Lupercal Green",
+   "name": "Lupercal Green",
+   "hex": "#002C2B",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-45"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Macragge Blue",
+   "name": "Macragge Blue",
+   "hex": "#0F3D7C",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-08"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Mechanicus Standard Grey",
+   "name": "Mechanicus Standard Grey",
+   "hex": "#39484A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-24"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Mephiston Red",
+   "name": "Mephiston Red",
+   "hex": "#960C09",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-03"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Morghast Bone",
+   "name": "Morghast Bone",
+   "hex": "#C0A973",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-51"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Mournfang Brown",
+   "name": "Mournfang Brown",
+   "hex": "#490F06",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-20"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Naggaroth Night",
+   "name": "Naggaroth Night",
+   "hex": "#3B2B50",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-05"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Night Lords Blue",
+   "name": "Night Lords Blue",
+   "hex": "#002B5C",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-42"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Nocturne Green",
+   "name": "Nocturne Green",
+   "hex": "#162A29",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-43"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Orruk Flesh",
+   "name": "Orruk Flesh",
+   "hex": "#97C17E",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-56"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Phoenician Purple",
+   "name": "Phoenician Purple",
+   "hex": "#440052",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-39"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Rakarth Flesh",
+   "name": "Rakarth Flesh",
+   "hex": "#9C998D",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-27"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Ratskin Flesh",
+   "name": "Ratskin Flesh",
+   "hex": "#A86648",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-19"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Retributor Armour",
+   "name": "Retributor Armour",
+   "hex": "#EDC169",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-35"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Rhinox Hide",
+   "name": "Rhinox Hide",
+   "hex": "#462F30",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-22"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Runelord Brass",
+   "name": "Runelord Brass",
+   "hex": "#8D806F",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-55"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Screamer Pink",
+   "name": "Screamer Pink",
+   "hex": "#7A0E44",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-33"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Screaming Bell",
+   "name": "Screaming Bell",
+   "hex": "#D18A5E",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-30"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Steel Legion Drab",
+   "name": "Steel Legion Drab",
+   "hex": "#584E2D",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-17"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Stegadon Scale Green",
+   "name": "Stegadon Scale Green",
+   "hex": "#06455D",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-10"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "The Fang",
+   "name": "The Fang",
+   "hex": "#405B71",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-32"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Thondia Brown",
+   "name": "Thondia Brown",
+   "hex": "#4F322C",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-58"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Thousand Sons Blue",
+   "name": "Thousand Sons Blue",
+   "hex": "#00506F",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-36"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Waaagh! Flesh",
+   "name": "Waaagh! Flesh",
+   "hex": "#0B3B36",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-13"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Warplock Bronze",
+   "name": "Warplock Bronze",
+   "hex": "#B36E4F",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-31"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Wraithbone",
+   "name": "Wraithbone",
+   "hex": "#DBD1B2",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-53"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "XV-88",
+   "name": "XV-88",
+   "hex": "#6C4811",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-21"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Base",
+   "code": "Zandri Dust",
+   "name": "Zandri Dust",
+   "hex": "#988E56",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT21-16"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Aeldari Emerald",
+   "name": "Aeldari Emerald",
+   "hex": "#0F6E4E",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT29-48"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Aethermatic Blue",
+   "name": "Aethermatic Blue",
+   "hex": "#1C7E92",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-41"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Aggaros Dunes",
+   "name": "Aggaros Dunes",
+   "hex": "#706542",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-25"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Akhelian Green",
+   "name": "Akhelian Green",
+   "hex": "#004F63",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-19"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Apothecary White",
+   "name": "Apothecary White",
+   "hex": "#A5BED4",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-34"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Asurmen Blue",
+   "name": "Asurmen Blue",
+   "hex": "#1F4F9A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT29-59"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Baal Red",
+   "name": "Baal Red",
+   "hex": "#A3161E",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT29-67"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Bad Moon Yellow",
+   "name": "Bad Moon Yellow",
+   "hex": "#E8C21A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT29-53"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Basilicanum Grey",
+   "name": "Basilicanum Grey",
+   "hex": "#212121",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-37"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Black Legion",
+   "name": "Black Legion",
+   "hex": "#232324",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-45"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Black Templar",
+   "name": "Black Templar",
+   "hex": "#171717",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-38"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Blood Angels Red",
+   "name": "Blood Angels Red",
+   "hex": "#860B0E",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-12"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Briar Queen Chill",
+   "name": "Briar Queen Chill",
+   "hex": "#8FA8B0",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT29-56"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Celestium Blue",
+   "name": "Celestium Blue",
+   "hex": "#3A6E9E",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT29-60"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Creed Camo",
+   "name": "Creed Camo",
+   "hex": "#145D2E",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-23"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Cygor Brown",
+   "name": "Cygor Brown",
+   "hex": "#3E1A17",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-29"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Dark Angels Green",
+   "name": "Dark Angels Green",
+   "hex": "#00110F",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-20"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Darkoath Flesh",
+   "name": "Darkoath Flesh",
+   "hex": "#98615B",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-33"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Doomfire Magenta",
+   "name": "Doomfire Magenta",
+   "hex": "#B8186A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT29-66"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Dreadful Visage",
+   "name": "Dreadful Visage",
+   "hex": "#4A4452",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT29-65"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Flesh Tearers Red",
+   "name": "Flesh Tearers Red",
+   "hex": "#4B0402",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-13"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Frostheart",
+   "name": "Frostheart",
+   "hex": "#6CA9D6",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT29-57"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Fyreslayer Flesh",
+   "name": "Fyreslayer Flesh",
+   "hex": "#724E3C",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-31"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Garaghak's Sewer",
+   "name": "Garaghak's Sewer",
+   "hex": "#6A6A30",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT29-44"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Gore-Grunta Fur",
+   "name": "Gore-Grunta Fur",
+   "hex": "#613B1F",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-28"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Gryph-Charger Grey",
+   "name": "Gryph-Charger Grey",
+   "hex": "#25698A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-35"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Gryph-Hound Orange",
+   "name": "Gryph-Hound Orange",
+   "hex": "#94300E",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-11"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Guilliman Flesh",
+   "name": "Guilliman Flesh",
+   "hex": "#9F4639",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-32"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Gutrippa Flesh",
+   "name": "Gutrippa Flesh",
+   "hex": "#8A6A3A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT29-49"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Imperial Fist",
+   "name": "Imperial Fist",
+   "hex": "#F2C21A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT29-54"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Ironjawz Yellow",
+   "name": "Ironjawz Yellow",
+   "hex": "#F2B51A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT29-52"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Iyanden Yellow",
+   "name": "Iyanden Yellow",
+   "hex": "#DB7F0C",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-10"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Karandras Green",
+   "name": "Karandras Green",
+   "hex": "#3E5F3A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT29-50"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Kroxigor Scales",
+   "name": "Kroxigor Scales",
+   "hex": "#2F7A7A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT29-55"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Leviadon Blue",
+   "name": "Leviadon Blue",
+   "hex": "#000A13",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-17"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Luxion Purple",
+   "name": "Luxion Purple",
+   "hex": "#6A2F86",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT29-63"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Magmadroth Flame",
+   "name": "Magmadroth Flame",
+   "hex": "#E0611E",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT29-68"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Magos Purple",
+   "name": "Magos Purple",
+   "hex": "#7A3F6E",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-16"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Mantis Warriors Green",
+   "name": "Mantis Warriors Green",
+   "hex": "#4E8A2A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT29-47"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Militarum Green",
+   "name": "Militarum Green",
+   "hex": "#6B7711",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-24"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Nazdreg Yellow",
+   "name": "Nazdreg Yellow",
+   "hex": "#6C4C00",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-21"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Ork Flesh",
+   "name": "Ork Flesh",
+   "hex": "#00591E",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-22"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Plaguebearer Flesh",
+   "name": "Plaguebearer Flesh",
+   "hex": "#718025",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-42"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Pylar Glacier",
+   "name": "Pylar Glacier",
+   "hex": "#2E7FB8",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT29-58"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Ratling Grime",
+   "name": "Ratling Grime",
+   "hex": "#4A4638",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT29-46"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Shyish Purple",
+   "name": "Shyish Purple",
+   "hex": "#2B0E42",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-15"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Sigvald Burgundy",
+   "name": "Sigvald Burgundy",
+   "hex": "#6B1F3A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT29-64"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Skeleton Horde",
+   "name": "Skeleton Horde",
+   "hex": "#A4966F",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-26"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Snakebite Leather",
+   "name": "Snakebite Leather",
+   "hex": "#694C29",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-27"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Space Wolves Grey",
+   "name": "Space Wolves Grey",
+   "hex": "#1F486B",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-36"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Stormfiend",
+   "name": "Stormfiend",
+   "hex": "#5A5148",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT29-61"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Striking Scorpion Green",
+   "name": "Striking Scorpion Green",
+   "hex": "#3F7A2E",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT29-51"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Talassar Blue",
+   "name": "Talassar Blue",
+   "hex": "#003B70",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-39"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Terradon Turquoise",
+   "name": "Terradon Turquoise",
+   "hex": "#005862",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-43"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Ultramarines Blue",
+   "name": "Ultramarines Blue",
+   "hex": "#091948",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-18"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Volupus Pink",
+   "name": "Volupus Pink",
+   "hex": "#60001C",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-14"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Warp Lightning",
+   "name": "Warp Lightning",
+   "hex": "#005E26",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-40"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Contrast",
+   "code": "Wyldwood",
+   "name": "Wyldwood",
+   "hex": "#432822",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT29-30"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Astorath Red",
+   "name": "Astorath Red",
+   "hex": "#A9311E",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-17"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Changeling Pink",
+   "name": "Changeling Pink",
+   "hex": "#F3ABCA",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-15"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Chronus Blue",
+   "name": "Chronus Blue",
+   "hex": "#4B90CF",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-19"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Dawnstone",
+   "name": "Dawnstone",
+   "hex": "#697068",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-29"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Eldar Flesh",
+   "name": "Eldar Flesh",
+   "hex": "#E8C07F",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-09"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Etherium Blue",
+   "name": "Etherium Blue",
+   "hex": "#9EB5CE",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-05"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Golden Griffon",
+   "name": "Golden Griffon",
+   "hex": "#E1BA7F",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-14"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Golgfag Brown",
+   "name": "Golgfag Brown",
+   "hex": "#8F502A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-26"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Hellion Green",
+   "name": "Hellion Green",
+   "hex": "#7FC1A5",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-07"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Hexos Palesun",
+   "name": "Hexos Palesun",
+   "hex": "#FFF55A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-01"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Hoeth Blue",
+   "name": "Hoeth Blue",
+   "hex": "#4C78AF",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-18"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Imrik Blue",
+   "name": "Imrik Blue",
+   "hex": "#208ABF",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-20"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Kindleflame",
+   "name": "Kindleflame",
+   "hex": "#F69C82",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-02"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Longbeard Grey",
+   "name": "Longbeard Grey",
+   "hex": "#DBDCC6",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-12"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Lucius Lilac",
+   "name": "Lucius Lilac",
+   "hex": "#B598C9",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-03"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Necron Compound",
+   "name": "Necron Compound",
+   "hex": "#DADDDF",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-13"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Niblet Green",
+   "name": "Niblet Green",
+   "hex": "#378C35",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-24"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Nurgling Green",
+   "name": "Nurgling Green",
+   "hex": "#7E975E",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-25"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Praxeti White",
+   "name": "Praxeti White",
+   "hex": "#FFFFFF",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-04"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Ryza Rust",
+   "name": "Ryza Rust",
+   "hex": "#F16C23",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-16"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Sigmarite",
+   "name": "Sigmarite",
+   "hex": "#D6AC57",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-30"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Skink Blue",
+   "name": "Skink Blue",
+   "hex": "#54BDCA",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-06"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Slaanesh Grey",
+   "name": "Slaanesh Grey",
+   "hex": "#8B8893",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-31"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Stormfang",
+   "name": "Stormfang",
+   "hex": "#5A7FA3",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-21"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Sylvaneth Bark",
+   "name": "Sylvaneth Bark",
+   "hex": "#4E483B",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-28"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Terminatus Stone",
+   "name": "Terminatus Stone",
+   "hex": "#C8B79D",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-11"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Thunderhawk Blue",
+   "name": "Thunderhawk Blue",
+   "hex": "#396A70",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-32"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Tyrant Skull",
+   "name": "Tyrant Skull",
+   "hex": "#C8C483",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-10"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Underhive Ash",
+   "name": "Underhive Ash",
+   "hex": "#BCBB7E",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-08"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Verminlord Hide",
+   "name": "Verminlord Hide",
+   "hex": "#7E3331",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-27"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Dry",
+   "code": "Wrack White",
+   "name": "Wrack White",
+   "hex": "#D3D0CF",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT23-22"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Administratum Grey",
+   "name": "Administratum Grey",
+   "hex": "#989C94",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-50"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Ahriman Blue",
+   "name": "Ahriman Blue",
+   "hex": "#00708A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-76"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Alaitoc Blue",
+   "name": "Alaitoc Blue",
+   "hex": "#2F4F85",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-13"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Altdorf Guard Blue",
+   "name": "Altdorf Guard Blue",
+   "hex": "#2D4696",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-15"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Auric Armour Gold",
+   "name": "Auric Armour Gold",
+   "hex": "#FFC451",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-62"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Baharroth Blue",
+   "name": "Baharroth Blue",
+   "hex": "#54BDCA",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-79"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Balor Brown",
+   "name": "Balor Brown",
+   "hex": "#875408",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-43"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Baneblade Brown",
+   "name": "Baneblade Brown",
+   "hex": "#8F7C68",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-48"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Bestigor Flesh",
+   "name": "Bestigor Flesh",
+   "hex": "#D08951",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-38"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Bloodreaver Flesh",
+   "name": "Bloodreaver Flesh",
+   "hex": "#6A4848",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-92"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Blue Horror",
+   "name": "Blue Horror",
+   "hex": "#9EB5CE",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-84"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Brass Scorpion",
+   "name": "Brass Scorpion",
+   "hex": "#A65D2C",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-65"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Cadian Fleshtone",
+   "name": "Cadian Fleshtone",
+   "hex": "#C47652",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-36"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Calgar Blue",
+   "name": "Calgar Blue",
+   "hex": "#2A497F",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-16"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Canoptek Alloy",
+   "name": "Canoptek Alloy",
+   "hex": "#C3B2AC",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-94"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Castellax Bronze",
+   "name": "Castellax Bronze",
+   "hex": "#C68351",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-89"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Dark Reaper",
+   "name": "Dark Reaper",
+   "hex": "#354D4C",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-52"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Dawnstone",
+   "name": "Dawnstone",
+   "hex": "#697068",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-49"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Deathclaw Brown",
+   "name": "Deathclaw Brown",
+   "hex": "#AF634F",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-41"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Dechala Lilac",
+   "name": "Dechala Lilac",
+   "hex": "#B598C9",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-82"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Deepkin Flesh",
+   "name": "Deepkin Flesh",
+   "hex": "#A9B79F",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-77"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Doombull Brown",
+   "name": "Doombull Brown",
+   "hex": "#570003",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-45"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Dorn Yellow",
+   "name": "Dorn Yellow",
+   "hex": "#FFF55A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-80"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Elysian Green",
+   "name": "Elysian Green",
+   "hex": "#6B8C37",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-30"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Emperor's Children",
+   "name": "Emperor's Children",
+   "hex": "#B74073",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "addedVsArcturus": true,
+   "sku": "CIT22-70"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Eshin Grey",
+   "name": "Eshin Grey",
+   "hex": "#484B4E",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-51"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Evil Sunz Scarlet",
+   "name": "Evil Sunz Scarlet",
+   "hex": "#C01411",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-05"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Fenrisian Grey",
+   "name": "Fenrisian Grey",
+   "hex": "#6D94B3",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-68"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Fire Dragon Bright",
+   "name": "Fire Dragon Bright",
+   "hex": "#F4874E",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-04"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Flash Gitz Yellow",
+   "name": "Flash Gitz Yellow",
+   "hex": "#FFF300",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-02"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Flayed One Flesh",
+   "name": "Flayed One Flesh",
+   "hex": "#EEC483",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-72"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Fulgrim Pink",
+   "name": "Fulgrim Pink",
+   "hex": "#F3ABCA",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-81"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Fulgurite Copper",
+   "name": "Fulgurite Copper",
+   "hex": "#CE8D51",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-74"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Gauss Blaster Green",
+   "name": "Gauss Blaster Green",
+   "hex": "#7FC1A5",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-78"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Gehenna's Gold",
+   "name": "Gehenna's Gold",
+   "hex": "#C96B18",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "addedVsArcturus": true,
+   "sku": "CIT22-61"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Genestealer Purple",
+   "name": "Genestealer Purple",
+   "hex": "#7658A5",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-10"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Gorthor Brown",
+   "name": "Gorthor Brown",
+   "hex": "#5F463F",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-47"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Hashut Copper",
+   "name": "Hashut Copper",
+   "hex": "#BA885F",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-63"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Hoeth Blue",
+   "name": "Hoeth Blue",
+   "hex": "#4C78AF",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-14"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Ironbreaker",
+   "name": "Ironbreaker",
+   "hex": "#899092",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-59"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Kabalite Green",
+   "name": "Kabalite Green",
+   "hex": "#008962",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-21"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Kakophoni Purple",
+   "name": "Kakophoni Purple",
+   "hex": "#8869AE",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-86"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Karak Stone",
+   "name": "Karak Stone",
+   "hex": "#B7945C",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-35"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Kislev Flesh",
+   "name": "Kislev Flesh",
+   "hex": "#D1A570",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-37"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Knight-Questor Flesh",
+   "name": "Knight-Questor Flesh",
+   "hex": "#996563",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-93"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Krieg Khaki",
+   "name": "Krieg Khaki",
+   "hex": "#BCBB7E",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-83"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Liberator Gold",
+   "name": "Liberator Gold",
+   "hex": "#E1BA7F",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-71"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Loren Forest",
+   "name": "Loren Forest",
+   "hex": "#486C25",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-27"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Lothern Blue",
+   "name": "Lothern Blue",
+   "hex": "#2C9BCC",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-18"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Lugganath Orange",
+   "name": "Lugganath Orange",
+   "hex": "#F69B82",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-85"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Moot Green",
+   "name": "Moot Green",
+   "hex": "#3DAF44",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-24"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Nurgling Green",
+   "name": "Nurgling Green",
+   "hex": "#7E975E",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-29"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Ogryn Camo",
+   "name": "Ogryn Camo",
+   "hex": "#96A648",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-31"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Pallid Wych Flesh",
+   "name": "Pallid Wych Flesh",
+   "hex": "#CACCBB",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-58"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Phalanx Yellow",
+   "name": "Phalanx Yellow",
+   "hex": "#FFE200",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-88"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Pink Horror",
+   "name": "Pink Horror",
+   "hex": "#8E2757",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-69"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Runefang Steel",
+   "name": "Runefang Steel",
+   "hex": "#C2C8CC",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-60"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Russ Grey",
+   "name": "Russ Grey",
+   "hex": "#507085",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-67"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Screaming Skull",
+   "name": "Screaming Skull",
+   "hex": "#B9C099",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-33"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Skarsnik Green",
+   "name": "Skarsnik Green",
+   "hex": "#588F6B",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-26"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Skavenblight Dinge",
+   "name": "Skavenblight Dinge",
+   "hex": "#45413B",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-54"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Skrag Brown",
+   "name": "Skrag Brown",
+   "hex": "#8B4806",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-40"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Skullcrusher Brass",
+   "name": "Skullcrusher Brass",
+   "hex": "#F4CB7A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-73"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Slaanesh Grey",
+   "name": "Slaanesh Grey",
+   "hex": "#8B8893",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-12"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Sons of Horus Green",
+   "name": "Sons of Horus Green",
+   "hex": "#00545E",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-87"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Sotek Green",
+   "name": "Sotek Green",
+   "hex": "#0B6371",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-19"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Squig Orange",
+   "name": "Squig Orange",
+   "hex": "#A74D42",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-08"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Stormhost Silver",
+   "name": "Stormhost Silver",
+   "hex": "#DADDDF",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-75"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Stormvermin Fur",
+   "name": "Stormvermin Fur",
+   "hex": "#6D655F",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-55"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Straken Green",
+   "name": "Straken Green",
+   "hex": "#597F1C",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-28"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Sybarite Green",
+   "name": "Sybarite Green",
+   "hex": "#17A166",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-22"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Sycorax Bronze",
+   "name": "Sycorax Bronze",
+   "hex": "#BB9F84",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-64"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Tallarn Sand",
+   "name": "Tallarn Sand",
+   "hex": "#A07409",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-34"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Tau Light Ochre",
+   "name": "Tau Light Ochre",
+   "hex": "#BC6B10",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-42"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Teclis Blue",
+   "name": "Teclis Blue",
+   "hex": "#3877BF",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-17"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Temple Guard Blue",
+   "name": "Temple Guard Blue",
+   "hex": "#239489",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-20"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Thunderhawk Blue",
+   "name": "Thunderhawk Blue",
+   "hex": "#396A70",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-53"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Trollslayer Orange",
+   "name": "Trollslayer Orange",
+   "hex": "#F16C23",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-03"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Tuskgor Fur",
+   "name": "Tuskgor Fur",
+   "hex": "#863231",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-46"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Ulthuan Grey",
+   "name": "Ulthuan Grey",
+   "hex": "#C4DDD5",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-56"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Ungor Flesh",
+   "name": "Ungor Flesh",
+   "hex": "#D1A560",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-39"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Ushabti Bone",
+   "name": "Ushabti Bone",
+   "hex": "#ABA173",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-32"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Vulkan Green",
+   "name": "Vulkan Green",
+   "hex": "#223C2E",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-90"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Warboss Green",
+   "name": "Warboss Green",
+   "hex": "#317E57",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-25"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Warpfiend Grey",
+   "name": "Warpfiend Grey",
+   "hex": "#66656E",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-11"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Warpstone Glow",
+   "name": "Warpstone Glow",
+   "hex": "#0F702A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-23"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Wazdakka Red",
+   "name": "Wazdakka Red",
+   "hex": "#880804",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-07"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "White Scar",
+   "name": "White Scar",
+   "hex": "#FFFFFF",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-57"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Wild Rider Red",
+   "name": "Wild Rider Red",
+   "hex": "#E82E1B",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-06"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Word Bearers Red",
+   "name": "Word Bearers Red",
+   "hex": "#620104",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-91"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Xereus Purple",
+   "name": "Xereus Purple",
+   "hex": "#47125A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-09"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Yriel Yellow",
+   "name": "Yriel Yellow",
+   "hex": "#FFD900",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-01"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Layer",
+   "code": "Zamesi Desert",
+   "name": "Zamesi Desert",
+   "hex": "#D89D1B",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT22-44"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Shade",
+   "code": "Agrax Earthshade",
+   "name": "Agrax Earthshade",
+   "hex": "#A99D8D",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT24-15"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Shade",
+   "code": "Athonian Camoshade",
+   "name": "Athonian Camoshade",
+   "hex": "#B6B788",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT24-21"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Shade",
+   "code": "Berserker Bloodshade",
+   "name": "Berserker Bloodshade",
+   "hex": "#A86A6A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT24-34"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Shade",
+   "code": "Biel-Tan Green",
+   "name": "Biel-Tan Green",
+   "hex": "#7DA57A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT24-19"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Shade",
+   "code": "Carroburg Crimson",
+   "name": "Carroburg Crimson",
+   "hex": "#BE80A4",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT24-13"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Shade",
+   "code": "Casandora Yellow",
+   "name": "Casandora Yellow",
+   "hex": "#F5CC92",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "addedVsArcturus": true,
+   "sku": "CIT24-18"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Shade",
+   "code": "Coelia Greenshade",
+   "name": "Coelia Greenshade",
+   "hex": "#1B8F85",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT24-22"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Shade",
+   "code": "Drakenhof Nightshade",
+   "name": "Drakenhof Nightshade",
+   "hex": "#A1A5AF",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT24-17"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Shade",
+   "code": "Druchii Violet",
+   "name": "Druchii Violet",
+   "hex": "#8F6592",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT24-16"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Shade",
+   "code": "Fuegan Orange",
+   "name": "Fuegan Orange",
+   "hex": "#BB7648",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT24-20"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Shade",
+   "code": "Kroak Green",
+   "name": "Kroak Green",
+   "hex": "#8FA06A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT24-29"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Shade",
+   "code": "Mortarion Grime",
+   "name": "Mortarion Grime",
+   "hex": "#A8A27A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT24-32"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Shade",
+   "code": "Nuln Oil",
+   "name": "Nuln Oil",
+   "hex": "#9E9A98",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT24-14"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Shade",
+   "code": "Poxwalker",
+   "name": "Poxwalker",
+   "hex": "#C2B07A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT24-30"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Shade",
+   "code": "Reikland Fleshshade",
+   "name": "Reikland Fleshshade",
+   "hex": "#BE9A80",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT24-24"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Shade",
+   "code": "Seraphim Sepia",
+   "name": "Seraphim Sepia",
+   "hex": "#AE8158",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT24-23"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Shade",
+   "code": "Soulblight Grey",
+   "name": "Soulblight Grey",
+   "hex": "#A0A4AE",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT24-35"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Shade",
+   "code": "Targor Rageshade",
+   "name": "Targor Rageshade",
+   "hex": "#9A7A8A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT24-31"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Shade",
+   "code": "Tyran Blue",
+   "name": "Tyran Blue",
+   "hex": "#7A8EB0",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "colorEstimated": true,
+   "addedVsArcturus": true,
+   "sku": "CIT24-33"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Spray",
+   "code": "Chaos Black",
+   "name": "Chaos Black",
+   "hex": "#000000",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Spray",
+   "code": "Corax White",
+   "name": "Corax White",
+   "hex": "#FFFFFF",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Spray",
+   "code": "Death Guard Green",
+   "name": "Death Guard Green",
+   "hex": "#556229",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Spray",
+   "code": "Grey Seer",
+   "name": "Grey Seer",
+   "hex": "#A2A5A7",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Spray",
+   "code": "Leadbelcher",
+   "name": "Leadbelcher",
+   "hex": "#868686",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Spray",
+   "code": "Macragge Blue",
+   "name": "Macragge Blue",
+   "hex": "#103E7C",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Spray",
+   "code": "Mechanicus Standard Grey",
+   "name": "Mechanicus Standard Grey",
+   "hex": "#39484A",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Spray",
+   "code": "Mephiston Red",
+   "name": "Mephiston Red",
+   "hex": "#960D0A",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Spray",
+   "code": "Munitorum Varnish",
+   "name": "Munitorum Varnish",
+   "hex": "#FAFAFA",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Spray",
+   "code": "Retributor Armour",
+   "name": "Retributor Armour",
+   "hex": "#EDC06A",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Spray",
+   "code": "Wraithbone",
+   "name": "Wraithbone",
+   "hex": "#DBD1B2",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Spray",
+   "code": "Zandri Dust",
+   "name": "Zandri Dust",
+   "hex": "#988E56",
+   "refs": [],
+   "source": "arcturus"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "'Ardcoat",
+   "name": "'Ardcoat",
+   "hex": "#F9F9F9",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-03"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "Agrellan Badland",
+   "name": "Agrellan Badland",
+   "hex": "#B39E80",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-23"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "Agrellan Earth",
+   "name": "Agrellan Earth",
+   "hex": "#B39E80",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-22"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "Armageddon Dunes",
+   "name": "Armageddon Dunes",
+   "hex": "#E8D36F",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-29"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "Armageddon Dust",
+   "name": "Armageddon Dust",
+   "hex": "#D2AD00",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-28"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "Astrogranite",
+   "name": "Astrogranite",
+   "hex": "#767675",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-30"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "Astrogranite Debris",
+   "name": "Astrogranite Debris",
+   "hex": "#9D9D9D",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-31"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "Blood for the Blood God",
+   "name": "Blood for the Blood God",
+   "hex": "#600106",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-05"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "Contrast Medium",
+   "name": "Contrast Medium",
+   "hex": "#F9F9F9",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-33"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "Hexwraith Flame",
+   "name": "Hexwraith Flame",
+   "hex": "#29A236",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-20"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "Lahmian Medium",
+   "name": "Lahmian Medium",
+   "hex": "#F9F9F9",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-02"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "Martian Ironcrust",
+   "name": "Martian Ironcrust",
+   "hex": "#CF705D",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-25"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "Martian Ironearth",
+   "name": "Martian Ironearth",
+   "hex": "#CF705D",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-24"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "Mordant Earth",
+   "name": "Mordant Earth",
+   "hex": "#171314",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-21"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "Nighthaunt Gloom",
+   "name": "Nighthaunt Gloom",
+   "hex": "#3A686E",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-19"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "Nihilakh Oxide",
+   "name": "Nihilakh Oxide",
+   "hex": "#66B39A",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-06"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "Nurgle's Rot",
+   "name": "Nurgle's Rot",
+   "hex": "#9D8B16",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-09"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "Soulstone Blue",
+   "name": "Soulstone Blue",
+   "hex": "#142758",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-13"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "Spiritstone Red",
+   "name": "Spiritstone Red",
+   "hex": "#8A2A1E",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-12"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "Stirland Battlemire",
+   "name": "Stirland Battlemire",
+   "hex": "#70490D",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-27"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "Stirland Mud",
+   "name": "Stirland Mud",
+   "hex": "#482B00",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-26"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "Stormshield",
+   "name": "Stormshield",
+   "hex": "#F9F9F9",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-34"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "Tesseract Glow",
+   "name": "Tesseract Glow",
+   "hex": "#65AB46",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-35"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "Typhus Corrosion",
+   "name": "Typhus Corrosion",
+   "hex": "#373A22",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-10"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "Valhallan Blizzard",
+   "name": "Valhallan Blizzard",
+   "hex": "#E1E1E1",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-32"
+  },
+  {
+   "brand": "Citadel",
+   "range": "Technical",
+   "code": "Waystone Green",
+   "name": "Waystone Green",
+   "hex": "#23513D",
+   "refs": [],
+   "source": "wheelswings+arcturus",
+   "sku": "CIT27-14"
   }
  ]
 }

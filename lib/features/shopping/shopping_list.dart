@@ -9,6 +9,7 @@ import '../../core/utils/plural.dart';
 import '../catalog/catalog_repository.dart';
 import '../catalog/match_repository.dart';
 import 'purchase_list.dart';
+import '../../core/utils/paint_name.dart';
 
 /// The lines of one brand, or the consumables.
 typedef BrandLines = ({String name, List<PurchaseLine> lines});
@@ -112,12 +113,12 @@ String useDetails(PurchaseUse use) {
 /// The text under a line's code (shopping list and « Commandé »): name,
 /// the paint it replaces, then who needs it and why.
 String lineDetails(PurchaseLine line) => [
-  if (line.paint != null) line.paint!.paint.name,
+  ?line.paint?.shownName,
   if (line.insteadOf != null) 'à la place de ${line.insteadOf!.label}',
   for (final use in line.uses) useDetails(use),
   if (line.isFree) 'ajouté à la main',
   ?line.mark?.note,
-].join(' · ');
+].where((s) => s.isNotEmpty).join(' · ');
 
 /// "06/12/2026".
 String frenchDate(DateTime d) =>
@@ -151,7 +152,9 @@ ExportDocument shoppingDocument({
     final paint = line.paint;
     return ExportItem(
       strong: paint?.paint.code ?? line.title,
-      text: paint == null ? '' : '${paint.brand.name} · ${paint.paint.name}',
+      text: paint == null
+          ? ''
+          : joinShown([paint.brand.name, paint.shownName], ' · '),
       color: paint?.paint.color,
       notes: notes(line),
     );

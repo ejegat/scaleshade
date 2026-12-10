@@ -102,14 +102,31 @@ void main() {
     expect(await db.select(db.brands).get(), hasLength(5));
   });
 
-  test('the bundled catalogue parses: 2 115 paints, unique keys', () {
+  test('the bundled catalogue parses: 2 489 paints, unique keys', () {
     final paints = parseCatalog(_realCatalog());
-    expect(paints, hasLength(2115));
+    expect(paints, hasLength(2489));
     final keys = {for (final p in paints) (p.brand, p.range, p.code)};
     expect(keys, hasLength(paints.length));
     expect(
       {for (final p in paints) p.brand},
-      {'Tamiya', 'Vallejo', 'Mr. Hobby', 'Revell'},
+      {'Tamiya', 'Vallejo', 'Mr. Hobby', 'Revell', 'Citadel'},
+    );
+    final citadel = paints.where((p) => p.brand == 'Citadel').toList();
+    expect(citadel, hasLength(374));
+    // No number on Citadel pots: the code is the name.
+    expect(citadel.every((p) => p.code == p.name), isTrue);
+    expect(
+      {for (final p in citadel) p.range},
+      {
+        'Base',
+        'Layer',
+        'Shade',
+        'Contrast',
+        'Dry',
+        'Technical',
+        'Air',
+        'Spray',
+      },
     );
   });
 
@@ -124,7 +141,7 @@ void main() {
     final humbrol = await (db.select(db.paints).join([
       innerJoin(db.brands, db.brands.id.equalsExp(db.paints.brandId)),
     ])..where(db.brands.name.equals('Humbrol'))).get();
-    expect(await db.select(db.paints).get(), hasLength(2115 + humbrol.length));
+    expect(await db.select(db.paints).get(), hasLength(2489 + humbrol.length));
   });
 
   test('28 → 29: full catalogue, five names, stock untouched', () async {
@@ -220,5 +237,124 @@ void main() {
     // A swatch already linked keeps its paint.
     expect(await paintOf(linked), xf1.id);
     await db.close();
+  });
+
+  test('30 → 31: Citadel comes in, nothing else changes', () async {
+    final dir = Directory.systemTemp.createTempSync('scaleshade_db');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/db.sqlite');
+    // A base of version 30: the catalogue file before Citadel.
+    final full = jsonDecode(_realCatalog()) as Map<String, dynamic>;
+    final withoutCitadel = jsonEncode({
+      ...full,
+      'paints': [
+        for (final p in full['paints'] as List)
+          if (p['brand'] != 'Citadel') p,
+      ],
+    });
+    var db = AppDatabase(NativeDatabase(file), () async => withoutCitadel);
+    final kits = KitRepository(db);
+    final palette = PaletteRepository(db);
+    final warhammer = await kits.addKit(
+      name: 'Space Marine',
+      manufacturer: 'Games Workshop',
+      reference: '48-75',
+      scale: '28 mm',
+      status: KitStatus.preparing,
+    );
+    final nulnOil = await palette.addSwatch(
+      kitId: warhammer,
+      manualCode: 'nuln oil',
+    );
+    final xf1 = await _paint(db, 'Tamiya', 'XF-1');
+    await db
+        .into(db.stockItems)
+        .insert(
+          StockItemsCompanion.insert(
+            paintId: Value(xf1.id),
+            openedCount: const Value(1),
+          ),
+        );
+    final before = await db.select(db.paints).get();
+    final brandsBefore = await db.select(db.brands).get();
+    await db.customStatement('PRAGMA user_version = 30');
+    await db.close();
+
+    db = AppDatabase(NativeDatabase(file), () async => _realCatalog());
+    final after = await db.select(db.paints).get();
+    final beforeIds = {for (final p in before) p.id};
+    // Every paint of before is still there, unchanged.
+    expect(after.where((p) => beforeIds.contains(p.id)).toList(), before);
+    final added = after.where((p) => !beforeIds.contains(p.id)).toList();
+    expect(added, hasLength(374));
+    final citadel = (await db.select(db.brands).get()).singleWhere(
+      (b) => b.name == 'Citadel',
+    );
+    expect(
+      await db.select(db.brands).get(),
+      hasLength(brandsBefore.length + 1),
+    );
+    expect(added.every((p) => p.brandId == citadel.id), isTrue);
+    final stock = await db.select(db.stockItems).getSingle();
+    expect((stock.paintId, stock.openedCount), (xf1.id, 1));
+
+    // The swatch typed "nuln oil" (stored "NULN OIL") gets Citadel's.
+    final swatch = await (db.select(
+      db.paletteSwatches,
+    )..where((s) => s.id.equals(nulnOil))).getSingle();
+    final paint = added.singleWhere((p) => p.id == swatch.manualPaintId);
+    expect(
+      (paint.range, paint.code, paint.name),
+      ('Shade', 'Nuln Oil', 'Nuln Oil'),
+    );
+    await db.close();
+  });
+
+  test('a Games Workshop kit prefers Citadel for a shared code', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await importCatalog(
+      db,
+      jsonEncode({
+        'schema': catalogSchema,
+        'paints': [
+          for (final brand in ['Vallejo', 'Citadel'])
+            {
+              'brand': brand,
+              'range': 'Shade',
+              'code': 'Nuln Oil',
+              'name': 'Nuln Oil',
+              'hex': '#1F1F1F',
+            },
+        ],
+      }),
+    );
+    final kits = KitRepository(db);
+    final palette = PaletteRepository(db);
+    final swatches = <String, int>{};
+    for (final maker in ['Games Workshop', 'Citadel', 'Warhammer', 'Tamiya']) {
+      final kitId = await kits.addKit(
+        name: maker,
+        manufacturer: maker,
+        reference: '1',
+        scale: '1/24',
+        status: KitStatus.preparing,
+      );
+      swatches[maker] = await palette.addSwatch(
+        kitId: kitId,
+        manualCode: 'nuln oil',
+      );
+    }
+    await linkSwatchesToCatalog(db);
+    final vallejo = await _paint(db, 'Vallejo', 'Nuln Oil');
+    final citadel = await _paint(db, 'Citadel', 'Nuln Oil');
+    Future<int?> paintOf(int id) async => (await (db.select(
+      db.paletteSwatches,
+    )..where((s) => s.id.equals(id))).getSingle()).manualPaintId;
+    for (final maker in ['Games Workshop', 'Citadel', 'Warhammer']) {
+      expect(await paintOf(swatches[maker]!), citadel.id, reason: maker);
+    }
+    // Another maker: the first paint of that code.
+    expect(await paintOf(swatches['Tamiya']!), vallejo.id);
   });
 }

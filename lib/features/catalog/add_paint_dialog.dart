@@ -8,6 +8,7 @@ import '../../core/widgets/color_tile.dart';
 import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 import 'catalog_repository.dart';
+import '../../core/utils/paint_name.dart';
 
 /// Opens the "add a reference to the catalogue" dialog, for a paint Eric
 /// cannot find. Returns the new paint's id, or null if cancelled.
@@ -195,7 +196,7 @@ class _PaintDialogState extends ConsumerState<_PaintDialog> {
       setState(
         () => _error =
             'Cette référence existe déjà dans le catalogue '
-            '(${e.existing.code} ${e.existing.name}).',
+            '(${joinShown([e.existing.code, paintNameAfterCode(e.existing.code, e.existing.name)])}).',
       );
     }
   }
@@ -210,7 +211,7 @@ class _PaintDialogState extends ConsumerState<_PaintDialog> {
       builder: (context) => AlertDialog(
         title: const Text('Supprimer la référence ?'),
         content: Text(
-          '${entry.label} ${entry.paint.name} sera supprimée du catalogue.'
+          '${entry.labelWithName} sera supprimée du catalogue.'
           '$stockNote',
         ),
         actions: [

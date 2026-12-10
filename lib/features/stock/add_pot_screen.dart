@@ -17,6 +17,7 @@ import '../catalog/add_paint_dialog.dart';
 import '../catalog/catalog_repository.dart';
 import '../catalog/paint_tile.dart' show PaintChoiceCard;
 import 'stock_repository.dart';
+import '../../core/utils/paint_name.dart';
 
 /// "Ajouter un pot" (screen 10): one screen per addition. "Suivant" saves and
 /// starts the next one with the same brand and range, "Terminé" saves and
@@ -106,7 +107,7 @@ class _AddPotScreenState extends ConsumerState<AddPotScreen> {
     _saved++;
     _recent.insert(0, (
       label: selected.label,
-      name: selected.paint.name,
+      name: selected.shownName,
       color: selected.paint.color,
       pots: _potsText(_closed, _opened),
     ));
@@ -527,7 +528,7 @@ class _QuantityPanel extends StatelessWidget {
                 paintColor: Color(entry.paint.color),
                 brand: entry.brand.name,
                 code: entry.paint.code,
-                name: '${entry.paint.name} · ${entry.paint.range}',
+                name: joinShown([entry.shownName, entry.paint.range], ' · '),
                 statusTone: stockTone(entry.stock),
                 statusLabel: stockText(entry.stock),
               ),

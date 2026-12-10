@@ -29,6 +29,7 @@ import 'colour_table_repository.dart';
 import 'flag_table.dart' show isCoatsCode, isMixCode;
 import 'marker_reader.dart';
 import 'step_reading_dialogs.dart';
+import '../../core/utils/paint_name.dart';
 
 /// The manual's colour table (brick 7b): read on the page, checked by Eric,
 /// each row then a palette swatch. Left, the table on its page; right, its
@@ -601,7 +602,7 @@ class _RowTile extends StatelessWidget {
         ? 'Deux couches $brand ${row.code} · hors catalogue'
         : paint == null
         ? '$brand ${row.code} · hors catalogue'
-        : '${paint.label} · ${paint.paint.name}';
+        : joinShown([paint.label, paint.shownName], ' · ');
     return Material(
       color: selected ? AppColors.background : AppColors.surface,
       child: InkWell(

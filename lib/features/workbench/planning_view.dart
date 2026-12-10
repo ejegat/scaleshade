@@ -26,6 +26,7 @@ import 'finish_step.dart';
 import 'kit_progress.dart';
 import 'planning_layout.dart';
 import 'workbench_providers.dart';
+import '../../core/utils/paint_name.dart';
 
 /// Size of a step's box and spacing of the tree.
 const _boxWidth = 52.0;
@@ -1364,7 +1365,10 @@ class _StepPanel extends ConsumerWidget {
     final paint = review.paint;
     return paint == null
         ? review.swatch.manualCode
-        : '${review.swatch.manualCode} ${paint.paint.name}';
+        : joinShown([
+            review.swatch.manualCode,
+            paintNameAfterCode(review.swatch.manualCode, paint.paint.name),
+          ]);
   }
 
   /// « H12 sert aussi à l'étape 4, en cours. »

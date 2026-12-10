@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/nuancier_style.dart';
 import 'status_tag.dart';
+import '../utils/paint_name.dart';
 
 /// Paint card in the Nuancier style: a full-height colour strip on the left,
 /// then code, brand and name, status and an optional type badge.
@@ -60,14 +61,20 @@ class PaintCard extends StatelessWidget {
     );
     final subStyle = text.bodySmall?.copyWith(color: style.mutedText);
 
-    final semantics = [brand, code, name, statusLabel, ?typeLabel].join(', ');
+    final semantics = joinShown([
+      brand,
+      code,
+      name,
+      statusLabel,
+      ?typeLabel,
+    ], ', ');
 
     final tags = [
       StatusTag(tone: statusTone, label: statusLabel),
       if (typeLabel != null) _TypeBadge(label: typeLabel!),
     ];
     final subtitle = Text(
-      '$brand · $name',
+      joinShown([brand, name], ' · '),
       style: subStyle,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,

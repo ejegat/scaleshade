@@ -144,8 +144,7 @@ class _MissingRow extends StatelessWidget {
                 Text(
                   paint == null
                       ? review.swatch.manualCode
-                      : '${review.swatch.manualCode} · ${paint.label} '
-                            '${paint.paint.name}',
+                      : '${review.swatch.manualCode} · ${paint.labelWithName}',
                   style: const TextStyle(fontWeight: FontWeight.w500),
                 ),
                 Text(

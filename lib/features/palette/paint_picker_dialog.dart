@@ -235,7 +235,7 @@ class _PaintPickerState extends ConsumerState<_PaintPicker> {
                 Text(
                   manual == null
                       ? 'Notice : ${review.swatch.manualCode}'
-                      : 'Notice : ${manual.label} ${manual.paint.name}'
+                      : 'Notice : ${manual.labelWithName}'
                             ' · ${ownedText(manual)}',
                   style: const TextStyle(color: AppColors.textSecondary),
                 ),
@@ -330,7 +330,7 @@ class _PaintPickerState extends ConsumerState<_PaintPicker> {
                 child: Text(
                   selected == null
                       ? 'Touchez une peinture pour la choisir.'
-                      : 'Choisie : ${selected.label} ${selected.paint.name}',
+                      : 'Choisie : ${selected.labelWithName}',
                   overflow: TextOverflow.ellipsis,
                   style: selected == null
                       ? const TextStyle(color: AppColors.textSecondary)

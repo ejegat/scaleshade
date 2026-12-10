@@ -1,0 +1,283 @@
+Base|CIT21-52|Corax White
+Base|CIT21-53|Wraithbone
+Base|CIT21-51|Morghast Bone
+Base|CIT21-01|Averland Sunset
+Base|CIT21-02|Jokaero Orange
+Base|CIT21-21|XV-88
+Base|CIT21-16|Zandri Dust
+Base|CIT21-03|Mephiston Red
+Base|CIT21-04|Khorne Red
+Base|CIT21-41|Gal Vorbak Red
+Base|CIT21-33|Screamer Pink
+Base|CIT21-05|Naggaroth Night
+Base|CIT21-06|Daemonette Hide
+Base|CIT21-39|Phoenician Purple
+Base|CIT21-49|Barak-Nar Burgundy
+Base|CIT21-08|Macragge Blue
+Base|CIT21-07|Kantor Blue
+Base|CIT21-09|Caledor Sky
+Base|CIT21-36|Thousand Sons Blue
+Base|CIT21-32|The Fang
+Base|CIT21-42|Night Lords Blue
+Base|CIT21-12|Caliban Green
+Base|CIT21-37|Death Guard Green
+Base|CIT21-13|Waaagh! Flesh
+Base|CIT21-56|Orruk Flesh
+Base|CIT21-14|Castellan Green
+Base|CIT21-15|Death World Forest
+Base|CIT21-10|Stegadon Scale Green
+Base|CIT21-43|Nocturne Green
+Base|CIT21-45|Lupercal Green
+Base|CIT21-20|Mournfang Brown
+Base|CIT21-22|Rhinox Hide
+Base|CIT21-58|Thondia Brown
+Base|CIT21-23|Dryad Bark
+Base|CIT21-57|Hobgrot Hide
+Base|CIT21-18|Bugman's Glow
+Base|CIT21-19|Ratskin Flesh
+Base|CIT21-50|Catachan Flesh
+Base|CIT21-38|Ionrach Skin
+Base|CIT21-27|Rakarth Flesh
+Base|CIT21-17|Steel Legion Drab
+Base|CIT21-40|Death Korps Drab
+Base|CIT21-25|Abaddon Black
+Base|CIT21-44|Corvus Black
+Base|CIT21-54|Grey Seer
+Base|CIT21-26|Celestra Grey
+Base|CIT21-24|Mechanicus Standard Grey
+Base|CIT21-48|Iron Warriors
+Base|CIT21-28|Leadbelcher
+Base|CIT21-29|Balthasar Gold
+Base|CIT21-30|Screaming Bell
+Base|CIT21-31|Warplock Bronze
+Base|CIT21-35|Retributor Armour
+Base|CIT21-55|Runelord Brass
+Base|CIT21-46|Iron Hands Steel
+Base|CIT21-47|Grey Knights Steel
+Contrast|CIT29-34|Apothecary White
+Contrast|CIT29-35|Gryph-Charger Grey
+Contrast|CIT29-36|Space Wolves Grey
+Contrast|CIT29-37|Basilicanum Grey
+Contrast|CIT29-10|Iyanden Yellow
+Contrast|CIT29-21|Nazdreg Yellow
+Contrast|CIT29-53|Bad Moon Yellow
+Contrast|CIT29-52|Ironjawz Yellow
+Contrast|CIT29-11|Gryph-Hound Orange
+Contrast|CIT29-68|Magmadroth Flame
+Contrast|CIT29-12|Blood Angels Red
+Contrast|CIT29-67|Baal Red
+Contrast|CIT29-13|Flesh Tearers Red
+Contrast|CIT29-14|Volupus Pink
+Contrast|CIT29-66|Doomfire Magenta
+Contrast|CIT29-65|Dreadful Visage
+Contrast|CIT29-15|Shyish Purple
+Contrast|CIT29-16|Magos Purple
+Contrast|CIT29-63|Luxion Purple
+Contrast|CIT29-64|Sigvald Burgundy
+Contrast|CIT29-18|Ultramarines Blue
+Contrast|CIT29-17|Leviadon Blue
+Contrast|CIT29-38|Black Templar
+Contrast|CIT29-45|Black Legion
+Contrast|CIT29-39|Talassar Blue
+Contrast|CIT29-41|Aethermatic Blue
+Contrast|CIT29-59|Asurmen Blue
+Contrast|CIT29-60|Celestium Blue
+Contrast|CIT29-56|Briar Queen Chill
+Contrast|CIT29-57|Frostheart
+Contrast|CIT29-58|Pylar Glacier
+Contrast|CIT29-20|Dark Angels Green
+Contrast|CIT29-24|Militarum Green
+Contrast|CIT29-22|Ork Flesh
+Contrast|CIT29-23|Creed Camo
+Contrast|CIT29-40|Warp Lightning
+Contrast|CIT29-47|Mantis Warriors Green
+Contrast|CIT29-50|Karandras Green
+Contrast|CIT29-51|Striking Scorpion Green
+Contrast|CIT29-19|Akhelian Green
+Contrast|CIT29-48|Aeldari Emerald
+Contrast|CIT29-55|Kroxigor Scales
+Contrast|CIT29-43|Terradon Turquoise
+Contrast|CIT29-61|Stormfiend
+Contrast|CIT29-42|Plaguebearer Flesh
+Contrast|CIT29-44|Garaghak's Sewer
+Contrast|CIT29-26|Skeleton Horde
+Contrast|CIT29-27|Snakebite Leather
+Contrast|CIT29-25|Aggaros Dunes
+Contrast|CIT29-29|Cygor Brown
+Contrast|CIT29-28|Gore-Grunta Fur
+Contrast|CIT29-30|Wyldwood
+Contrast|CIT29-46|Ratling Grime
+Contrast|CIT29-32|Guilliman Flesh
+Contrast|CIT29-33|Darkoath Flesh
+Contrast|CIT29-31|Fyreslayer Flesh
+Contrast|CIT29-49|Gutrippa Flesh
+Contrast|CIT29-54|Imperial Fist
+Layer|CIT22-57|White Scar
+Layer|CIT22-56|Ulthuan Grey
+Layer|CIT22-32|Ushabti Bone
+Layer|CIT22-33|Screaming Skull
+Layer|CIT22-01|Yriel Yellow
+Layer|CIT22-80|Dorn Yellow
+Layer|CIT22-88|Phalanx Yellow
+Layer|CIT22-02|Flash Gitz Yellow
+Layer|CIT22-03|Trollslayer Orange
+Layer|CIT22-04|Fire Dragon Bright
+Layer|CIT22-08|Squig Orange
+Layer|CIT22-85|Lugganath Orange
+Layer|CIT22-07|Wazdakka Red
+Layer|CIT22-05|Evil Sunz Scarlet
+Layer|CIT22-06|Wild Rider Red
+Layer|CIT22-91|Word Bearers Red
+Layer|CIT22-69|Pink Horror
+Layer|CIT22-70|Emperor's Children
+Layer|CIT22-81|Fulgrim Pink
+Layer|CIT22-82|Dechala Lilac
+Layer|CIT22-09|Xereus Purple
+Layer|CIT22-10|Genestealer Purple
+Layer|CIT22-86|Kakophoni Purple
+Layer|CIT22-16|Calgar Blue
+Layer|CIT22-13|Alaitoc Blue
+Layer|CIT22-14|Hoeth Blue
+Layer|CIT22-18|Lothern Blue
+Layer|CIT22-15|Altdorf Guard Blue
+Layer|CIT22-17|Teclis Blue
+Layer|CIT22-76|Ahriman Blue
+Layer|CIT22-79|Baharroth Blue
+Layer|CIT22-84|Blue Horror
+Layer|CIT22-67|Russ Grey
+Layer|CIT22-68|Fenrisian Grey
+Layer|CIT22-52|Dark Reaper
+Layer|CIT22-53|Thunderhawk Blue
+Layer|CIT22-25|Warboss Green
+Layer|CIT22-24|Moot Green
+Layer|CIT22-23|Warpstone Glow
+Layer|CIT22-78|Gauss Blaster Green
+Layer|CIT22-90|Vulkan Green
+Layer|CIT22-87|Sons of Horus Green
+Layer|CIT22-21|Kabalite Green
+Layer|CIT22-22|Sybarite Green
+Layer|CIT22-19|Sotek Green
+Layer|CIT22-20|Temple Guard Blue
+Layer|CIT22-29|Nurgling Green
+Layer|CIT22-30|Elysian Green
+Layer|CIT22-31|Ogryn Camo
+Layer|CIT22-26|Skarsnik Green
+Layer|CIT22-28|Straken Green
+Layer|CIT22-27|Loren Forest
+Layer|CIT22-40|Skrag Brown
+Layer|CIT22-41|Deathclaw Brown
+Layer|CIT22-45|Doombull Brown
+Layer|CIT22-46|Tuskgor Fur
+Layer|CIT22-43|Balor Brown
+Layer|CIT22-42|Tau Light Ochre
+Layer|CIT22-44|Zamesi Desert
+Layer|CIT22-34|Tallarn Sand
+Layer|CIT22-35|Karak Stone
+Layer|CIT22-48|Baneblade Brown
+Layer|CIT22-47|Gorthor Brown
+Layer|CIT22-36|Cadian Fleshtone
+Layer|CIT22-37|Kislev Flesh
+Layer|CIT22-38|Bestigor Flesh
+Layer|CIT22-39|Ungor Flesh
+Layer|CIT22-72|Flayed One Flesh
+Layer|CIT22-58|Pallid Wych Flesh
+Layer|CIT22-77|Deepkin Flesh
+Layer|CIT22-92|Bloodreaver Flesh
+Layer|CIT22-93|Knight-Questor Flesh
+Layer|CIT22-83|Krieg Khaki
+Layer|CIT22-49|Dawnstone
+Layer|CIT22-50|Administratum Grey
+Layer|CIT22-51|Eshin Grey
+Layer|CIT22-54|Skavenblight Dinge
+Layer|CIT22-55|Stormvermin Fur
+Layer|CIT22-12|Slaanesh Grey
+Layer|CIT22-11|Warpfiend Grey
+Layer|CIT22-59|Ironbreaker
+Layer|CIT22-60|Runefang Steel
+Layer|CIT22-75|Stormhost Silver
+Layer|CIT22-61|Gehenna's Gold
+Layer|CIT22-62|Auric Armour Gold
+Layer|CIT22-71|Liberator Gold
+Layer|CIT22-64|Sycorax Bronze
+Layer|CIT22-65|Brass Scorpion
+Layer|CIT22-63|Hashut Copper
+Layer|CIT22-74|Fulgurite Copper
+Layer|CIT22-73|Skullcrusher Brass
+Layer|CIT22-89|Castellax Bronze
+Layer|CIT22-94|Canoptek Alloy
+Shade|CIT24-15|Agrax Earthshade
+Shade|CIT24-14|Nuln Oil
+Shade|CIT24-24|Reikland Fleshshade
+Shade|CIT24-17|Drakenhof Nightshade
+Shade|CIT24-22|Coelia Greenshade
+Shade|CIT24-19|Biel-Tan Green
+Shade|CIT24-13|Carroburg Crimson
+Shade|CIT24-16|Druchii Violet
+Shade|CIT24-23|Seraphim Sepia
+Shade|CIT24-18|Casandora Yellow
+Shade|CIT24-20|Fuegan Orange
+Shade|CIT24-21|Athonian Camoshade
+Shade|CIT24-29|Kroak Green
+Shade|CIT24-34|Berserker Bloodshade
+Shade|CIT24-31|Targor Rageshade
+Shade|CIT24-32|Mortarion Grime
+Shade|CIT24-33|Tyran Blue
+Shade|CIT24-35|Soulblight Grey
+Shade|CIT24-30|Poxwalker
+Dry|CIT23-04|Praxeti White
+Dry|CIT23-22|Wrack White
+Dry|CIT23-10|Tyrant Skull
+Dry|CIT23-11|Terminatus Stone
+Dry|CIT23-08|Underhive Ash
+Dry|CIT23-12|Longbeard Grey
+Dry|CIT23-01|Hexos Palesun
+Dry|CIT23-02|Kindleflame
+Dry|CIT23-17|Astorath Red
+Dry|CIT23-15|Changeling Pink
+Dry|CIT23-03|Lucius Lilac
+Dry|CIT23-31|Slaanesh Grey
+Dry|CIT23-06|Skink Blue
+Dry|CIT23-05|Etherium Blue
+Dry|CIT23-18|Hoeth Blue
+Dry|CIT23-19|Chronus Blue
+Dry|CIT23-20|Imrik Blue
+Dry|CIT23-21|Stormfang
+Dry|CIT23-32|Thunderhawk Blue
+Dry|CIT23-07|Hellion Green
+Dry|CIT23-24|Niblet Green
+Dry|CIT23-25|Nurgling Green
+Dry|CIT23-28|Sylvaneth Bark
+Dry|CIT23-26|Golgfag Brown
+Dry|CIT23-09|Eldar Flesh
+Dry|CIT23-27|Verminlord Hide
+Dry|CIT23-29|Dawnstone
+Dry|CIT23-13|Necron Compound
+Dry|CIT23-30|Sigmarite
+Dry|CIT23-14|Golden Griffon
+Dry|CIT23-16|Ryza Rust
+Technical|CIT27-26|Stirland Mud
+Technical|CIT27-27|Stirland Battlemire
+Technical|CIT27-30|Astrogranite
+Technical|CIT27-31|Astrogranite Debris
+Technical|CIT27-28|Armageddon Dust
+Technical|CIT27-29|Armageddon Dunes
+Technical|CIT27-24|Martian Ironearth
+Technical|CIT27-25|Martian Ironcrust
+Technical|CIT27-22|Agrellan Earth
+Technical|CIT27-23|Agrellan Badland
+Technical|CIT27-21|Mordant Earth
+Technical|CIT27-32|Valhallan Blizzard
+Technical|CIT27-05|Blood for the Blood God
+Technical|CIT27-10|Typhus Corrosion
+Technical|CIT27-09|Nurgle's Rot
+Technical|CIT27-06|Nihilakh Oxide
+Technical|CIT27-35|Tesseract Glow
+Technical|CIT27-12|Spiritstone Red
+Technical|CIT27-13|Soulstone Blue
+Technical|CIT27-14|Waystone Green
+Technical|CIT27-02|Lahmian Medium
+Technical|CIT27-33|Contrast Medium
+Technical|CIT27-03|'Ardcoat
+Technical|CIT27-34|Stormshield
+Technical|CIT27-19|Nighthaunt Gloom
+Technical|CIT27-20|Hexwraith Flame

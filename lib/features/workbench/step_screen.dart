@@ -614,8 +614,7 @@ class _StepScreenState extends ConsumerState<StepScreen> {
         Text(
           paint == null
               ? 'Couleur ${colour.swatch.number} : aucune peinture choisie'
-              : 'Couleur ${colour.swatch.number} : ${paint.label} '
-                    '${paint.paint.name}',
+              : 'Couleur ${colour.swatch.number} : ${paint.labelWithName}',
           style: const TextStyle(fontWeight: FontWeight.w500),
         ),
         Text(

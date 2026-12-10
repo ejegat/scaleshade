@@ -46,6 +46,7 @@ import 'part_keypad.dart';
 import 'part_picker_dialog.dart';
 import 'placement_repository.dart';
 import 'step_page_view.dart';
+import '../../core/utils/paint_name.dart';
 
 /// Screen 4: guided entry of a step (brick 7d). Tool "Peinture": a palette
 /// colour, then each of its markers printed in the step. Tool "Pièce": the
@@ -844,7 +845,9 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     return {
       for (final s in swatches)
         if (reviewSwatch(s, byId, matches).paint case final paint?)
-          s.id: paint.paint.name,
+          if (paintNameAfterCode(s.manualCode, paint.paint.name) case final name
+              when name.isNotEmpty)
+            s.id: name,
     };
   }
 

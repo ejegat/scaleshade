@@ -9,6 +9,7 @@ import '../../core/widgets/nuancier_tile.dart';
 import '../../core/widgets/paint_card.dart';
 import '../catalog/catalog_repository.dart';
 import '../stock/stock_repository.dart';
+import '../../core/utils/paint_name.dart';
 
 /// A need to add: a catalogue paint ([paintId]) or a consumable ([label]).
 typedef NewNeed = ({int? paintId, String? label, String? note});
@@ -211,7 +212,7 @@ class _AddNeedDialogState extends ConsumerState<_AddNeedDialog> {
                         paintColor: Color(e.paint.color),
                         brand: e.brand.name,
                         code: e.paint.code,
-                        name: '${e.paint.name} · ${e.paint.range}',
+                        name: joinShown([e.shownName, e.paint.range], ' · '),
                         statusTone: stockTone(e.stock),
                         statusLabel: stockText(e.stock),
                         selected: e.paint.id == _paintId,

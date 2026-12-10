@@ -15,6 +15,7 @@ import '../../core/widgets/section_page.dart';
 import '../../core/widgets/text_input_dialog.dart';
 import 'add_pot_screen.dart';
 import 'stock_repository.dart';
+import '../../core/utils/paint_name.dart';
 
 /// Which kind of items the stock shows.
 enum _Kind { all, paints, consumables }
@@ -261,7 +262,7 @@ class _StockList extends StatelessWidget {
           code: paint?.paint.code ?? line.label,
           name: paint == null
               ? 'touchez pour renommer'
-              : '${paint.paint.name} · ${paint.paint.range}',
+              : joinShown([paint.shownName, paint.paint.range], ' · '),
           statusTone: stockTone(item),
           statusLabel: stockText(item),
           onTap: paint == null ? () => onRename(line) : null,

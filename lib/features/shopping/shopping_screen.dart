@@ -23,6 +23,7 @@ import '../stock/stock_repository.dart';
 import 'purchase_list.dart';
 import 'purchase_repository.dart';
 import 'shopping_list.dart';
+import '../../core/utils/paint_name.dart';
 
 /// Opens the shopping list over the current screen (from the Reprise).
 Future<void> openShoppingList(BuildContext context) {
@@ -509,7 +510,7 @@ class _NotFoundPanelState extends State<_NotFoundPanel> {
             ],
           ),
           Text(
-            '${wanted.label} ${wanted.paint.name}',
+            wanted.labelWithName,
             style: text.bodyMedium?.copyWith(color: muted),
           ),
           const SizedBox(height: NuancierMetrics.gapL),
@@ -551,7 +552,10 @@ class _NotFoundPanelState extends State<_NotFoundPanel> {
                 paintColor: Color(a.entry.paint.color),
                 brand: a.entry.brand.name,
                 code: a.entry.paint.code,
-                name: '${alternativeLabel(a)} · ${a.entry.paint.name}',
+                name: joinShown([
+                  alternativeLabel(a),
+                  a.entry.shownName,
+                ], ' · '),
                 statusTone: hasPot(a.entry.stock)
                     ? stockTone(a.entry.stock)
                     : StatusTone.toBuy,

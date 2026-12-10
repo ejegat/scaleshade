@@ -27,10 +27,20 @@ RANGES = {
     "Vallejo": {
         r: r
         for r in [
-            "Model Air", "Model Color", "Game Color", "Game Air", "Mecha Color",
-            "Premium Airbrush Color", "Xpress Color", "Panzer Aces",
-            "Hobby Paint", "Weathering FX", "Surface Primer", "Wash FX",
-            "Metal Color", "Liquid Gold",
+            "Model Air",
+            "Model Color",
+            "Game Color",
+            "Game Air",
+            "Mecha Color",
+            "Premium Airbrush Color",
+            "Xpress Color",
+            "Panzer Aces",
+            "Hobby Paint",
+            "Weathering FX",
+            "Surface Primer",
+            "Wash FX",
+            "Metal Color",
+            "Liquid Gold",
         ]
     },
     "MrHobby": {
@@ -52,7 +62,7 @@ BRAND_NAME = {"Tamiya": "Tamiya", "Vallejo": "Vallejo", "MrHobby": "Mr. Hobby"}
 SKIP_CODES = {("Tamiya", "X-20A")}
 
 STD_RE = re.compile(
-    r"\b(FS ?\d{5}|RAL ?\d{4}|RLM ?\d{2}|BS ?\d{3}|ANA ?\d{3})\b", re.I
+    r"\b(FS ?\d{5}|RAL ?\d{4}|RLM ?\d{2}|BS ?\d{3}|ANA ?\d{3})\b", re.IGNORECASE
 )
 
 
@@ -87,8 +97,9 @@ def hex_of(row):
 paints = []
 
 
-def add(brand, rng, code, name, hex_, src, est=False, refs=None, finish=None,
-        added=False):
+def add(
+    brand, rng, code, name, hex_, src, est=False, refs=None, finish=None, added=False
+):
     p = {"brand": brand, "range": rng, "code": code, "name": name, "hex": hex_}
     if finish:
         p["finish"] = finish
@@ -116,8 +127,22 @@ for key, mapping in RANGES.items():
 # Hex values here are estimates for the swatch only.
 GAPS = [
     # Tamiya: tamiya.com product pages 81792/81793, 82184/82185.
-    ("Tamiya", "Acrylic Mini", "XF-92", "Yellow-Brown (DAK 1941)", "#9C8556", "tamiya.com"),
-    ("Tamiya", "Acrylic Mini", "XF-93", "Light Brown (DAK 1942)", "#B08A5C", "tamiya.com"),
+    (
+        "Tamiya",
+        "Acrylic Mini",
+        "XF-92",
+        "Yellow-Brown (DAK 1941)",
+        "#9C8556",
+        "tamiya.com",
+    ),
+    (
+        "Tamiya",
+        "Acrylic Mini",
+        "XF-93",
+        "Light Brown (DAK 1942)",
+        "#B08A5C",
+        "tamiya.com",
+    ),
     ("Tamiya", "Lacquer (LP)", "LP-84", "Camouflage Gray", "#6E7275", "tamiya.com"),
     ("Tamiya", "Lacquer (LP)", "LP-85", "Medium Air Gray", "#8A8F93", "tamiya.com"),
     # Mr. Color: retailer listing (scalemodelshop.co.uk), within the official C301~397 range.
@@ -137,24 +162,45 @@ GAPS = [
     ("Vallejo", "Model Air", "71.241", "Mint Green", "#9FD3B0", "mech9"),
     ("Vallejo", "Model Air", "71.400", "UK Desert Pink", "#C9A08A", "mech9"),
     ("Vallejo", "Model Air", "71.401", "UK BSC 28 Silver Grey", "#A9ACA4", "mech9"),
-    ("Vallejo", "Model Air", "71.402", "UK BSC 49 Light Purple Brown", "#6E4A4A", "mech9"),
+    (
+        "Vallejo",
+        "Model Air",
+        "71.402",
+        "UK BSC 49 Light Purple Brown",
+        "#6E4A4A",
+        "mech9",
+    ),
     ("Vallejo", "Model Air", "71.403", "Light Green", "#A3B48A", "mech9"),
-    ("Vallejo", "Model Air", "71.404", "No.1 Sky \"Duck Egg Blue\"", "#B9C9B2", "mech9"),
+    ("Vallejo", "Model Air", "71.404", 'No.1 Sky "Duck Egg Blue"', "#B9C9B2", "mech9"),
     ("Vallejo", "Model Air", "71.405", "BS Dark Sea Grey", "#535B5E", "mech9"),
     ("Vallejo", "Model Air", "71.406", "Light Slate Grey", "#6F7A6A", "mech9"),
     ("Vallejo", "Model Air", "71.407", "Sky Grey", "#B7BCB6", "mech9"),
     ("Vallejo", "Model Air", "71.408", "PRU Pink", "#DDBFB8", "mech9"),
     ("Vallejo", "Model Air", "71.409", "Zashchitnyi Khaki", "#6B6644", "mech9"),
-    ("Vallejo", "Model Air", "71.410", "AII Zashchitnyi Camouflage Green", "#5E6B45", "mech9"),
+    (
+        "Vallejo",
+        "Model Air",
+        "71.410",
+        "AII Zashchitnyi Camouflage Green",
+        "#5E6B45",
+        "mech9",
+    ),
     ("Vallejo", "Model Air", "71.411", "A-19F Grass Green", "#6F8350", "mech9"),
     ("Vallejo", "Model Air", "71.412", "VVS Grey Blue", "#6F7F8A", "retailer"),
     ("Vallejo", "Model Air", "71.413", "A-18F Light Blue", "#9DB7C8", "mech9"),
     ("Vallejo", "Model Air", "71.414", "AEH-9 Light Grey", "#A9ADAA", "mech9"),
     ("Vallejo", "Model Air", "71.415", "A-21 Light Greyish Brown", "#8F7E66", "mech9"),
     ("Vallejo", "Model Air", "71.416", "IJA Dark Beige", "#9C8A68", "mech9"),
-    ("Vallejo", "Model Air", "71.417", "\"Aotake\" Translucent Green", "#4E8A6A", "mech9"),
+    (
+        "Vallejo",
+        "Model Air",
+        "71.417",
+        '"Aotake" Translucent Green',
+        "#4E8A6A",
+        "mech9",
+    ),
     ("Vallejo", "Model Air", "71.418", "IJN Medium Brown", "#6A5440", "mech9"),
-    ("Vallejo", "Model Air", "71.419", "\"Aotake\" Translucent Blue", "#3F6A8A", "mech9"),
+    ("Vallejo", "Model Air", "71.419", '"Aotake" Translucent Blue', "#3F6A8A", "mech9"),
     ("Vallejo", "Model Air", "71.420", "No.17 Earth Yellow", "#B59A5E", "mech9"),
 ]
 for brand, rng, code, name, hex_, src in GAPS:
@@ -269,11 +315,122 @@ for num, name, ral, finish, key in REVELL:
         missing.append(key)
         continue
     est = num in REVELL_RGB_FIX
-    add("Revell", "Email Color", str(num), name, REVELL_RGB_FIX.get(num, hex_),
-        "revell.de+arcturus", est=est, refs=[ral] if ral else [], finish=finish,
-        added=True)
+    add(
+        "Revell",
+        "Email Color",
+        str(num),
+        name,
+        REVELL_RGB_FIX.get(num, hex_),
+        "revell.de+arcturus",
+        est=est,
+        refs=[ral] if ral else [],
+        finish=finish,
+        added=True,
+    )
 assert not missing, missing
 assert len(REVELL) == 88
+
+# 3 bis. Citadel (Games Workshop, "Warhammer Colour" since 2026). Pots and
+#    painting guides name the colour, not a number: code = name. The GW SKU
+#    (CIT21-xx...) is kept in "sku". Current lines from the Wheels & Wings
+#    complete listings (citadel_web.txt next to this script); RGB from Arcturus,
+#    estimated by hand for colours Arcturus lacks. Discontinued lines
+#    (Foundation, Glaze, gloss shades) are left out.
+CITADEL_RANGES = [
+    "Base",
+    "Layer",
+    "Shade",
+    "Contrast",
+    "Dry",
+    "Technical",
+    "Air",
+    "Spray",
+]
+CITADEL_RENAMED = {  # Arcturus name -> current name
+    "Bugman Glow": "Bugman's Glow",
+    "Catachan Fleshtone": "Catachan Flesh",
+    "Emperor Children": "Emperor's Children",
+    "Gehenna Gold": "Gehenna's Gold",
+    "Cassandora Yellow": "Casandora Yellow",
+}
+CITADEL_NEW_HEX = {
+    "Bad Moon Yellow": "#E8C21A",
+    "Ironjawz Yellow": "#F2B51A",
+    "Magmadroth Flame": "#E0611E",
+    "Baal Red": "#A3161E",
+    "Doomfire Magenta": "#B8186A",
+    "Dreadful Visage": "#4A4452",
+    "Luxion Purple": "#6A2F86",
+    "Sigvald Burgundy": "#6B1F3A",
+    "Asurmen Blue": "#1F4F9A",
+    "Celestium Blue": "#3A6E9E",
+    "Briar Queen Chill": "#8FA8B0",
+    "Frostheart": "#6CA9D6",
+    "Pylar Glacier": "#2E7FB8",
+    "Mantis Warriors Green": "#4E8A2A",
+    "Karandras Green": "#3E5F3A",
+    "Striking Scorpion Green": "#3F7A2E",
+    "Aeldari Emerald": "#0F6E4E",
+    "Kroxigor Scales": "#2F7A7A",
+    "Stormfiend": "#5A5148",
+    "Garaghak's Sewer": "#6A6A30",
+    "Ratling Grime": "#4A4638",
+    "Gutrippa Flesh": "#8A6A3A",
+    "Imperial Fist": "#F2C21A",
+    # Shades: colour as seen over white, like the Arcturus shades.
+    "Kroak Green": "#8FA06A",
+    "Berserker Bloodshade": "#A86A6A",
+    "Targor Rageshade": "#9A7A8A",
+    "Mortarion Grime": "#A8A27A",
+    "Tyran Blue": "#7A8EB0",
+    "Soulblight Grey": "#A0A4AE",
+    "Poxwalker": "#C2B07A",
+}
+
+
+def _norm(name):
+    return re.sub(r"[^a-z0-9]", "", name.lower())
+
+
+web = {}  # range -> {norm name: (sku, name)}
+for line in (Path(__file__).parent / "citadel_web.txt").read_text().splitlines():
+    rng, sku, name = line.split("|")
+    web.setdefault(rng, {})[_norm(name)] = (sku, name)
+
+arc_citadel = {}
+for row in read_table(SRC_DIR / "Citadel_Colour.md"):
+    if row.get("Set") in CITADEL_RANGES:
+        name = CITADEL_RENAMED.get(row["Name"], row["Name"])
+        arc_citadel.setdefault(row["Set"], {})[_norm(name)] = (name, hex_of(row))
+
+for rng in CITADEL_RANGES:
+    arc_r, web_r = arc_citadel.get(rng, {}), web.get(rng)
+    # Lines with a current listing: the listing decides (drops discontinued
+    # paints); a paint the listing missed through truncation is kept from
+    # Arcturus when no listing exists for its line (Air, Spray) or when it
+    # is not known as discontinued.
+    keys = list(web_r) if web_r else list(arc_r)
+    if web_r:
+        keys += [k for k in arc_r if k not in web_r and not k.endswith("gloss")]
+    for k in keys:
+        sku, name = web_r.get(k, (None, None)) if web_r else (None, None)
+        if k in arc_r:
+            name = name or arc_r[k][0]
+            hex_, est = arc_r[k][1], False
+        else:
+            hex_, est = CITADEL_NEW_HEX[name], True
+        add(
+            "Citadel",
+            rng,
+            name,
+            name,
+            hex_,
+            "wheelswings+arcturus" if sku else "arcturus",
+            est=est,
+            added=est or name in CITADEL_RENAMED.values(),
+        )
+        if sku:
+            paints[-1]["sku"] = sku
 
 # 4. Checks -----------------------------------------------------------------
 keys = Counter((p["brand"], p["range"], p["code"]) for p in paints)
@@ -283,7 +440,7 @@ for p in paints:
     assert re.fullmatch(r"#[0-9A-F]{6}", p["hex"]), p
     assert p["code"] and p["name"], p
 
-order = {"Tamiya": 0, "Vallejo": 1, "Mr. Hobby": 2, "Revell": 3}
+order = {"Tamiya": 0, "Vallejo": 1, "Mr. Hobby": 2, "Revell": 3, "Citadel": 4}
 
 
 def code_key(code):
@@ -303,6 +460,7 @@ doc = {
         "addedVsArcturus: true marks entries absent from the Arcturus base.",
         "Tamiya X and XF share the 'Acrylic Mini' range, like the app's starter catalogue.",
         "Revell code is the plain number printed in manuals (e.g. '9', '302').",
+        "Citadel code is the colour name (e.g. 'Nuln Oil'); the GW reference is in sku.",
         "refs: FS/RAL/RLM/BS/ANA references, for the paint_standard_refs table.",
     ],
     "counts": {f"{b} / {r}": n for (b, r), n in sorted(counts.items())},

@@ -5,10 +5,14 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
 
 ## Peintures et achats
 
-- Catalogue : Vallejo, Tamiya, Mr. Color (marque « Mr. Hobby », codes `C28`) et Revell Email Color, importés de
-  `assets/data/paints_catalog.json` (2 115 peintures, format `docs/catalogue.md`) sans rien modifier d'existant ;
+- Catalogue : Vallejo, Tamiya, Mr. Color (marque « Mr. Hobby », codes `C28`), Revell Email Color et Citadel, importés de
+  `assets/data/paints_catalog.json` (2 489 peintures, format `docs/catalogue.md`) sans rien modifier d'existant ;
   Humbrol n'est que dans le catalogue de départ. Un code Revell (nombre seul) n'est jamais lié à une autre
-  marque. `finish` et `refs` restent dans le fichier (future table `paint_standard_refs`, quand Eric le décide).
+  marque. `finish`, `refs` et `sku` restent dans le fichier (future table `paint_standard_refs`, quand Eric le décide).
+- Citadel (migration 31) : pas de numéro sur les pots, code = nom (« Nuln Oil ») ; une pastille d'une maquette
+  Games Workshop (fabricant « games workshop », « citadel » ou « warhammer ») est liée à Citadel d'abord. Quand le
+  code répète le nom, le nom n'est affiché qu'une fois (« Citadel Nuln Oil ») : une seule règle,
+  `paintNameAfterCode` (`core/utils/paint_name.dart`), utilisée par tous les écrans et l'export.
 - Correspondances : tables des fabricants et de la communauté, **sans** références pivot (FS/RAL/RLM) ; source et
   format d'import non décidés. En V1 : correspondances perso + « teintes voisines » (aperçu indicatif).
 - Stock : une entrée par article (peinture ou consommable) avec ses pots fermés et ouverts ; à 0 pot la ligne

@@ -333,7 +333,7 @@ class _PaletteSection extends ConsumerWidget {
 String _paintText(SwatchReview r) {
   final paint = r.paint;
   if (paint == null) return 'Aucune peinture : choisissez-en une';
-  final name = '${paint.label} ${paint.paint.name}';
+  final name = paint.labelWithName;
   if (r.status == SwatchStatus.missing) return 'À acheter : $name';
   return '$name · ${stockText(paint.stock)}';
 }

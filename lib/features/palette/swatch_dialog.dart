@@ -13,6 +13,7 @@ import '../../core/widgets/color_tile.dart';
 import '../../core/widgets/text_input_dialog.dart';
 import '../catalog/add_paint_dialog.dart';
 import '../catalog/catalog_repository.dart';
+import '../../core/utils/paint_name.dart';
 
 /// What the swatch dialog returns: the colour as the manual prints it, or a
 /// request to delete it.
@@ -187,7 +188,7 @@ class _SwatchDialogState extends ConsumerState<_SwatchDialog> {
                 for (final entry in candidates)
                   _CandidateTile(
                     color: Color(entry.paint.color),
-                    title: '${entry.label}  ${entry.paint.name}',
+                    title: joinShown([entry.label, entry.shownName], '  '),
                     subtitle: entry.paint.range,
                     selected: entry.paint.id == selected?.paint.id,
                     onTap: () => setState(() => _pick = entry.paint.id),

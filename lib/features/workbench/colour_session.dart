@@ -17,6 +17,7 @@ import '../placements/placement_repository.dart';
 import '../stock/pot_count.dart';
 import 'kit_progress.dart';
 import 'workbench_providers.dart';
+import '../../core/utils/paint_name.dart';
 
 /// Where a colour of the session stands.
 enum SessionGroup {
@@ -299,7 +300,8 @@ class _ColourSessionScreenState extends ConsumerState<ColourSessionScreen> {
   }
 
   Widget _header(String kitName, String code, SwatchReview? review) {
-    final name = review?.paint?.paint.name;
+    final paintName = review?.paint?.paint.name;
+    final name = paintName == null ? '' : paintNameAfterCode(code, paintName);
     return Container(
       height: 76,
       padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -329,7 +331,7 @@ class _ColourSessionScreenState extends ConsumerState<ColourSessionScreen> {
                   ),
                 ),
                 Text(
-                  name == null ? 'Séance $code' : 'Séance $code · $name',
+                  joinShown(['Séance $code', name], ' · '),
                   style: const TextStyle(
                     fontFamily: AppFonts.title,
                     fontWeight: FontWeight.w600,
@@ -379,8 +381,10 @@ class _ColourSessionScreenState extends ConsumerState<ColourSessionScreen> {
                                 ),
                               ),
                               Text(
-                                '${paint == null ? '' : '${paint.paint.name} · '}'
-                                'couleur ${review.swatch.number} de la notice',
+                                joinShown([
+                                  ?paint?.shownName,
+                                  'couleur ${review.swatch.number} de la notice',
+                                ], ' · '),
                                 style: hint,
                               ),
                             ],

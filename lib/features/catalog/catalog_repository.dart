@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
 import '../../core/utils/text_search.dart';
+import '../../core/utils/paint_name.dart';
 
 /// A catalogue paint with its brand, and what Eric owns of it (if any).
 class CatalogEntry {
@@ -15,6 +16,13 @@ class CatalogEntry {
 
   /// "Vallejo 70.950".
   String get label => '${brand.name} ${paint.code}';
+
+  /// The name shown after the code: empty when the code already is the
+  /// name (Citadel, see `paintNameAfterCode`).
+  String get shownName => paintNameAfterCode(paint.code, paint.name);
+
+  /// "Vallejo 70.950 Black", "Citadel Nuln Oil".
+  String get labelWithName => joinShown([label, shownName]);
 
   bool matches(String query) =>
       matchesSearch(query, [brand.name, paint.range, paint.code, paint.name]);
