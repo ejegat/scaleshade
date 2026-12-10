@@ -55,10 +55,53 @@ void main() {
     expect(tree.previousOf(30), 20);
   });
 
-  test('a reference to a main-line step changes nothing', () {
+  test('a reference to an earlier step: the steps after start apart', () {
+    // 2 is taken up at 5: 3 cannot go on from it, it starts apart.
     final tree = assemblyTree(_steps(6), [_link(5, 2)]);
-    expect(_numbers(tree.mainLine), [1, 2, 3, 4, 5, 6]);
-    expect(tree.subassemblies, isEmpty);
+    expect(_numbers(tree.mainLine), [3, 4, 5, 6]);
+    expect(_numbers(tree.subassemblies.single.steps), [1, 2]);
+    expect(tree.previousOf(30), isNull);
+    expect(tree.previousOf(50), 40);
+  });
+
+  test('Shelby (Revell): a reference on every step that assembles', () {
+    final links = [
+      for (final (to, from) in [
+        (4, 3), (6, 5), (6, 4), (8, 7), (9, 6), (9, 8), (12, 10), //
+        (12, 11), (15, 12), (15, 13), (15, 14), (18, 15), (18, 17), //
+        (19, 18), (20, 9), (20, 19), (21, 16), (21, 20), (22, 16), //
+        (22, 20), (24, 22), (24, 23), (25, 24), (26, 25), (27, 26), //
+      ])
+        _link(to, from),
+    ];
+    final tree = assemblyTree(_steps(27), links);
+    expect(_numbers(tree.mainLine), [
+      1, 2, 3, 4, 6, 9, 20, 21, 22, 24, 25, 26, 27, //
+    ]);
+    expect(
+      [
+        for (final s in tree.subassemblies)
+          '${_numbers(s.steps)} → ${_numbers(s.takers)}',
+      ],
+      [
+        '[5] → [6]',
+        '[7, 8] → [9]',
+        '[10, 12, 15, 18, 19] → [20]',
+        '[11] → [12]',
+        '[13] → [15]',
+        '[14] → [15]',
+        // Four wheels: fitted front at 21 and rear at 22.
+        '[16] → [21, 22]',
+        '[17] → [18]',
+        '[23] → [24]',
+      ],
+    );
+    // 22 goes on from 21; 20, taken up again, is a reminder only.
+    expect(tree.previousOf(220), 210);
+    expect(
+      _numbers(tree.prerequisitesOf(90)),
+      unorderedEquals([1, 2, 3, 4, 5, 6, 7, 8]),
+    );
   });
 
   test('a reference to a later step is ignored', () {

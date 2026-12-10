@@ -41,6 +41,14 @@ String _span(KitProgress progress, Subassembly sub) {
       : '${numbers.first}–${numbers.last}';
 }
 
+/// « repris à l'étape 9 », « repris aux étapes 21 et 22 ».
+String _takenText(KitProgress progress, Subassembly sub) {
+  final numbers = [for (final t in sub.takers) '${progress.numberOf(t)}'];
+  return numbers.length == 1
+      ? 'repris à l’étape ${numbers.single}'
+      : 'repris aux étapes ${frenchList(numbers)}';
+}
+
 /// The tree on the left, the chosen step's panel on the right.
 class PlanningView extends ConsumerStatefulWidget {
   const PlanningView({
@@ -249,10 +257,12 @@ class _Tree extends StatelessWidget {
     ];
     final arrows = <(Offset, Offset)>[
       for (final sub in tree.subassemblies)
-        (
-          at(sub.end) + const Offset(_boxWidth, _boxHeight / 2),
-          at(sub.takenUpBy) + const Offset(_boxWidth / 2, _boxHeight),
-        ),
+        // One arrow per step taking it up (four wheels, front and rear).
+        for (final taker in sub.takers)
+          (
+            at(sub.end) + const Offset(_boxWidth, _boxHeight / 2),
+            at(taker) + const Offset(_boxWidth / 2, _boxHeight),
+          ),
     ];
 
     return SizedBox(
@@ -645,8 +655,7 @@ class _StepPanel extends ConsumerWidget {
     final where = <String>[
       if (sub != null)
         '${stepId == sub.end && sub.steps.length > 1 ? 'Fin du sous-ensemble' : 'Sous-ensemble'} '
-            '${_span(progress, sub)} · repris à l’étape '
-            '${progress.numberOf(sub.takenUpBy)}'
+            '${_span(progress, sub)} · ${_takenText(progress, sub)}'
       else
         'Ligne principale',
       for (final taken in tree.takenUpAt(stepId))

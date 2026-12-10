@@ -33,7 +33,11 @@ class PlanningLayout {
     });
     for (final sub in subs) {
       final first = sub.steps.map((id) => columnOf[id]!).reduce(_min);
-      final span = (first, columnOf[sub.takenUpBy]!);
+      // Its arrows run to the last step taking it up.
+      final span = (
+        first,
+        sub.takers.map((id) => columnOf[id]!).reduce((a, b) => a > b ? a : b),
+      );
       final outer = tree.subassemblyOf(sub.takenUpBy);
       var row = (outer == null ? 0 : rowOfSub[outer]!) + 1;
       while ((spans[row] ?? const []).any((s) => _overlap(s, span))) {
