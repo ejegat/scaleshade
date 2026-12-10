@@ -112,23 +112,29 @@ peintures manquantes. Une maquette ne peut pas être lancée sans être passée 
 - Changer la peinture d'une pastille met à jour toutes les pièces qui la portent et refait le bilan.
 - Une fois la variante choisie pour la réalisation, la notice, les étapes, le bilan et les achats n'affichent qu'elle.
 
-## Parcours 2 — Reprise à l'établi
+## Parcours 2 — À l'établi
 
-L'avancement suit deux fils en parallèle, l'assemblage et la peinture, et l'écran de reprise montre les deux avant de dire quoi enchaîner.
+L'avancement suit deux fils en parallèle, l'assemblage et la peinture. Une maquette en cours s'ouvre sur son
+établi, au planning, qui montre les deux et dit quoi enchaîner (détail : `docs/decisions.md`, « Établi et
+planning » ; écran 5 de `docs/screens.md`).
 
-### Écran « Reprise » de la maquette
+### Établi
 
-- **Assemblage** : étape en cours sur le total (ex. étape 7 sur 24), barre de progression, accès direct à la page de la notice de cette étape avec ses pastilles.
-- **Peinture** : pièces peintes sur le total, détail par pastille (ex. couleur B : 9 sur 14), pièces peintes en avance de phase repérées à part.
-- **Manquants** : une couleur du schéma actif encore absente du stock et nécessaire à l'étape en cours ou à la suivante est signalée, avec un accès à la liste d'achats (décidé le 06/12/2026).
-- **À faire maintenant** : d'abord les pièces de l'étape en cours pas encore peintes (bloquant), puis une suggestion pour les autres pièces des étapes à venir qui utilisent une couleur déjà sortie.
-- Accès en un clic au tableau des pièces peintes et à la vue des grappes.
+- **Planning** : l'arbre de montage déduit des renvois de la notice (ligne principale, sous-ensembles), dans
+  l'ordre de montage personnel ; chaque étape dit si elle est terminée, en cours, sans peinture avant montage,
+  prête à monter ou bloquée par une peinture à acheter. Filtres : assemblage seul, bloquées, ou une couleur.
+- **Étape choisie** : sa place dans l'arbre, ses couleurs avant et après montage, ce qui la bloque, l'accès à
+  la page de la notice de cette étape (« Ouvrir l'étape N »).
+- **À prévoir** : ce que débloque chaque peinture à acheter, avec un accès à la liste d'achats ; ce qui est à
+  peindre avant l'étape en cours ; ce qui peut se peindre en avance (séance d'une couleur) ; les étapes à monter
+  sans attendre.
+- **Pièces peintes** : par grappe, par couleur ou en liste, avec le détail par pastille.
 
 ### Règles
 
 - Une pièce peut recevoir plusieurs couleurs, et chaque couleur a deux états : peinte ou non peinte. La pièce est peinte quand toutes ses couleurs le sont. L'apprêt, fait en général en une fois au début, n'est pas suivi pièce par pièce.
 - Les couleurs des pièces se cochent une par une.
-- En arrivant sur une étape, avant de commencer l'assemblage, une alerte s'affiche si une de ses pièces n'est pas marquée peinte. Elle propose deux choix pour chaque pièce : « elle est peinte » (oubli de cocher, la pièce passe en peinte) ou « à peindre » (oubli de peinture, la pièce reste dans À faire maintenant).
+- En arrivant sur une étape, avant de commencer l'assemblage, une alerte s'affiche si une de ses pièces n'est pas marquée peinte. Elle propose deux choix pour chaque pièce : « elle est peinte » (oubli de cocher, la pièce passe en peinte) ou « à peindre » (oubli de peinture, la pièce reste à peindre).
 - Aucune alerte au moment de valider une étape terminée.
 
 ## Parcours 3 — Gestion du stock

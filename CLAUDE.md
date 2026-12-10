@@ -12,7 +12,7 @@ correspondances de teintes entre marques.
 | `docs/specs_lecture_auto.md` | brique 7 : notice en saisie guidée, déclaration des pièces, pose guidée, notes, export et détecteur |
 | `docs/specs_variantes.md` | brique 9 : variantes de schéma ; à lire aussi avant la brique 8 (`resolveScheme`) |
 | `docs/ergonomie.md` | retouches d'ergonomie après la V1, en lots (un lot = une session) : lots livrés résumés, lots à faire détaillés ; maquettes dans `docs/screens/*_lot*.dc.html` |
-| `docs/decisions.md` | décisions détaillées et datées (peintures et achats, préparation, notice, variantes, design, historique) |
+| `docs/decisions.md` | règles en vigueur par thème (peintures et achats, préparation, notice, établi et planning, variantes, design) |
 | `lib/features/<f>/CLAUDE.md` | repères techniques de chaque fonctionnalité (chargés quand on travaille dans le dossier) |
 
 Lire la spec et `docs/decisions.md` concernées avant toute fonctionnalité ou tout écran.
@@ -126,27 +126,28 @@ Règles clés :
   (`shopping_list.dart`, suit le filtre par maquette, seulement les articles à acheter) ; la 9c y passera un tableau.
   Recherche : `lib/core/utils/text_search.dart` (ignore casse, accents, tirets, points).
 
-## Décisions en bref (détail et dates : `docs/decisions.md` ; ne pas rediscuter sans Eric)
+## Décisions en bref (détail : `docs/decisions.md` ; ne pas rediscuter sans Eric)
 
 - **Catalogue** : Vallejo, Tamiya, Mr. Hobby (codes `C28`), Revell Email Color (code = nombre seul, jamais lié à
-  une autre marque) : 2 115 peintures importées (10/12/2026) ; Humbrol (catalogue de départ seul). Correspondances sans références pivot (FS/RAL/RLM) ; en V1 :
+  une autre marque) : 2 115 peintures importées ; Humbrol (catalogue de départ seul). Correspondances sans références pivot (FS/RAL/RLM) ; en V1 :
   perso + « teintes voisines » (indicatif).
 - **Stock** : un écran par ajout (« Suivant » / « Terminé ») ; ouverture d'un pot toujours manuelle.
 - **Achats (brique 8)** : liste **calculée, non stockée** = besoins (`resolveScheme` des maquettes en préparation ou
   en cours + besoins ajoutés à la main) − stock ; consommables dans la V1 ; mélanges jamais comptés manquants.
   Commandés dans un écran à part (« Commandé », sous Achats dans le rail, chiffre en attente), réception par ligne
-  ou par commande ; l'export ne contient que les articles à acheter (lot 5 d'ergonomie).
+  ou par commande ; l'export ne contient que les articles à acheter. « À acheter » = manquante avec une peinture du
+  catalogue (`SwatchReview.toBuy`) ; un code sans peinture est « à lier ».
 - **Parcours** : pas commencée → en préparation → en cours → terminée ; onglets notice → tableau des couleurs →
   pièces → étapes → pastilles et poses → palette et bilan → « Lancer la maquette » (sans bloquer).
 - **Notice** : saisie guidée ; la pose automatique des couleurs est abandonnée ; décalcomanies ignorées en V1.
-- **Avant / après montage** (lot 6) : choix par couleur à la pose (« Avant » par défaut), report à une étape plus
-  loin ; étape cible supprimée → étape de la pose ; établi en trois temps (avant / à assembler / après).
-- **Sous-ensembles et planning** (lots 7 et 8 validés) : renvois d'étape saisis à la pose (outil « Étape ») ;
-  l'arbre se déduit des renvois (une étape démarre à part quand celle d'avant est reprise plus loin ; case
-  « Sous-ensemble à part » pour la Platz ; un sous-ensemble peut être repris plusieurs fois) ; onglet Planning de
-  l'écran 8, ordre de montage personnel (`mountAfterStepId`), étapes validables dans le désordre avec garde-fou,
-  « après montage » débloqué quand l'étape cible est terminée, séances par couleur (sans dates, une maquette à la
-  fois).
+- **Avant / après montage** : choix par couleur à la pose (« Avant » par défaut), report à une étape plus loin ;
+  étape cible supprimée → étape de la pose.
+- **Établi et planning** : une maquette en cours s'ouvre sur son établi, au planning ; arbre de montage déduit des
+  renvois d'étape saisis à la pose (case « Sous-ensemble à part » pour la Platz ; un sous-ensemble peut être repris
+  plusieurs fois) ; ordre de montage personnel (`mountAfterStepId`) ; étapes validables dans le désordre avec
+  garde-fou ; « après montage » débloqué quand l'étape cible est terminée ; séances par couleur (sans dates, une
+  maquette à la fois). Repères calculés : sans peinture, prête à monter, bloquée par une peinture à acheter
+  (filtres « Assemblage seul », « Bloquées »).
 - **Variantes** : écarts seulement (remplacer, scinder), 4 au plus, un seul schéma actif (`Kits.activeVariantId`).
 - **Après la V1** : technique de peinture, peindre une pièce que la notice ne peint pas, scan des codes-barres.
 
@@ -166,17 +167,9 @@ Anciens widgets : `PillButton` pour interrupteurs et choix dans une ligne seulem
 
 | Brique | Contenu | État |
 | --- | --- | --- |
-| 0 à 6 | Socle, catalogue et stock, maquettes, notice, découpage, palette, établi | validées |
-| 7a–7e | Lecture des étapes et du tableau, parcours, déclaration des pièces, pose guidée, export YOLO | validées (7d : ergonomie à revoir plus tard) |
-| 8 | Achats : 8.1 stock et consommables, 8.2 besoins, 8.3 liste calculée, 8.4 export | validée (08/12/2026) |
-| Ergonomie | lots 1 à 6 (bandeaux, Apprentissage, pastilles en zoom, notes à la pose, Commandé, avant / après montage) | livrés le 09/12/2026 |
-| Ergonomie | lot 7 renvois d'étape et « Sous-ensemble à part » | validé le 10/12/2026 (build 7) |
-| Ergonomie | lot 8 planning en arbre et séances par couleur (8a, 8b) | validé le 10/12/2026 (build 9) |
-| Ergonomie | lot 9 rail regroupé par famille (En cours, Réserve ; Peintures) | validé le 10/12/2026 (build 12) |
-| Ergonomie | lot 10 établi refondu : on entre par le planning | validé le 10/12/2026 (build 13) |
-| Ergonomie | lot 11 étapes d'assemblage sans peinture, « Assemblage seul », « À monter sans attendre » | validé le 10/12/2026 (build 14) |
-| Ergonomie | lot 12 étapes bloquées par une peinture à acheter, filtre « Bloquées » | validé le 10/12/2026 (build 15) |
-| Catalogue | catalogue complet (2 115 peintures, Revell compris), migration 29 ; pastilles reliées, migration 30 | livré le 10/12/2026 (builds 10 et 11) |
+| 0 à 8 | Socle, catalogue et stock, maquettes, notice, découpage, palette, établi, lecture guidée (7a–7e), achats (8.1–8.4) | validées |
+| Ergonomie | lots 1 à 12 (liste : `docs/ergonomie.md`) | validés, build 15 (10/12/2026) |
+| Catalogue | catalogue complet (2 115 peintures, Revell compris), pastilles reliées au catalogue | livré (migrations 29 et 30) |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire |
 
 Suite, dans l'ordre convenu :

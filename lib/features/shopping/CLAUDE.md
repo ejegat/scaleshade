@@ -14,7 +14,7 @@
   Texte sous le code d'une ligne : `lineDetails` (`shopping_list.dart`).
 - Toute entrée en stock (`StockRepository._bought`, peinture ou consommable par son nom, `addConsumablePots`)
   efface les marques de l'article. Codes sans peinture regroupés par maquette.
-- Palette, « Lancer la maquette », Reprise et étape ne font plus qu'y renvoyer (`openShoppingList`).
+- Palette, « Lancer la maquette », établi et étape ne font plus qu'y renvoyer (`openShoppingList`).
 - Style « Nuancier » ; un commandé est en `StatusTone.ordered`, un équivalent porte l'étiquette « équivalent ».
 - `shopping_list.dart` (`byBrand` avec « Consommables », `alternativesFor`, `shoppingDocument`) : export par
   `core/export/` (8.4), **seulement les articles à acheter**, jamais les commandés.

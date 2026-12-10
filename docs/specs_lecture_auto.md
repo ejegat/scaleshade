@@ -193,9 +193,8 @@ Une pose porte maintenant plusieurs couleurs. Dans `docs/specs_variantes.md`, «
 **couleur d'une pose** : `VariantPlacementOverrides` devient (`variantId`, `placementId`, `swatchId`) →
 `variantSwatchId`. Le reste (remplacer, `resolveScheme`) est inchangé.
 
-## 9. Livré et choix faits en cours de route
+## 9. Choix retenus en cours de route
 
-7c validée le 06/12/2026 ; 7d (7d-1 modèle des poses, 7d-2 outils) et 7e validées le 08/12/2026. Choix retenus :
 - la pré-sélection prend les marques à moins de 8 % de la largeur de la page ; une marque est « sans pièce » si
   aucune pièce de l'étape n'a sa couleur ; une marque touchée se change de couleur, s'agrandit, se réduit ou se
   retire ;
@@ -204,8 +203,8 @@ Une pose porte maintenant plusieurs couleurs. Dans `docs/specs_variantes.md`, «
   recalcule) ;
 - pièce imprimée plusieurs fois dans une étape : une seule pose (couleurs, « peinte »), un repère de plus par
   impression, encadré pour l'export, retiré en le touchant ;
-- lot 7 (validé le 10/12/2026) : renvois d'étape et « Sous-ensemble à part » (§5.8) ; une marque de couleur se
-  déplace aussi (« Déplacer le repère »).
+- renvois d'étape et « Sous-ensemble à part » (§5.8) ; une marque de couleur se déplace aussi (« Déplacer le
+  repère »).
 
 ## 10. Critères d'acceptation
 
