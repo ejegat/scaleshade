@@ -45,7 +45,7 @@ Le cœur de l'appli relie la notice d'une maquette au stock de peinture, pour sa
 - Une palette de la maquette, définie sur le schéma global : chaque couleur choisie devient une pastille numérotée, liée à une référence de peinture.
 - Pose des pastilles sur les pièces, étape par étape.
 - Alerte « à peindre avant l'étape N » : quelles pièces, dans quelle couleur, pour ne pas peindre en avance de phase. Chaque couleur se peint avant ou après le montage de son étape. Vue par couleur : toutes les pièces d'une même teinte, toutes étapes confondues, pour les peindre en une seule session quand c'est plus simple.
-- Planning (à venir, lots 7 et 8 de `docs/ergonomie.md`) : arbre de montage tiré des renvois d'étape de la notice, ordre de montage personnel (un sous-ensemble se monte plus tôt), séances de peinture par couleur.
+- Planning (renvois d'étape saisis depuis le lot 7 ; planning à venir, lot 8 de `docs/ergonomie.md`) : arbre de montage tiré des renvois d'étape de la notice, ordre de montage personnel (un sous-ensemble se monte plus tôt), séances de peinture par couleur.
 - Technique de peinture (le « comment » : sous-couche, dilution, aérographe ou pinceau, masquage, ordre des couches) : **après la V1** (décidé le 06/12/2026).
 - Variantes : la palette s'adapte au schéma choisi et aux choix personnels d'Eric. Jusqu'à 4 variantes par maquette à côté du schéma de la notice : remplacer une couleur pour toutes ses pièces, ou scinder (changer seulement certaines pièces), comparer, puis choisir celle de la réalisation. Détail dans `docs/specs_variantes.md` (brique 9, décidée le 05/12/2026).
 

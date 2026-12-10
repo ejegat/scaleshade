@@ -46,10 +46,10 @@ garder leur disposition et leurs textes, mais leur apparence est remplacée par 
 | 2 | Notice, Notice_lot4 | Pages de la notice | depuis le lot 4 : pages seulement (Photo, Importer un PDF, Recadrer, Dupliquer, Supprimer, « Suivant : Couleurs »), notes en lecture seule ; le tableau des couleurs a son écran |
 | 2b | Decoupage | Découpage des étapes | zones numérotées sur la page, zone incertaine en pointillé, outils Tracer / Fusionner / Couper / Supprimer |
 | 3 | Palette | Palette et bilan | schéma A/B/C, une ligne par pastille (code notice, ma peinture, statut, Changer), bilan + liste d'achats |
-| 4 | Pastilles, Pastilles_notes_lot4 | Saisie guidée d'une étape (7d) | page de l'étape (marques en cadre fin, pièces en petites étiquettes, interrupteurs « Pastilles » et « Mes notes ») ; à droite, outils Peinture (palette), Pièce (grappes, pavé numérique) et Notes (barre posée sur la page), liste « Dans cette étape » (« sans pièce, à vérifier » en `#FBEBD9`, « Toute l'étape après montage »), « Étape vérifiée » ; sélecteur de couleurs (proposées en pointillé, « Quand peindre » avant / après montage, « Aucune », « Valider ») |
+| 4 | Pastilles, Pastilles_notes_lot4, PastillesEtape_lot7 | Saisie guidée d'une étape (7d) | page de l'étape (marques en cadre fin, pièces en petites étiquettes, renvois « ↩ 8 », interrupteurs « Pastilles » et « Mes notes ») ; à droite, outils Peinture (palette), Pièce (grappes, pavé numérique), Étape (étape reprise sur le pavé, lot 7) et Notes (barre posée sur la page), liste « Dans cette étape » (« Reprend l'étape 8 », case « Sous-ensemble à part », « sans pièce, à vérifier » en `#FBEBD9`, « Toute l'étape après montage »), « Étape vérifiée » ; sélecteur de couleurs (proposées en pointillé, « Quand peindre » avant / après montage, « Aucune », « Valider ») |
 | 5 | Reprise | Reprise de la maquette | assemblage (étape N/total) et peinture (couleurs posées) côte à côte, « À faire maintenant » |
-| 6 | ArriveeEtape | Arrivée sur une étape | dialogue : couleurs non marquées peintes, « Elle est peinte » / « À peindre » |
-| 7 | Etape | Étape en cours | page avec pastilles (peintes estompées + coche), panneau en trois temps (à peindre avant / à assembler / à peindre après assemblage), cases par couleur de pièce, Pot ouvert / Pot terminé, Notes, Étape terminée |
+| 6 | ArriveeEtape | Arrivée sur une étape | dialogue : couleurs non marquées peintes, « Elle est peinte » / « À peindre » ; rappels du lot 7 (« Reprend l'étape 8 : avoir le sous-ensemble prêt », « Sous-ensemble : ne continue pas l'étape précédente ») |
+| 7 | Etape | Étape en cours | page avec pastilles (peintes estompées + coche), rappels du lot 7 en tête du panneau, panneau en trois temps (à peindre avant / à assembler / à peindre après assemblage), cases par couleur de pièce, Pot ouvert / Pot terminé, Notes, Étape terminée |
 | 8 | PiecesPeintes | Pièces peintes et grappes | vue par grappe (états colorés), bascule Par couleur / Liste, filtre par pastille |
 | 9 | Stock | Stock de peintures et consommables (**écran de référence du style Nuancier**) | recherche, filtres en onglets (peintures ou consommables, marque, pots), cartes (teinte, code, marque · nom, état), pots fermés et ouverts avec − / +, total (« vide » à 0), Ajouter |
 | 10 | AjoutStock | Ajouter au stock | marque et gamme en onglets, recherche de la référence (ou « Autre marque », ou un consommable nommé), pots fermés et ouverts (− valeur +), Terminé / Suivant |
@@ -73,7 +73,7 @@ passés au style « Nuancier » (07/12/2026).
 | Apprentissage | ergonomie lot 2 | `Apprentissage_lot2` : pages prêtes par maquette et au total, notices complètes, « Exporter N pages (.zip) » |
 | Pièces | 7c | onglet de la préparation : numérotation « Par grappe » ou « Numéro simple » ; ligne d'ajout d'une grappe (lettre suivante proposée, nombre de pièces, exemplaires) ; liste des grappes ; à droite, grille des pièces (inutilisée barrée, retirer, ajouter) |
 
-À venir : outil « Étape » de l'écran 4 (lot 7, `PastillesEtape_lot7`), onglet Planning en arbre de montage et
+À venir : onglet Planning en arbre de montage et
 séance d'une couleur dans l'écran 8 (lot 8, `Planning_lot8`, `PlanningAvance_lot8`, `Seance_lot8`), écran Schémas
 (brique 9, `docs/specs_variantes.md`).
 

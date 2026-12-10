@@ -1,7 +1,7 @@
 # ScaleShade — Spec brique 7 : notice, saisie guidée
 
-Déc. 6, 2026 · @Eric · statut : **livrée** (7a à 7e validées le 08/12/2026), complétée par les lots 2, 4 et 6
-d'ergonomie ; renvois d'étape à venir (lot 7). Ménage le 10/12/2026.
+Déc. 6, 2026 · @Eric · statut : **livrée** (7a à 7e validées le 08/12/2026), complétée par les lots 2, 4, 6 et 7
+d'ergonomie (lot 7, renvois d'étape, validé le 10/12/2026). Ménage le 10/12/2026.
 
 Complète `docs/specs.md` (parcours 1, points 6 à 8) et `docs/specs_variantes.md` (brique 9, voir §8). Copie dans
 le projet claude.ai : `specs/SPEC_notice_autodetection.md`.
@@ -20,7 +20,7 @@ détecteur (YOLO).
 3. **Tableau des couleurs** (7b, gardé) : lecture, validation par Eric, création des pastilles de la palette.
 4. **Déclaration des pièces** (nouveau, 7c) : par grappe ou par numéro simple.
 5. **Pose, étape par étape** (7d) : Eric place les marques de couleur et les pièces sur la notice, associe à
-   chaque pièce ses couleurs pour cette étape, prend ses notes et, à venir (lot 7), saisit les renvois d'étape.
+   chaque pièce ses couleurs pour cette étape, prend ses notes et saisit les renvois d'étape (lot 7).
 
 ## 3. Ce qui est gardé, retiré, reporté
 
@@ -112,7 +112,8 @@ d'étape 15 : la notice en compte 12. »), étape non antérieure (« … tapez 
 pavé est grisé. Rien n'est deviné.
 
 Sur la page : cadre fin à l'encre, à l'échelle de la page, et repère « ↩ 8 » (bloc encre, chiffres blancs) de
-taille fixe à l'écran au coin haut droit du cadre ; masqués par l'interrupteur « Pastilles ». Toucher un renvoi
+taille fixe à l'écran au coin haut droit du cadre, sinon dessous ou à gauche, toujours dans la zone de l'étape (un
+renvoi imprimé à cheval sur le bord de la zone, Shelby étape 6) ; masqués par l'interrupteur « Pastilles ». Toucher un renvoi
 (outil Étape) : Déplacer (le toucher suivant le repose), Agrandir / Réduire le cadre, Retirer (avec « Annuler »).
 Les **marques de couleur** se déplacent de la même façon (« Déplacer le repère »). Un renvoi dont l'étape reprise
 ne vient plus avant (étapes renumérotées) est gardé, « à vérifier ».
@@ -176,8 +177,8 @@ Migrations, `schemaVersion` + 1. Réutiliser les tables existantes chaque fois q
 **Export (7e)** : seules les pages vérifiées (§5.5) sont exportées, en `.zip` au format YOLO, partagé par le
 menu Android. Boîtes : `step_number` (zones 7a), `colour_marker` (`ColourMarks`), `part_label`
 (`Placements`), les repères du tableau des couleurs et, depuis le lot 7, `step_ref` (`StepLinks`, classe 7 ; les
-classes 0 à 6 ne bougent pas, réexporter les pages après la pose des renvois). Les notices restent chez Eric. Il se lance depuis
-l'**écran Apprentissage** (entrée du rail tout en haut, lot 2) : pages prêtes par maquette et au total, notices
+classes 0 à 6 ne bougent pas, réexporter les pages après la pose des renvois). Les notices restent chez Eric.
+Il se lance depuis l'**écran Apprentissage** (entrée du rail tout en haut, lot 2) : pages prêtes par maquette et au total, notices
 complètes (10 à 20 conseillées), ce qui reste à faire, « Exporter N pages (.zip) ». Une page de tableau seul est
 prête quand le tableau n'a plus de ligne à vérifier. Les repères tracés à la main avant le lot 2 restent exportés.
 
@@ -202,7 +203,9 @@ Une pose porte maintenant plusieurs couleurs. Dans `docs/specs_variantes.md`, «
 - la boîte du repère de pièce est trouvée autour du point touché (rien sur une case couleur ; « Déplacer » la
   recalcule) ;
 - pièce imprimée plusieurs fois dans une étape : une seule pose (couleurs, « peinte »), un repère de plus par
-  impression, encadré pour l'export, retiré en le touchant.
+  impression, encadré pour l'export, retiré en le touchant ;
+- lot 7 (validé le 10/12/2026) : renvois d'étape et « Sous-ensemble à part » (§5.8) ; une marque de couleur se
+  déplace aussi (« Déplacer le repère »).
 
 ## 10. Critères d'acceptation
 
