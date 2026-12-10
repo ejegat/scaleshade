@@ -157,7 +157,8 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
                         child: SingleChildScrollView(
                           controller: _scroll,
                           scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.only(bottom: 16),
+                          // Room for the orange ring of the chosen step.
+                          padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
                           child: _Tree(
                             progress: progress,
                             layout: layout,
@@ -397,7 +398,8 @@ class _StepBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shown = colours.take(3).toList();
+    // Three dots fit in the box; more: two and « +N ».
+    final shown = colours.take(colours.length > 3 ? 2 : 3).toList();
     final more = colours.length - shown.length;
     final state = done
         ? 'terminée'
@@ -492,7 +494,14 @@ class _Legend extends StatelessWidget {
     Widget sample(Widget box, String text) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Transform.scale(scale: 0.5, child: box),
+        SizedBox(
+          width: _boxWidth / 2 + 8,
+          height: _boxHeight / 2 + 8,
+          child: FittedBox(
+            child: Padding(padding: const EdgeInsets.all(8), child: box),
+          ),
+        ),
+        const SizedBox(width: 6),
         Text(text, style: const TextStyle(fontSize: 13)),
         const SizedBox(width: 12),
       ],
@@ -1100,7 +1109,13 @@ class _ColourPanel extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       'Après montage : ${parts(after.length)}, '
-                      '${available == after.length ? 'toutes disponibles' : '$available disponible${available > 1 ? 's' : ''}'}.',
+                      '${available == after.length
+                          ? after.length == 1
+                                ? 'disponible'
+                                : 'toutes disponibles'
+                          : available == 0
+                          ? 'aucune disponible pour l’instant'
+                          : '$available disponible${available > 1 ? 's' : ''}'}.',
                     ),
                   ],
                   if (marks > 0) ...[

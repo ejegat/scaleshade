@@ -198,10 +198,12 @@ class _ColourSessionScreenState extends ConsumerState<ColourSessionScreen> {
                           padding: const EdgeInsets.all(24),
                           children: [
                             _GroupTitle(
-                              ready.length == 1
-                                  ? 'PRÊT À PEINDRE · 1 pièce, toutes étapes'
-                                  : 'PRÊT À PEINDRE · ${ready.length} pièces, '
-                                        'toutes étapes',
+                              switch (ready.length) {
+                                0 => 'PRÊT À PEINDRE · aucune pièce',
+                                1 => 'PRÊT À PEINDRE · 1 pièce, toutes étapes',
+                                final n =>
+                                  'PRÊT À PEINDRE · $n pièces, toutes étapes',
+                              },
                               trailing: ready.any((c) => !c.isPainted)
                                   ? UnderlineButton(
                                       label: 'Tout marquer peint',
@@ -213,13 +215,19 @@ class _ColourSessionScreenState extends ConsumerState<ColourSessionScreen> {
                                   : null,
                             ),
                             _Chips([for (final c in ready) chip(c)]),
-                            for (final m in marksBefore)
-                              _MarkLine(
-                                title:
-                                    'Sous-ensemble · étape '
-                                    '${progress.numberOf(m.stepId)}',
-                                detail: 'Marque sans pièce, sans case',
-                              ),
+                            _Chips([
+                              for (final (step, count) in _byStep(progress, [
+                                for (final m in marksBefore) m.stepId,
+                              ]))
+                                _MarkLine(
+                                  title:
+                                      'Marque · étape '
+                                      '${progress.numberOf(step)}',
+                                  detail: count == 1
+                                      ? 'sans pièce, sans case'
+                                      : '$count marques sans pièce, sans case',
+                                ),
+                            ]),
                             if (ready.isEmpty && marksBefore.isEmpty)
                               const _Empty('Rien à peindre avant montage.'),
                             const SizedBox(height: 24),
@@ -228,7 +236,13 @@ class _ColourSessionScreenState extends ConsumerState<ColourSessionScreen> {
                               '${after.length + marksAfter.length}',
                             ),
                             _Chips([for (final c in after) chip(c)]),
-                            for (final m in marksAfter) _markAfter(progress, m),
+                            _Chips([
+                              for (final (step, count) in _byStep(progress, [
+                                for (final m in marksAfter)
+                                  progress.markPaintAfterOf(m)!,
+                              ]))
+                                _markAfter(progress, step, count),
+                            ]),
                             if (after.isEmpty && marksAfter.isEmpty)
                               const _Empty('Rien à peindre après montage.'),
                             const SizedBox(height: 24),
@@ -252,20 +266,34 @@ class _ColourSessionScreenState extends ConsumerState<ColourSessionScreen> {
     );
   }
 
-  /// A mark painted after a step: available once it is finished.
-  Widget _markAfter(KitProgress progress, ColourMark mark) {
-    final after = progress.markPaintAfterOf(mark)!;
+  /// Steps of [stepIds] in Eric's order, with how many times each comes.
+  static List<(int, int)> _byStep(KitProgress progress, List<int> stepIds) {
+    final counts = <int, int>{};
+    for (final id in stepIds) {
+      counts[id] = (counts[id] ?? 0) + 1;
+    }
+    return [
+      for (final id
+          in counts.keys.toList()..sort(
+            (a, b) =>
+                progress.order.indexOf(a).compareTo(progress.order.indexOf(b)),
+          ))
+        (id, counts[id]!),
+    ];
+  }
+
+  /// Marks painted after [after]: available once it is finished.
+  Widget _markAfter(KitProgress progress, int after, int count) {
     final number = progress.numberOf(after);
     final available = progress.isDone(after);
+    final marks = count == 1 ? 'marque' : '$count marques';
     return Opacity(
       opacity: available ? 1 : 0.5,
       child: _MarkLine(
         title: 'Sous-ensemble · après l’étape $number',
         detail: available
-            ? 'Disponible : étape $number terminée · marque sans pièce, '
-                  'sans case'
-            : 'Quand l’étape $number sera terminée · marque sans pièce, '
-                  'sans case',
+            ? 'disponible : étape $number terminée · $marks, sans case'
+            : 'quand l’étape $number sera terminée · $marks, sans case',
       ),
     );
   }
@@ -542,13 +570,13 @@ class _MarkLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(4),
         border: Border.all(color: AppColors.borderLight),
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
