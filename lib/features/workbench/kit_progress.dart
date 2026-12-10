@@ -203,6 +203,66 @@ class KitProgress {
     ]..sort(_byPartThenSwatch);
   }
 
+  /// « Assemblage sans peinture » (ergonomics lot 11): a step not finished
+  /// with nothing left to paint before its assembly. Its own colours
+  /// painted before are all ticked (or it has none), and it has no colour
+  /// mark painted before without a part: a mark has nothing to tick, so one
+  /// painted before counts as to paint, unless a part of the step has that
+  /// colour (the mark is then the printed reminder of that part, whose
+  /// timing decides; revised with Eric on 10/12/2026 on the Shelby).
+  bool paintFree(int stepId) {
+    if (isDone(stepId)) return false;
+    final placed = {for (final p in placementsOf(stepId)) p.swatchId};
+    if (marksOf(
+      stepId,
+    ).any((m) => markPaintAfterOf(m) == null && !placed.contains(m.swatchId))) {
+      return false;
+    }
+    return beforeOf(stepId).every((p) => p.isPainted);
+  }
+
+  /// « Prêt à monter » (lot 11): [paintFree], the steps right before it
+  /// finished (the one it goes on from in its chain, the end of each
+  /// sub-assembly it takes up; none for the start of a sub-assembly), and
+  /// nothing painted after a finished step left to paint before fitting it
+  /// ([dueOnArrival]). Only the steps right before: one finished out of
+  /// order (« seulement celle-ci ») counts.
+  bool readyToMount(int stepId) {
+    if (!paintFree(stepId)) return false;
+    final before = [
+      ?tree.previousOf(stepId),
+      for (final s in tree.takenUpAt(stepId)) s.end,
+    ];
+    return before.every(isDone) && dueOnArrival(stepId).isEmpty;
+  }
+
+  /// [paintFree] steps, in Eric's order.
+  late final List<StepWithZones> paintFreeSteps = [
+    for (final s in ordered)
+      if (paintFree(s.step.id)) s,
+  ];
+
+  /// [readyToMount] steps, in Eric's order.
+  late final List<StepWithZones> readyToMountSteps = [
+    for (final s in paintFreeSteps)
+      if (readyToMount(s.step.id)) s,
+  ];
+
+  /// Swatch ids of [stepId] painted after assembly (its own colours and
+  /// marks, and those carried to it), by swatch number.
+  List<PaletteSwatch> afterSwatchesOf(int stepId) {
+    final ids = {
+      for (final p in placementsOf(stepId))
+        if (!_before(p)) p.swatchId,
+      for (final p in afterOf(stepId)) p.swatchId,
+      for (final m in marksOf(stepId))
+        if (markPaintAfterOf(m) != null) m.swatchId,
+      for (final m in marksAfterOf(stepId)) m.swatchId,
+    };
+    return [for (final id in ids) ?_swatches[id]]
+      ..sort((a, b) => a.number.compareTo(b.number));
+  }
+
   int get doneCount => steps.where((s) => s.step.isDone).length;
 
   /// The step to work on: the first one not finished in Eric's order; null

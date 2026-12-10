@@ -1,6 +1,7 @@
 /// « À prévoir », right panel of the workbench planning (ergonomics lot 10):
 /// the former « À faire maintenant », shorter. Missing colours on one line,
-/// what to paint before the step in progress, what can be painted ahead.
+/// what to paint before the step in progress, what can be painted ahead,
+/// and the steps to assemble without waiting (lot 11).
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,6 +18,30 @@ import '../shopping/purchase_list.dart';
 import '../shopping/shopping_screen.dart' show openShoppingList;
 import 'kit_progress.dart';
 import 'workbench_providers.dart';
+
+/// « Assemblage sans peinture » (ergonomics lot 11): the only icon of the
+/// lot, on the tree's boxes, the filter, the step panel and « À monter
+/// sans attendre » (two parts fitted together).
+const assemblyIcon = Icons.extension;
+
+/// Steps shown in « À monter sans attendre »; « Voir les N étapes sans
+/// peinture » for the others.
+const readyShown = 3;
+
+/// « 7 étapes sans peinture avant montage, dont 2 prêtes à monter ».
+String paintFreeText(KitProgress progress) {
+  final free = progress.paintFreeSteps.length;
+  final ready = progress.readyToMountSteps.length;
+  if (free == 0) return 'aucune étape sans peinture avant montage';
+  final steps = free == 1
+      ? '1 étape sans peinture avant montage'
+      : '$free étapes sans peinture avant montage';
+  return switch (ready) {
+    0 => '$steps, aucune prête à monter',
+    1 => '$steps, dont 1 prête à monter',
+    _ => '$steps, dont $ready prêtes à monter',
+  };
+}
 
 /// Colours of the active scheme with nothing in stock, needed by the step
 /// in progress or the next one: [colours] in swatch order, the [steps]
@@ -70,12 +95,24 @@ String missingText(MissingColours missing) {
 /// progress when something blocks it, and ahead (later steps, the same
 /// colours while the pot is open).
 class AheadPanel extends ConsumerWidget {
-  const AheadPanel({super.key, required this.kitId, required this.onSession});
+  const AheadPanel({
+    super.key,
+    required this.kitId,
+    required this.onSession,
+    required this.onOpenStep,
+    required this.onShowAssembly,
+  });
 
   final int kitId;
 
   /// Opens the session of a colour (lot 8).
   final void Function(int swatchId) onSession;
+
+  /// « Ouvrir » of a step ready to mount (lot 11).
+  final void Function(int stepId) onOpenStep;
+
+  /// « Voir les N étapes sans peinture »: the « Assemblage seul » filter.
+  final VoidCallback onShowAssembly;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -84,6 +121,12 @@ class AheadPanel extends ConsumerWidget {
     final current = progress.current;
     final blocking = progress.blocking;
     final ahead = blocking.isEmpty ? progress.upcoming() : progress.meanwhile;
+    // The step in progress has its own line (« vous pouvez l'assembler »).
+    final ready = [
+      for (final s in progress.readyToMountSteps)
+        if (s.step.id != current?.step.id) s,
+    ];
+    final paintFree = progress.paintFreeSteps.length;
 
     Widget row(ColourGroup group, String text) => _ColourRow(
       review: reviews[group.swatch.id],
@@ -124,6 +167,26 @@ class AheadPanel extends ConsumerWidget {
                 '${_forSteps(progress.stepsText(group))}',
               ),
           ],
+          if (ready.isNotEmpty) ...[
+            const SizedBox(height: NuancierMetrics.gapM),
+            const _Label('À monter sans attendre', icon: assemblyIcon),
+            for (final s in ready.take(readyShown))
+              _ReadyRow(
+                progress: progress,
+                stepId: s.step.id,
+                onOpen: () => onOpenStep(s.step.id),
+              ),
+          ],
+          if (paintFree > ready.take(readyShown).length)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: UnderlineButton(
+                onPressed: onShowAssembly,
+                label: paintFree == 1
+                    ? 'Voir l’étape sans peinture'
+                    : 'Voir les $paintFree étapes sans peinture',
+              ),
+            ),
         ],
       ),
     );
@@ -229,19 +292,75 @@ class _ColourRow extends StatelessWidget {
   }
 }
 
-class _Label extends StatelessWidget {
-  const _Label(this.text);
+/// « Étape 6 · sous-ensemble 6–8 · rien à peindre », « Ouvrir ».
+class _ReadyRow extends StatelessWidget {
+  const _ReadyRow({
+    required this.progress,
+    required this.stepId,
+    required this.onOpen,
+  });
 
-  final String text;
+  final KitProgress progress;
+  final int stepId;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
+    final sub = progress.tree.subassemblyOf(stepId);
+    final span = sub == null
+        ? null
+        : sub.steps.length == 1
+        ? '${progress.numberOf(sub.start)}'
+        : '${progress.numberOf(sub.start)}–${progress.numberOf(sub.end)}';
+    final detail = [
+      if (span != null) 'sous-ensemble $span',
+      progress.afterSwatchesOf(stepId).isEmpty
+          ? 'rien à peindre'
+          : 'couleurs après montage',
+    ].join(' · ');
+    return Row(
+      children: [
+        Text(
+          'Étape ${progress.numberOf(stepId)}',
+          style: const TextStyle(
+            fontWeight: FontWeight.w600,
+            fontFeatures: [FontFeature.tabularFigures()],
+          ),
+        ),
+        const SizedBox(width: NuancierMetrics.gapS),
+        Expanded(
+          child: Text(
+            detail,
+            style: const TextStyle(color: AppColors.textSecondary),
+          ),
+        ),
+        const SizedBox(width: NuancierMetrics.gapS),
+        UnderlineButton(onPressed: onOpen, label: 'Ouvrir'),
+      ],
+    );
+  }
+}
+
+class _Label extends StatelessWidget {
+  const _Label(this.text, {this.icon});
+
+  final String text;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelSmall
+        ?.copyWith(color: AppColors.textSecondary);
     return Padding(
       padding: const EdgeInsets.only(bottom: NuancierMetrics.gapXs),
-      child: Text(
-        text,
-        style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: AppColors.textSecondary),
+      child: Row(
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 14, color: AppColors.textSecondary),
+            const SizedBox(width: NuancierMetrics.gapXs),
+          ],
+          Text(text, style: style),
+        ],
       ),
     );
   }

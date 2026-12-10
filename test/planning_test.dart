@@ -397,4 +397,188 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(Duration.zero);
   });
+
+  // Ergonomics lot 11: steps to assemble without paint.
+
+  /// Two sub-assemblies: 3–4 taken up at 5, 6–7 taken up at 8; the main
+  /// line is 1, 2, 5, 8.
+  Future<void> twoSubassemblies() async {
+    await links.setStartsSubassembly(await stepId(3), true);
+    await links.addLink(
+      stepId: await stepId(5),
+      fromStepId: await stepId(4),
+      pageId: pageId,
+      box: (left: 0.5, top: 0.55, width: 0.04, height: 0.03),
+    );
+    await links.setStartsSubassembly(await stepId(6), true);
+    await links.addLink(
+      stepId: await stepId(8),
+      fromStepId: await stepId(7),
+      pageId: pageId,
+      box: (left: 0.5, top: 0.9, width: 0.04, height: 0.03),
+    );
+  }
+
+  /// Places part [reference] in black at step [number]; [after]: the step
+  /// number it is painted after. Returns the colour's id.
+  Future<int> placeBlack(int number, String reference, {int? after}) async {
+    final s = await stepId(number);
+    final placement = await placements.addPlacement(
+      kitId: kitId,
+      stepId: s,
+      pageId: pageId,
+      swatchId: black,
+      partReference: reference,
+      x: 0.5,
+      y: number / 8,
+    );
+    if (after != null) {
+      await placements.setColours(
+        placement,
+        {black},
+        paintAfter: {black: await stepId(after)},
+      );
+    }
+    final p = await progress();
+    return p.placementsOf(s).firstWhere((c) => c.partLabel == reference).id;
+  }
+
+  Future<List<int>> readyNumbers() async => [
+    for (final s in (await progress()).readyToMountSteps) s.step.number,
+  ];
+
+  test('paint-free: bare parts, colours after, ticked colours', () async {
+    await twoSubassemblies();
+    final c1 = await placeBlack(2, 'A1');
+    await placeBlack(3, 'B1', after: 3);
+    var p = await progress();
+    expect(p.tree.mainLine, [
+      for (final n in [1, 2, 5, 8]) await stepId(n),
+    ]);
+    expect(p.paintFree(await stepId(1)), isTrue); // nothing placed
+    expect(p.paintFree(await stepId(2)), isFalse); // A1 to paint before
+    expect(p.paintFree(await stepId(3)), isTrue); // painted after
+    expect(
+      [for (final s in p.afterSwatchesOf(await stepId(3))) s.manualCode],
+      ['H12'],
+    );
+    await placements.setPainted([c1], true);
+    p = await progress();
+    expect(p.paintFree(await stepId(2)), isTrue);
+    expect(p.afterSwatchesOf(await stepId(2)), isEmpty);
+    // A finished step is no longer shown.
+    await steps.setDone(await stepId(1), true);
+    p = await progress();
+    expect(p.paintFree(await stepId(1)), isFalse);
+  });
+
+  test(
+    'paint-free: a colour mark painted before, without a part, counts',
+    () async {
+      final s5 = await stepId(5);
+      final mark = await placements.addColourMark(
+        stepId: s5,
+        pageId: pageId,
+        swatchId: black,
+        left: 0.1,
+        top: 0.55,
+        width: 0.05,
+        height: 0.03,
+      );
+      expect((await progress()).paintFree(s5), isFalse);
+      await placements.setMarkPaintAfter(mark, s5);
+      final p = await progress();
+      expect(p.paintFree(s5), isTrue);
+      expect([for (final s in p.afterSwatchesOf(s5)) s.manualCode], ['H12']);
+    },
+  );
+
+  test(
+    'paint-free: a mark beside a part of its colour follows the part',
+    () async {
+      // The Shelby's step 14: parts painted after, the printed marks left
+      // « avant montage ».
+      final s5 = await stepId(5);
+      await placeBlack(5, 'D4', after: 5);
+      await placements.addColourMark(
+        stepId: s5,
+        pageId: pageId,
+        swatchId: black,
+        left: 0.1,
+        top: 0.55,
+        width: 0.05,
+        height: 0.03,
+      );
+      expect((await progress()).paintFree(s5), isTrue);
+      // A mark of another colour, without a part: to paint.
+      final red = await PaletteRepository(db)
+          .addSwatch(kitId: kitId, manualCode: 'H3');
+      await placements.addColourMark(
+        stepId: s5,
+        pageId: pageId,
+        swatchId: red,
+        left: 0.2,
+        top: 0.55,
+        width: 0.05,
+        height: 0.03,
+      );
+      expect((await progress()).paintFree(s5), isFalse);
+    },
+  );
+
+  test('ready to mount: start of a sub-assembly, steps right before', () async {
+    await twoSubassemblies();
+    // Nothing finished: the first step and the two starts.
+    expect(await readyNumbers(), [1, 3, 6]);
+    expect((await progress()).readyToMount(await stepId(4)), isFalse);
+
+    await steps.setStepsDone([await stepId(1), await stepId(3)], true);
+    expect(await readyNumbers(), [2, 4, 6]);
+    // 5 goes on from 2 and takes 3–4 up: both must be finished.
+    await steps.setDone(await stepId(2), true);
+    expect((await progress()).readyToMount(await stepId(5)), isFalse);
+    await steps.setDone(await stepId(4), true);
+    expect(await readyNumbers(), [5, 6]);
+  });
+
+  test('ready to mount: a colour after a finished step waits', () async {
+    await twoSubassemblies();
+    final c = await placeBlack(4, 'B2', after: 4);
+    await steps.setStepsDone([
+      await stepId(1),
+      await stepId(2),
+      await stepId(3),
+      await stepId(4),
+    ], true);
+    var p = await progress();
+    // 5 has nothing of its own to paint, but B2 is due before fitting 3–4.
+    expect(p.paintFree(await stepId(5)), isTrue);
+    expect(p.readyToMount(await stepId(5)), isFalse);
+    await placements.setPainted([c], true);
+    p = await progress();
+    expect(p.readyToMount(await stepId(5)), isTrue);
+  });
+
+  test('ready to mount: steps finished out of order', () async {
+    await twoSubassemblies();
+    // 7 finished without 6 (« seulement celle-ci »), 5 finished too.
+    await steps.setStepsDone([await stepId(5), await stepId(7)], true);
+    final p = await progress();
+    expect(p.paintFree(await stepId(7)), isFalse);
+    expect(p.readyToMount(await stepId(8)), isTrue);
+    expect(p.readyToMount(await stepId(6)), isTrue);
+  });
+
+  test('ready to mount follows the own assembly order', () async {
+    await twoSubassemblies();
+    // 6–7 built right after 2.
+    await steps.setMountAfter(await stepId(6), await stepId(2));
+    final p = await progress();
+    expect(
+      [for (final s in p.ordered) s.step.number],
+      [1, 2, 6, 7, 3, 4, 5, 8],
+    );
+    expect(await readyNumbers(), [1, 6, 3]);
+    expect(p.paintFreeSteps, hasLength(8));
+  });
 }

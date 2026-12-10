@@ -105,6 +105,10 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
   /// Colour filter: steps using it stand out (lot 8b).
   int? _swatchId;
 
+  /// « Assemblage seul » (lot 11): paint-free steps stand out; one choice
+  /// with the colours.
+  bool _assemblyOnly = false;
+
   /// The panel shows the filtered colour rather than the chosen step.
   bool _onColour = false;
   final _scroll = ScrollController();
@@ -238,7 +242,16 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
             filtered: swatchId == null ? null : reviews[swatchId],
             onBackToColour: () => setState(() => _onColour = true),
           );
-    final right = AheadPanel(kitId: widget.kitId, onSession: openSession);
+    final right = AheadPanel(
+      kitId: widget.kitId,
+      onSession: openSession,
+      onOpenStep: widget.onOpenStep,
+      onShowAssembly: () => setState(() {
+        _assemblyOnly = true;
+        _swatchId = null;
+        _onColour = false;
+      }),
+    );
     final portrait = MediaQuery.orientationOf(context) == Orientation.portrait;
     const gap = SizedBox(
       width: NuancierMetrics.gapL,
@@ -252,9 +265,16 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
           swatches: [for (final id in inUse) reviews[id]!],
           counts: counts,
           selected: swatchId,
+          assemblyOnly: _assemblyOnly,
           onSelected: (id) => setState(() {
             _swatchId = id;
             _onColour = id != null;
+            _assemblyOnly = false;
+          }),
+          onAssemblyOnly: () => setState(() {
+            _assemblyOnly = !_assemblyOnly;
+            _swatchId = null;
+            _onColour = false;
           }),
         ),
         const SizedBox(height: NuancierMetrics.gapM),
@@ -313,16 +333,39 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
             child: Row(
               children: [
                 Text(
-                  'Glisser pour parcourir les ${progress.steps.length} '
-                  'étapes ${layout.rowCount > _maxRowsShown ? '↔ ↕' : '↔'}',
+                  _assemblyOnly
+                      ? 'Assemblage seul : ${paintFreeText(progress)} · '
+                            '${layout.rowCount > _maxRowsShown ? '↔ ↕' : '↔'}'
+                      : 'Glisser pour parcourir les ${progress.steps.length} '
+                            'étapes '
+                            '${layout.rowCount > _maxRowsShown ? '↔ ↕' : '↔'}',
                   style: secondary,
                 ),
                 const SizedBox(width: NuancierMetrics.gapL),
-                const Expanded(
-                  child: Text(
-                    'contour orange = choisie · tirets = sous-ensemble · '
-                    '6–8 → 9 : repris à l’étape 9',
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        const WidgetSpan(
+                          alignment: PlaceholderAlignment.middle,
+                          child: Icon(
+                            assemblyIcon,
+                            size: 13,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        TextSpan(
+                          text: _assemblyOnly
+                              ? ' sans peinture · prêt = prêt à monter · '
+                                    'contour orange = choisie'
+                              : ' sans peinture · contour orange = choisie · '
+                                    'tirets = sous-ensemble · '
+                                    '6–8 → 9 : repris à l’étape 9',
+                        ),
+                      ],
+                    ),
                     overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
                     style: secondary,
                   ),
                 ),
@@ -389,6 +432,7 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
                           reviews: reviews,
                           chosen: chosen,
                           filter: swatchId,
+                          assemblyOnly: _assemblyOnly,
                           onChoose: (id) {
                             setState(() => _onColour = false);
                             widget.onChoose(id);
@@ -469,6 +513,7 @@ class _Tree extends StatelessWidget {
     required this.chosen,
     required this.onChoose,
     this.filter,
+    this.assemblyOnly = false,
   });
 
   final KitProgress progress;
@@ -479,6 +524,9 @@ class _Tree extends StatelessWidget {
 
   /// Colour filtered: steps without it are dimmed.
   final int? filter;
+
+  /// « Assemblage seul »: steps with paint before assembly are dimmed.
+  final bool assemblyOnly;
 
   static const _labelStyle = TextStyle(
     fontSize: 11,
@@ -591,8 +639,11 @@ class _Tree extends StatelessWidget {
                 // Steps of a sub-assembly: dashed boxes (lot 10).
                 dashed: layout.rowOf[s.step.id]! > 0,
                 dimmed:
-                    filter != null &&
-                    !progress.swatchesOn(s.step.id).contains(filter),
+                    (filter != null &&
+                        !progress.swatchesOn(s.step.id).contains(filter)) ||
+                    (assemblyOnly && !progress.paintFree(s.step.id)),
+                paintFree: progress.paintFree(s.step.id),
+                ready: progress.readyToMount(s.step.id),
                 number: s.step.number,
                 done: s.step.isDone,
                 current: s.step.id == current,
@@ -661,6 +712,8 @@ class _StepBox extends StatelessWidget {
   const _StepBox({
     this.dimmed = false,
     this.dashed = false,
+    this.paintFree = false,
+    this.ready = false,
     required this.number,
     required this.done,
     required this.current,
@@ -682,6 +735,13 @@ class _StepBox extends StatelessWidget {
   /// A step of a sub-assembly: dashed outline, unless it is in progress.
   final bool dashed;
 
+  /// « Assemblage sans peinture » (lot 11): the assembly icon.
+  final bool paintFree;
+
+  /// « Prêt à monter » (lot 11): « prêt » under the colours (the full
+  /// words do not fit the box; the band's legend says them).
+  final bool ready;
+
   @override
   Widget build(BuildContext context) {
     // Three dots fit in the box; more: two and « +N ».
@@ -695,7 +755,11 @@ class _StepBox extends StatelessWidget {
     return Semantics(
       button: onTap != null,
       selected: chosen,
-      label: 'Étape $number, $state',
+      label: [
+        'Étape $number, $state',
+        if (paintFree) 'assemblage sans peinture',
+        if (ready) 'prêt à monter',
+      ].join(', '),
       child: GestureDetector(
         onTap: onTap,
         child: Opacity(
@@ -709,7 +773,11 @@ class _StepBox extends StatelessWidget {
             child: Container(
               width: _boxWidth,
               height: _boxHeight,
-              padding: const EdgeInsets.fromLTRB(0, 5, 0, 7),
+              // « prêt » takes a third line: tighter, so that it fits
+              // inside the 2 px ink frame of the step in progress.
+              padding: ready
+                  ? const EdgeInsets.fromLTRB(0, 3, 0, 4)
+                  : const EdgeInsets.fromLTRB(0, 5, 0, 7),
               decoration: BoxDecoration(
                 color: done ? AppColors.background : AppColors.surface,
                 borderRadius: BorderRadius.circular(4),
@@ -730,54 +798,78 @@ class _StepBox extends StatelessWidget {
                       ]
                     : null,
               ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              child: Stack(
+                clipBehavior: Clip.none,
                 children: [
-                  Text(
-                    done ? '✓ $number' : '$number',
-                    style: TextStyle(
-                      fontFamily: AppFonts.title,
-                      fontSize: 16,
-                      height: 1.1,
-                      fontWeight: FontWeight.w600,
-                      color: done ? AppColors.textSecondary : AppColors.text,
+                  if (paintFree)
+                    const Positioned(
+                      left: 3,
+                      top: -2,
+                      child: Icon(
+                        assemblyIcon,
+                        size: 12,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
-                  ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      for (final c in shown)
-                        Container(
-                          width: 10,
-                          height: 10,
-                          margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: c.color == null
-                                ? AppColors.surface
-                                : Color(c.color!),
-                            border: Border.all(
-                              color: AppColors.border,
-                              width: 0.5,
-                            ),
-                          ),
-                        ),
-                      if (more > 0)
-                        Text(
-                          '+$more',
-                          style: const TextStyle(
-                            fontSize: 9,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                    ],
-                  ),
+                  Positioned.fill(child: _content(shown, more)),
                 ],
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _content(List<SwatchReview> shown, int more) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          done ? '✓ $number' : '$number',
+          style: TextStyle(
+            fontFamily: AppFonts.title,
+            fontSize: 16,
+            height: 1.1,
+            fontWeight: FontWeight.w600,
+            color: done ? AppColors.textSecondary : AppColors.text,
+          ),
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (final c in shown)
+              Container(
+                width: 10,
+                height: 10,
+                margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: c.color == null ? AppColors.surface : Color(c.color!),
+                  border: Border.all(color: AppColors.border, width: 0.5),
+                ),
+              ),
+            if (more > 0)
+              Text(
+                '+$more',
+                style: const TextStyle(
+                  fontSize: 9,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+          ],
+        ),
+        if (ready)
+          const Text(
+            'prêt',
+            style: TextStyle(
+              fontSize: 10,
+              height: 1,
+              fontWeight: FontWeight.w600,
+              color: AppColors.text,
+            ),
+          ),
+      ],
     );
   }
 }
@@ -959,6 +1051,10 @@ class _StepPanel extends ConsumerWidget {
                     ),
                     const SizedBox(height: NuancierMetrics.gapS),
                   ],
+                  if (progress.paintFree(stepId)) ...[
+                    _assemblyLine(),
+                    const SizedBox(height: NuancierMetrics.gapM),
+                  ],
                   ..._colours(context),
                   ..._sameColours(),
                   if (sub != null) _place(context, ref, sub),
@@ -978,6 +1074,52 @@ class _StepPanel extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+
+  /// « Prêt à monter : rien à peindre avant de monter » (lot 11), the
+  /// colours painted after assembly, and what is still to paint before
+  /// fitting a finished sub-assembly.
+  Widget _assemblyLine() {
+    final ready = progress.readyToMount(stepId);
+    final after = progress.afterSwatchesOf(stepId);
+    final due = progress.dueOnArrival(stepId);
+    const secondary = TextStyle(fontSize: 13, color: AppColors.textSecondary);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(top: 1),
+          child: Icon(assemblyIcon, size: 18, color: AppColors.text),
+        ),
+        const SizedBox(width: NuancierMetrics.gapS),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                ready
+                    ? 'Prêt à monter : rien à peindre avant de monter'
+                    : 'Rien à peindre avant de monter',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              if (after.isNotEmpty)
+                Text(
+                  'Couleurs après montage : '
+                  '${after.map((s) => s.manualCode).join(', ')}',
+                  style: secondary,
+                ),
+              if (due.isNotEmpty)
+                Text(
+                  'Avant de la monter, peindre '
+                  '${frenchList([for (final p in due) '${reviews[p.swatchId]?.swatch.manualCode ?? '?'} '
+                        '(${p.partLabel}, après l’étape ${progress.dueStepOf(p)})'])}',
+                  style: secondary,
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -1192,7 +1334,8 @@ class _StepPanel extends ConsumerWidget {
   }
 }
 
-/// « Couleur » : « Toutes », then one swatch per colour used, with its code
+/// « Couleur » : « Toutes », « Assemblage seul » (lot 11, one choice with
+/// the colours), then one swatch per colour used, with its code
 /// and painted/total (the former « Peinture » card, lot 10). A touch
 /// filters the tree on it, a second touch takes the filter off. The row
 /// scrolls sideways when the colours do not fit.
@@ -1202,6 +1345,8 @@ class _ColourFilter extends StatelessWidget {
     required this.counts,
     required this.selected,
     required this.onSelected,
+    required this.assemblyOnly,
+    required this.onAssemblyOnly,
   });
 
   final List<SwatchReview> swatches;
@@ -1212,10 +1357,58 @@ class _ColourFilter extends StatelessWidget {
   final int? selected;
   final ValueChanged<int?> onSelected;
 
+  /// « Assemblage seul » (lot 11), right after « Toutes ».
+  final bool assemblyOnly;
+  final VoidCallback onAssemblyOnly;
+
   @override
   Widget build(BuildContext context) {
-    if (swatches.isEmpty) return const SizedBox();
     final style = context.nuancier;
+    final all = selected == null && !assemblyOnly;
+
+    /// An underlined tab, as « Toutes ».
+    Widget tab({
+      required bool on,
+      required VoidCallback onTap,
+      required String label,
+      IconData? icon,
+    }) => Semantics(
+      button: true,
+      selected: on,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          height: NuancierMetrics.minTouchTarget,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: on ? style.ink : Colors.transparent,
+                width: NuancierMetrics.underlineWidth,
+              ),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 16, color: on ? style.ink : style.mutedText),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  fontWeight: on ? FontWeight.w600 : FontWeight.w400,
+                  color: on ? style.ink : style.mutedText,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
     return Row(
       children: [
         Text(
@@ -1229,38 +1422,22 @@ class _ColourFilter extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                Semantics(
-                  button: true,
-                  selected: selected == null,
-                  child: InkWell(
-                    onTap: () => onSelected(null),
-                    child: Container(
-                      height: NuancierMetrics.minTouchTarget,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(
-                            color: selected == null
-                                ? style.ink
-                                : Colors.transparent,
-                            width: NuancierMetrics.underlineWidth,
-                          ),
-                        ),
-                      ),
-                      child: Text(
-                        'Toutes',
-                        style: TextStyle(
-                          fontWeight: selected == null
-                              ? FontWeight.w600
-                              : FontWeight.w400,
-                          color: selected == null ? style.ink : style.mutedText,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                tab(on: all, onTap: () => onSelected(null), label: 'Toutes'),
                 const SizedBox(width: NuancierMetrics.gapS),
+                tab(
+                  on: assemblyOnly,
+                  onTap: onAssemblyOnly,
+                  label: 'Assemblage seul',
+                  icon: assemblyIcon,
+                ),
+                Container(
+                  width: 1,
+                  height: 24,
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: NuancierMetrics.gapS,
+                  ),
+                  color: AppColors.borderLight,
+                ),
                 for (final r in swatches)
                   Padding(
                     padding: const EdgeInsets.only(right: NuancierMetrics.gapS),

@@ -148,6 +148,21 @@ décisions ici (datées), et ne remonter dans `CLAUDE.md` que la règle courte. 
   d'apprentissage : classe `step_ref` ajoutée en 7, les classes existantes gardent leur numéro. Le repère
   « ↩ 8 » reste dans la zone de l'étape (au-dessus du cadre, sinon dessous ou à gauche) : un renvoi peut être
   imprimé à cheval sur le bord de la zone.
+- **Lot 11, étapes d'assemblage sans peinture (plan validé le 10/12/2026)** : tout est calculé dans `KitProgress`,
+  aucune migration. **Assemblage sans peinture** = étape non terminée dont les couleurs de pose « avant montage »
+  sont toutes cochées peintes (ou absentes) et sans marque de couleur « avant montage » **sans pièce** : une
+  marque n'a rien à cocher et compte « à peindre », sauf si une pièce de l'étape porte sa couleur (la marque est
+  alors le repère imprimé de cette pièce, dont le moment décide ; revu avec Eric le 10/12/2026 sur la Shelby, où
+  les marques des étapes 13 et 14 étaient restées « avant » alors que les pièces se peignent après montage). Pièces nues et couleurs toutes après montage s'affichent pareil. **Prêt à monter** = sans peinture
+  + étapes **juste avant** terminées (celle d'où elle continue dans son fil, la fin de chaque sous-ensemble
+  qu'elle reprend ; aucune pour un début de sous-ensemble) + rien d'« après l'étape N » d'une étape terminée à
+  peindre avant de l'y monter (`dueOnArrival`). Seules les étapes juste avant comptent : une étape terminée dans
+  le désordre (« seulement celle-ci ») suffit. Une étape terminée n'a ni repère ni place dans le filtre.
+  Affichage : icône `Icons.extension` (deux pièces emboîtées) sur la case, « prêt » dans la case (« prêt à
+  monter » ne tient pas en 52 px ; la légende du bandeau le dit), onglet « Assemblage seul » après « Toutes »
+  (choix unique avec les couleurs), ligne en tête du panneau de l'étape, groupe « À monter sans attendre » dans
+  « À prévoir » (3 étapes, sans l'étape en cours, puis « Voir les N étapes sans peinture » qui active le filtre).
+  Une couleur avant montage manquante au stock n'est pas signalée dans ce lot (lot 12, « Bloquées »).
 
 ## Variantes de schéma (détail : `docs/specs_variantes.md`)
 

@@ -161,4 +161,60 @@ void main() {
     final box = tester.getRect(find.text('20'));
     expect(band.left <= box.left && box.right <= band.right, isTrue);
   });
+
+  testWidgets('lot 11: « Assemblage seul », « À monter sans attendre »', (
+    tester,
+  ) async {
+    // 22 finished out of order: 23 can be assembled now.
+    await tester.runAsync(() async {
+      final repository = StepRepository(db);
+      final steps = await repository.watchSteps(kitId).first;
+      await repository.setDone(
+        steps.firstWhere((s) => s.step.number == 22).step.id,
+        true,
+      );
+    });
+    await pumpWorkbench(tester);
+    expect(tester.takeException(), isNull);
+
+    // Step 20, in progress, nothing placed: ready to mount.
+    expect(
+      find.text('Prêt à monter : rien à peindre avant de monter'),
+      findsOneWidget,
+    );
+    expect(find.text('À monter sans attendre'), findsOneWidget);
+    expect(find.text('Étape 23'), findsOneWidget);
+    expect(find.text('rien à peindre'), findsOneWidget);
+    expect(find.text('Ouvrir'), findsOneWidget);
+
+    double opacityOf(String box) => tester
+        .widget<Opacity>(
+          find.ancestor(of: find.text(box), matching: find.byType(Opacity)),
+        )
+        .opacity;
+
+    // « Voir les 10 étapes sans peinture » turns the filter on: finished
+    // steps are dimmed, the others not.
+    await tester.tap(find.text('Voir les 10 étapes sans peinture'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining(
+        'Assemblage seul : 10 étapes sans peinture avant montage, '
+        'dont 2 prêtes à monter',
+      ),
+      findsOneWidget,
+    );
+    expect(opacityOf('✓ 19'), 0.3);
+    expect(opacityOf('20'), 1);
+    expect(find.text('prêt'), findsNWidgets(2));
+
+    // « Toutes » takes it off; one choice with the colours.
+    await tester.tap(find.text('Toutes'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Glisser pour parcourir'), findsOneWidget);
+    expect(opacityOf('✓ 19'), 1);
+    await tester.tap(find.text('Assemblage seul'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Assemblage seul :'), findsOneWidget);
+  });
 }

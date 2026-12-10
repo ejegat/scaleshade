@@ -35,3 +35,10 @@
   `_ColourPanel`) ;
   `colour_session.dart` (`ColourSession` : groupes ready / after / done ; `ColourSessionScreen` : groupe figé à la
   première apparition, `setPainted` + « Annuler »).
+- Assemblage sans peinture (lot 11) : `KitProgress.paintFree` (non terminée, couleurs « avant » toutes peintes, aucune
+  marque « avant » sans pièce de sa couleur à l'étape), `readyToMount` (étapes juste avant terminées + `dueOnArrival` vide), `paintFreeSteps`,
+  `readyToMountSteps` (ordre personnel), `afterSwatchesOf`. `ahead_panel.dart` : `assemblyIcon` (`Icons.extension`,
+  seule icône du lot), `paintFreeText`, groupe « À monter sans attendre » (`readyShown` = 3, sans l'étape en cours)
+  et « Voir les N étapes sans peinture » (`onShowAssembly`). `planning_view.dart` : `_assemblyOnly` (choix unique
+  avec `_swatchId`), onglet « Assemblage seul » dans `_ColourFilter`, `_StepBox.paintFree` / `ready` (« prêt »),
+  `_StepPanel._assemblyLine`.
