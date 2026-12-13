@@ -78,7 +78,7 @@ Construits selon la charte ci-dessus, validés avec Eric sur la tablette, au sty
 | Apprentissage | ergonomie lot 2 | `Apprentissage_lot2` : pages prêtes par maquette et au total, notices complètes, « Exporter N pages (.zip) » |
 | Pièces | 7c | onglet de la préparation : numérotation « Par grappe » ou « Numéro simple » ; ligne d'ajout d'une grappe (lettre suivante proposée, nombre de pièces, exemplaires) ; liste des grappes ; à droite, grille des pièces (inutilisée barrée, retirer, ajouter) |
 
-## Écrans des décalcomanies (brique 10, à construire)
+## Écrans des décalcomanies (brique 10 ; 10a : découpage fait)
 
 Maquettes : https://claude.ai/artifact/2z2bEh2Z5CW3S8cfsE7Eny ; balisage dans `screens/*_decal.dc.html`.
 Spec : `docs/specs_decalques.md`. Repère décalque = losange encre avec le numéro (les pastilles restent rondes).
@@ -87,7 +87,7 @@ Spec : `docs/specs_decalques.md`. Repère décalque = losange encre avec le num�
 | --- | --- | --- |
 | Pastilles_decal | Écran 4, outil Décal | outils Peinture \| Pièce \| Étape \| Décal \| Notes ; planche (Boîte, planche du commerce) et schéma (Tous, A, B) en onglets ; numéro + pavé (lettre pour `14a`) ; bandeau « Touchez le repère imprimé… » ; décalques listés à part dans « Dans cette étape » |
 | PageMarquage_decal | Écran 4 sur la page de marquage | « Marquage final (B) » ; décalques reliés grisés « posé ét. 5 » ; dialogue « Relier à l'étape 5 » / « Nouvelle pose » ; compte reliés / propres à la page ; « Page vérifiée » |
-| Decoupage_decal | Écran 2b | « Cette page » : Étapes \| Page de marquage \| Autre ; schéma de la page ; liste des pages de marquage |
+| Decoupage_decal | Écran 2b | « Cette page » : Étapes \| Page de marquage \| Autre ; schéma de la page ; liste des pages de marquage. **Fait (10a)**, écart validé le 13/12 : « Cette page » et le schéma sur une ligne au-dessus de la page (pas dans le panneau), outils de tracé masqués sur une page de marquage, marquages en fin de liste des étapes sous « Après le montage » |
 | Etape_decal | Écran 7 | 3e temps « Décalques » : vernis brillant passé, une case par décalque (toucher = posé, appui long = abîmé), « abîmé → Cartograf 7 », vernis mat |
 | Abime_decal | Dialogue « abîmé » | Remplacer par \| Peindre à la place \| Ignorer ; couleurs de la palette cochées + « Nouvelle couleur » ; pots (en stock, manquant → achats, équivalent) ; « Tracer le dessin (Notes) » |
 | Planning_decal | Écran 5 | filtre « Décalques », case « MF (B) » après le montage, repère décalque dans les cases, interrupteur « Regrouper les décalques » ; panneau du marquage final (séance en 3 temps, « manque assouplissant ») ; « À prévoir » |

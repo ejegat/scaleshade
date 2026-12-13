@@ -126,6 +126,11 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
   numéro + toucher du repère) et sur la **page de marquage final** (page marquée au découpage, avec son schéma,
   devenue une étape à part après le montage). Un numéro repris sur la page finale est **relié** à sa pose d'étape,
   jamais compté deux fois. Pas de déclaration préalable : un décalque naît à sa première pose.
+- Page de marquage (10a, 13/12/2026) : choisie au découpage par « Cette page » (Étapes | Page de marquage |
+  Autre), au-dessus de la page, avec son schéma (ceux de la palette, sinon A, B, C ; plus « Tous »). Une étape
+  « Marquage final (B) » par schéma, sur **une ou plusieurs pages** (une zone pleine page chacune), rangée après le
+  montage et hors de sa numérotation. Une page qui a des zones d'étape est **refusée** (Eric les supprime
+  lui-même) ; rien ne se trace sur une page de marquage (outils masqués). Recadrer la page la garde en marquage.
 - Un décalque se pose toujours après la peinture de son étape ; séance « vernis brillant → décalques → vernis mat »
   par étape, **regroupement en option** (désactivé par défaut).
 - Planche de la boîte créée d'office ; **planche du commerce** dans le Stock, catégorie **Décalques** (à côté de

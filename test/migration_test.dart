@@ -11,8 +11,11 @@ import 'package:scaleshade/features/placements/placement_repository.dart';
 import 'package:scaleshade/features/steps/step_links.dart';
 import 'package:scaleshade/features/steps/step_repository.dart';
 
+import 'support/schema_undo.dart';
+
 /// Back to version 27: no own assembly order.
 Future<void> _undo28(AppDatabase db) async {
+  await undoVersion32(db);
   await db.customStatement(
     'ALTER TABLE build_steps DROP COLUMN mount_after_step_id',
   );

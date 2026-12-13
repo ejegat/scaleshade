@@ -1,7 +1,7 @@
 # ScaleShade — Spec brique 10 : décalcomanies
 
 Déc. 12, 2026 · @Eric · statut : **validée le 12/12/2026** (retouches du 13/12 après maquette : repère en
-losange, planches dans le Stock) ; prête pour la 10a.
+losange, planches dans le Stock) ; **10a livrée le 13/12/2026** (build 18), 10b à faire.
 **Réalisée avant la brique 9 (variantes)** ; le numéro 10 est gardé pour ne pas renuméroter la spec des variantes.
 
 Complète `docs/specs_lecture_auto.md` (brique 7 : découpage des étapes, écran Pastilles, poses, sélecteur de
@@ -182,10 +182,15 @@ Migration, `schemaVersion` + 1 :
 - [x] Assouplissant : besoin générique, comme les vernis (12/12/2026).
 - [x] Décalque abîmé peint à la place : crée un besoin de couleur (12/12/2026).
 - [x] Repère en losange ; planches dans le Stock, catégorie Décalques (13/12/2026).
+- [x] Page avec zones d'étape refusée comme page de marquage ; marquage final sur plusieurs pages (13/12/2026).
 
 ## 10. Découpage
 
-- **10a** : données, planche de la boîte créée d'office, page de marquage au découpage.
+- **10a** (faite, 13/12/2026) : données, planche de la boîte créée d'office, page de marquage au découpage.
+  Précisions d'Eric : une page avec des zones d'étape est refusée (pas de suppression automatique) ; un marquage
+  final peut couvrir plusieurs pages (une étape par schéma) ; schémas proposés : ceux de la palette, sinon A, B, C,
+  plus « Tous ». Données réelles : `BuildSteps.kind` (`assembly` | `marking`), numéros de marquage à part
+  (`markingStepBase`) ; état de planche `fresh` | `started` | `usedUp` (`new` est un mot réservé en Dart).
 - **10b** : outil Décal dans l'écran Pastilles, liens page de marquage ↔ étapes.
 - **10c** : établi et marquage final (cases, abîmé : remplacer, peindre à la place avec besoin de couleur,
   ignorer), séances au planning, option de regroupement.

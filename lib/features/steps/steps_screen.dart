@@ -22,7 +22,9 @@ import '../manual/kit_header.dart';
 import '../manual/manual_repository.dart';
 import '../reading/marker_reader.dart';
 import '../reading/step_reading.dart';
+import '../palette/scheme.dart';
 import '../reading/step_reading_dialogs.dart';
+import 'marking_steps.dart';
 import 'step_repository.dart';
 import 'zone_editor.dart';
 
@@ -167,6 +169,55 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
 
   StepRepository get _repo => ref.read(stepRepositoryProvider);
 
+  /// Marking step of each marking page (brick 10), kept from the last build.
+  Map<int, BuildStep> _markingByPage = const {};
+
+  bool _isMarking(int pageId) => _markingByPage.containsKey(pageId);
+
+  static const _markingRefusal =
+      'C’est une page de marquage : elle n’a pas de zones d’étape. Passez-la '
+      'sur « Étapes » pour en tracer.';
+
+  /// Eric chooses what the page is (brick 10): steps, final marking of a
+  /// scheme, or anything else (cover, colour table).
+  Future<void> _setPageKind(
+    ManualPage page,
+    _PageKind kind,
+    _PageKind current, {
+    required List<String> schemes,
+    required String? activeScheme,
+  }) async {
+    if (kind == current) return;
+    final marking = ref.read(markingRepositoryProvider);
+    switch (kind) {
+      case _PageKind.marking:
+        try {
+          await marking.setPageMarking(
+            widget.kitId,
+            page.id,
+            scheme: schemes.contains(activeScheme)
+                ? activeScheme
+                : schemes.firstOrNull,
+          );
+        } on PageHasStepsException {
+          _snack(
+            'Cette page a des zones d’étape : supprimez-les d’abord pour en '
+            'faire une page de marquage.',
+          );
+        }
+      case _PageKind.steps:
+        await marking.clearPageMarking(widget.kitId, page.id);
+        setState(() => _tool = StepTool.draw);
+        _snack('Tracez les étapes sur la page.');
+      case _PageKind.other:
+        if (current == _PageKind.steps) {
+          _snack('Cette page a des zones d’étape : supprimez-les d’abord.');
+          return;
+        }
+        await marking.clearPageMarking(widget.kitId, page.id);
+    }
+  }
+
   void _snack(String text) {
     ScaffoldMessenger.of(context).showNotice(text);
   }
@@ -183,6 +234,10 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
     ZoneRect rect,
     List<StepWithZones> steps,
   ) async {
+    if (_isMarking(page.id)) {
+      _snack(_markingRefusal);
+      return;
+    }
     final target = _addZoneTo;
     if (target != null) {
       final number = steps.where((s) => s.step.id == target).firstOrNull;
@@ -193,6 +248,8 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
           _selectedZoneId = zoneId;
         });
         _snack('Zone ajoutée à l’étape ${number?.step.number ?? ''}');
+      } on MarkingPageException {
+        _snack(_markingRefusal);
       } on ZoneExistsException {
         _snack(
           'L’étape ${number?.step.number ?? ''} a déjà une zone sur cette '
@@ -278,6 +335,14 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
     final steps =
         ref.watch(stepsProvider(widget.kitId)).value ?? const <StepWithZones>[];
     final store = ref.watch(photoStoreProvider).value;
+    final markingSteps =
+        ref.watch(markingStepsProvider(widget.kitId)).value ??
+        const <StepWithZones>[];
+    final resolved = ref.watch(resolvedSchemeProvider(widget.kitId));
+    _markingByPage = {
+      for (final s in markingSteps)
+        for (final z in s.zones) z.pageId: s.step,
+    };
 
     final page =
         pages.where((p) => p.id == _pageId).firstOrNull ?? pages.firstOrNull;
@@ -328,8 +393,21 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           _toolbar(pages, pageIndex, selected, steps),
+                          if (page != null) ...[
+                            const SizedBox(height: 6),
+                            _pageBlock(
+                              page,
+                              steps,
+                              schemes: markingSchemes(
+                                resolved?.schemes ?? const [],
+                              ),
+                              activeScheme: resolved?.scheme,
+                            ),
+                          ],
                           const SizedBox(height: 10),
-                          if (pending != null)
+                          if (page != null && _isMarking(page.id))
+                            _markingBanner(_markingByPage[page.id]!, steps)
+                          else if (pending != null)
                             _banner(
                               'Tracez la zone de l’étape '
                               '${pending.step.number} sur cette page.',
@@ -433,7 +511,14 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
                   ),
                   SizedBox(
                     width: 320,
-                    child: _stepsPanel(steps, pageNumbers, selected, pages),
+                    child: _stepsPanel(
+                      steps,
+                      pageNumbers,
+                      selected,
+                      pages,
+                      page: page,
+                      markingSteps: markingSteps,
+                    ),
                   ),
                 ],
               ),
@@ -478,6 +563,37 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
             ),
           ),
           UnderlineButton(label: action, onPressed: onAction),
+        ],
+      ),
+    );
+  }
+
+  /// On a marking page: the whole page is the final marking.
+  Widget _markingBanner(BuildStep step, List<StepWithZones> steps) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(NuancierMetrics.radius),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.info_outline,
+            size: 20,
+            color: AppColors.textSecondary,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'Toute la page fait partie de l’étape « ${markingName(step.scheme)} », '
+              'qui vient après le montage'
+              '${steps.isEmpty ? '' : ' (après l’étape ${steps.length})'}. '
+              'Rien à tracer ici : les décalques s’y poseront à l’écran '
+              'Pastilles, outil Décal.',
+            ),
+          ),
         ],
       ),
     );
@@ -546,85 +662,157 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
           tooltip: 'Page suivante',
         ),
         const SizedBox(width: 12),
-        Expanded(
-          child: Wrap(
-            alignment: WrapAlignment.end,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: NuancierMetrics.gapL,
-            runSpacing: NuancierMetrics.gapS,
-            children: [
-              FilterTabs<StepTool>(
-                options: const [
-                  FilterOption(StepTool.draw, 'Tracer une zone'),
-                  FilterOption(StepTool.merge, 'Fusionner'),
-                  FilterOption(StepTool.cut, 'Couper'),
-                ],
-                selected: _tool,
-                onSelected: (tool) => setState(() => _tool = tool),
-              ),
-              // A step that fills the whole page, in one touch.
-              UnderlineButton(
-                label: 'Toute la page',
-                icon: Icons.crop_free,
-                onPressed: index < 0
-                    ? null
-                    : () => _create(pages[index], (
-                        left: 0,
-                        top: 0,
-                        width: 1,
-                        height: 1,
-                      ), steps),
-              ),
-              UnderlineButton(
-                label: 'Supprimer',
-                icon: Icons.delete_outline,
-                destructive: true,
-                onPressed: selected == null
-                    ? null
-                    : () => _deleteSelected(selected),
-              ),
-            ],
+        // Nothing to draw on a marking page (brick 10).
+        if (index >= 0 && _isMarking(pages[index].id))
+          const Spacer()
+        else
+          Expanded(
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: NuancierMetrics.gapL,
+              runSpacing: NuancierMetrics.gapS,
+              children: [
+                FilterTabs<StepTool>(
+                  options: const [
+                    FilterOption(StepTool.draw, 'Tracer une zone'),
+                    FilterOption(StepTool.merge, 'Fusionner'),
+                    FilterOption(StepTool.cut, 'Couper'),
+                  ],
+                  selected: _tool,
+                  onSelected: (tool) => setState(() => _tool = tool),
+                ),
+                // A step that fills the whole page, in one touch.
+                UnderlineButton(
+                  label: 'Toute la page',
+                  icon: Icons.crop_free,
+                  onPressed: index < 0
+                      ? null
+                      : () => _create(pages[index], (
+                          left: 0,
+                          top: 0,
+                          width: 1,
+                          height: 1,
+                        ), steps),
+                ),
+                UnderlineButton(
+                  label: 'Supprimer',
+                  icon: Icons.delete_outline,
+                  destructive: true,
+                  onPressed: selected == null
+                      ? null
+                      : () => _deleteSelected(selected),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// « Cette page » (brick 10), above the page: steps, final marking of a
+  /// scheme, or anything else; the scheme of a marking page next to it.
+  Widget _pageBlock(
+    ManualPage page,
+    List<StepWithZones> steps, {
+    required List<String> schemes,
+    required String? activeScheme,
+  }) {
+    final marking = _markingByPage[page.id];
+    final hasZones = steps.any((s) => s.zones.any((z) => z.pageId == page.id));
+    final kind = marking != null
+        ? _PageKind.marking
+        : hasZones
+        ? _PageKind.steps
+        : _PageKind.other;
+    const label = TextStyle(fontSize: 13, color: AppColors.textSecondary);
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: NuancierMetrics.gapM,
+      runSpacing: NuancierMetrics.gapS,
+      children: [
+        const Text('Cette page', style: label),
+        FilterTabs<_PageKind>(
+          options: const [
+            FilterOption(_PageKind.steps, 'Étapes'),
+            FilterOption(_PageKind.marking, 'Page de marquage'),
+            FilterOption(_PageKind.other, 'Autre'),
+          ],
+          selected: kind,
+          onSelected: (k) => _setPageKind(
+            page,
+            k,
+            kind,
+            schemes: schemes,
+            activeScheme: activeScheme,
           ),
         ),
+        if (marking != null) ...[
+          const SizedBox(width: NuancierMetrics.gapL),
+          const Text('Schéma', style: label),
+          FilterTabs<String?>(
+            options: [
+              for (final s in {...schemes, ?marking.scheme}) FilterOption(s, s),
+              const FilterOption(null, 'Tous'),
+            ],
+            selected: marking.scheme,
+            onSelected: (scheme) => ref
+                .read(markingRepositoryProvider)
+                .setPageMarking(widget.kitId, page.id, scheme: scheme),
+          ),
+        ],
       ],
     );
   }
 
   /// No step yet: reading the step numbers is the quickest way to start.
   Widget _readInvitation(List<ManualPage> pages, List<StepWithZones> steps) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Icon(
-            Icons.document_scanner_outlined,
-            size: 40,
-            color: AppColors.textSecondary,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Lecture des étapes',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Notices Platz / NuNu (numéros en case noire) et Revell '
-            '(étapes encadrées) : la tablette lit les numéros d’étape et '
-            'propose une zone par étape, à vérifier. Sinon, tracez les '
-            'étapes à la main sur la page.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: 16),
-          SwatchButton(
-            label: 'Lire les numéros d’étape',
-            icon: Icons.document_scanner_outlined,
-            onPressed: () => _readSteps(pages, steps),
-          ),
-        ],
+    // Centred when it fits; scrolls when « Cette page » leaves less room.
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Center(child: _readInvitationContent(pages, steps)),
+        ),
       ),
+    );
+  }
+
+  Widget _readInvitationContent(
+    List<ManualPage> pages,
+    List<StepWithZones> steps,
+  ) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Icon(
+          Icons.document_scanner_outlined,
+          size: 40,
+          color: AppColors.textSecondary,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Lecture des étapes',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Notices Platz / NuNu (numéros en case noire) et Revell '
+          '(étapes encadrées) : la tablette lit les numéros d’étape et '
+          'propose une zone par étape, à vérifier. Sinon, tracez les '
+          'étapes à la main sur la page.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 16),
+        SwatchButton(
+          label: 'Lire les numéros d’étape',
+          icon: Icons.document_scanner_outlined,
+          onPressed: () => _readSteps(pages, steps),
+        ),
+      ],
     );
   }
 
@@ -632,8 +820,10 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
     List<StepWithZones> steps,
     Map<int, int> pageNumbers,
     StepZone? selected,
-    List<ManualPage> pages,
-  ) {
+    List<ManualPage> pages, {
+    required ManualPage? page,
+    required List<StepWithZones> markingSteps,
+  }) {
     final canRead = MlKitTextReader.isAvailable && pages.isNotEmpty;
     return Material(
       color: AppColors.surface,
@@ -665,7 +855,7 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
                       children: [
                         for (final s in steps)
                           _StepTile(
-                            step: s.step,
+                            title: 'Étape ${s.step.number}',
                             pagesText:
                                 _pagesText(
                                   [
@@ -698,6 +888,28 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
                               );
                             },
                             onDelete: () => _deleteStep(s.step),
+                          ),
+                        // After the assembly, the final marking (brick 10).
+                        if (markingSteps.isNotEmpty) ...[
+                          const SizedBox(height: NuancierMetrics.gapM),
+                          Text(
+                            'Après le montage',
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                          const SizedBox(height: 4),
+                        ],
+                        for (final s in markingSteps)
+                          _StepTile(
+                            title: markingName(s.step.scheme),
+                            pagesText: _pagesText(
+                              [for (final z in s.zones) ?pageNumbers[z.pageId]]
+                                ..sort(),
+                            ),
+                            selected: s.zones.any((z) => z.pageId == page?.id),
+                            onTap: () => setState(() {
+                              _pageId = s.zones.first.pageId;
+                              _selectedZoneId = null;
+                            }),
                           ),
                       ],
                     ),
@@ -753,26 +965,32 @@ class _StepsScreenState extends ConsumerState<StepsScreen> {
   }
 }
 
+/// What a page of the manual is (brick 10).
+enum _PageKind { steps, marking, other }
+
 enum _StepAction { number, addZone, delete }
 
 class _StepTile extends StatelessWidget {
   const _StepTile({
-    required this.step,
+    required this.title,
     required this.pagesText,
     required this.selected,
     required this.onTap,
-    required this.onChangeNumber,
-    required this.onAddZone,
-    required this.onDelete,
+    this.onChangeNumber,
+    this.onAddZone,
+    this.onDelete,
   });
 
-  final BuildStep step;
+  final String title;
   final String pagesText;
   final bool selected;
   final VoidCallback onTap;
-  final VoidCallback onChangeNumber;
-  final VoidCallback onAddZone;
-  final VoidCallback onDelete;
+
+  /// Actions of an assembly step; a marking step (brick 10) has none: it is
+  /// changed from « Cette page ».
+  final VoidCallback? onChangeNumber;
+  final VoidCallback? onAddZone;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -785,7 +1003,7 @@ class _StepTile extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'Étape ${step.number}',
+                title,
                 style: const TextStyle(fontWeight: FontWeight.w500),
               ),
             ),
@@ -796,31 +1014,34 @@ class _StepTile extends StatelessWidget {
                 color: AppColors.textSecondary,
               ),
             ),
-            PopupMenuButton<_StepAction>(
-              tooltip: 'Actions de l’étape',
-              onSelected: (action) => switch (action) {
-                _StepAction.number => onChangeNumber(),
-                _StepAction.addZone => onAddZone(),
-                _StepAction.delete => onDelete(),
-              },
-              itemBuilder: (_) => const [
-                PopupMenuItem(
-                  value: _StepAction.number,
-                  child: Text('Changer le numéro'),
-                ),
-                PopupMenuItem(
-                  value: _StepAction.addZone,
-                  child: Text('Ajouter une zone sur une autre page'),
-                ),
-                PopupMenuItem(
-                  value: _StepAction.delete,
-                  child: Text(
-                    'Supprimer l’étape',
-                    style: TextStyle(color: AppColors.missingText),
+            if (onChangeNumber == null)
+              const SizedBox(width: 12, height: 48)
+            else
+              PopupMenuButton<_StepAction>(
+                tooltip: 'Actions de l’étape',
+                onSelected: (action) => switch (action) {
+                  _StepAction.number => onChangeNumber?.call(),
+                  _StepAction.addZone => onAddZone?.call(),
+                  _StepAction.delete => onDelete?.call(),
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(
+                    value: _StepAction.number,
+                    child: Text('Changer le numéro'),
                   ),
-                ),
-              ],
-            ),
+                  PopupMenuItem(
+                    value: _StepAction.addZone,
+                    child: Text('Ajouter une zone sur une autre page'),
+                  ),
+                  PopupMenuItem(
+                    value: _StepAction.delete,
+                    child: Text(
+                      'Supprimer l’étape',
+                      style: TextStyle(color: AppColors.missingText),
+                    ),
+                  ),
+                ],
+              ),
           ],
         ),
       ),

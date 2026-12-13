@@ -60,18 +60,30 @@ class KitRepository {
     required KitStatus status,
     String? photoPath,
   }) {
-    return _db
-        .into(_db.kits)
-        .insert(
-          KitsCompanion.insert(
-            name: name.trim(),
-            manufacturer: manufacturer.trim(),
-            reference: reference.trim(),
-            scale: scale.trim(),
-            status: Value(status),
-            photoPath: Value(photoPath),
-          ),
-        );
+    return _db.transaction(() async {
+      final kitId = await _db
+          .into(_db.kits)
+          .insert(
+            KitsCompanion.insert(
+              name: name.trim(),
+              manufacturer: manufacturer.trim(),
+              reference: reference.trim(),
+              scale: scale.trim(),
+              status: Value(status),
+              photoPath: Value(photoPath),
+            ),
+          );
+      // Every kit comes with the decal sheet of its box (brick 10).
+      await _db
+          .into(_db.decalSheets)
+          .insert(
+            DecalSheetsCompanion.insert(
+              origin: DecalSheetOrigin.kit,
+              kitId: Value(kitId),
+            ),
+          );
+      return kitId;
+    });
   }
 
   Future<void> updateKit(

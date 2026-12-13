@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
+import 'marking_steps.dart';
 
 /// A rectangle on a page, as fractions of the page size (0 to 1).
 typedef ZoneRect = ({double left, double top, double width, double height});
@@ -23,6 +24,12 @@ class ZoneExistsException implements Exception {
   const ZoneExistsException();
 }
 
+/// Thrown when a step zone is drawn on a marking page (brick 10): the whole
+/// page belongs to the final marking.
+class MarkingPageException implements Exception {
+  const MarkingPageException();
+}
+
 /// Reads and writes the steps of a kit's manual and their zones.
 ///
 /// Step numbers always run 1, 2, 3… without gaps: every change that adds or
@@ -32,7 +39,8 @@ class StepRepository {
 
   final AppDatabase _db;
 
-  /// Steps in order, with their zones.
+  /// Assembly steps in order, with their zones. Marking steps (brick 10)
+  /// are read by [watchMarkingSteps].
   Stream<List<StepWithZones>> watchSteps(int kitId) {
     final query =
         _db.select(_db.buildSteps).join([
@@ -41,7 +49,10 @@ class StepRepository {
               _db.stepZones.stepId.equalsExp(_db.buildSteps.id),
             ),
           ])
-          ..where(_db.buildSteps.kitId.equals(kitId))
+          ..where(
+            _db.buildSteps.kitId.equals(kitId) &
+                _db.buildSteps.kind.equalsValue(StepKind.assembly),
+          )
           ..orderBy([
             OrderingTerm.asc(_db.buildSteps.number),
             OrderingTerm.asc(_db.stepZones.id),
@@ -69,6 +80,7 @@ class StepRepository {
     ZoneRect rect,
   ) {
     return _db.transaction(() async {
+      await _refuseMarkingPage(pageId);
       final ids = await _orderedStepIds(kitId);
       final index = await _placeOf(kitId, ids, pageId, rect);
       final stepId = await _db
@@ -144,8 +156,13 @@ class StepRepository {
         _db.stepZones,
       )..where((z) => z.stepId.equals(stepId) & z.pageId.equals(pageId))).get();
       if (existing.isNotEmpty) throw const ZoneExistsException();
+      await _refuseMarkingPage(pageId);
       return _insertZone(stepId, pageId, rect);
     });
+  }
+
+  Future<void> _refuseMarkingPage(int pageId) async {
+    if (await isMarkingPage(_db, pageId)) throw const MarkingPageException();
   }
 
   Future<int> _insertZone(int stepId, int pageId, ZoneRect rect) {
@@ -229,6 +246,7 @@ class StepRepository {
               ),
             ])..where(
               _db.buildSteps.kitId.equals(kitId) &
+                  _db.buildSteps.kind.equalsValue(StepKind.assembly) &
                   _db.stepZones.isProposed.equals(false),
             ))
             .get();
@@ -271,10 +289,21 @@ class StepRepository {
       if (await hasOwnSteps(kitId)) {
         throw StateError('The kit has steps of its own');
       }
-      await (_db.delete(
-        _db.buildSteps,
-      )..where((s) => s.kitId.equals(kitId))).go();
-      for (final (i, zones) in steps.indexed) {
+      await (_db.delete(_db.buildSteps)..where(
+            (s) =>
+                s.kitId.equals(kitId) & s.kind.equalsValue(StepKind.assembly),
+          ))
+          .go();
+      // Marking pages (brick 10) keep the whole page to themselves.
+      final marking = await markingPageIds(_db, kitId);
+      final kept = [
+        for (final zones in steps)
+          {
+            for (final e in zones.entries)
+              if (!marking.contains(e.key)) e.key: e.value,
+          },
+      ]..removeWhere((zones) => zones.isEmpty);
+      for (final (i, zones) in kept.indexed) {
         final stepId = await _db
             .into(_db.buildSteps)
             .insert(BuildStepsCompanion.insert(kitId: kitId, number: i + 1));
@@ -294,7 +323,7 @@ class StepRepository {
               );
         }
       }
-      return steps.length;
+      return kept.length;
     });
   }
 
@@ -529,11 +558,14 @@ ZoneRect unionOf(StepZone a, StepZone b) {
   return (left: left, top: top, width: right - left, height: bottom - top);
 }
 
-/// Step ids of a kit in their current order.
+/// Assembly step ids of a kit in their current order.
 Future<List<int>> orderedStepIds(AppDatabase db, int kitId) async {
   final steps =
       await (db.select(db.buildSteps)
-            ..where((s) => s.kitId.equals(kitId))
+            ..where(
+              (s) =>
+                  s.kitId.equals(kitId) & s.kind.equalsValue(StepKind.assembly),
+            )
             ..orderBy([(s) => OrderingTerm.asc(s.number)]))
           .get();
   return [for (final s in steps) s.id];
@@ -555,7 +587,7 @@ Future<void> renumberSteps(AppDatabase db, int kitId, List<int> ids) async {
 }
 
 /// Deletes the steps left without any zone (after a page was deleted or
-/// cropped) and renumbers the others.
+/// cropped), marking steps included, and renumbers the assembly steps.
 Future<void> removeEmptySteps(AppDatabase db, int kitId) async {
   final steps = await (db.select(
     db.buildSteps,
@@ -576,7 +608,7 @@ final stepRepositoryProvider = Provider<StepRepository>(
   (ref) => StepRepository(ref.watch(databaseProvider)),
 );
 
-/// Steps of one kit, in order, with their zones.
+/// Assembly steps of one kit, in order, with their zones.
 final stepsProvider = StreamProvider.family<List<StepWithZones>, int>(
   (ref, kitId) => ref.watch(stepRepositoryProvider).watchSteps(kitId),
 );

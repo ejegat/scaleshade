@@ -39,6 +39,10 @@ part 'app_database.g.dart';
     PageReadings,
     ColourTableRows,
     PageMarkers,
+    DecalSheets,
+    Decals,
+    DecalPlacements,
+    DecalPlacementColours,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -96,8 +100,10 @@ class AppDatabase extends _$AppDatabase {
   ///     five starter names follow the makers' current charts.
   /// 30. Swatches without a paint linked to the full catalogue (data only).
   /// 31. Citadel added to the catalogue (data only), swatches linked again.
+  /// 32. Brick 10: decal sheets, decals and their placements; marking steps;
+  ///     consumable kinds; every kit gets its box sheet.
   @override
-  int get schemaVersion => 31;
+  int get schemaVersion => 32;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -233,10 +239,12 @@ class AppDatabase extends _$AppDatabase {
                 'MIN(open_count, pot_count)',
               ),
             },
+            // The table is rebuilt as it is today: version 32's column too.
             newColumns: [
               stockItems.label,
               stockItems.closedCount,
               stockItems.openedCount,
+              stockItems.consumableKind,
             ],
           ),
         );
@@ -253,7 +261,11 @@ class AppDatabase extends _$AppDatabase {
                 "CASE state WHEN 'opened' THEN 1 ELSE 0 END",
               ),
             },
-            newColumns: [stockItems.closedCount, stockItems.openedCount],
+            newColumns: [
+              stockItems.closedCount,
+              stockItems.openedCount,
+              stockItems.consumableKind,
+            ],
           ),
         );
       }
@@ -305,6 +317,23 @@ class AppDatabase extends _$AppDatabase {
         await _importFullCatalog();
         await linkSwatchesToCatalog(this);
       }
+      // Brick 10: decals. Every kit gets the sheet of its box.
+      if (from < 32) {
+        // Kits rebuilt at 20 and stock at 18 or 19 have their column.
+        if (from >= 20) await m.addColumn(kits, kits.groupDecalSessions);
+        await m.addColumn(buildSteps, buildSteps.kind);
+        await m.addColumn(buildSteps, buildSteps.scheme);
+        if (from >= 19) {
+          await m.addColumn(stockItems, stockItems.consumableKind);
+        }
+        await m.createTable(decalSheets);
+        await m.createTable(decals);
+        await m.createTable(decalPlacements);
+        await m.createTable(decalPlacementColours);
+        await customStatement(
+          "INSERT INTO decal_sheets (origin, kit_id) SELECT 'kit', id FROM kits",
+        );
+      }
     },
     beforeOpen: (details) async {
       // SQLite ignores foreign keys unless asked to enforce them.
@@ -327,7 +356,8 @@ class AppDatabase extends _$AppDatabase {
             "ELSE 'bySprue' END",
           ),
         },
-        newColumns: [kits.partNumbering],
+        // The table is rebuilt as it is today: version 32's column too.
+        newColumns: [kits.partNumbering, kits.groupDecalSessions],
       ),
     );
     await m.alterTable(

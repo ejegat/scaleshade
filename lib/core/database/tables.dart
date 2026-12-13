@@ -79,6 +79,12 @@ class StockItems extends Table {
   /// Name of a consumable ("Apprêt gris Tamiya"); null for a paint.
   TextColumn get label => text().nullable()();
 
+  /// Kind of a consumable (brick 10d): a decal need is met by any product
+  /// of its kind in stock. Always [ConsumableKind.none] for a paint.
+  TextColumn get consumableKind => textEnum<ConsumableKind>().withDefault(
+    Constant(ConsumableKind.none.name),
+  )();
+
   /// New pots, not opened yet.
   IntColumn get closedCount => integer().withDefault(const Constant(0))();
 
@@ -182,6 +188,11 @@ class Kits extends Table {
     Constant(PartNumbering.bySprue.name),
   )();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  /// « Regrouper les décalques » (brick 10c): decal sessions of steps that
+  /// follow each other are merged into one. Off by default.
+  BoolColumn get groupDecalSessions =>
+      boolean().withDefault(const Constant(false))();
 }
 
 /// An imported page of a kit's manual.
@@ -231,12 +242,25 @@ class PageMarkers extends Table {
   BoolColumn get isProposed => boolean().withDefault(const Constant(false))();
 }
 
-/// An assembly step of the manual.
+/// A step of the manual: an assembly step, numbered 1 to N, or the final
+/// marking of a scheme (brick 10).
 class BuildSteps extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get kitId =>
       integer().references(Kits, #id, onDelete: KeyAction.cascade)();
+
+  /// Assembly steps: 1 to N, always continuous. Marking steps: from
+  /// [markingStepBase] up, never shown, out of the way of the renumbering.
   IntColumn get number => integer()();
+
+  /// Assembly or final marking (brick 10). A marking step has one zone
+  /// covering the whole of each of its pages.
+  TextColumn get kind =>
+      textEnum<StepKind>().withDefault(Constant(StepKind.assembly.name))();
+
+  /// Scheme of a marking step (A, B…); null for all schemes, and for an
+  /// assembly step.
+  TextColumn get scheme => text().nullable()();
   BoolColumn get isDone => boolean().withDefault(const Constant(false))();
 
   /// The step starts a sub-assembly from loose parts instead of going on
@@ -537,4 +561,94 @@ class ColourMarks extends Table {
   /// When to paint, as [PlacementColours.paintAfterStepId] (a sub-assembly
   /// painted once built).
   IntColumn get paintAfterStepId => integer().nullable()();
+}
+
+// ---------------------------------------------------------------------------
+// Decals (brick 10, docs/specs_decalques.md)
+// ---------------------------------------------------------------------------
+
+/// A sheet of decals, for one kit at most: the kit's own sheet (made with
+/// the kit), or an aftermarket sheet kept in the stock.
+class DecalSheets extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get origin => textEnum<DecalSheetOrigin>()();
+
+  /// Maker, reference, scale and subject of an aftermarket sheet; empty for
+  /// the kit's own sheet.
+  TextColumn get brand => text().withDefault(const Constant(''))();
+  TextColumn get reference => text().withDefault(const Constant(''))();
+  TextColumn get scale => text().withDefault(const Constant(''))();
+  TextColumn get subject => text().withDefault(const Constant(''))();
+
+  /// Stock state of an aftermarket sheet; null for a kit's own sheet.
+  TextColumn get stockState => textEnum<DecalSheetState>().nullable()();
+
+  /// The kit using the sheet; null for an aftermarket sheet in stock. No
+  /// assignment table: a sheet has one kit at most.
+  IntColumn get kitId =>
+      integer().nullable().references(Kits, #id, onDelete: KeyAction.cascade)();
+  TextColumn get notes => text().nullable()();
+}
+
+/// A decal of a sheet, by its printed number (`14`, `14a`, free text). Born
+/// at its first placement: decals are never declared beforehand.
+class Decals extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get sheetId =>
+      integer().references(DecalSheets, #id, onDelete: KeyAction.cascade)();
+  TextColumn get number => text()();
+}
+
+/// A decal laid at a step, or on the final marking, with the box of its
+/// printed marker. Each placement counts for one decal.
+class DecalPlacements extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get kitId =>
+      integer().references(Kits, #id, onDelete: KeyAction.cascade)();
+  IntColumn get stepId =>
+      integer().references(BuildSteps, #id, onDelete: KeyAction.cascade)();
+  IntColumn get pageId =>
+      integer().references(ManualPages, #id, onDelete: KeyAction.cascade)();
+  IntColumn get decalId =>
+      integer().references(Decals, #id, onDelete: KeyAction.cascade)();
+
+  /// Scheme (A, B…); null for all schemes.
+  TextColumn get scheme => text().nullable()();
+
+  /// Box of the printed marker, in fractions of the page.
+  RealColumn get left => real()();
+  RealColumn get top => real()();
+  RealColumn get width => real()();
+  RealColumn get height => real()();
+  TextColumn get state =>
+      textEnum<DecalState>().withDefault(Constant(DecalState.todo.name))();
+
+  /// What became of a damaged decal; null otherwise.
+  TextColumn get damageOutcome => textEnum<DecalDamageOutcome>().nullable()();
+
+  /// The decal laid instead of a damaged one (another sheet of the kit).
+  IntColumn get replacedById => integer().nullable().references(
+    Decals,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+
+  /// A marker of the final marking linked to the placement made at a step:
+  /// the same decal, never counted twice.
+  IntColumn get linkedPlacementId => integer().nullable().references(
+    DecalPlacements,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+/// A colour painted instead of a damaged decal (brick 10c): a paint need of
+/// the kit, like the colours of the parts.
+class DecalPlacementColours extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get placementId =>
+      integer().references(DecalPlacements, #id, onDelete: KeyAction.cascade)();
+  IntColumn get swatchId =>
+      integer().references(PaletteSwatches, #id, onDelete: KeyAction.cascade)();
 }

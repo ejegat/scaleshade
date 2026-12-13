@@ -163,9 +163,18 @@ Future<Map<int, PageTraining>> kitTraining(AppDatabase db, int kitId) async {
   final pageIds = [for (final p in pages) p.id];
   final pageNumber = {for (final p in pages) p.id: p.pageNumber};
 
-  final zoneRows = await (db.select(db.stepZones).join([
-    innerJoin(db.buildSteps, db.buildSteps.id.equalsExp(db.stepZones.stepId)),
-  ])..where(db.buildSteps.kitId.equals(kitId))).get();
+  final zoneRows =
+      await (db.select(db.stepZones).join([
+            innerJoin(
+              db.buildSteps,
+              db.buildSteps.id.equalsExp(db.stepZones.stepId),
+            ),
+            // A marking page (brick 10) is not a step box: the whole page.
+          ])..where(
+            db.buildSteps.kitId.equals(kitId) &
+                db.buildSteps.kind.equalsValue(StepKind.assembly),
+          ))
+          .get();
   final zonesByPage = <int, List<(StepZone, BuildStep)>>{};
   final firstPageOfStep = <int, int>{};
   for (final row in zoneRows) {

@@ -48,3 +48,29 @@ enum MarkerKind {
   /// a sub-assembly built earlier (ergonomics lot 7, [StepLinks]).
   stepRef,
 }
+
+/// What a step of the manual is (brick 10): an assembly step, or the final
+/// marking of a scheme (decals laid on the whole of one or more pages).
+enum StepKind { assembly, marking }
+
+/// Number given to the first marking step of a kit: marking steps are never
+/// numbered among the assembly steps (1 to N, renumbered through negative
+/// numbers).
+const markingStepBase = 100000;
+
+/// Where a decal sheet comes from (brick 10): the kit's box, or bought on
+/// its own (an aftermarket sheet, kept in the stock).
+enum DecalSheetOrigin { kit, aftermarket }
+
+/// Stock state of an aftermarket decal sheet (brick 10d).
+enum DecalSheetState { fresh, started, usedUp }
+
+/// Where a decal stands on the workbench (brick 10c).
+enum DecalState { todo, applied, damaged }
+
+/// What became of a damaged decal (brick 10c).
+enum DecalDamageOutcome { replaced, painted, ignored }
+
+/// Kind of a consumable in the stock (brick 10d): the decal needs are met by
+/// any product of the right kind.
+enum ConsumableKind { none, glossVarnish, mattVarnish, decalSoftener }

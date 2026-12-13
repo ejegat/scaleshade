@@ -18,3 +18,10 @@
   version 28), `placesFor`, `manualPlaceOf`, `movedAfter`. `StepRepository.setStepsDone`, `setMountAfter`,
   `resetMountOrder` / `restoreMountOrder` ; `releasePaintAfter` vide aussi les places vers une étape supprimée,
   `mergeSteps` les passe sur l'étape gardée, `setStartsSubassembly(false)` vide la place.
+- Marquage final (brique 10a, `marking_steps.dart`) : une page « Page de marquage » appartient entière à l'étape de
+  marquage de son schéma (`BuildSteps.kind = marking`, `scheme`, null = tous), une zone pleine page par page ; une
+  étape de marquage peut couvrir plusieurs pages. Numéros à partir de `markingStepBase` (100000), jamais affichés ni
+  renumérotés : `watchSteps`, `orderedStepIds`, `hasOwnSteps`, `replaceWithProposedSteps` et l'export d'apprentissage
+  ne voient que le montage ; `markingStepsProvider` lit le marquage. Une page qui a des zones d'étape est refusée
+  (`PageHasStepsException`) ; tracer sur une page de marquage aussi (`MarkingPageException`). Recadrer une page garde
+  sa zone de marquage ; `removeEmptySteps` supprime aussi une étape de marquage sans page.

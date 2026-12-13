@@ -155,9 +155,14 @@ class ManualRepository {
       final page = await (_db.select(
         _db.manualPages,
       )..where((p) => p.id.equals(pageId))).getSingle();
-      await (_db.delete(
-        _db.stepZones,
-      )..where((z) => z.pageId.equals(pageId))).go();
+      // A marking page (brick 10) stays one: its zone is the whole page.
+      final assembly = _db.selectOnly(_db.buildSteps)
+        ..addColumns([_db.buildSteps.id])
+        ..where(_db.buildSteps.kind.equalsValue(StepKind.assembly));
+      await (_db.delete(_db.stepZones)..where(
+            (z) => z.pageId.equals(pageId) & z.stepId.isInQuery(assembly),
+          ))
+          .go();
       // What was read on the old image no longer matches the page.
       await (_db.delete(
         _db.pageReadings,

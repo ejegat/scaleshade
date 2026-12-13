@@ -36,6 +36,7 @@ void main() {
     scale: '1/24',
     status: KitStatus.preparing,
     partNumbering: PartNumbering.values.first,
+    groupDecalSessions: false,
     createdAt: DateTime(2026),
   );
 

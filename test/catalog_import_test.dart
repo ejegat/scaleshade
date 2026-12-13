@@ -9,6 +9,8 @@ import 'package:scaleshade/core/database/catalog_import.dart';
 import 'package:scaleshade/features/kits/kit_repository.dart';
 import 'package:scaleshade/features/palette/palette_repository.dart';
 
+import 'support/schema_undo.dart';
+
 /// A small catalogue: a new brand, a new paint in a starter brand, and a
 /// starter paint with another name and colour (must not change).
 final _smallCatalog = jsonEncode({
@@ -169,6 +171,7 @@ void main() {
             closedCount: const Value(2),
           ),
         );
+    await undoVersion32(db);
     await db.customStatement('PRAGMA user_version = 28');
     await db.close();
 
@@ -215,6 +218,7 @@ void main() {
       manualCode: 'XF-2',
       manualPaintId: xf1.id,
     );
+    await undoVersion32(db);
     await db.customStatement('PRAGMA user_version = 29');
     await db.close();
 
@@ -277,6 +281,7 @@ void main() {
         );
     final before = await db.select(db.paints).get();
     final brandsBefore = await db.select(db.brands).get();
+    await undoVersion32(db);
     await db.customStatement('PRAGMA user_version = 30');
     await db.close();
 
