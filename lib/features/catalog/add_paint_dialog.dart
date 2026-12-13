@@ -195,7 +195,7 @@ class _PaintDialogState extends ConsumerState<_PaintDialog> {
     } on DuplicatePaintException catch (e) {
       setState(
         () => _error =
-            'Cette référence existe déjà dans le catalogue '
+            'Cette référence existe déjà dans le nuancier '
             '(${joinShown([e.existing.code, paintNameAfterCode(e.existing.code, e.existing.name)])}).',
       );
     }
@@ -211,7 +211,7 @@ class _PaintDialogState extends ConsumerState<_PaintDialog> {
       builder: (context) => AlertDialog(
         title: const Text('Supprimer la référence ?'),
         content: Text(
-          '${entry.labelWithName} sera supprimée du catalogue.'
+          '${entry.labelWithName} sera supprimée du nuancier.'
           '$stockNote',
         ),
         actions: [
@@ -231,7 +231,7 @@ class _PaintDialogState extends ConsumerState<_PaintDialog> {
       await ref.read(catalogRepositoryProvider).deletePaint(entry.paint.id);
       if (!mounted) return;
       Navigator.pop(context);
-      messenger.showNotice('${entry.label} supprimée du catalogue');
+      messenger.showNotice('${entry.label} supprimée du nuancier');
     } on PaintInUseException {
       setState(
         () => _error =
@@ -301,7 +301,7 @@ class _PaintDialogState extends ConsumerState<_PaintDialog> {
     final editing = widget.editing;
     return AlertDialog(
       title: Text(
-        editing == null ? 'Ajouter au catalogue' : 'Modifier la référence',
+        editing == null ? 'Ajouter au nuancier' : 'Modifier la référence',
       ),
       content: SizedBox(
         width: 560,

@@ -36,7 +36,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     final catalog = ref.watch(catalogProvider);
     final matches = ref.watch(matchesProvider).value ?? MatchIndex.empty;
     final entries = catalog.value ?? const <CatalogEntry>[];
-    // The filtered brand may have been deleted in "Gérer le catalogue".
+    // The filtered brand may have been deleted in "Gérer le nuancier".
     if (brands.isNotEmpty && !brands.any((b) => b.id == _brandId)) {
       _brandId = null;
     }
@@ -48,7 +48,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
         .toList();
 
     return SectionPage(
-      title: 'Catalogue',
+      title: 'Nuancier',
       subtitle: catalog.hasValue
           ? '${plural(brands.length, 'marque')} · '
                 '${plural(entries.length, 'peinture')}'

@@ -7,7 +7,7 @@ Maquettes : copies dans `docs/screens/*_lot*.dc.html`.
 
 ## Lots livrés
 
-Lots 1 à 12 livrés et validés ; leur détail est dans `docs/decisions.md` et `docs/screens/`.
+Lots 1 à 13 livrés et validés ; leur détail est dans `docs/decisions.md` et `docs/screens/`.
 
 | Lot | Contenu | Livré | Repères |
 | --- | --- | --- | --- |
@@ -23,7 +23,4 @@ Lots 1 à 12 livrés et validés ; leur détail est dans `docs/decisions.md` et 
 | 10 | Établi refondu : on entre par le planning (variante A) ; onglets Planning / Par grappe / Par couleur / Liste ; filtre en pastilles ; arbre en bandeau glissé au doigt (sous-ensembles en tirets, « 6–8 → 9 ») ; panneau de l'étape (« Ouvrir l'étape N ») et « À prévoir » ; Reprise et écran 8 à part supprimés | 10/12/2026, build 13, validé | `workbench_screen.dart`, `ahead_panel.dart`, `painted_parts_view.dart` ; `Etabli_lot10.dc.html` |
 | 11 | Assemblage sans peinture (`paintFree`) et prêt à monter (`readyToMount`) : icône `Icons.extension` sur les cases de l'arbre, « prêt » dans la case (« prêt à monter » dans la légende), filtre « Assemblage seul », groupe « À monter sans attendre » (3 étapes + « Voir les N étapes sans peinture ») ; une marque de couleur « avant montage » ne compte comme à peindre que si aucune pièce de l'étape n'a sa couleur | 10/12/2026, build 14, validé | `kit_progress.dart`, `ahead_panel.dart`, `planning_view.dart` ; `Assemblage_lot11.dc.html` |
 | 12 | Planning : étapes bloquées par une peinture à acheter (« ✕ 99 » ou camion si commandée dans la case), filtre « Bloquées », ligne « Bloquée : il manque… » dans le panneau, « À prévoir » dit ce que débloque chaque achat ; mélanges et codes sans peinture jamais « à acheter » | 10/12/2026, build 15, validé | `SwatchReview.toBuy`, `KitProgress.reachable` / `blockedBy` / `unblocks`, sans migration |
-
-## Lot 13 — à venir
-
-Remarques d'Eric à ajouter ici.
+| 13 | Libellés : groupe « Peintures » du rail devenu « Atelier », « Catalogue » devenu « Nuancier » partout dans l’appli (rail, titres, « Gérer le nuancier », « Ajouter au nuancier », « à lier au nuancier »…) ; identifiants de code inchangés | 13/12/2026, build 17, validé | `home_shell.dart` ; `test/rail_labels_test.dart` (tient sur une ligne à 1,3) ; rail de `Planches_decal.dc.html` |

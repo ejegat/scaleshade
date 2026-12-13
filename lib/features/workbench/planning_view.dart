@@ -1271,7 +1271,7 @@ class _StepPanel extends ConsumerWidget {
       Text(
         '${codes.length == 1 ? 'Code sans peinture' : 'Codes sans peinture'} : '
         '${codes.map((r) => r.swatch.manualCode).join(', ')} · '
-        'à lier au catalogue (Palette)',
+        'à lier au nuancier (Palette)',
         style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
       ),
       const SizedBox(height: NuancierMetrics.gapM),

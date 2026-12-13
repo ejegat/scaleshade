@@ -454,10 +454,10 @@ class _ReviewPanel extends ConsumerWidget {
               const SizedBox(height: 8),
               Text(
                 summary.missingWithoutPaint == 1
-                    ? '1 couleur sans peinture du catalogue : choisissez-en '
+                    ? '1 couleur sans peinture du nuancier : choisissez-en '
                           'une pour pouvoir l’acheter.'
                     : '${summary.missingWithoutPaint} couleurs sans peinture '
-                          'du catalogue : choisissez-en une pour pouvoir les '
+                          'du nuancier : choisissez-en une pour pouvoir les '
                           'acheter.',
                 style: const TextStyle(
                   fontSize: 13,

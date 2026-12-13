@@ -77,9 +77,9 @@ void main() {
       'Maquettes',
       'En cours',
       'Réserve',
-      'Peintures',
+      'Atelier',
       'Stock',
-      'Catalogue',
+      'Nuancier',
       'Achats',
       'Commandé',
       'Apprentissage',
@@ -109,7 +109,7 @@ void main() {
     }
     // Every entry is at least 44 px high.
     for (final label in order.where(
-      (l) => l != 'Maquettes' && l != 'Peintures',
+      (l) => l != 'Maquettes' && l != 'Atelier',
     )) {
       final entry = find.ancestor(
         of: find.descendant(of: rail, matching: find.text(label)),
@@ -478,7 +478,7 @@ void main() {
     // panel of step 1; then what blocks step 1 and what can be painted
     // ahead.
     expect(
-      find.textContaining('Code sans peinture : XF-62 · à lier au catalogue'),
+      find.textContaining('Code sans peinture : XF-62 · à lier au nuancier'),
       findsNWidgets(2),
     );
     expect(find.textContaining('débloque'), findsNothing);
@@ -850,7 +850,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byKey(HomeShell.railKey),
-        matching: find.text('Catalogue'),
+        matching: find.text('Nuancier'),
       ),
     );
     await tester.pumpAndSettle();
@@ -894,7 +894,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byKey(HomeShell.railKey),
-        matching: find.text('Catalogue'),
+        matching: find.text('Nuancier'),
       ),
     );
     await tester.pumpAndSettle();
@@ -934,14 +934,14 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byKey(HomeShell.railKey),
-        matching: find.text('Catalogue'),
+        matching: find.text('Nuancier'),
       ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Gérer'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Gérer le catalogue'), findsOneWidget);
+    expect(find.text('Gérer le nuancier'), findsOneWidget);
     expect(find.text('Gammes Tamiya'), findsOneWidget);
     // Humbrol and Mr. Hobby both have one range of 12 references.
     expect(find.text('1 gamme · 12 références'), findsNWidgets(2));
@@ -981,7 +981,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Ammo'), findsOneWidget);
     expect(
-      find.text('Aucune référence de cette marque dans le catalogue.'),
+      find.text('Aucune référence de cette marque dans le nuancier.'),
       findsOneWidget,
     );
   });

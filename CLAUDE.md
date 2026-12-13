@@ -10,6 +10,7 @@ correspondances de teintes entre marques.
 | `docs/specs.md` | specs fonctionnelles (copie de travail, plus à jour que la doc claude.ai ; en cas d'écart, demander à Eric) |
 | `docs/screens.md`, `docs/screens/` | écrans validés : charte, contenu, enchaînements |
 | `docs/specs_lecture_auto.md` | brique 7 : notice en saisie guidée, déclaration des pièces, pose guidée, notes, export et détecteur |
+| `docs/specs_decalques.md` | brique 10 (faite avant la 9) : décalcomanies, planches, page de marquage final, séances vernis / décalques, besoins génériques |
 | `docs/specs_variantes.md` | brique 9 : variantes de schéma ; à lire aussi avant la brique 8 (`resolveScheme`) |
 | `docs/ergonomie.md` | retouches d'ergonomie après la V1, en lots (un lot = une session) : lots livrés résumés, lots à faire détaillés ; maquettes dans `docs/screens/*_lot*.dc.html` |
 | `docs/decisions.md` | règles en vigueur par thème (peintures et achats, préparation, notice, établi et planning, variantes, design) |
@@ -139,7 +140,9 @@ Règles clés :
   catalogue (`SwatchReview.toBuy`) ; un code sans peinture est « à lier ».
 - **Parcours** : pas commencée → en préparation → en cours → terminée ; onglets notice → tableau des couleurs →
   pièces → étapes → pastilles et poses → palette et bilan → « Lancer la maquette » (sans bloquer).
-- **Notice** : saisie guidée ; la pose automatique des couleurs est abandonnée ; décalcomanies ignorées en V1.
+- **Notice** : saisie guidée ; la pose automatique des couleurs est abandonnée.
+- **Décalcomanies** (brique 10) : suivi au décalque près, outil « Décal », page de marquage final ; vernis et
+  assouplissant en besoins génériques ; planche du commerce sur une seule maquette.
 - **Avant / après montage** : choix par couleur à la pose (« Avant » par défaut), report à une étape plus loin ;
   étape cible supprimée → étape de la pose.
 - **Établi et planning** : une maquette en cours s'ouvre sur son établi, au planning ; arbre de montage déduit des
@@ -148,7 +151,8 @@ Règles clés :
   garde-fou ; « après montage » débloqué quand l'étape cible est terminée ; séances par couleur (sans dates, une
   maquette à la fois). Repères calculés : sans peinture, prête à monter, bloquée par une peinture à acheter
   (filtres « Assemblage seul », « Bloquées »).
-- **Variantes** : écarts seulement (remplacer, scinder), 4 au plus, un seul schéma actif (`Kits.activeVariantId`).
+- **Variantes** : écarts seulement (correspondance, répartition guidée, retouche libre), 4 au plus, un seul schéma
+  actif (`Kits.activeVariantId`).
 - **Après la V1** : technique de peinture, peindre une pièce que la notice ne peint pas, scan des codes-barres.
 
 ## Design (charte « Nuancier », toute l'appli)
@@ -168,16 +172,17 @@ Anciens widgets : `PillButton` pour interrupteurs et choix dans une ligne seulem
 | Brique | Contenu | État |
 | --- | --- | --- |
 | 0 à 8 | Socle, catalogue et stock, maquettes, notice, découpage, palette, établi, lecture guidée (7a–7e), achats (8.1–8.4) | validées |
-| Ergonomie | lots 1 à 12 (liste : `docs/ergonomie.md`) | validés, build 15 (10/12/2026) |
+| Ergonomie | lots 1 à 13 (liste : `docs/ergonomie.md`) ; lot 13 : rail « Atelier », « Catalogue » devenu « Nuancier » | validés, build 17 (13/12/2026) |
 | Catalogue | catalogue complet (2 489 peintures, Revell et Citadel compris), pastilles reliées au catalogue | livré (migrations 29 à 31), build 16 |
-| 9 | Variantes de schéma (9a, 9b, 9c) | à faire |
+| 10 | Décalcomanies (10a à 10d) | à faire, en premier |
+| 9 | Variantes de schéma (9a, 9b, 9c) | à faire, après la 10 |
 
 Suite, dans l'ordre convenu :
-1. **Brique 9** : variantes (9a, 9b, 9c). À confirmer au début de la 9a : `baseScheme`, variante = couleur
-   demandée, pastilles scindées numérotées 5a, 5b.
-2. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**
+1. **Brique 10** : décalcomanies (`docs/specs_decalques.md`, validée le 12/12/2026), 10a à 10d.
+2. **Brique 9** : variantes (9a, 9b, 9c), spec validée le 12/12/2026 ; la 9a reprend le §7 des décalques.
+3. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**
    marques et pièces dans l'écran de pose.
-3. Catalogue : table `paint_standard_refs` (champ `refs` du fichier), finitions Revell, quand Eric le décide.
+4. Catalogue : table `paint_standard_refs` (champ `refs` du fichier), finitions Revell, quand Eric le décide.
 
 En attente : ergonomie de la pose guidée (« un peu bizarre ») ; passage de `placement_screen` et de ses dialogues
 au style « Nuancier ».

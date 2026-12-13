@@ -135,7 +135,7 @@ class _PaintPickerState extends ConsumerState<_PaintPicker> {
                         if (manual == null)
                           Text(
                             'Le code ${review.swatch.manualCode} n’est pas dans '
-                            'le catalogue : cherchez une peinture à droite.',
+                            'le nuancier : cherchez une peinture à droite.',
                             style: const TextStyle(
                               color: AppColors.textSecondary,
                             ),
@@ -188,7 +188,7 @@ class _PaintPickerState extends ConsumerState<_PaintPicker> {
                           const SizedBox(height: 24),
                           const SectionTitle('Teintes voisines en stock'),
                           const PickerHint(
-                            'Aperçu indicatif : les teintes du catalogue et '
+                            'Aperçu indicatif : les teintes du nuancier et '
                             'de l’écran sont approximatives.',
                           ),
                           if (neighbours.isEmpty)
@@ -258,7 +258,7 @@ class _PaintPickerState extends ConsumerState<_PaintPicker> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SectionTitle('Chercher dans le catalogue'),
+          const SectionTitle('Chercher dans le nuancier'),
           Row(
             children: [
               Expanded(
@@ -286,7 +286,7 @@ class _PaintPickerState extends ConsumerState<_PaintPicker> {
                     _ownedOnly
                         ? 'Aucune peinture en stock ne correspond. Touchez '
                               '« En stock » pour chercher dans tout le '
-                              'catalogue.'
+                              'nuancier.'
                         : 'Aucune référence ne correspond.',
                   )
                 : ListView.builder(

@@ -285,7 +285,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
         else
           for (final line in toBuy) _toBuyCard(line),
         if (unlinked.isNotEmpty) ...[
-          const _Section('Codes sans peinture du catalogue'),
+          const _Section('Codes sans peinture du nuancier'),
           for (final group in _byKit(unlinked)) _unlinkedRow(group),
         ],
         _hint(

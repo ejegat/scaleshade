@@ -597,11 +597,11 @@ class _RowTile extends StatelessWidget {
     final title = unread
         ? 'Code non lu'
         : isMixCode(row.code)
-        ? 'Mélange $brand ${row.code} · hors catalogue'
+        ? 'Mélange $brand ${row.code} · hors nuancier'
         : isCoatsCode(row.code)
-        ? 'Deux couches $brand ${row.code} · hors catalogue'
+        ? 'Deux couches $brand ${row.code} · hors nuancier'
         : paint == null
-        ? '$brand ${row.code} · hors catalogue'
+        ? '$brand ${row.code} · hors nuancier'
         : joinShown([paint.label, paint.shownName], ' · ');
     return Material(
       color: selected ? AppColors.background : AppColors.surface,

@@ -12,7 +12,7 @@ import '../../core/widgets/screen_header.dart';
 import '../../core/widgets/text_input_dialog.dart';
 import 'catalog_repository.dart';
 
-/// "Gérer le catalogue": rename or delete whole brands and ranges.
+/// "Gérer le nuancier": rename or delete whole brands and ranges.
 class CatalogManageScreen extends ConsumerStatefulWidget {
   const CatalogManageScreen({super.key});
 
@@ -47,7 +47,7 @@ class _Counts {
         : '';
     return '${plural(paints, 'référence')} '
         '${paints > 1 ? 'seront supprimées' : 'sera supprimée'} '
-        'du catalogue$stock.';
+        'du nuancier$stock.';
   }
 }
 
@@ -164,7 +164,7 @@ class _CatalogManageScreenState extends ConsumerState<CatalogManageScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            const ScreenHeader(title: 'Gérer le catalogue'),
+            const ScreenHeader(title: 'Gérer le nuancier'),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(
@@ -209,7 +209,7 @@ class _CatalogManageScreenState extends ConsumerState<CatalogManageScreen> {
                             : 'Gammes ${selected.name}',
                         footer: const Text(
                           'Une nouvelle gamme se crée en ajoutant une '
-                          'référence dans le catalogue.',
+                          'référence dans le nuancier.',
                           style: TextStyle(
                             fontSize: 13,
                             color: AppColors.textSecondary,

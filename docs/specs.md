@@ -3,7 +3,8 @@
 Nov 29, 2026 · @Eric · mise à jour le 10 déc. 2026 (ménage : texte périmé retiré ; modèle de données et avancement tenus dans `CLAUDE.md`)
 
 Specs détaillées à part : `docs/specs_lecture_auto.md` (brique 7, notice en saisie guidée),
-`docs/specs_variantes.md` (brique 9, variantes de schéma) et `docs/ergonomie.md` (retouches après la V1, dont le
+`docs/specs_decalques.md` (brique 10, décalcomanies, faite avant la 9), `docs/specs_variantes.md` (brique 9,
+variantes de schéma) et `docs/ergonomie.md` (retouches après la V1, dont le
 planning). Plan de développement, avancement et modèle de données : `CLAUDE.md`.
 
 ## Contexte et cadre

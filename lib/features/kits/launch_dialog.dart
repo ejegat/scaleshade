@@ -129,7 +129,7 @@ class _MissingRow extends StatelessWidget {
         ? 'pas encore posée'
         : 'sert dès l’étape ${missing.firstStep}';
     final note = paint == null
-        ? 'pas dans le catalogue : à trouver vous-même'
+        ? 'pas dans le nuancier : à trouver vous-même'
         : null;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),

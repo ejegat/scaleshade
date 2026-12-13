@@ -204,7 +204,7 @@ class _NeedsScreenState extends ConsumerState<NeedsScreen> {
                     ],
                     if (_filter == _Filter.all &&
                         needs.unlinked.isNotEmpty) ...[
-                      section('À relier au catalogue'),
+                      section('À relier au nuancier'),
                       for (final r in needs.unlinked)
                         _infoRow(r, toPalette: true),
                     ],

@@ -200,7 +200,7 @@ class _AddNeedDialogState extends ConsumerState<_AddNeedDialog> {
                   child: Text(
                     query.isEmpty
                         ? 'Tapez le code ou le nom de la peinture.'
-                        : 'Aucune peinture du catalogue ne correspond.',
+                        : 'Aucune peinture du nuancier ne correspond.',
                     style: TextStyle(color: context.nuancier.mutedText),
                   ),
                 )

@@ -44,7 +44,8 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
 ## Notice : saisie guidée (détail : `docs/specs_lecture_auto.md`)
 
 - Pas de pose automatique des couleurs (moins de 10 % de détections justes) ; restent la lecture des numéros
-  d'étape (zones proposées) et du tableau des couleurs (→ pastilles). Décalcomanies ignorées en V1.
+  d'étape (zones proposées) et du tableau des couleurs (→ pastilles). Décalcomanies : gérées en brique 10
+  (voir « Décalcomanies » ci-dessous).
 - Revell : couleur = lettre dans un drapeau ; tableau lettre → code (dernier nombre de la 1re ligne du bloc) ;
   étape = chiffre détouré dans un cadre ; pièces en numéro simple.
 - Une pose = une pièce dans une étape, avec une ou plusieurs couleurs (« peinte » par couleur). Marques de couleur
@@ -108,12 +109,33 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
 
 ## Variantes de schéma (détail : `docs/specs_variantes.md`)
 
-- Une variante n'enregistre que des **écarts** par rapport à l'original : **remplacer** une pastille ou
-  **scinder** une couleur de pose. 4 variantes au plus. Un seul **schéma actif** (`Kits.activeVariantId`, null =
-  original) affiché partout, sans rappel de l'ancien code.
-- Une seule fonction `resolveScheme(kitId, variantId?)` pour tout écran qui montre une couleur.
-- À confirmer au début de la 9a : `baseScheme` (variante partant d'un schéma A/B/C), variante = couleur demandée,
-  pastilles scindées numérotées 5a, 5b.
+- Une variante n'enregistre que des **écarts** par rapport à l'original. Parcours en deux temps : écran
+  **Correspondance** (une ligne par couleur de l'original : inchangée, un vers un appliqué d'office, un vers
+  plusieurs « à répartir »), puis **passage guidé** dans l'écran Pastilles en mode variante (seulement les pièces à
+  répartir) ; **retouche libre** de toute pose, y compris une pose « Aucune ». 4 variantes au plus. Un seul
+  **schéma actif** (`Kits.activeVariantId`, null = original) affiché partout, sans rappel de l'ancien code.
+- Une seule fonction `resolveScheme(kitId, variantId?)` pour tout écran qui montre une couleur ; tant qu'une couleur
+  n'est pas répartie, les besoins comptent toutes ses cibles.
+- Une variante part d'un schéma A/B/C (`baseScheme`) ; elle change la couleur demandée, le pot est proposé comme pour
+  l'original ; cibles numérotées 5a, 5b, couleurs ajoutées `V1`. Un calque de notes par variante.
+- Brique 9 faite **après** la brique 10 (décalques) ; la 9a reprend le §7 de `docs/specs_decalques.md`.
+
+## Décalcomanies (détail : `docs/specs_decalques.md`, brique 10, avant les variantes)
+
+- Suivi **au décalque près** (à poser, posé, abîmé), posés dans les étapes avec l'outil « Décal » (planche +
+  numéro + toucher du repère) et sur la **page de marquage final** (page marquée au découpage, avec son schéma,
+  devenue une étape à part après le montage). Un numéro repris sur la page finale est **relié** à sa pose d'étape,
+  jamais compté deux fois. Pas de déclaration préalable : un décalque naît à sa première pose.
+- Un décalque se pose toujours après la peinture de son étape ; séance « vernis brillant → décalques → vernis mat »
+  par étape, **regroupement en option** (désactivé par défaut).
+- Planche de la boîte créée d'office ; **planche du commerce** dans le Stock, catégorie **Décalques** (à côté de
+  Peintures et Consommables, pas d'entrée dans le rail), neuve, entamée ou épuisée, affectée à **une seule
+  maquette** au plus.
+- Repère d'un décalque sur la notice : **losange** encre avec le numéro (les pastilles restent rondes).
+- Vernis brillant, vernis mat et assouplissant : **besoins génériques** (n'importe quel consommable de ce type en
+  stock suffit ; sinon « Assouplissant (au choix) » à acheter).
+- Décalque abîmé : remplacer (autre planche), **peindre à la place** (sélecteur de couleurs → besoin de couleur
+  ordinaire, peint dans la séance décalques) ou ignorer.
 
 ## Après la V1
 
@@ -131,7 +153,8 @@ Technique de peinture, peindre une pièce que la notice ne peint pas, scan des c
   d'entrée du rail.
 - Version en bas du rail : « v1.0.0 · N » et date du build (`lib/core/app_info.dart`, `appBuild` + 1 par lot
   livré, reporté dans `pubspec.yaml` ; date par `--dart-define=BUILD_DATE`, « dev » sinon).
-- Rail fait maison de 112 px, regroupé par famille : « Maquettes » (En cours, Réserve) puis « Peintures » (Stock,
-  Catalogue, Achats, Commandé), Apprentissage en bas. Sélection : trait orange de 3 px à gauche, icône et libellé
-  blancs. Réserve = boîtes pas commencées (« + Maquette » seulement là) ; En cours = en préparation et en cours,
+- Rail fait maison de 112 px, regroupé par famille : « Maquettes » (En cours, Réserve) puis « Atelier » (Stock,
+  Nuancier, Achats, Commandé ; lot 13, avant : « Peintures » et « Catalogue »), Apprentissage en bas. Sélection : trait orange de 3 px à gauche, icône et libellé
+  blancs. Le groupe s'appelle « Atelier » car le Stock range aussi consommables et décalques ; l'écran
+  « Nuancier » est la base des références de peinture (sans lien avec le style « Nuancier » de la charte). Réserve = boîtes pas commencées (« + Maquette » seulement là) ; En cours = en préparation et en cours,
   terminées dans un onglet. « Réserve » (boîtes) ne se confond pas avec le stock (peintures).

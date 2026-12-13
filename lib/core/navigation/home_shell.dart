@@ -66,7 +66,7 @@ const _groups = [
       KitsScreen(scope: KitsScope.stash),
     ),
   ]),
-  _Group('Peintures', [
+  _Group('Atelier', [
     _Section(
       'Stock',
       Icons.format_color_fill_outlined,
@@ -74,7 +74,7 @@ const _groups = [
       StockScreen(),
     ),
     _Section(
-      'Catalogue',
+      'Nuancier',
       Icons.palette_outlined,
       Icons.palette,
       CatalogScreen(),

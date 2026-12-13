@@ -196,8 +196,8 @@ class _SwatchDialogState extends ConsumerState<_SwatchDialog> {
                 _CandidateTile(
                   title: 'Code seul : ${_code.text.trim().toUpperCase()}',
                   subtitle: candidates.isEmpty
-                      ? 'Aucune peinture de ce code dans le catalogue'
-                      : 'Sans peinture du catalogue',
+                      ? 'Aucune peinture de ce code dans le nuancier'
+                      : 'Sans peinture du nuancier',
                   selected: selected == null,
                   onTap: () => setState(() => _pick = _codeOnly),
                 ),
@@ -206,7 +206,7 @@ class _SwatchDialogState extends ConsumerState<_SwatchDialog> {
                   child: UnderlineButton(
                     onPressed: _addPaint,
                     icon: Icons.add,
-                    label: 'Référence absente ? L’ajouter au catalogue',
+                    label: 'Référence absente ? L’ajouter au nuancier',
                   ),
                 ),
                 const SizedBox(height: 8),

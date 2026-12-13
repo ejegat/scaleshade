@@ -289,7 +289,7 @@ class _Missing extends ConsumerWidget {
                   child: Text(
                     '${unlinked.length == 1 ? 'Code sans peinture' : 'Codes sans peinture'} : '
                     '${unlinked.map((r) => r.swatch.manualCode).join(', ')} · '
-                    'à lier au catalogue',
+                    'à lier au nuancier',
                     style: const TextStyle(color: AppColors.textSecondary),
                   ),
                 ),

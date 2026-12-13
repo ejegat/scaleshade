@@ -17,7 +17,7 @@ Quand un fichier `_lot` existe, il remplace la maquette d'origine du même écra
 - Pastille = cercle numéroté de la teinte de la peinture. Pastille pré-placée à vérifier = contour pointillé orange.
 - Navigation principale (lot 9, dessin : rail de `docs/screens/Etabli_lot10.dc.html`) : rail vertical sombre
   à gauche, 112 px, regroupé par famille. Logo ; petit titre gris « Maquettes » (non cliquable) : En cours,
-  Réserve ; trait fin de 1 px ; « Peintures » : Stock, Catalogue, Achats, Commandé (chiffre en attente en haut à
+  Réserve ; trait fin de 1 px ; « Atelier » : Stock, Nuancier, Achats, Commandé (chiffre en attente en haut à
   droite de l'icône) ; espace ; trait fin ; Apprentissage ; version et date du build. Entrée choisie : trait
   orange de 3 px sur le bord gauche, icône et libellé blancs (pas de fond arrondi) ; les autres en gris clair.
   Entrées de 60 px (toucher ≥ 44 px) ; le rail tient sans défiler en 1280 × 800 (environ 605 px) et défile
@@ -70,7 +70,7 @@ Construits selon la charte ci-dessus, validés avec Eric sur la tablette, au sty
 | --- | --- | --- |
 | En cours, Réserve | 2, lot 9 | même écran de liste pour les deux entrées du rail. **En cours** : maquettes commencées, onglets Commencées (en préparation et en cours, par défaut), En préparation, Terminées, avec leur nombre ; « Gérer les marques ». **Réserve** : boîtes pas commencées, recherche seule, « + Maquette » (on ajoute une maquette à l'achat de la boîte) ; préparer une boîte la fait passer dans En cours. Statut de chaque maquette en étiquette (icône + trait, « En réserve » pour une boîte pas commencée) ; toucher une maquette ouvre sa notice, ou son établi si elle est en cours |
 | Marques de maquettes | 2 | liste modifiable des fabricants de boîtes (« Gérer les marques ») |
-| Catalogue | 1, 5 | références par marque et gamme, correspondances perso (colonne « Corresp. ») |
+| Nuancier (ex-Catalogue, lot 13) | 1, 5 | références de peinture par marque et gamme, correspondances perso (colonne « Corresp. ») |
 | Gérer le catalogue | 1 | ajout, modification, suppression de marques, gammes et références |
 | Recadrer la page | 3, 7a | recadrage d'une page de notice ; « Photo de biais » redresse une photo prise de travers |
 | Tableau des couleurs | 7b | ouvert depuis la section « Couleurs de la notice » de l'écran 2 : tableau sur sa page à gauche, lignes lues à droite (« à vérifier » en pointillé orange), valider, corriger, ajouter |
@@ -78,7 +78,23 @@ Construits selon la charte ci-dessus, validés avec Eric sur la tablette, au sty
 | Apprentissage | ergonomie lot 2 | `Apprentissage_lot2` : pages prêtes par maquette et au total, notices complètes, « Exporter N pages (.zip) » |
 | Pièces | 7c | onglet de la préparation : numérotation « Par grappe » ou « Numéro simple » ; ligne d'ajout d'une grappe (lettre suivante proposée, nombre de pièces, exemplaires) ; liste des grappes ; à droite, grille des pièces (inutilisée barrée, retirer, ajouter) |
 
-À venir : écran Schémas (brique 9, `docs/specs_variantes.md`).
+## Écrans des décalcomanies (brique 10, à construire)
+
+Maquettes : https://claude.ai/artifact/2z2bEh2Z5CW3S8cfsE7Eny ; balisage dans `screens/*_decal.dc.html`.
+Spec : `docs/specs_decalques.md`. Repère décalque = losange encre avec le numéro (les pastilles restent rondes).
+
+| Fichier | Écran | Contenu clé |
+| --- | --- | --- |
+| Pastilles_decal | Écran 4, outil Décal | outils Peinture \| Pièce \| Étape \| Décal \| Notes ; planche (Boîte, planche du commerce) et schéma (Tous, A, B) en onglets ; numéro + pavé (lettre pour `14a`) ; bandeau « Touchez le repère imprimé… » ; décalques listés à part dans « Dans cette étape » |
+| PageMarquage_decal | Écran 4 sur la page de marquage | « Marquage final (B) » ; décalques reliés grisés « posé ét. 5 » ; dialogue « Relier à l'étape 5 » / « Nouvelle pose » ; compte reliés / propres à la page ; « Page vérifiée » |
+| Decoupage_decal | Écran 2b | « Cette page » : Étapes \| Page de marquage \| Autre ; schéma de la page ; liste des pages de marquage |
+| Etape_decal | Écran 7 | 3e temps « Décalques » : vernis brillant passé, une case par décalque (toucher = posé, appui long = abîmé), « abîmé → Cartograf 7 », vernis mat |
+| Abime_decal | Dialogue « abîmé » | Remplacer par \| Peindre à la place \| Ignorer ; couleurs de la palette cochées + « Nouvelle couleur » ; pots (en stock, manquant → achats, équivalent) ; « Tracer le dessin (Notes) » |
+| Planning_decal | Écran 5 | filtre « Décalques », case « MF (B) » après le montage, repère décalque dans les cases, interrupteur « Regrouper les décalques » ; panneau du marquage final (séance en 3 temps, « manque assouplissant ») ; « À prévoir » |
+| Planches_decal | Stock, catégorie Décalques (pas d'entrée à part dans le rail) | filtre Catégorie : Peintures \| Consommables \| Décalques ; liste Toutes \| En stock \| Affectées, état neuve / entamée / épuisée / à acheter ; fiche : état, maquette, notice de marquage, « Affecter à une maquette » |
+| FicheAchats_decal | Fiche maquette, achats, consommable | section Décalques de la fiche (planches, besoins génériques) ; ligne « Assouplissant (au choix) » et XF-2 du décalque 21 dans les achats ; champ Type d'un consommable |
+
+À venir ensuite : écran Schémas (brique 9, `docs/specs_variantes.md`).
 
 ## Enchaînements
 

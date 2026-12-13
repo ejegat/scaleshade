@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Découpage — page de marquage</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1E2226}a:hover{color:#000}
+</style>
+</helmet>
+<div style="width: 1280px; height: 800px; display: flex; flex-direction: column; background: #F4F2EE; font-family: Inter, sans-serif; color: #1E2226; overflow: hidden">
+  <header style="height: 88px; flex: none; background: #FFFFFF; border-bottom: 1px solid #E4E0DA; display: flex; align-items: center; padding: 0 32px; gap: 24px">
+    <a href="#" aria-label="Retour" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <div style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+      <span style="font-size: 13px; color: #5F6368">Tamiya · 1/48</span>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 22px">Supermarine Spitfire Mk.I</span>
+    </div>
+    <nav aria-label="Préparation" style="display: flex; gap: 18px; font-size: 14px; color: #5F6368">
+      <span>1 Fiche</span><span>2 Notice ✓</span><span>3 Couleurs ✓</span><span>4 Pièces ✓</span>
+      <span style="color: #1E2226; font-weight: 600; padding-bottom: 4px; border-bottom: 3px solid #1E2226">5 Étapes</span>
+      <span>6 Pastilles</span><span>7 Palette et bilan</span><span>8 Besoins</span>
+    </nav>
+  </header>
+
+  <div style="flex: 1; display: flex; min-height: 0">
+    <nav aria-label="Pages" style="width: 132px; flex: none; padding: 16px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; overflow: hidden">
+      <div style="font-size: 12px; color: #5F6368">Pages</div>
+      <a href="#" style="text-decoration: none; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F6368"><span style="height: 120px; background: #FFFFFF; border: 1px solid #E4E0DA; border-radius: 4px"></span>p. 10 · ét. 12–13</a>
+      <a href="#" style="text-decoration: none; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F6368"><span style="height: 120px; background: #FFFFFF; border: 1px solid #E4E0DA; border-radius: 4px"></span>p. 11 · ét. 14</a>
+      <a href="#" aria-current="page" style="text-decoration: none; display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600"><span style="height: 120px; background: #FFFFFF; border: 2px solid #1E2226; border-radius: 4px"></span>p. 12 · marquage B</a>
+      <a href="#" style="text-decoration: none; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #5F6368"><span style="height: 120px; background: #FFFFFF; border: 1px solid #E4E0DA; border-radius: 4px"></span>p. 13 · marquage A</a>
+    </nav>
+
+    <section style="flex: 1; min-width: 0; padding: 16px 12px; display: flex; flex-direction: column; gap: 12px">
+      <div style="flex: 1; position: relative; background: #FFFFFF; border: 1px solid #E4E0DA; border-radius: 4px; overflow: hidden">
+        <div data-picture-slot style="position: absolute; inset: 0; background: repeating-linear-gradient(45deg, #FAF9F7 0 12px, #F1EEEA 12px 24px); display: flex; align-items: center; justify-content: center; color: #8A8F94; font-size: 14px">Page 12 · marquage du schéma B</div>
+        <div aria-hidden="true" style="position: absolute; left: 24px; top: 24px; right: 24px; bottom: 24px; border: 2px solid #1E2226; border-radius: 4px"></div>
+        <span style="position: absolute; left: 24px; top: 24px; height: 30px; padding: 0 10px; background: #1E2226; color: #FFFFFF; font-size: 14px; font-weight: 600; display: flex; align-items: center; border-radius: 0 0 4px 0">Marquage final (B)</span>
+      </div>
+      <div style="height: 44px; flex: none; display: flex; align-items: center; padding: 0 16px; background: #FFFFFF; border: 1px solid #E4E0DA; border-radius: 4px; font-size: 14px; color: #3C4043">Une page de marquage n'a pas de zones d'étape : la page entière devient une étape à part, rangée après le montage.</div>
+    </section>
+
+    <aside style="width: 340px; flex: none; background: #FFFFFF; border-left: 1px solid #E4E0DA; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="font-size: 12px; color: #5F6368">Cette page</div>
+        <div style="display: flex; gap: 20px; font-size: 16px">
+          <span style="color: #5F6368; padding-bottom: 6px">Étapes</span>
+          <span style="font-weight: 600; padding-bottom: 6px; border-bottom: 3px solid #1E2226">Page de marquage</span>
+          <span style="color: #5F6368; padding-bottom: 6px">Autre</span>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="font-size: 12px; color: #5F6368">Schéma de la page</div>
+        <div style="display: flex; gap: 20px; font-size: 16px">
+          <span style="color: #5F6368; padding-bottom: 6px">A</span>
+          <span style="font-weight: 600; padding-bottom: 6px; border-bottom: 3px solid #1E2226">B</span>
+          <span style="color: #5F6368; padding-bottom: 6px">C</span>
+          <span style="color: #5F6368; padding-bottom: 6px">Tous</span>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.4">
+        <div style="font-size: 12px; color: #5F6368">Ce que ça change</div>
+        <span>Elle devient l'étape « Marquage final (B) », après l'étape 14.</span>
+        <span>On y pose les décalques avec l'outil Décal ; un numéro déjà posé dans une étape s'y relie.</span>
+        <span style="color: #5F6368">Seule la page du schéma actif apparaît à l'établi.</span>
+      </div>
+      <div style="height: 1px; background: #E4E0DA"></div>
+      <div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px">
+        <div style="font-size: 12px; color: #5F6368">Pages de marquage de la notice</div>
+        <div style="display: flex; justify-content: space-between; min-height: 36px; align-items: center"><span>Page 12</span><span>schéma B</span></div>
+        <div style="display: flex; justify-content: space-between; min-height: 36px; align-items: center"><span>Page 13</span><span>schéma A</span></div>
+      </div>
+      <div style="flex: 1"></div>
+      <button style="height: 52px; border: none; border-radius: 4px; background: #1E2226; color: #FFFFFF; font: 600 15px Inter, sans-serif; box-shadow: inset 6px 0 0 #C4561F">Valider le découpage</button>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

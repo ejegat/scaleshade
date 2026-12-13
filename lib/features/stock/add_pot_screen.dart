@@ -375,7 +375,7 @@ class _ReferencePanel extends StatelessWidget {
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
                       child: Text(
-                        'Aucune référence de cette marque dans le catalogue.',
+                        'Aucune référence de cette marque dans le nuancier.',
                         style: TextStyle(color: AppColors.textSecondary),
                       ),
                     ),
@@ -397,7 +397,7 @@ class _ReferencePanel extends StatelessWidget {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: UnderlineButton(
-                      label: 'Référence absente ? L’ajouter au catalogue',
+                      label: 'Référence absente ? L’ajouter au nuancier',
                       icon: Icons.add,
                       onPressed: onAddPaint,
                     ),
