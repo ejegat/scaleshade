@@ -179,12 +179,12 @@ Anciens widgets : `PillButton` pour interrupteurs et choix dans une ligne seulem
 | 0 à 8 | Socle, catalogue et stock, maquettes, notice, découpage, palette, établi, lecture guidée (7a–7e), achats (8.1–8.4) | validées |
 | Ergonomie | lots 1 à 13 (liste : `docs/ergonomie.md`) ; lot 13 : rail « Atelier », « Catalogue » devenu « Nuancier » | validés, build 17 (13/12/2026) |
 | Catalogue | catalogue complet (2 489 peintures, Revell et Citadel compris), pastilles reliées au catalogue | livré (migrations 29 à 31), build 16 |
-| 10 | Décalcomanies (10a à 10d) | 10a livrée (données, planche de la boîte, pages de marquage au découpage ; migration 32, build 18) ; 10b à 10d à faire |
+| 10 | Décalcomanies (10a à 10d) | 10a livrée (données, planche de la boîte, pages de marquage au découpage ; migration 32, build 18) ; 10b livrée (outil Décal, marquage final relié aux étapes ; build 19) ; 10c, 10d à faire |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire, après la 10 |
 
 Suite, dans l'ordre convenu :
-1. **Brique 10** : décalcomanies (`docs/specs_decalques.md`, validée le 12/12/2026) ; 10a faite, suite : 10b (outil
-   Décal dans l'écran Pastilles), 10c, 10d.
+1. **Brique 10** : décalcomanies (`docs/specs_decalques.md`, validée le 12/12/2026) ; 10a et 10b faites, suite : 10c
+   (établi et marquage final : cases, abîmé, séances), 10d.
 2. **Brique 9** : variantes (9a, 9b, 9c), spec validée le 12/12/2026 ; la 9a reprend le §7 des décalques.
 3. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**
    marques et pièces dans l'écran de pose.

@@ -8,6 +8,8 @@ import '../../core/widgets/swatch_dot.dart';
 import '../../core/widgets/zoom_scope.dart';
 import '../manual/annotations.dart';
 import '../manual/notes.dart';
+import 'decal_keypad.dart';
+import 'decal_repository.dart';
 import 'placement_repository.dart';
 
 /// Number and colour of a palette swatch, as drawn on the page.
@@ -16,6 +18,10 @@ typedef SwatchLook = ({int number, int? color});
 /// A step reference as drawn on the page (ergonomics lot 7): « ↩ 8 », and
 /// whether it is to check (the step taken up no longer comes before).
 typedef StepLinkLook = ({StepLink link, String label, bool toCheck});
+
+/// A decal placement as drawn on the page (brick 10b): its diamond, and
+/// « posé ét. 5 » for a marker of a marking page linked to a step.
+typedef DecalLook = ({PlacedDecal decal, String? note});
 
 /// The part of a manual page covered by one step (its zone), with the
 /// parts placed on it and their colours, and the colour marks boxed on it.
@@ -40,6 +46,9 @@ class StepPageView extends StatelessWidget {
     this.onTapMark,
     this.links = const [],
     this.onTapLink,
+    this.decals = const [],
+    this.onTapDecal,
+    this.highlightedDecalId,
     this.strokes = const [],
     this.notes,
     this.highlightedId,
@@ -79,6 +88,14 @@ class StepPageView extends StatelessWidget {
   /// their « ↩ 8 » keeps its size on screen.
   final List<StepLinkLook> links;
   final ValueChanged<StepLink>? onTapLink;
+
+  /// Decals of this step on this page: their box follows the page, their
+  /// diamond keeps its size on screen.
+  final List<DecalLook> decals;
+  final ValueChanged<PlacedDecal>? onTapDecal;
+
+  /// Decal placement being moved.
+  final int? highlightedDecalId;
 
   /// Smaller, half-transparent placed parts, so the printed page stays
   /// readable while Eric enters the step (placement screen).
@@ -169,6 +186,18 @@ class StepPageView extends StatelessWidget {
             onTap: onTapLink == null ? null : () => onTapLink!(look.link),
           ),
         ),
+      for (final look in decals)
+        _LinkFrame.positionedBox(
+          box: look.decal.box,
+          size: size,
+          child: _LinkFrame(
+            colour: look.decal.linked
+                ? AppColors.textSecondary
+                : AppColors.text,
+            highlighted: look.decal.id == highlightedDecalId,
+            onTap: onTapDecal == null ? null : () => onTapDecal!(look.decal),
+          ),
+        ),
       // Placed parts keep their size on screen whatever the zoom: only
       // their anchor follows the page (counter-scale 1 / zoom).
       Positioned.fill(
@@ -184,6 +213,14 @@ class StepPageView extends StatelessWidget {
         Positioned.fill(
           child: Builder(
             builder: (context) => _linkBadges(size, 1 / ZoomScope.of(context)),
+          ),
+        ),
+      // Decal diamonds too.
+      if (decals.isNotEmpty)
+        Positioned.fill(
+          child: Builder(
+            builder: (context) =>
+                _decalBadges(size, (compact ? 0.8 : 1) / ZoomScope.of(context)),
           ),
         ),
     ];
@@ -264,6 +301,48 @@ class StepPageView extends StatelessWidget {
               ),
             ),
           ),
+      ],
+    );
+  }
+
+  /// The diamonds of the decals, at [scale] of their full size, above the
+  /// top right corner of their box (as « ↩ 8 »).
+  Widget _decalBadges(Size size, double scale) {
+    final zoneRect = Rect.fromLTWH(
+      zone.left * size.width,
+      zone.top * size.height,
+      zone.width * size.width,
+      zone.height * size.height,
+    );
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        for (final look in decals)
+          if (_DecalBadge.sizeOf(look) * scale case final badge)
+            Positioned.fromRect(
+              rect:
+                  linkBadgeOrigin(
+                    box: Rect.fromLTWH(
+                      look.decal.placement.left * size.width,
+                      look.decal.placement.top * size.height,
+                      look.decal.placement.width * size.width,
+                      look.decal.placement.height * size.height,
+                    ),
+                    visible: zoneRect,
+                    badge: badge,
+                  ) &
+                  badge,
+              child: FittedBox(
+                fit: BoxFit.fill,
+                child: _DecalBadge(
+                  look: look,
+                  highlighted: look.decal.id == highlightedDecalId,
+                  onTap: onTapDecal == null
+                      ? null
+                      : () => onTapDecal!(look.decal),
+                ),
+              ),
+            ),
       ],
     );
   }
@@ -742,9 +821,28 @@ class _MarkBox extends StatelessWidget {
 /// Box of a step reference (ergonomics lot 7): an ink outline at the scale
 /// of the page, around the printed circled number.
 class _LinkFrame extends StatelessWidget {
-  const _LinkFrame({required this.onTap, this.highlighted = false});
+  const _LinkFrame({
+    required this.onTap,
+    this.highlighted = false,
+    this.colour = AppColors.text,
+  });
 
   static const double margin = 8;
+
+  /// Positions a frame around [box] (fractions of the page).
+  static Widget positionedBox({
+    required ({double left, double top, double width, double height}) box,
+    required Size size,
+    required _LinkFrame child,
+  }) {
+    return Positioned(
+      left: box.left * size.width - margin,
+      top: box.top * size.height - margin,
+      width: box.width * size.width + 2 * margin,
+      height: box.height * size.height + 2 * margin,
+      child: child,
+    );
+  }
 
   static Widget positioned({
     required StepLink link,
@@ -762,6 +860,7 @@ class _LinkFrame extends StatelessWidget {
 
   final VoidCallback? onTap;
   final bool highlighted;
+  final Color colour;
 
   @override
   Widget build(BuildContext context) {
@@ -772,9 +871,7 @@ class _LinkFrame extends StatelessWidget {
         padding: const EdgeInsets.all(margin),
         child: IgnorePointer(
           child: CustomPaint(
-            painter: _OutlinePainter(
-              highlighted ? AppColors.accent : AppColors.text,
-            ),
+            painter: _OutlinePainter(highlighted ? AppColors.accent : colour),
           ),
         ),
       ),
@@ -848,6 +945,71 @@ class _LinkBadge extends StatelessWidget {
                 color: toCheck ? AppColors.toCheckText : AppColors.surface,
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A decal on the page: its diamond, and « posé ét. 5 » beside it for a
+/// marker linked to a step placement (greyed).
+class _DecalBadge extends StatelessWidget {
+  const _DecalBadge({
+    required this.look,
+    required this.highlighted,
+    required this.onTap,
+  });
+
+  static const double diamond = 34;
+  static const double noteWidth = 76;
+
+  static Size sizeOf(DecalLook look) =>
+      Size(diamond + (look.note == null ? 0 : noteWidth), diamond);
+
+  final DecalLook look;
+  final bool highlighted;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = sizeOf(look);
+    return Semantics(
+      button: onTap != null,
+      label:
+          'Décalque ${look.decal.number}'
+          '${look.note == null ? '' : ', ${look.note}'}',
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: SizedBox(
+          width: size.width,
+          height: size.height,
+          child: Row(
+            children: [
+              DecalDiamond(
+                number: look.decal.number,
+                size: diamond,
+                greyed: look.decal.linked,
+                highlighted: highlighted,
+              ),
+              if (look.note case final note?)
+                Container(
+                  width: noteWidth - 4,
+                  margin: const EdgeInsets.only(left: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  color: AppColors.surface.withValues(alpha: 0.9),
+                  child: Text(
+                    note,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ),

@@ -1,7 +1,7 @@
 # markers/ — pages prêtes, écran Apprentissage, export d'entraînement (7e, lot 2)
 
 - `training_boxes.dart` (`kitTraining`, `kitTrainingProvider`, `PageTraining`, `readStepMarkers`) tire les boîtes
-  de la saisie : marques de couleur, repères des pièces posées (`Placements.label*`, `PlacementLabels`), numéros
+  de la saisie : marques de couleur, décalques posés (`decal_marker`, 10b), repères des pièces posées (`Placements.label*`, `PlacementLabels`), numéros
   et cadres d'étape lus dans les zones d'Eric (`stepMarks`, `frames` si Revell, dans `PageReadings`), lignes du
   tableau ; un doublon d'une boîte tracée (même sorte, recouvrement > 50 %) est écarté.
 - Page **prête** = couverte par la saisie (des étapes, toutes vérifiées, chaque pièce posée avec sa boîte, chaque

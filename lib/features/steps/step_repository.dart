@@ -270,6 +270,10 @@ class StepRepository {
       _db.stepLinks,
     )..where((l) => l.stepId.isInQuery(stepIds))).get();
     if (linked.isNotEmpty) return true;
+    final decals = await (_db.select(
+      _db.decalPlacements,
+    )..where((d) => d.stepId.isInQuery(stepIds))).get();
+    if (decals.isNotEmpty) return true;
     final starts =
         await (_db.select(_db.buildSteps)..where(
               (s) => s.kitId.equals(kitId) & s.startsSubassembly.equals(true),
@@ -389,6 +393,10 @@ class StepRepository {
       await (_db.update(_db.colourMarks)
             ..where((m) => m.stepId.equals(other.id)))
           .write(ColourMarksCompanion(stepId: Value(keep.id)));
+      // Decals laid on it too (brick 10).
+      await (_db.update(_db.decalPlacements)
+            ..where((d) => d.stepId.equals(other.id)))
+          .write(DecalPlacementsCompanion(stepId: Value(keep.id)));
       // Colours to paint after the merged step: after the one kept.
       await (_db.update(_db.placementColours)
             ..where((c) => c.paintAfterStepId.equals(other.id)))
@@ -522,6 +530,19 @@ class StepRepository {
                 linkCentre.isBiggerOrEqualValue(at),
           ))
           .write(StepLinksCompanion(stepId: Value(newId)));
+      // Decals too (brick 10), by the centre of their box.
+      final decalCentre = horizontal
+          ? _db.decalPlacements.top +
+                _db.decalPlacements.height / const Constant(2.0)
+          : _db.decalPlacements.left +
+                _db.decalPlacements.width / const Constant(2.0);
+      await (_db.update(_db.decalPlacements)..where(
+            (d) =>
+                d.stepId.equals(step.id) &
+                d.pageId.equals(zone.pageId) &
+                decalCentre.isBiggerOrEqualValue(at),
+          ))
+          .write(DecalPlacementsCompanion(stepId: Value(newId)));
       await setStepVerified(step.id, false);
       ids.insert(ids.indexOf(step.id) + 1, newId);
       await _renumber(step.kitId, ids);

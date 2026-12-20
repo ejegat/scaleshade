@@ -131,6 +131,12 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
   « Marquage final (B) » par schéma, sur **une ou plusieurs pages** (une zone pleine page chacune), rangée après le
   montage et hors de sa numérotation. Une page qui a des zones d'étape est **refusée** (Eric les supprime
   lui-même) ; rien ne se trace sur une page de marquage (outils masqués). Recadrer la page la garde en marquage.
+- Outil Décal (10b, 20/12/2026) : planche (dernière choisie gardée), schéma (Tous par défaut, celui de la page sur
+  une page de marquage), numéro au pavé (touche lettre : `14a`, `14b`…), toucher du repère imprimé, encadré
+  automatiquement. Numéro sans espace, en minuscules (`14A` = `14a`). Sur la page de marquage, un numéro posé dans
+  une étape d'un schéma compatible et pas encore relié propose « Relier à l'étape 5 » (par défaut) ou « Nouvelle
+  pose » ; retirer une pose d'étape retire les repères reliés (annulable). Fusion et coupure d'étape gardent les
+  décalques (coupure : par le centre du cadre).
 - Un décalque se pose toujours après la peinture de son étape ; séance « vernis brillant → décalques → vernis mat »
   par étape, **regroupement en option** (désactivé par défaut).
 - Planche de la boîte créée d'office ; **planche du commerce** dans le Stock, catégorie **Décalques** (à côté de

@@ -5,6 +5,7 @@ import '../../core/database/app_database.dart'
     show
         ColourMark,
         ColourTableRow,
+        DecalSheet,
         Kit,
         ManualPage,
         PaletteSwatch,
@@ -12,6 +13,7 @@ import '../../core/database/app_database.dart'
         PartNumbering,
         PlacementLabel,
         Sprue,
+        StepKind,
         StepLink,
         StepZone;
 import '../../core/database/parts_upkeep.dart' show partLabel;
@@ -37,9 +39,12 @@ import '../palette/palette_repository.dart';
 import '../palette/palette_review.dart';
 import '../parts/parts_repository.dart' show partsRepositoryProvider;
 import '../reading/colour_table_repository.dart';
+import '../steps/marking_steps.dart';
 import '../steps/step_links.dart';
 import '../steps/step_repository.dart';
 import 'colour_selector_dialog.dart';
+import 'decal_keypad.dart';
+import 'decal_repository.dart';
 import 'guided_entry.dart';
 import 'paint_timing.dart';
 import 'part_keypad.dart';
@@ -54,8 +59,10 @@ import '../../core/utils/paint_name.dart';
 /// chosen right after. Tool "Notes" (lot 4): the stylus writes on the page,
 /// with the note tools in a bar laid on it. Tool "Étape" (lot 7): the
 /// number of an earlier step on the pad, then its printed reference: the
-/// step takes up that sub-assembly. "Étape vérifiée" when the step is
-/// complete.
+/// step takes up that sub-assembly. Tool "Décal" (brick 10b): a sheet, the
+/// decal's number on the pad, then its printed marker. The marking pages
+/// come after the assembly steps; there, a decal already laid at a step is
+/// linked to it. "Étape vérifiée" when the step is complete.
 class PlacementScreen extends ConsumerStatefulWidget {
   const PlacementScreen({super.key, required this.kitId});
 
@@ -65,7 +72,7 @@ class PlacementScreen extends ConsumerStatefulWidget {
   ConsumerState<PlacementScreen> createState() => _PlacementScreenState();
 }
 
-enum _Tool { swatch, part, step, notes }
+enum _Tool { swatch, part, step, decal, notes }
 
 /// The part typed on the pad: its name, the declared part when there is
 /// one, and the sprue chosen.
@@ -88,6 +95,10 @@ class _StepView {
     required this.declared,
     required this.stepNumbers,
     required this.links,
+    required this.decals,
+    required this.allDecals,
+    required this.sheets,
+    required this.schemes,
   });
 
   final Kit kit;
@@ -112,6 +123,30 @@ class _StepView {
 
   /// Step references of this step, every page (lot 7).
   final List<StepLink> links;
+
+  /// Decals laid at this step, every page, and in the whole kit (brick 10).
+  final List<PlacedDecal> decals;
+  final List<PlacedDecal> allDecals;
+  final List<DecalSheet> sheets;
+
+  /// Schemes a decal can be laid for (« Tous » aside).
+  final List<String> schemes;
+
+  /// A final marking (brick 10): decals only.
+  bool get marking => step.step.kind == StepKind.marking;
+
+  /// Number of the assembly step where a placement was laid, or null.
+  int? stepNumberOfPlacement(int? placementId) {
+    final placed = allDecals.where((d) => d.id == placementId).firstOrNull;
+    return placed == null ? null : stepNumbers[placed.placement.stepId];
+  }
+
+  /// « posé ét. 5 » for a marker linked to a step placement.
+  String? linkNote(PlacedDecal decal) {
+    if (!decal.linked) return null;
+    final n = stepNumberOfPlacement(decal.linkedTo);
+    return n == null ? 'relié' : 'posé ét. $n';
+  }
 
   /// « ↩ 8 » of a reference, « ↩ ? » when its step is gone.
   String linkLabel(StepLink link) => '↩ ${stepNumbers[link.fromStepId] ?? '?'}';
@@ -194,6 +229,15 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
   /// Number of the step taken up, typed with the "Étape" tool.
   String _stepDigits = '';
 
+  /// Sheet, scheme (null: all) and number of the "Décal" tool; the sheet and
+  /// scheme stay chosen from step to step.
+  int? _sheetId;
+  String? _decalScheme;
+  String _decalDigits = '';
+
+  /// Decal placement waiting for its new point after "Déplacer".
+  PlacedDecal? _movingDecal;
+
   _StepView? _view;
 
   PlacementRepository get _repo => ref.read(placementRepositoryProvider);
@@ -206,6 +250,8 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     _movingLink = null;
     _digits = '';
     _stepDigits = '';
+    _decalDigits = '';
+    _movingDecal = null;
   });
 
   /// Nothing waits for a new point any more.
@@ -213,7 +259,27 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     _moving = null;
     _movingMark = null;
     _movingLink = null;
+    _movingDecal = null;
   }
+
+  DecalRepository get _decals => ref.read(decalRepositoryProvider);
+
+  /// The tool at work: on a marking page, only "Décal" and "Notes" apply.
+  _Tool _toolOf(_StepView view) =>
+      view.marking && _tool != _Tool.notes ? _Tool.decal : _tool;
+
+  /// The sheet of the "Décal" tool: the one chosen, else the first.
+  DecalSheet? _sheetOf(_StepView view) =>
+      view.sheets.where((s) => s.id == _sheetId).firstOrNull ??
+      view.sheets.firstOrNull;
+
+  /// The scheme a decal is laid for: the marking page's, else the one
+  /// chosen when the kit still has it.
+  String? _decalSchemeOf(_StepView view) => view.marking
+      ? view.step.step.scheme
+      : view.schemes.contains(_decalScheme)
+      ? _decalScheme
+      : null;
 
   StepLinkRepository get _links => ref.read(stepLinkRepositoryProvider);
 
@@ -287,16 +353,206 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
       );
       return;
     }
-    switch (_tool) {
+    if (_movingDecal case final decal?) {
+      setState(() => _movingDecal = null);
+      await _decals.updateBox(
+        decal.id,
+        boxAround(at, (width: decal.box.width, height: decal.box.height)),
+      );
+      final store = await ref.read(photoStoreProvider.future);
+      await _decals.boxMarker(decal.id, point.dx, point.dy, store);
+      return;
+    }
+    switch (_toolOf(view)) {
       case _Tool.swatch:
         await _addMark(view, point);
       case _Tool.part:
         await _placeTyped(view, point);
       case _Tool.step:
         await _addLink(view, point);
+      case _Tool.decal:
+        await _placeDecal(view, point);
       case _Tool.notes:
         return;
     }
+  }
+
+  /// Lays the decal typed on the pad at the point touched; its printed
+  /// number is boxed around the touch. On a marking page, a decal already
+  /// laid at a step is linked to it, unless Eric lays another copy.
+  Future<void> _placeDecal(_StepView view, Offset point) async {
+    final number = normalizeDecalNumber(_decalDigits);
+    if (number.isEmpty) {
+      _snack('Tapez d’abord le numéro du décalque, à droite.');
+      return;
+    }
+    final sheetId = _sheetOf(view)?.id ?? await _decals.boxSheetOf(view.kit.id);
+    int? linkTo;
+    if (view.marking) {
+      final candidates = linkCandidates(
+        decals: view.allDecals,
+        assemblyStepIds: view.stepNumbers.keys.toSet(),
+        sheetId: sheetId,
+        number: number,
+        markingScheme: view.step.step.scheme,
+      );
+      if (candidates.firstOrNull case final first?) {
+        final link = await _askLink(
+          number,
+          view.stepNumbers[first.placement.stepId],
+        );
+        if (link == null || !mounted) return;
+        if (link) linkTo = first.id;
+      }
+    }
+    final id = await _decals.placeDecal(
+      kitId: view.kit.id,
+      stepId: view.step.step.id,
+      pageId: view.zone.pageId,
+      sheetId: sheetId,
+      number: number,
+      scheme: _decalSchemeOf(view),
+      linkedPlacementId: linkTo,
+      box: boxAround(
+        (x: point.dx, y: point.dy),
+        (width: decalBoxWidth, height: decalBoxWidth * view.pageRatio),
+      ),
+    );
+    if (mounted) setState(() => _decalDigits = '');
+    final store = await ref.read(photoStoreProvider.future);
+    await _decals.boxMarker(id, point.dx, point.dy, store);
+  }
+
+  /// A decal of a marking page already laid at step [stepNumber]: true to
+  /// link it (counted once), false for another copy, null to cancel.
+  Future<bool?> _askLink(String number, int? stepNumber) {
+    final at = stepNumber == null ? 'une étape' : 'l’étape $stepNumber';
+    return showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Row(
+          children: [
+            DecalDiamond(number: number, size: 40),
+            const SizedBox(width: 12),
+            Expanded(child: Text('Déjà posé à $at')),
+          ],
+        ),
+        content: SizedBox(
+          width: 360,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Le relier évite de le compter deux fois : il reste dans la '
+                'séance de $at.',
+              ),
+              const SizedBox(height: 16),
+              SwatchButton(
+                label: 'Relier à $at',
+                onPressed: () => Navigator.pop(context, true),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 20,
+                children: [
+                  UnderlineButton(
+                    label: 'Nouvelle pose (autre exemplaire)',
+                    onPressed: () => Navigator.pop(context, false),
+                  ),
+                  UnderlineButton(
+                    label: 'Annuler',
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// A decal touched: move it, resize its box, change its scheme, count it
+  /// apart (linked marker), or remove it.
+  Future<void> _tapDecal(PlacedDecal decal) async {
+    final view = _view;
+    if (view == null) return;
+    final scheme = _decalSchemeOf(view);
+    final schemeChange = !view.marking && decal.placement.scheme != scheme;
+    final note = view.linkNote(decal);
+    final action = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(
+          'Décalque ${decal.number} · ${sheetLabel(decal.sheet, view.sheets)}'
+          '${note == null ? '' : ' · $note'}',
+        ),
+        children: [
+          for (final (value, icon, label) in [
+            ('move', Icons.open_with, 'Déplacer le repère'),
+            ('bigger', Icons.zoom_out_map, 'Agrandir le cadre'),
+            ('smaller', Icons.zoom_in_map, 'Réduire le cadre'),
+            if (schemeChange)
+              (
+                'scheme',
+                Icons.swap_horiz,
+                scheme == null
+                    ? 'Passer à « tous schémas »'
+                    : 'Passer au schéma $scheme',
+              ),
+            if (decal.linked)
+              ('unlink', Icons.link_off, 'Compter à part (autre exemplaire)'),
+            ('delete', Icons.delete_outline, 'Retirer le décalque'),
+          ])
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(context, value),
+              child: SizedBox(
+                height: kMinTouchTarget,
+                child: Row(
+                  children: [
+                    Icon(icon),
+                    const SizedBox(width: 16),
+                    Text(label, style: const TextStyle(fontSize: 16)),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    switch (action) {
+      case 'move':
+        setState(() {
+          _stopMoving();
+          _movingDecal = decal;
+        });
+      case 'bigger':
+        await _decals.updateBox(decal.id, scaledBox(decal.box, 1.25));
+      case 'smaller':
+        await _decals.updateBox(decal.id, scaledBox(decal.box, 0.8));
+      case 'scheme':
+        await _decals.setScheme(decal.id, scheme);
+      case 'unlink':
+        await _decals.unlink(decal.id);
+      case 'delete':
+        await _removeDecal(decal);
+    }
+  }
+
+  Future<void> _removeDecal(PlacedDecal decal) async {
+    final removed = await _decals.deletePlacement(decal.id);
+    if (!mounted || removed.isEmpty) return;
+    final linked = removed.length - 1;
+    _snack(
+      linked == 0
+          ? 'Décalque ${decal.number} retiré'
+          : 'Décalque ${decal.number} retiré, avec '
+                '${linked == 1 ? '1 repère relié' : '$linked repères reliés'} '
+                'au marquage final',
+      onUndo: () => _decals.restore(removed),
+    );
   }
 
   /// The step typed on the pad of the "Étape" tool is taken up here: its
@@ -795,11 +1051,17 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     final step = steps[index];
     await ref.read(stepRepositoryProvider).setStepVerified(step.step.id, true);
     if (!mounted) return;
+    final name = step.step.kind == StepKind.marking
+        ? markingName(step.step.scheme)
+        : 'Étape ${step.step.number}';
     if (index < steps.length - 1) {
       _goToStep(index + 1);
-      _snack('Étape ${step.step.number} vérifiée');
+      _snack('$name vérifié${step.step.kind == StepKind.marking ? '' : 'e'}');
     } else {
-      _snack('Étape ${step.step.number} vérifiée : c’était la dernière.');
+      _snack(
+        '$name vérifié${step.step.kind == StepKind.marking ? '' : 'e'} : '
+        'c’était la dernière étape.',
+      );
     }
   }
 
@@ -872,8 +1134,16 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
         .firstOrNull;
     final pages =
         ref.watch(manualPagesProvider(kitId)).value ?? const <ManualPage>[];
-    final steps =
+    final assembly =
         ref.watch(stepsProvider(kitId)).value ?? const <StepWithZones>[];
+    // The final markings come after the assembly steps (brick 10).
+    final steps = [
+      ...assembly,
+      ...?ref.watch(markingStepsProvider(kitId)).value,
+    ];
+    final decals = ref.watch(placedDecalsProvider(kitId)).value ?? const [];
+    final sheets =
+        ref.watch(decalSheetsProvider(kitId)).value ?? const <DecalSheet>[];
     final allSwatches = ref.watch(swatchesProvider(kitId)).value ?? const [];
     final placed = ref.watch(placedPartsProvider(kitId)).value ?? const [];
     final marks = ref.watch(colourMarksProvider(kitId)).value ?? const [];
@@ -922,11 +1192,18 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
             rows: rows,
             sprues: sprues,
             declared: declared,
-            stepNumbers: {for (final s in steps) s.step.id: s.step.number},
+            stepNumbers: {for (final s in assembly) s.step.id: s.step.number},
             links: [
               for (final l in links)
                 if (l.stepId == step.step.id) l,
             ],
+            decals: [
+              for (final d in decals)
+                if (d.placement.stepId == step.step.id) d,
+            ],
+            allDecals: decals,
+            sheets: sheets,
+            schemes: markingSchemes(schemes),
           );
     _view = view;
 
@@ -1044,7 +1321,14 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
               toCheck: isOutOfOrder(l, view.stepNumbers),
             ),
       ],
-      onTapLink: _tool == _Tool.step ? _tapLink : null,
+      onTapLink: _toolOf(view) == _Tool.step ? _tapLink : null,
+      decals: [
+        for (final d in view.decals)
+          if (d.placement.pageId == zone.pageId)
+            (decal: d, note: view.linkNote(d)),
+      ],
+      onTapDecal: _toolOf(view) == _Tool.decal ? _tapDecal : null,
+      highlightedDecalId: _movingDecal?.id,
       highlightedMarkId: _movingMark?.id,
       highlightedLinkId: _movingLink?.id,
       looks: view.looks,
@@ -1064,7 +1348,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
       onTapPart: _editPlaced,
       onTapLabel: _tapOtherReference,
       // With the "Pièce" tool, a touch on a mark places the part.
-      onTapMark: _tool == _Tool.swatch ? _tapMark : null,
+      onTapMark: _toolOf(view) == _Tool.swatch ? _tapMark : null,
     );
   }
 
@@ -1099,7 +1383,9 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
             TextSpan(
               children: [
                 TextSpan(
-                  text: 'Étape ${view.step.step.number}',
+                  text: view.marking
+                      ? markingName(view.step.step.scheme)
+                      : 'Étape ${view.step.step.number}',
                   style: const TextStyle(
                     fontFamily: AppFonts.title,
                     fontSize: 20,
@@ -1108,8 +1394,12 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                 ),
                 TextSpan(
                   text:
-                      ' sur ${steps.length} · page '
-                      '${pageNumbers[view.zone.pageId] ?? '?'}',
+                      '${view.marking
+                          ? view.stepNumbers.isEmpty
+                                ? ''
+                                : ' après l’étape ${view.stepNumbers.length}'
+                          : ' sur ${view.stepNumbers.length}'}'
+                      ' · page ${pageNumbers[view.zone.pageId] ?? '?'}',
                   style: const TextStyle(color: AppColors.textSecondary),
                 ),
               ],
@@ -1123,6 +1413,14 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
           icon: const Icon(Icons.chevron_right),
           tooltip: 'Étape suivante',
         ),
+        if (view.marking) ...[
+          const SizedBox(width: 4),
+          const StatusChip(
+            label: 'Page de marquage',
+            background: AppColors.surface,
+            foreground: AppColors.text,
+          ),
+        ],
         if (view.verified) ...[
           const SizedBox(width: 4),
           const StatusChip(
@@ -1171,18 +1469,36 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
   Widget _hint(_StepView view) {
     final swatch = view.swatches.where((s) => s.id == _swatchId).firstOrNull;
     final typed = _typed(view);
-    final movingText = switch ((_moving, _movingMark, _movingLink)) {
-      (final moving?, _, _) =>
+    final movingText = switch ((
+      _moving,
+      _movingMark,
+      _movingLink,
+      _movingDecal,
+    )) {
+      (final moving?, _, _, _) =>
         'Touchez le nouvel emplacement de la pièce ${moving.partLabel}.',
-      (_, final mark?, _) =>
+      (_, final mark?, _, _) =>
         'Touchez le nouvel emplacement du repère de la couleur '
             '${view.looks[mark.swatchId]?.number ?? ''}.',
-      (_, _, final link?) =>
+      (_, _, final link?, _) =>
         'Touchez le nouvel emplacement du renvoi ${view.linkLabel(link)}.',
+      (_, _, _, final decal?) =>
+        'Touchez le nouvel emplacement du décalque ${decal.number}.',
       _ => null,
     };
     final current = view.step.step.number;
-    final (text, icon, background, colour) = switch ((movingText, _tool)) {
+    final decalNumber = normalizeDecalNumber(_decalDigits);
+    final sheet = _sheetOf(view);
+    final decalScheme = _decalSchemeOf(view);
+    final decalWhere = [
+      if (sheet != null) 'planche ${sheetLabel(sheet, view.sheets)}',
+      if (!view.marking)
+        decalScheme == null ? 'tous schémas' : 'schéma $decalScheme',
+    ].join(', ');
+    final (text, icon, background, colour) = switch ((
+      movingText,
+      _toolOf(view),
+    )) {
       (final moving?, _) => (
         moving,
         Icons.open_with,
@@ -1216,6 +1532,16 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                   'renvoi imprimé sur la page.'
             : 'Touchez le renvoi imprimé de l’étape $_stepDigits sur la page.'
                   '${view.links.isEmpty ? '' : ' Un second renvoi est possible.'}',
+        Icons.touch_app_outlined,
+        AppColors.background,
+        AppColors.textSecondary,
+      ),
+      (null, _Tool.decal) => (
+        decalNumber.isEmpty
+            ? 'Tapez le numéro du décalque à droite, puis touchez son repère '
+                  'imprimé sur la page.'
+            : 'Touchez le repère imprimé du décalque $decalNumber'
+                  '${decalWhere.isEmpty ? '' : ' ($decalWhere)'}.',
         Icons.touch_app_outlined,
         AppColors.background,
         AppColors.textSecondary,
@@ -1264,13 +1590,16 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                   FilterGroup(
                     title: 'Outil',
                     child: FilterTabs<_Tool>(
-                      options: const [
-                        FilterOption(_Tool.swatch, 'Peinture'),
-                        FilterOption(_Tool.part, 'Pièce'),
-                        FilterOption(_Tool.step, 'Étape'),
-                        FilterOption(_Tool.notes, 'Notes'),
+                      options: [
+                        if (!view.marking) ...const [
+                          FilterOption(_Tool.swatch, 'Peinture'),
+                          FilterOption(_Tool.part, 'Pièce'),
+                          FilterOption(_Tool.step, 'Étape'),
+                        ],
+                        const FilterOption(_Tool.decal, 'Décal'),
+                        const FilterOption(_Tool.notes, 'Notes'),
                       ],
-                      selected: _tool,
+                      selected: _toolOf(view),
                       onSelected: (tool) => setState(() {
                         _tool = tool;
                         _stopMoving();
@@ -1279,9 +1608,18 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                       }),
                     ),
                   ),
+                if (view != null && view.marking)
+                  const Text(
+                    'Peinture, Pièce et Étape : sans objet sur une page de '
+                    'marquage.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
                 const SizedBox(height: 16),
                 if (view != null) ...[
-                  if (_tool == _Tool.notes)
+                  if (_toolOf(view) == _Tool.notes && !view.marking)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Text(
@@ -1290,15 +1628,20 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                             ?.copyWith(color: AppColors.textSecondary),
                       ),
                     ),
-                  switch (_tool) {
+                  switch (_toolOf(view)) {
                     _Tool.part => _keypad(view),
                     _Tool.step => _stepKeypad(view),
+                    _Tool.decal => _decalTool(view),
+                    _ when view.marking => const SizedBox.shrink(),
                     _ => _palette(view),
                   },
                   const SizedBox(height: 20),
                   const Divider(),
                   const SizedBox(height: 12),
-                  ..._stepList(view),
+                  if (view.marking)
+                    ..._markingList(view)
+                  else
+                    ..._stepList(view),
                 ],
               ],
             ),
@@ -1340,7 +1683,13 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
                       ),
                       onPressed: () => _verify(steps, stepIndex),
                       icon: const Icon(Icons.check),
-                      label: const Text('Étape vérifiée'),
+                      label: Text(
+                        !view.marking
+                            ? 'Étape vérifiée'
+                            : view.step.zones.length > 1
+                            ? 'Pages vérifiées'
+                            : 'Page vérifiée',
+                      ),
                     ),
                 ],
               ),
@@ -1427,6 +1776,12 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
 
   /// What the step holds, always in view: parts, marks, marks to check.
   Widget _stepSummary(_StepView view) {
+    if (view.marking) {
+      return Text(
+        'Ce marquage : ${plural(view.decals.length, 'décalque')}',
+        style: const TextStyle(fontSize: 14),
+      );
+    }
     final loose = marksWithoutPart(view.marks, view.parts).length;
     return Text.rich(
       TextSpan(
@@ -1434,7 +1789,8 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
           TextSpan(
             text:
                 'Cette étape : ${plural(view.parts.length, 'pièce')}, '
-                '${plural(view.marks.length, 'repère')}',
+                '${plural(view.marks.length, 'repère')}'
+                '${view.decals.isEmpty ? '' : ', ${plural(view.decals.length, 'décalque')}'}',
           ),
           if (loose > 0)
             TextSpan(
@@ -1462,7 +1818,8 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
       const SizedBox(height: 4),
       Text(
         '${plural(parts.length, 'pièce')} · '
-        '${plural(view.marks.length, 'repère')} de couleur',
+        '${plural(view.marks.length, 'repère')} de couleur'
+        '${view.decals.isEmpty ? '' : ' · ${plural(view.decals.length, 'décalque')}'}',
         style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
       ),
       // Ergonomics lot 6: the whole step painted after assembly, or back.
@@ -1500,7 +1857,10 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
           onChanged: (starts) =>
               _links.setStartsSubassembly(view.step.step.id, starts),
         ),
-      if (parts.isEmpty && loose.isEmpty && view.links.isEmpty)
+      if (parts.isEmpty &&
+          loose.isEmpty &&
+          view.links.isEmpty &&
+          view.decals.isEmpty)
         const Padding(
           padding: EdgeInsets.symmetric(vertical: 8),
           child: Text(
@@ -1523,7 +1883,232 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
           toCheck: true,
           onTap: () => _tapMark(m),
         ),
+      // Brick 10b: the decals, apart from the parts.
+      if (view.decals.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Text(
+          'Décalques',
+          style: Theme.of(context).textTheme.labelSmall
+              ?.copyWith(color: AppColors.textSecondary),
+        ),
+        ..._decalRows(view, view.decals),
+      ],
     ];
+  }
+
+  /// The "Décal" tool: sheet, scheme (not on a marking page), number pad.
+  Widget _decalTool(_StepView view) {
+    final sheet = _sheetOf(view);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 24,
+          runSpacing: 8,
+          children: [
+            if (view.sheets.isNotEmpty)
+              FilterGroup(
+                title: 'Planche',
+                child: FilterTabs<int>(
+                  options: [
+                    for (final s in view.sheets)
+                      FilterOption(s.id, sheetLabel(s, view.sheets)),
+                  ],
+                  selected: sheet?.id ?? -1,
+                  onSelected: (id) => setState(() => _sheetId = id),
+                ),
+              ),
+            if (!view.marking)
+              FilterGroup(
+                title: 'Schéma',
+                child: FilterTabs<String?>(
+                  options: [
+                    const FilterOption(null, 'Tous'),
+                    for (final s in view.schemes) FilterOption(s, s),
+                  ],
+                  selected: _decalSchemeOf(view),
+                  onSelected: (s) => setState(() => _decalScheme = s),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        DecalKeypad(
+          number: _decalDigits,
+          status: _decalStatus(view, sheet),
+          onKey: (key) => setState(
+            () => _decalDigits = DecalKeypad.applyKey(_decalDigits, key),
+          ),
+        ),
+        if (!view.marking)
+          const Text(
+            'Les décalques passent après la peinture de l’étape.',
+            style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+          ),
+      ],
+    );
+  }
+
+  /// What the number typed is on its sheet: « nouveau sur la planche »,
+  /// « posé ét. 5 », « déjà posé ».
+  String? _decalStatus(_StepView view, DecalSheet? sheet) {
+    final number = normalizeDecalNumber(_decalDigits);
+    if (number.isEmpty) return null;
+    final same = [
+      for (final d in view.allDecals)
+        if (d.number == number && (sheet == null || d.sheet.id == sheet.id)) d,
+    ];
+    if (same.isEmpty) return 'nouveau sur la planche';
+    final steps = {
+      for (final d in same) ?view.stepNumbers[d.placement.stepId],
+    }.toList()..sort();
+    return steps.isEmpty ? 'déjà posé' : 'posé ét. ${steps.first}';
+  }
+
+  /// The decals of a marking: counted once (linked to a step) or its own.
+  List<Widget> _markingList(_StepView view) {
+    final linked = view.decals.where((d) => d.linked).length;
+    final own = view.decals.length - linked;
+    final pages = view.step.zones.length > 1 ? 'ces pages' : 'cette page';
+    Widget line(String label, int value) => SizedBox(
+      height: 36,
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: const TextStyle(fontSize: 14))),
+          Text(
+            '$value',
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+    return [
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Sur $pages',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+          Text(plural(view.decals.length, 'décalque')),
+        ],
+      ),
+      const SizedBox(height: 4),
+      line('Reliés à une étape', linked),
+      line('Propres au marquage final', own),
+      const SizedBox(height: 4),
+      Text(
+        own == 0
+            ? 'Rien à poser au marquage final pour l’instant.'
+            : 'La séance du marquage final ne listera que '
+                  '${own == 1 ? 'le décalque propre' : 'les $own décalques propres'} '
+                  'à $pages.',
+        style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+      ),
+      if (view.decals.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        ..._decalRows(view, view.decals),
+      ],
+    ];
+  }
+
+  /// One line per decal (sheet, number, scheme), « ×2 » for several
+  /// copies; touched: its marker's actions; « Retirer » takes one off.
+  List<Widget> _decalRows(_StepView view, List<PlacedDecal> decals) {
+    final groups = <String, List<PlacedDecal>>{};
+    for (final d in decals) {
+      final note = view.linkNote(d);
+      groups
+          .putIfAbsent(
+            '${d.sheet.id}|${d.number}|${d.placement.scheme}|$note',
+            () => [],
+          )
+          .add(d);
+    }
+    final ordered = groups.values.toList()
+      ..sort((a, b) {
+        final bySheet = a.first.sheet.id.compareTo(b.first.sheet.id);
+        return bySheet != 0
+            ? bySheet
+            : compareDecalNumbers(a.first.number, b.first.number);
+      });
+    return [
+      for (final group in ordered)
+        _DecalRow(
+          number: group.first.number,
+          title: [
+            sheetLabel(group.first.sheet, view.sheets),
+            if (!view.marking)
+              group.first.placement.scheme == null
+                  ? 'tous schémas'
+                  : 'schéma ${group.first.placement.scheme}',
+            ?view.linkNote(group.first),
+            if (group.length > 1) '×${group.length}',
+          ].join(' · '),
+          greyed: group.first.linked,
+          onTap: () => _tapDecal(group.first),
+          onRemove: () => _removeDecal(group.last),
+        ),
+    ];
+  }
+}
+
+/// A decal in the step's list: diamond, « Boîte · schéma B · ×2 » and
+/// « Retirer ».
+class _DecalRow extends StatelessWidget {
+  const _DecalRow({
+    required this.number,
+    required this.title,
+    required this.greyed,
+    required this.onTap,
+    required this.onRemove,
+  });
+
+  final String number;
+  final String title;
+  final bool greyed;
+  final VoidCallback onTap;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(4),
+            onTap: onTap,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: kMinTouchTarget),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              child: Row(
+                children: [
+                  DecalDiamond(number: number, size: 32, greyed: greyed),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: greyed
+                            ? AppColors.textSecondary
+                            : AppColors.text,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        UnderlineButton(onPressed: onRemove, label: 'Retirer'),
+      ],
+    );
   }
 }
 

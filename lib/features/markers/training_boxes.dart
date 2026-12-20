@@ -42,6 +42,9 @@ enum TrainingSource {
 
   /// A step reference of the guided entry (ergonomics lot 7).
   stepLink,
+
+  /// The printed marker of a decal laid with the "Décal" tool (brick 10b).
+  decal,
 }
 
 typedef TrainingBox = ({MarkerKind kind, ZoneRect rect, TrainingSource source});
@@ -197,6 +200,9 @@ Future<Map<int, PageTraining>> kitTraining(AppDatabase db, int kitId) async {
   final links = await (db.select(
     db.stepLinks,
   )..where((l) => l.pageId.isIn(pageIds))).get();
+  final decals = await (db.select(
+    db.decalPlacements,
+  )..where((d) => d.pageId.isIn(pageIds))).get();
   final placedRows = await (db.select(db.placements).join([
     innerJoin(db.parts, db.parts.id.equalsExp(db.placements.partId)),
   ])..where(db.placements.pageId.isIn(pageIds))).get();
@@ -240,6 +246,13 @@ Future<Map<int, PageTraining>> kitTraining(AppDatabase db, int kitId) async {
             kind: MarkerKind.stepRef,
             rect: (left: l.left, top: l.top, width: l.width, height: l.height),
             source: TrainingSource.stepLink,
+          ),
+      for (final d in decals)
+        if (d.pageId == page.id)
+          (
+            kind: MarkerKind.decalMarker,
+            rect: (left: d.left, top: d.top, width: d.width, height: d.height),
+            source: TrainingSource.decal,
           ),
     ];
     final partsWithoutBox = <String>[];
@@ -375,6 +388,7 @@ final kitTrainingProvider = StreamProvider.family<Map<int, PageTraining>, int>((
       db.pageMarkers,
       db.colourMarks,
       db.stepLinks,
+      db.decalPlacements,
       db.placements,
       db.placementLabels,
       db.parts,

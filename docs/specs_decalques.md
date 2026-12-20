@@ -1,7 +1,7 @@
 # ScaleShade — Spec brique 10 : décalcomanies
 
 Déc. 12, 2026 · @Eric · statut : **validée le 12/12/2026** (retouches du 13/12 après maquette : repère en
-losange, planches dans le Stock) ; **10a livrée le 13/12/2026** (build 18), 10b à faire.
+losange, planches dans le Stock) ; **10a livrée le 13/12/2026** (build 18), **10b livrée le 20/12/2026** (build 19), 10c à faire.
 **Réalisée avant la brique 9 (variantes)** ; le numéro 10 est gardé pour ne pas renuméroter la spec des variantes.
 
 Complète `docs/specs_lecture_auto.md` (brique 7 : découpage des étapes, écran Pastilles, poses, sélecteur de
@@ -191,7 +191,11 @@ Migration, `schemaVersion` + 1 :
   final peut couvrir plusieurs pages (une étape par schéma) ; schémas proposés : ceux de la palette, sinon A, B, C,
   plus « Tous ». Données réelles : `BuildSteps.kind` (`assembly` | `marking`), numéros de marquage à part
   (`markingStepBase`) ; état de planche `fresh` | `started` | `usedUp` (`new` est un mot réservé en Dart).
-- **10b** : outil Décal dans l'écran Pastilles, liens page de marquage ↔ étapes.
+- **10b** (faite, 20/12/2026) : outil Décal dans l'écran Pastilles, liens page de marquage ↔ étapes. Écarts :
+  pas d'interrupteur « Décalques » (la barre du haut déborde ; « Pastilles » masque aussi les décalques) ; le
+  repère imprimé est encadré automatiquement autour du toucher (comme les pièces), le losange se place au coin
+  du cadre ; les marquages viennent après la dernière étape dans la navigation ‹ › ; un repère relié peut être
+  « compté à part » ensuite ; les boîtes des décalques entrent dans l'export d'apprentissage (`decal_marker`).
 - **10c** : établi et marquage final (cases, abîmé : remplacer, peindre à la place avec besoin de couleur,
   ignorer), séances au planning, option de regroupement.
 - **10d** : planches du commerce (catégorie Décalques du Stock, affectation, notice de marquage), type des consommables,

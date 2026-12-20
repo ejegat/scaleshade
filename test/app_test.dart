@@ -18,6 +18,8 @@ import 'package:scaleshade/features/manual/manual_screen.dart';
 import 'package:scaleshade/features/manual/notes.dart';
 import 'package:scaleshade/features/palette/palette_screen.dart';
 import 'package:scaleshade/features/placements/step_page_view.dart';
+import 'package:scaleshade/features/steps/marking_steps.dart';
+import 'package:scaleshade/features/steps/step_repository.dart';
 import 'package:scaleshade/features/steps/zone_editor.dart';
 
 void main() {
@@ -266,6 +268,76 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ManualScreen), findsOneWidget);
     expect(find.byType(PaletteScreen), findsNothing);
+  });
+
+  testWidgets('a decal is laid at a step, then linked on the marking page', (
+    tester,
+  ) async {
+    final kitId = await db
+        .into(db.kits)
+        .insert(
+          KitsCompanion.insert(
+            name: 'Spitfire',
+            manufacturer: 'Tamiya',
+            reference: '61119',
+            scale: '1/48',
+          ),
+        );
+    final pageIds = [
+      for (var n = 1; n <= 2; n++)
+        await db
+            .into(db.manualPages)
+            .insert(
+              ManualPagesCompanion.insert(
+                kitId: kitId,
+                pageNumber: n,
+                imagePath: 'manual_pages/missing.jpg',
+                imageWidth: const Value(1000),
+                imageHeight: const Value(1400),
+              ),
+            ),
+    ];
+    await StepRepository(db).addStep(kitId, pageIds[0], wholePage);
+    await MarkingRepository(db).setPageMarking(kitId, pageIds[1]);
+
+    await pumpApp(tester);
+    await tapRail(tester, 'Réserve');
+    await tester.tap(find.text('Spitfire'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('6 Pastilles'));
+    await tester.pumpAndSettle();
+
+    // Tool "Décal": 1, 4, then the printed marker.
+    await tester.tap(find.text('Décal'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('decal-key-1')));
+    await tester.tap(find.byKey(const ValueKey('decal-key-4')));
+    await tester.pumpAndSettle();
+    expect(find.text('nouveau sur la planche'), findsOneWidget);
+    await tester.tapAt(tester.getCenter(find.byType(StepPageView)));
+    await tester.pumpAndSettle();
+    final atStep = await db.select(db.decalPlacements).getSingle();
+
+    // On to the final marking: 14 is offered to be linked.
+    await tester.tap(find.byTooltip('Étape suivante'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Marquage final', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.text('Page de marquage'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('decal-key-1')));
+    await tester.tap(find.byKey(const ValueKey('decal-key-4')));
+    await tester.pumpAndSettle();
+    expect(find.text('posé ét. 1'), findsOneWidget);
+    await tester.tapAt(tester.getCenter(find.byType(StepPageView)));
+    await tester.pumpAndSettle();
+    expect(find.text('Déjà posé à l’étape 1'), findsOneWidget);
+    await tester.tap(find.text('Relier à l’étape 1'));
+    await tester.pumpAndSettle();
+    final all = await db.select(db.decalPlacements).get();
+    expect(all, hasLength(2));
+    expect(all.last.linkedPlacementId, atStep.id);
   });
 
   testWidgets('a colour is placed on a part of a step', (tester) async {

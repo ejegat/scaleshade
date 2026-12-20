@@ -58,3 +58,17 @@ Repères de pièce (7e) :
 - Pièce imprimée deux fois dans une étape (A7 gauche et droite) : une seule pose, plus un **autre repère**
   `PlacementLabels` (point + boîte) par impression ; outil Pièce touché loin des repères existants (> 3 % de la
   largeur) → `addLabel`, près → couleurs de la pose.
+
+Décalques (brique 10b) :
+- `decal_repository.dart` : `DecalRepository` (`watchSheets`, `watchPlacedDecals` → `PlacedDecal` : pose + numéro +
+  planche, `boxSheetOf`, `placeDecal` crée le décalque à sa première pose, `boxMarker` encadre le numéro imprimé par
+  `findLabelBoxInImage`, `updateBox`, `setScheme`, `unlink`, `deletePlacement` → `RemovedDecals` avec les repères
+  reliés, `restore` garde les ids) ; `decalSheetsProvider`, `placedDecalsProvider` ; `normalizeDecalNumber`,
+  `compareDecalNumbers`, `sheetLabel` (« Boîte », « Cartograf 48-112 »), `linkCandidates` (pose d'étape de même
+  planche et numéro, schéma compatible, pas encore reliée).
+- `decal_keypad.dart` : `DecalKeypad` (`applyKey` : chiffres, `L` lettre suivante, `<`, appui long = tout effacer)
+  et `DecalDiamond` (losange encre, grisé si relié).
+- Écran : outil `_Tool.decal` ; les étapes de marquage (`markingStepsProvider`) suivent celles du montage ;
+  `_toolOf` force Décal (ou Notes) sur une page de marquage ; `stepNumbers` ne contient que le montage.
+  `StepPageView.decals` (`DecalLook`) : cadre à l'échelle de la page, losange de taille fixe au coin
+  (`linkBadgeOrigin`), « posé ét. 5 » pour un repère relié.
