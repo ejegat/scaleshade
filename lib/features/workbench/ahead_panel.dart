@@ -15,12 +15,13 @@ import '../../core/widgets/swatch_dot.dart';
 import '../palette/palette_review.dart';
 import '../palette/palette_screen.dart';
 import '../palette/scheme.dart';
-import '../placements/decal_repository.dart';
 import '../placements/placement_summary.dart' show frenchList;
 import '../shopping/purchase_list.dart';
 import '../shopping/shopping_screen.dart' show openShoppingList;
-import '../steps/marking_steps.dart';
-import 'decal_block.dart';
+import '../../core/widgets/labeled_switch.dart';
+import '../kits/kit_repository.dart';
+import 'decal_session_screen.dart';
+import 'decal_sessions.dart';
 import 'kit_progress.dart';
 import 'workbench_providers.dart';
 
@@ -178,7 +179,7 @@ class AheadPanel extends ConsumerWidget {
                     : 'Voir les $paintFree étapes sans peinture',
               ),
             ),
-          _FinalMarking(kitId: kitId, onOpenStep: onOpenStep),
+          _DecalSessions(kitId: kitId, progress: progress),
         ],
       ),
     );
@@ -189,67 +190,79 @@ class AheadPanel extends ConsumerWidget {
       steps.startsWith('après') ? steps : 'pour $steps';
 }
 
-/// The final markings of the active scheme (brick 10c), after the steps:
-/// « Marquage final (B) · 3 / 12 posés · Ouvrir ».
-class _FinalMarking extends ConsumerWidget {
-  const _FinalMarking({required this.kitId, required this.onOpenStep});
+/// « Séances décalques » (brick 10c-2, docs/specs_decalques.md §5): one
+/// line per session (steps or final marking, title, decals laid) with
+/// « Séance », and « Regrouper les décalques » (`Kits.groupDecalSessions`).
+class _DecalSessions extends ConsumerWidget {
+  const _DecalSessions({required this.kitId, required this.progress});
 
   final int kitId;
-  final void Function(int stepId) onOpenStep;
+  final KitProgress progress;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = ref.watch(resolvedSchemeProvider(kitId))?.scheme;
-    final decals = ref.watch(placedDecalsProvider(kitId)).value ?? const [];
-    final markings = [
-      for (final m in ref.watch(markingStepsProvider(kitId)).value ?? const [])
-        if (m.step.scheme == null || scheme == null || m.step.scheme == scheme)
-          m,
-    ];
-    if (markings.isEmpty) return const SizedBox();
+    final sessions = ref.watch(decalSessionsProvider(kitId));
+    if (sessions.isEmpty) return const SizedBox();
+    final group =
+        ref
+            .watch(kitsProvider)
+            .value
+            ?.where((k) => k.id == kitId)
+            .firstOrNull
+            ?.groupDecalSessions ??
+        false;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: NuancierMetrics.gapM),
-        const _Label('Après le montage'),
-        for (final m in markings)
-          if ([
-                for (final d in decalsOfStep(decals, m.step.id, scheme))
-                  if (!d.linked) d,
-              ]
-              case final own)
-            SizedBox(
-              height: 48,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: markingName(m.step.scheme),
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          TextSpan(
-                            text: m.step.isDone
-                                ? ' · terminé'
-                                : ' · ${own.where((d) => d.done).length} / '
-                                      '${own.length} posés',
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  UnderlineButton(
-                    onPressed: () => onOpenStep(m.step.id),
-                    label: 'Ouvrir',
-                  ),
-                ],
-              ),
+        Row(
+          children: [
+            const Expanded(child: _Label('Séances décalques')),
+            LabeledSwitch(
+              key: const Key('group-decal-sessions'),
+              label: 'Regrouper',
+              value: group,
+              onChanged: (value) => ref
+                  .read(kitRepositoryProvider)
+                  .setGroupDecalSessions(kitId, value),
             ),
+          ],
+        ),
+        for (final s in sessions)
+          SizedBox(
+            height: 48,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: s.title(progress.numberOf),
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        TextSpan(
+                          text: s.finished
+                              ? ' · terminée'
+                              : ' · ${s.done} / ${s.total} posés',
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                UnderlineButton(
+                  onPressed: () =>
+                      openDecalSession(context, kitId, s.allStepIds.first),
+                  label: 'Séance',
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

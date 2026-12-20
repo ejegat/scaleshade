@@ -463,6 +463,11 @@ class PaletteSwatches extends Table {
   /// the automatic proposal, which tracks the stock (see palette_review.dart).
   @ReferenceName('swatchesAsChosenPaint')
   IntColumn get paintId => integer().nullable().references(Paints, #id)();
+
+  /// Added by « + Nouvelle couleur » for a decal painted instead (brick
+  /// 10c): it goes again when no longer used anywhere.
+  BoolColumn get addedForDecal =>
+      boolean().withDefault(const Constant(false))();
 }
 
 /// A part placed at a step (brick 7d): the printed reference of the part

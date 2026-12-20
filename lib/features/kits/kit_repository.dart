@@ -110,6 +110,14 @@ class KitRepository {
   /// Deletes a kit with its pages, steps, parts and palette (cascade).
   /// The photo file is deleted by the caller.
   /// Changes the kit's progress (not started, in progress, finished).
+  /// « Regrouper les décalques » (brick 10c-2): decal sessions of steps
+  /// that follow each other make one.
+  Future<void> setGroupDecalSessions(int id, bool group) {
+    return (_db.update(_db.kits)..where((k) => k.id.equals(id))).write(
+      KitsCompanion(groupDecalSessions: Value(group)),
+    );
+  }
+
   Future<void> setStatus(int id, KitStatus status) {
     return (_db.update(_db.kits)..where((k) => k.id.equals(id))).write(
       KitsCompanion(status: Value(status)),

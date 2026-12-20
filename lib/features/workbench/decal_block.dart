@@ -4,6 +4,7 @@
 /// dialog (replace, paint instead, ignore).
 library;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/app_database.dart'
@@ -13,7 +14,10 @@ import '../../core/theme/nuancier_style.dart';
 import '../../core/widgets/filter_tabs.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 import '../../core/widgets/swatch_dot.dart';
+import '../palette/palette_repository.dart';
 import '../palette/palette_review.dart';
+import '../palette/scheme.dart';
+import '../palette/swatch_dialog.dart';
 import '../placements/decal_keypad.dart';
 import '../placements/decal_repository.dart';
 
@@ -37,6 +41,64 @@ int _printedOrder(PlacedDecal a, PlacedDecal b) {
   if (bySheet != 0) return bySheet;
   final byNumber = compareDecalNumbers(a.number, b.number);
   return byNumber != 0 ? byNumber : a.id.compareTo(b.id);
+}
+
+/// A decal touched at the workbench: laid, or back to « à poser »; a
+/// damaged one opens its dialog instead. A marker linked to a step does
+/// nothing (it is laid with its step).
+Future<void> toggleDecalAt(
+  BuildContext context,
+  WidgetRef ref,
+  int kitId,
+  PlacedDecal decal,
+  String where,
+  List<DecalSheet> sheets,
+) async {
+  if (decal.linked) return;
+  if (decal.state == DecalState.damaged) {
+    return markDecalDamaged(context, ref, kitId, decal, where, sheets);
+  }
+  await ref
+      .read(decalRepositoryProvider)
+      .setApplied(decal.id, decal.state != DecalState.applied);
+}
+
+/// « Abîmé… »: replace, paint instead, ignore, or not damaged after all.
+Future<void> markDecalDamaged(
+  BuildContext context,
+  WidgetRef ref,
+  int kitId,
+  PlacedDecal decal,
+  String where,
+  List<DecalSheet> sheets,
+) async {
+  final repository = ref.read(decalRepositoryProvider);
+  final choice = await showDamagedDialog(
+    context,
+    kitId: kitId,
+    decal: decal,
+    where: where,
+    sheets: sheets,
+  );
+  switch (choice) {
+    case null:
+      return;
+    case NotDamaged():
+      await repository.setApplied(decal.id, false);
+    case Damaged(
+      :final outcome,
+      :final sheetId,
+      :final number,
+      :final swatchIds,
+    ):
+      await repository.setDamaged(
+        decal.id,
+        outcome: outcome,
+        replacementSheetId: sheetId,
+        replacementNumber: number,
+        swatchIds: swatchIds,
+      );
+  }
 }
 
 /// What became of a decal, as the block shows it: « à poser », « posé »,
@@ -72,6 +134,8 @@ class DecalBlock extends StatelessWidget {
     required this.onToggle,
     required this.onDamaged,
     this.linkedNote,
+    this.title = 'DÉCALQUES',
+    this.varnish = true,
   });
 
   final List<PlacedDecal> decals;
@@ -80,6 +144,12 @@ class DecalBlock extends StatelessWidget {
   final ValueChanged<PlacedDecal> onToggle;
   final ValueChanged<PlacedDecal> onDamaged;
   final String? Function(PlacedDecal)? linkedNote;
+
+  /// Heading of the block: « DÉCALQUES », or the step in a session.
+  final String title;
+
+  /// Varnish reminders around the decals; a session shows them once.
+  final bool varnish;
 
   @override
   Widget build(BuildContext context) {
@@ -96,10 +166,10 @@ class DecalBlock extends StatelessWidget {
           padding: const EdgeInsets.only(top: 4, bottom: 4),
           child: Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'DÉCALQUES',
-                  style: TextStyle(
+                  title,
+                  style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.6,
@@ -111,7 +181,7 @@ class DecalBlock extends StatelessWidget {
             ],
           ),
         ),
-        if (own.isNotEmpty)
+        if (varnish && own.isNotEmpty)
           const _Varnish('Vernis brillant avant les décalques'),
         for (final d in decals)
           _DecalStateRow(
@@ -128,7 +198,7 @@ class DecalBlock extends StatelessWidget {
             padding: EdgeInsets.only(left: 4, top: 2, bottom: 6),
             child: Text('Toucher : posé. Appui long : abîmé…', style: muted),
           ),
-          const _Varnish('Vernis mat après les décalques'),
+          if (varnish) const _Varnish('Vernis mat après les décalques'),
         ],
       ],
     );
@@ -287,43 +357,94 @@ class Damaged extends DamageChoice {
 
 /// The « abîmé » dialog of a decal: « Remplacer par » (a sheet of the kit
 /// and a number), « Peindre à la place » (palette colours, paint needs of
-/// the kit), « Ignorer ». [where] says where it is laid (« étape 5 »).
+/// the kit, active scheme; « + Nouvelle couleur » adds one), « Ignorer ».
+/// [where] says where it is laid (« étape 5 »).
 Future<DamageChoice?> showDamagedDialog(
   BuildContext context, {
+  required int kitId,
   required PlacedDecal decal,
   required String where,
   required List<DecalSheet> sheets,
-  required List<SwatchReview> palette,
 }) {
   return showDialog<DamageChoice>(
     context: context,
     builder: (_) => _DamagedDialog(
+      kitId: kitId,
       decal: decal,
       where: where,
       sheets: sheets,
-      palette: palette,
     ),
   );
 }
 
-class _DamagedDialog extends StatefulWidget {
+class _DamagedDialog extends ConsumerStatefulWidget {
   const _DamagedDialog({
+    required this.kitId,
     required this.decal,
     required this.where,
     required this.sheets,
-    required this.palette,
   });
 
+  final int kitId;
   final PlacedDecal decal;
   final String where;
   final List<DecalSheet> sheets;
-  final List<SwatchReview> palette;
 
   @override
-  State<_DamagedDialog> createState() => _DamagedDialogState();
+  ConsumerState<_DamagedDialog> createState() => _DamagedDialogState();
 }
 
-class _DamagedDialogState extends State<_DamagedDialog> {
+class _DamagedDialogState extends ConsumerState<_DamagedDialog> {
+  /// Colours of the active scheme, read again when one is added.
+  List<SwatchReview> get _palette =>
+      ref.watch(resolvedSchemeProvider(widget.kitId))?.reviews ?? const [];
+
+  /// Colours added here by « + Nouvelle couleur »: those not kept when the
+  /// dialog closes go again.
+  final Set<int> _created = {};
+
+  /// « + Nouvelle couleur »: a colour added to the palette, ticked.
+  Future<void> _newColour() async {
+    final scheme = ref.read(resolvedSchemeProvider(widget.kitId));
+    final edit = await showSwatchDialog(
+      context,
+      schemes: scheme?.schemes ?? const [],
+      defaultScheme: null,
+    );
+    if (edit == null || edit.code.trim().isEmpty || !mounted) return;
+    final id = await ref
+        .read(paletteRepositoryProvider)
+        .addSwatch(
+          kitId: widget.kitId,
+          manualCode: edit.code,
+          manualPaintId: edit.manualPaintId,
+          scheme: edit.scheme,
+          addedForDecal: true,
+        );
+    if (!mounted) return;
+    setState(() {
+      _created.add(id);
+      _swatchIds.add(id);
+    });
+  }
+
+  /// Closes with [result]; the colours added here and not kept go.
+  Future<void> _close(DamageChoice? result) async {
+    final kept =
+        result is Damaged && result.outcome == DecalDamageOutcome.painted
+        ? result.swatchIds.toSet()
+        : const <int>{};
+    final repository = ref.read(paletteRepositoryProvider);
+    for (final r
+        in ref.read(resolvedSchemeProvider(widget.kitId))?.reviews ??
+            const <SwatchReview>[]) {
+      if (_created.contains(r.swatch.id) && !kept.contains(r.swatch.id)) {
+        await repository.deleteSwatch(r.swatch);
+      }
+    }
+    if (mounted) Navigator.pop(context, result);
+  }
+
   late DecalDamageOutcome _outcome =
       widget.decal.outcome ?? DecalDamageOutcome.replaced;
 
@@ -363,14 +484,13 @@ class _DamagedDialogState extends State<_DamagedDialog> {
     DecalDamageOutcome.ignored => 'Ignorer ce décalque',
   };
 
-  void _done() => Navigator.pop(
-    context,
+  void _done() => _close(
     Damaged(
       _outcome,
       sheetId: _sheetId,
       number: _number.text,
       swatchIds: [
-        for (final r in widget.palette)
+        for (final r in _palette)
           if (_swatchIds.contains(r.swatch.id)) r.swatch.id,
       ],
     ),
@@ -379,7 +499,7 @@ class _DamagedDialogState extends State<_DamagedDialog> {
   @override
   Widget build(BuildContext context) {
     final decal = widget.decal;
-    return AlertDialog(
+    final dialog = AlertDialog(
       title: Row(
         children: [
           DecalDiamond(number: decal.number, size: 40),
@@ -443,14 +563,19 @@ class _DamagedDialogState extends State<_DamagedDialog> {
         if (decal.state == DecalState.damaged)
           UnderlineButton(
             label: 'Pas abîmé (à poser)',
-            onPressed: () => Navigator.pop(context, const NotDamaged()),
+            onPressed: () => _close(const NotDamaged()),
           ),
-        UnderlineButton(
-          label: 'Annuler',
-          onPressed: () => Navigator.pop(context),
-        ),
+        UnderlineButton(label: 'Annuler', onPressed: () => _close(null)),
         SwatchButton(label: _action, onPressed: _valid ? _done : null),
       ],
+    );
+    // A tap outside or the system back closes like « Annuler ».
+    return PopScope<DamageChoice>(
+      canPop: _created.isEmpty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _close(null);
+      },
+      child: dialog,
     );
   }
 
@@ -479,7 +604,7 @@ class _DamagedDialogState extends State<_DamagedDialog> {
 
   List<Widget> _paint() {
     final chosen = [
-      for (final r in widget.palette)
+      for (final r in _palette)
         if (_swatchIds.contains(r.swatch.id)) r,
     ];
     return [
@@ -488,7 +613,7 @@ class _DamagedDialogState extends State<_DamagedDialog> {
         style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
       ),
       const SizedBox(height: 8),
-      if (widget.palette.isEmpty)
+      if (_palette.isEmpty)
         const Text(
           'La palette de la maquette est vide.',
           style: TextStyle(color: AppColors.textSecondary),
@@ -497,7 +622,7 @@ class _DamagedDialogState extends State<_DamagedDialog> {
         spacing: 8,
         runSpacing: 8,
         children: [
-          for (final r in widget.palette)
+          for (final r in _palette)
             _SwatchChoice(
               review: r,
               selected: _swatchIds.contains(r.swatch.id),
@@ -507,6 +632,7 @@ class _DamagedDialogState extends State<_DamagedDialog> {
                 }
               }),
             ),
+          UnderlineButton(label: '+ Nouvelle couleur', onPressed: _newColour),
         ],
       ),
       if (chosen.isNotEmpty) ...[
@@ -548,7 +674,8 @@ class _DamagedDialogState extends State<_DamagedDialog> {
       const Text(
         'Se peint dans la séance décalques, après le vernis brillant. Si tu '
         'choisis ensuite « Remplacer par » ou « Ignorer », ces couleurs ne '
-        'sont plus rattachées au décalque.',
+        'sont plus rattachées au décalque ; une couleur ajoutée ici et qui ne '
+        'sert nulle part ailleurs quitte la palette (et les achats).',
         style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
       ),
     ];

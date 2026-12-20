@@ -1,8 +1,16 @@
 import 'package:scaleshade/core/database/app_database.dart';
 
+/// Back to version 32: no palette colour added for a decal (brick 10c).
+Future<void> undoVersion33(AppDatabase db) async {
+  await db.customStatement(
+    'ALTER TABLE palette_swatches DROP COLUMN added_for_decal',
+  );
+}
+
 /// Back to version 31: no decals (brick 10), no marking steps, no
 /// consumable kinds. Every test rewinding to an older version starts here.
 Future<void> undoVersion32(AppDatabase db) async {
+  await undoVersion33(db);
   for (final statement in [
     'DROP TABLE decal_placement_colours',
     'DROP TABLE decal_placements',

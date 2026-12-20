@@ -18,10 +18,14 @@ import '../palette/scheme.dart';
 import '../placements/placement_summary.dart' show frenchList;
 import '../shopping/purchase_list.dart';
 import '../shopping/shopping_screen.dart' show openShoppingList;
+import '../placements/decal_keypad.dart' show DecalDiamond;
 import '../steps/assembly_tree.dart';
+import '../steps/marking_steps.dart';
 import '../steps/step_repository.dart';
 import 'ahead_panel.dart';
 import 'colour_session.dart';
+import 'decal_session_screen.dart';
+import 'decal_sessions.dart';
 import 'finish_step.dart';
 import 'kit_progress.dart';
 import 'planning_layout.dart';
@@ -60,8 +64,8 @@ double _treeHeight(int rows) =>
     _topOf(rows) - _rowPitch + _boxHeight + 8 + 2 * _treePadding;
 
 /// The steps only filter: « Assemblage seul » (lot 11), « Bloquées »
-/// (lot 12).
-enum _Only { assembly, blocked }
+/// (lot 12), « Décalques » (brick 10c-2).
+enum _Only { assembly, blocked, decals }
 
 /// An icon of the band's legend.
 InlineSpan _legendIcon(IconData icon) => WidgetSpan(
@@ -83,6 +87,15 @@ String _takenText(KitProgress progress, Subassembly sub) {
   return numbers.length == 1
       ? 'repris à l’étape ${numbers.single}'
       : 'repris aux étapes ${frenchList(numbers)}';
+}
+
+/// « 4 étapes et le marquage final »: what carries decals.
+String _decalsText(KitProgress progress, Set<int> withDecals) {
+  final steps = withDecals.where((id) => progress.stepOf(id) != null).length;
+  return [
+    if (steps > 0) steps == 1 ? '1 étape' : '$steps étapes',
+    if (steps < withDecals.length) 'marquage final',
+  ].join(' et ');
 }
 
 /// The colour filter, the tree band, then the chosen step's panel on the
@@ -203,7 +216,17 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
         ),
       );
     }
-    final known = {for (final s in progress.steps) s.step.id};
+    final markings = markingsOfScheme(
+      ref.watch(markingStepsProvider(widget.kitId)).value ?? const [],
+      ref.watch(resolvedSchemeProvider(widget.kitId))?.scheme,
+    );
+    final sessions = ref.watch(decalSessionsProvider(widget.kitId));
+    final withDecals = {for (final s in sessions) ...s.allStepIds};
+    if (withDecals.isEmpty && _only == _Only.decals) _only = null;
+    final known = {
+      for (final s in progress.steps) s.step.id,
+      for (final m in markings) m.step.id,
+    };
     final current = progress.current?.step.id;
     final chosen = [
       widget.chosenStepId,
@@ -211,9 +234,16 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
       progress.ordered.first.step.id,
     ].firstWhere((id) => id != null && known.contains(id))!;
     final layout = PlanningLayout(progress.order);
+    // The final markings come after the tree, on its main line.
+    int columnOf(int id) =>
+        layout.columnOf[id] ??
+        layout.columnCount + markings.indexWhere((m) => m.step.id == id);
+    final chosenMarking = markings
+        .where((m) => m.step.id == chosen)
+        .firstOrNull;
     if (_shown != chosen) {
       _reveal(
-        layout.columnOf[chosen]!,
+        columnOf(chosen),
         centre: _shown == null || _centreNext,
         animate: _shown != null,
       );
@@ -239,7 +269,17 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
       ),
     );
 
-    final left = swatchId != null && _onColour
+    final left = chosenMarking != null && !(swatchId != null && _onColour)
+        ? _MarkingPanel(
+            kitId: widget.kitId,
+            marking: chosenMarking,
+            session: sessions
+                .where((s) => s.contains(chosenMarking.step.id))
+                .firstOrNull,
+            numberOf: progress.numberOf,
+            onOpenStep: widget.onOpenStep,
+          )
+        : swatchId != null && _onColour
         ? _ColourPanel(
             progress: progress,
             review: reviews[swatchId]!,
@@ -256,6 +296,7 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
             onSession: openSession,
             filtered: swatchId == null ? null : reviews[swatchId],
             onBackToColour: () => setState(() => _onColour = true),
+            session: sessions.where((s) => s.contains(chosen)).firstOrNull,
           );
     final right = AheadPanel(
       kitId: widget.kitId,
@@ -278,6 +319,7 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
           counts: counts,
           selected: swatchId,
           only: _only,
+          withDecals: withDecals.isNotEmpty,
           onSelected: (id) => setState(() {
             _swatchId = id;
             _onColour = id != null;
@@ -287,7 +329,17 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
               setState(() => _showOnly(_only == only ? null : only)),
         ),
         const SizedBox(height: NuancierMetrics.gapM),
-        _band(progress, layout, reviews, chosen, current, swatchId, ordered),
+        _band(
+          progress,
+          layout,
+          reviews,
+          chosen,
+          current,
+          swatchId,
+          ordered,
+          markings,
+          withDecals,
+        ),
         const SizedBox(height: NuancierMetrics.gapM),
         Expanded(
           child: portrait
@@ -342,6 +394,8 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
     int? current,
     int? swatchId,
     bool Function(int swatchId) ordered,
+    List<StepWithZones> markings,
+    Set<int> withDecals,
   ) {
     const secondary = TextStyle(fontSize: 12, color: AppColors.textSecondary);
     final height = _treeHeight(
@@ -365,6 +419,7 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
                   '${switch (_only) {
                     _Only.assembly => 'Assemblage seul : ${paintFreeText(progress)}',
                     _Only.blocked => 'Bloquées : ${blockedText(progress)}',
+                    _Only.decals => 'Décalques : ${_decalsText(progress, withDecals)}',
                     null => 'Glisser pour parcourir les ${progress.steps.length} étapes',
                   }} ${layout.rowCount > _maxRowsShown ? '↔ ↕' : '↔'}',
                   style: secondary,
@@ -374,7 +429,12 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
                   child: Text.rich(
                     TextSpan(
                       children: [
-                        if (_only != _Only.blocked) ...[
+                        if (_only == _Only.decals) ...[
+                          _legendIcon(Icons.diamond_outlined),
+                          const TextSpan(
+                            text: ' décalques · MF = marquage final · ',
+                          ),
+                        ] else if (_only != _Only.blocked) ...[
                           _legendIcon(assemblyIcon),
                           TextSpan(
                             text: _only == _Only.assembly
@@ -382,7 +442,7 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
                                 : ' sans peinture · ',
                           ),
                         ],
-                        if (_only != _Only.assembly) ...[
+                        if (_only == null || _only == _Only.blocked) ...[
                           _legendIcon(Icons.close),
                           const TextSpan(text: ' manque · '),
                           _legendIcon(Icons.local_shipping_outlined),
@@ -467,6 +527,8 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
                           filter: swatchId,
                           only: _only,
                           ordered: ordered,
+                          markings: markings,
+                          withDecals: withDecals,
                           onChoose: (id) {
                             setState(() => _onColour = false);
                             widget.onChoose(id);
@@ -549,6 +611,8 @@ class _Tree extends StatelessWidget {
     this.filter,
     this.only,
     required this.ordered,
+    this.markings = const [],
+    this.withDecals = const {},
   });
 
   final KitProgress progress;
@@ -565,6 +629,12 @@ class _Tree extends StatelessWidget {
 
   /// A paint to buy already ordered (« Commandé »).
   final bool Function(int swatchId) ordered;
+
+  /// Final markings of the active scheme, after the last column (10c-2).
+  final List<StepWithZones> markings;
+
+  /// Steps (and markings) with decals of their own: a diamond in the box.
+  final Set<int> withDecals;
 
   static const _labelStyle = TextStyle(
     fontSize: 11,
@@ -626,7 +696,7 @@ class _Tree extends StatelessWidget {
     ];
 
     return SizedBox(
-      width: _left(layout.columnCount) + 8,
+      width: _left(layout.columnCount + markings.length) + 8,
       height: _topOf(layout.rowCount) - _rowPitch + _boxHeight + 8,
       child: Stack(
         clipBehavior: Clip.none,
@@ -682,8 +752,10 @@ class _Tree extends StatelessWidget {
                     switch (only) {
                       _Only.assembly => !progress.paintFree(s.step.id),
                       _Only.blocked => progress.blockedBy(s.step.id).isEmpty,
+                      _Only.decals => !withDecals.contains(s.step.id),
                       null => false,
                     },
+                decals: withDecals.contains(s.step.id),
                 paintFree: progress.paintFree(s.step.id),
                 ready: progress.readyToMount(s.step.id),
                 missing: [
@@ -703,7 +775,117 @@ class _Tree extends StatelessWidget {
                 onTap: () => onChoose(s.step.id),
               ),
             ),
+          for (final (i, m) in markings.indexed)
+            Positioned(
+              left: _left(layout.columnCount + i),
+              top: _topOf(0),
+              child: _MarkingBox(
+                key: Key('planning-marking-${m.step.id}'),
+                scheme: m.step.scheme,
+                done: m.step.isDone,
+                chosen: m.step.id == chosen,
+                decals: withDecals.contains(m.step.id),
+                dimmed: switch (only) {
+                  _Only.decals => !withDecals.contains(m.step.id),
+                  null => filter != null,
+                  _ => true,
+                },
+                onTap: () => onChoose(m.step.id),
+              ),
+            ),
         ],
+      ),
+    );
+  }
+}
+
+/// A final marking in the tree: « MF », or « MF B » for one scheme;
+/// a diamond when it has decals of its own.
+class _MarkingBox extends StatelessWidget {
+  const _MarkingBox({
+    super.key,
+    required this.scheme,
+    required this.done,
+    required this.chosen,
+    required this.decals,
+    required this.dimmed,
+    required this.onTap,
+  });
+
+  final String? scheme;
+  final bool done;
+  final bool chosen;
+  final bool decals;
+  final bool dimmed;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = scheme == null ? 'MF' : 'MF $scheme';
+    return Semantics(
+      button: true,
+      selected: chosen,
+      label: '${markingName(scheme)}, ${done ? 'terminé' : 'à faire'}',
+      child: GestureDetector(
+        onTap: onTap,
+        child: Opacity(
+          opacity: dimmed ? 0.3 : 1,
+          child: Container(
+            width: _boxWidth,
+            height: _boxHeight,
+            padding: const EdgeInsets.fromLTRB(2, 5, 2, 7),
+            decoration: BoxDecoration(
+              color: done ? AppColors.background : AppColors.surface,
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(
+                color: done ? AppColors.borderLight : AppColors.border,
+              ),
+              boxShadow: chosen
+                  ? const [
+                      BoxShadow(color: AppColors.background, spreadRadius: 3),
+                      BoxShadow(color: AppColors.accent, spreadRadius: 6),
+                    ]
+                  : null,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  done ? '✓ $label' : label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: AppFonts.title,
+                    fontSize: 14,
+                    height: 1.1,
+                    fontWeight: FontWeight.w600,
+                    color: done ? AppColors.textSecondary : AppColors.text,
+                  ),
+                ),
+                if (decals) const _DecalMark(size: 12),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The small ink diamond of a step with decals (the decal marker's shape).
+class _DecalMark extends StatelessWidget {
+  const _DecalMark({this.size = 9});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.rotate(
+      angle: 0.785398,
+      child: Container(
+        width: size * 0.7,
+        height: size * 0.7,
+        color: AppColors.text,
       ),
     );
   }
@@ -765,6 +947,7 @@ class _StepBox extends StatelessWidget {
     this.ready = false,
     this.missing = const [],
     this.ordered = false,
+    this.decals = false,
     required this.number,
     required this.done,
     required this.current,
@@ -772,6 +955,9 @@ class _StepBox extends StatelessWidget {
     required this.colours,
     this.onTap,
   });
+
+  /// Decals of its own: the small diamond in the top right corner.
+  final bool decals;
 
   final int number;
   final bool done;
@@ -814,6 +1000,7 @@ class _StepBox extends StatelessWidget {
       label: [
         'Étape $number, $state',
         if (paintFree) 'assemblage sans peinture',
+        if (decals) 'décalques',
         if (ready) 'prêt à monter',
         if (missing.isNotEmpty)
           '${ordered ? 'commandée' : 'manque'} ${frenchList(missing)}',
@@ -869,6 +1056,8 @@ class _StepBox extends StatelessWidget {
                         color: AppColors.textSecondary,
                       ),
                     ),
+                  if (decals)
+                    const Positioned(right: 4, top: 1, child: _DecalMark()),
                   Positioned.fill(child: _content(shown, more)),
                 ],
               ),
@@ -1000,7 +1189,11 @@ class _StepPanel extends ConsumerWidget {
     this.onFinishKit,
     this.filtered,
     this.onBackToColour,
+    this.session,
   });
+
+  /// The decal session the step is in, if it has decals (10c-2).
+  final DecalSession? session;
 
   final int kitId;
   final KitProgress progress;
@@ -1143,6 +1336,14 @@ class _StepPanel extends ConsumerWidget {
                   ],
                   ..._unlinkedLine(ref),
                   ..._colours(context),
+                  if (session case final s?) ...[
+                    const SizedBox(height: NuancierMetrics.gapS),
+                    _SessionLine(
+                      session: s,
+                      title: s.title(progress.numberOf),
+                      onOpen: () => openDecalSession(context, kitId, stepId),
+                    ),
+                  ],
                   ..._sameColours(),
                   if (sub != null) _place(context, ref, sub),
                   if (!step.isDone && before.isNotEmpty) ...[
@@ -1505,9 +1706,13 @@ class _ColourFilter extends StatelessWidget {
     required this.onSelected,
     required this.only,
     required this.onOnly,
+    this.withDecals = false,
   });
 
   final List<SwatchReview> swatches;
+
+  /// The kit has decals: the « Décalques » tab shows.
+  final bool withDecals;
 
   /// Painted and placed colours, by swatch id (none for a colour only
   /// marked, without part).
@@ -1596,6 +1801,15 @@ class _ColourFilter extends StatelessWidget {
                   label: 'Bloquées',
                   icon: Icons.close,
                 ),
+                if (withDecals) ...[
+                  const SizedBox(width: NuancierMetrics.gapS),
+                  tab(
+                    on: only == _Only.decals,
+                    onTap: () => onOnly(_Only.decals),
+                    label: 'Décalques',
+                    icon: Icons.diamond_outlined,
+                  ),
+                ],
                 Container(
                   width: 1,
                   height: 24,
@@ -1826,6 +2040,187 @@ class _ColourPanel extends StatelessWidget {
                 ),
                 UnderlineButton(onPressed: onClear, label: 'Retirer le filtre'),
               ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// « Séance décalques : étapes 5 à 7 · 3 / 8 posés » with « Séance ».
+class _SessionLine extends StatelessWidget {
+  const _SessionLine({
+    required this.session,
+    required this.title,
+    required this.onOpen,
+  });
+
+  final DecalSession session;
+  final String title;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        const _DecalMark(size: 14),
+        const SizedBox(width: NuancierMetrics.gapS),
+        Expanded(
+          child: Text.rich(
+            TextSpan(
+              children: [
+                const TextSpan(
+                  text: 'Séance décalques',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                TextSpan(
+                  text:
+                      ' · $title · '
+                      '${session.finished ? 'terminée' : '${session.done} / ${session.total} posés'}',
+                  style: const TextStyle(color: AppColors.textSecondary),
+                ),
+              ],
+            ),
+          ),
+        ),
+        UnderlineButton(onPressed: onOpen, label: 'Séance'),
+      ],
+    );
+  }
+}
+
+/// A final marking chosen in the tree: its session in three moments
+/// (gloss varnish, decals, matt varnish), the numbers to lay, and
+/// « Ouvrir le marquage final ».
+class _MarkingPanel extends ConsumerWidget {
+  const _MarkingPanel({
+    required this.kitId,
+    required this.marking,
+    required this.session,
+    required this.numberOf,
+    required this.onOpenStep,
+  });
+
+  final int kitId;
+  final StepWithZones marking;
+  final DecalSession? session;
+  final int Function(int stepId) numberOf;
+  final void Function(int stepId) onOpenStep;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    const secondary = TextStyle(fontSize: 13, color: AppColors.textSecondary);
+    final step = marking.step;
+    final session = this.session;
+    final decals = session?.decals ?? const [];
+    final painted = session?.paintedInstead ?? 0;
+    final steps = session?.stepIds ?? const <int>[];
+    final buttons = <Widget>[
+      if (session != null)
+        UnderlineButton(
+          onPressed: () => openDecalSession(context, kitId, step.id),
+          label: 'Séance décalques',
+        ),
+      SwatchButton(
+        onPressed: () => onOpenStep(step.id),
+        icon: Icons.arrow_forward,
+        label: 'Ouvrir le marquage final',
+      ),
+    ];
+    Widget moment(int n, String text) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Text('$n. $text'),
+    );
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(NuancierMetrics.gapL + 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        markingName(step.scheme),
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      Text(
+                        '${step.isDone ? 'terminé' : 'à faire'} · '
+                        'après tout le montage et toute la peinture',
+                        style: secondary,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: NuancierMetrics.gapM),
+                Flexible(
+                  child: OverflowBar(
+                    spacing: NuancierMetrics.gapL,
+                    overflowSpacing: NuancierMetrics.gapS,
+                    overflowAlignment: OverflowBarAlignment.end,
+                    alignment: MainAxisAlignment.end,
+                    children: buttons,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: NuancierMetrics.gapM),
+            Expanded(
+              child: ListView(
+                children: [
+                  if (session == null)
+                    const Text(
+                      'Aucun décalque à poser ici : ceux de cette page sont '
+                      'posés avec leurs étapes.',
+                      style: secondary,
+                    )
+                  else ...[
+                    Text(
+                      'Séance décalques · ${session.title(numberOf)}',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    if (steps.isNotEmpty)
+                      Text(
+                        'Regroupée avec la séance de '
+                        '${steps.length == 1 ? 'l’étape' : 'les étapes'} '
+                        '${frenchList([for (final id in steps) '${numberOf(id)}'])}.',
+                        style: secondary,
+                      ),
+                    const SizedBox(height: NuancierMetrics.gapS),
+                    moment(1, 'Vernis brillant'),
+                    moment(
+                      2,
+                      '${decals.length == 1 ? '1 décalque' : '${decals.length} décalques'}'
+                      ' · ${session.done} / ${session.total} posés'
+                      '${painted == 0 ? '' : ' · ${painted == 1 ? '1 peint' : '$painted peints'} à la place'}',
+                    ),
+                    moment(3, 'Vernis mat'),
+                    const SizedBox(height: NuancierMetrics.gapM),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final d in decals)
+                          DecalDiamond(
+                            number: d.number,
+                            size: 34,
+                            greyed: d.done,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: NuancierMetrics.gapS),
+                    const Text(
+                      'En gris : posés (ou abîmés traités).',
+                      style: secondary,
+                    ),
+                  ],
+                ],
+              ),
             ),
           ],
         ),

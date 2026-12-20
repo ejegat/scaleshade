@@ -5929,6 +5929,21 @@ class $PaletteSwatchesTable extends PaletteSwatches
       'REFERENCES paints (id)',
     ),
   );
+  static const VerificationMeta _addedForDecalMeta = const VerificationMeta(
+    'addedForDecal',
+  );
+  @override
+  late final GeneratedColumn<bool> addedForDecal = GeneratedColumn<bool>(
+    'added_for_decal',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("added_for_decal" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -5938,6 +5953,7 @@ class $PaletteSwatchesTable extends PaletteSwatches
     scheme,
     manualPaintId,
     paintId,
+    addedForDecal,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5999,6 +6015,15 @@ class $PaletteSwatchesTable extends PaletteSwatches
         paintId.isAcceptableOrUnknown(data['paint_id']!, _paintIdMeta),
       );
     }
+    if (data.containsKey('added_for_decal')) {
+      context.handle(
+        _addedForDecalMeta,
+        addedForDecal.isAcceptableOrUnknown(
+          data['added_for_decal']!,
+          _addedForDecalMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -6036,6 +6061,10 @@ class $PaletteSwatchesTable extends PaletteSwatches
         DriftSqlType.int,
         data['${effectivePrefix}paint_id'],
       ),
+      addedForDecal: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}added_for_decal'],
+      )!,
     );
   }
 
@@ -6063,6 +6092,10 @@ class PaletteSwatch extends DataClass implements Insertable<PaletteSwatch> {
   /// Paint Eric chose himself (a variant or an equivalent); null to follow
   /// the automatic proposal, which tracks the stock (see palette_review.dart).
   final int? paintId;
+
+  /// Added by « + Nouvelle couleur » for a decal painted instead (brick
+  /// 10c): it goes again when no longer used anywhere.
+  final bool addedForDecal;
   const PaletteSwatch({
     required this.id,
     required this.kitId,
@@ -6071,6 +6104,7 @@ class PaletteSwatch extends DataClass implements Insertable<PaletteSwatch> {
     this.scheme,
     this.manualPaintId,
     this.paintId,
+    required this.addedForDecal,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -6088,6 +6122,7 @@ class PaletteSwatch extends DataClass implements Insertable<PaletteSwatch> {
     if (!nullToAbsent || paintId != null) {
       map['paint_id'] = Variable<int>(paintId);
     }
+    map['added_for_decal'] = Variable<bool>(addedForDecal);
     return map;
   }
 
@@ -6106,6 +6141,7 @@ class PaletteSwatch extends DataClass implements Insertable<PaletteSwatch> {
       paintId: paintId == null && nullToAbsent
           ? const Value.absent()
           : Value(paintId),
+      addedForDecal: Value(addedForDecal),
     );
   }
 
@@ -6122,6 +6158,7 @@ class PaletteSwatch extends DataClass implements Insertable<PaletteSwatch> {
       scheme: serializer.fromJson<String?>(json['scheme']),
       manualPaintId: serializer.fromJson<int?>(json['manualPaintId']),
       paintId: serializer.fromJson<int?>(json['paintId']),
+      addedForDecal: serializer.fromJson<bool>(json['addedForDecal']),
     );
   }
   @override
@@ -6135,6 +6172,7 @@ class PaletteSwatch extends DataClass implements Insertable<PaletteSwatch> {
       'scheme': serializer.toJson<String?>(scheme),
       'manualPaintId': serializer.toJson<int?>(manualPaintId),
       'paintId': serializer.toJson<int?>(paintId),
+      'addedForDecal': serializer.toJson<bool>(addedForDecal),
     };
   }
 
@@ -6146,6 +6184,7 @@ class PaletteSwatch extends DataClass implements Insertable<PaletteSwatch> {
     Value<String?> scheme = const Value.absent(),
     Value<int?> manualPaintId = const Value.absent(),
     Value<int?> paintId = const Value.absent(),
+    bool? addedForDecal,
   }) => PaletteSwatch(
     id: id ?? this.id,
     kitId: kitId ?? this.kitId,
@@ -6156,6 +6195,7 @@ class PaletteSwatch extends DataClass implements Insertable<PaletteSwatch> {
         ? manualPaintId.value
         : this.manualPaintId,
     paintId: paintId.present ? paintId.value : this.paintId,
+    addedForDecal: addedForDecal ?? this.addedForDecal,
   );
   PaletteSwatch copyWithCompanion(PaletteSwatchesCompanion data) {
     return PaletteSwatch(
@@ -6170,6 +6210,9 @@ class PaletteSwatch extends DataClass implements Insertable<PaletteSwatch> {
           ? data.manualPaintId.value
           : this.manualPaintId,
       paintId: data.paintId.present ? data.paintId.value : this.paintId,
+      addedForDecal: data.addedForDecal.present
+          ? data.addedForDecal.value
+          : this.addedForDecal,
     );
   }
 
@@ -6182,7 +6225,8 @@ class PaletteSwatch extends DataClass implements Insertable<PaletteSwatch> {
           ..write('manualCode: $manualCode, ')
           ..write('scheme: $scheme, ')
           ..write('manualPaintId: $manualPaintId, ')
-          ..write('paintId: $paintId')
+          ..write('paintId: $paintId, ')
+          ..write('addedForDecal: $addedForDecal')
           ..write(')'))
         .toString();
   }
@@ -6196,6 +6240,7 @@ class PaletteSwatch extends DataClass implements Insertable<PaletteSwatch> {
     scheme,
     manualPaintId,
     paintId,
+    addedForDecal,
   );
   @override
   bool operator ==(Object other) =>
@@ -6207,7 +6252,8 @@ class PaletteSwatch extends DataClass implements Insertable<PaletteSwatch> {
           other.manualCode == this.manualCode &&
           other.scheme == this.scheme &&
           other.manualPaintId == this.manualPaintId &&
-          other.paintId == this.paintId);
+          other.paintId == this.paintId &&
+          other.addedForDecal == this.addedForDecal);
 }
 
 class PaletteSwatchesCompanion extends UpdateCompanion<PaletteSwatch> {
@@ -6218,6 +6264,7 @@ class PaletteSwatchesCompanion extends UpdateCompanion<PaletteSwatch> {
   final Value<String?> scheme;
   final Value<int?> manualPaintId;
   final Value<int?> paintId;
+  final Value<bool> addedForDecal;
   const PaletteSwatchesCompanion({
     this.id = const Value.absent(),
     this.kitId = const Value.absent(),
@@ -6226,6 +6273,7 @@ class PaletteSwatchesCompanion extends UpdateCompanion<PaletteSwatch> {
     this.scheme = const Value.absent(),
     this.manualPaintId = const Value.absent(),
     this.paintId = const Value.absent(),
+    this.addedForDecal = const Value.absent(),
   });
   PaletteSwatchesCompanion.insert({
     this.id = const Value.absent(),
@@ -6235,6 +6283,7 @@ class PaletteSwatchesCompanion extends UpdateCompanion<PaletteSwatch> {
     this.scheme = const Value.absent(),
     this.manualPaintId = const Value.absent(),
     this.paintId = const Value.absent(),
+    this.addedForDecal = const Value.absent(),
   }) : kitId = Value(kitId),
        number = Value(number),
        manualCode = Value(manualCode);
@@ -6246,6 +6295,7 @@ class PaletteSwatchesCompanion extends UpdateCompanion<PaletteSwatch> {
     Expression<String>? scheme,
     Expression<int>? manualPaintId,
     Expression<int>? paintId,
+    Expression<bool>? addedForDecal,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -6255,6 +6305,7 @@ class PaletteSwatchesCompanion extends UpdateCompanion<PaletteSwatch> {
       if (scheme != null) 'scheme': scheme,
       if (manualPaintId != null) 'manual_paint_id': manualPaintId,
       if (paintId != null) 'paint_id': paintId,
+      if (addedForDecal != null) 'added_for_decal': addedForDecal,
     });
   }
 
@@ -6266,6 +6317,7 @@ class PaletteSwatchesCompanion extends UpdateCompanion<PaletteSwatch> {
     Value<String?>? scheme,
     Value<int?>? manualPaintId,
     Value<int?>? paintId,
+    Value<bool>? addedForDecal,
   }) {
     return PaletteSwatchesCompanion(
       id: id ?? this.id,
@@ -6275,6 +6327,7 @@ class PaletteSwatchesCompanion extends UpdateCompanion<PaletteSwatch> {
       scheme: scheme ?? this.scheme,
       manualPaintId: manualPaintId ?? this.manualPaintId,
       paintId: paintId ?? this.paintId,
+      addedForDecal: addedForDecal ?? this.addedForDecal,
     );
   }
 
@@ -6302,6 +6355,9 @@ class PaletteSwatchesCompanion extends UpdateCompanion<PaletteSwatch> {
     if (paintId.present) {
       map['paint_id'] = Variable<int>(paintId.value);
     }
+    if (addedForDecal.present) {
+      map['added_for_decal'] = Variable<bool>(addedForDecal.value);
+    }
     return map;
   }
 
@@ -6314,7 +6370,8 @@ class PaletteSwatchesCompanion extends UpdateCompanion<PaletteSwatch> {
           ..write('manualCode: $manualCode, ')
           ..write('scheme: $scheme, ')
           ..write('manualPaintId: $manualPaintId, ')
-          ..write('paintId: $paintId')
+          ..write('paintId: $paintId, ')
+          ..write('addedForDecal: $addedForDecal')
           ..write(')'))
         .toString();
   }
@@ -20091,6 +20148,7 @@ typedef $$PaletteSwatchesTableCreateCompanionBuilder =
       Value<String?> scheme,
       Value<int?> manualPaintId,
       Value<int?> paintId,
+      Value<bool> addedForDecal,
     });
 typedef $$PaletteSwatchesTableUpdateCompanionBuilder =
     PaletteSwatchesCompanion Function({
@@ -20101,6 +20159,7 @@ typedef $$PaletteSwatchesTableUpdateCompanionBuilder =
       Value<String?> scheme,
       Value<int?> manualPaintId,
       Value<int?> paintId,
+      Value<bool> addedForDecal,
     });
 
 final class $$PaletteSwatchesTableReferences
@@ -20273,6 +20332,11 @@ class $$PaletteSwatchesTableFilterComposer
 
   ColumnFilters<String> get scheme => $composableBuilder(
     column: $table.scheme,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get addedForDecal => $composableBuilder(
+    column: $table.addedForDecal,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -20476,6 +20540,11 @@ class $$PaletteSwatchesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get addedForDecal => $composableBuilder(
+    column: $table.addedForDecal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$KitsTableOrderingComposer get kitId {
     final $$KitsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -20568,6 +20637,11 @@ class $$PaletteSwatchesTableAnnotationComposer
 
   GeneratedColumn<String> get scheme =>
       $composableBuilder(column: $table.scheme, builder: (column) => column);
+
+  GeneratedColumn<bool> get addedForDecal => $composableBuilder(
+    column: $table.addedForDecal,
+    builder: (column) => column,
+  );
 
   $$KitsTableAnnotationComposer get kitId {
     final $$KitsTableAnnotationComposer composer = $composerBuilder(
@@ -20785,6 +20859,7 @@ class $$PaletteSwatchesTableTableManager
                 Value<String?> scheme = const Value.absent(),
                 Value<int?> manualPaintId = const Value.absent(),
                 Value<int?> paintId = const Value.absent(),
+                Value<bool> addedForDecal = const Value.absent(),
               }) => PaletteSwatchesCompanion(
                 id: id,
                 kitId: kitId,
@@ -20793,6 +20868,7 @@ class $$PaletteSwatchesTableTableManager
                 scheme: scheme,
                 manualPaintId: manualPaintId,
                 paintId: paintId,
+                addedForDecal: addedForDecal,
               ),
           createCompanionCallback:
               ({
@@ -20803,6 +20879,7 @@ class $$PaletteSwatchesTableTableManager
                 Value<String?> scheme = const Value.absent(),
                 Value<int?> manualPaintId = const Value.absent(),
                 Value<int?> paintId = const Value.absent(),
+                Value<bool> addedForDecal = const Value.absent(),
               }) => PaletteSwatchesCompanion.insert(
                 id: id,
                 kitId: kitId,
@@ -20811,6 +20888,7 @@ class $$PaletteSwatchesTableTableManager
                 scheme: scheme,
                 manualPaintId: manualPaintId,
                 paintId: paintId,
+                addedForDecal: addedForDecal,
               ),
           withReferenceMapper: (p0) => p0
               .map(

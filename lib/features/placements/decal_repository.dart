@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
 import '../../core/files/photo_store.dart';
+import '../palette/palette_repository.dart';
 import '../steps/step_repository.dart' show ZoneRect;
 import 'label_box.dart';
 
@@ -232,7 +233,7 @@ class DecalRepository {
   /// is forgotten, colours painted instead included.
   Future<void> setApplied(int placementId, bool applied) {
     return _db.transaction(() async {
-      await _clearDamage(placementId);
+      final colours = await _clearDamage(placementId);
       await (_db.update(
         _db.decalPlacements,
       )..where((p) => p.id.equals(placementId))).write(
@@ -240,6 +241,7 @@ class DecalRepository {
           state: Value(applied ? DecalState.applied : DecalState.todo),
         ),
       );
+      await _deleteUnusedDecalSwatches(colours);
     });
   }
 
@@ -256,7 +258,7 @@ class DecalRepository {
     List<int> swatchIds = const [],
   }) {
     return _db.transaction(() async {
-      await _clearDamage(placementId);
+      final colours = await _clearDamage(placementId);
       int? replacedById;
       if (outcome == DecalDamageOutcome.replaced) {
         final number = normalizeDecalNumber(replacementNumber ?? '');
@@ -286,14 +288,20 @@ class DecalRepository {
               );
         }
       }
+      // After the new colours: a colour kept is still used.
+      await _deleteUnusedDecalSwatches(colours);
     });
   }
 
   /// Forgets what became of a damaged decal: its colours, its replacement
-  /// (a replacement decal laid nowhere goes).
-  Future<void> _clearDamage(int placementId) async {
+  /// (a replacement decal laid nowhere goes). Returns the colours it had:
+  /// the caller deletes those added for it and used nowhere any more.
+  Future<Set<int>> _clearDamage(int placementId) async {
     final placement = await _placement(placementId);
-    if (placement == null) return;
+    if (placement == null) return const {};
+    final colours = await (_db.select(
+      _db.decalPlacementColours,
+    )..where((c) => c.placementId.equals(placementId))).get();
     await (_db.delete(
       _db.decalPlacementColours,
     )..where((c) => c.placementId.equals(placementId))).go();
@@ -307,6 +315,37 @@ class DecalRepository {
     );
     if (placement.replacedById case final old?) {
       await _deleteUnusedDecals({old});
+    }
+    return {for (final c in colours) c.swatchId};
+  }
+
+  /// Deletes those of [swatchIds] added for a decal (« + Nouvelle couleur »)
+  /// and used nowhere any more: no part, mark or decal paints them.
+  Future<void> _deleteUnusedDecalSwatches(Set<int> swatchIds) async {
+    if (swatchIds.isEmpty) return;
+    final candidates = await (_db.select(
+      _db.paletteSwatches,
+    )..where((s) => s.id.isIn(swatchIds) & s.addedForDecal.equals(true))).get();
+    for (final swatch in candidates) {
+      final id = swatch.id;
+      final used =
+          await (_db.select(_db.placementColours)
+                ..where((c) => c.swatchId.equals(id))
+                ..limit(1))
+              .get();
+      final marked =
+          await (_db.select(_db.colourMarks)
+                ..where((m) => m.swatchId.equals(id))
+                ..limit(1))
+              .get();
+      final painted =
+          await (_db.select(_db.decalPlacementColours)
+                ..where((c) => c.swatchId.equals(id))
+                ..limit(1))
+              .get();
+      if (used.isEmpty && marked.isEmpty && painted.isEmpty) {
+        await PaletteRepository(_db).deleteSwatch(swatch);
+      }
     }
   }
 

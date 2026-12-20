@@ -1,7 +1,7 @@
 # ScaleShade — Spec brique 10 : décalcomanies
 
 Déc. 12, 2026 · @Eric · statut : **validée le 12/12/2026** (retouches du 13/12 après maquette : repère en
-losange, planches dans le Stock) ; **10a livrée le 13/12/2026** (build 18), **10b livrée le 20/12/2026** (build 19), **10c-1 livrée le 20/12/2026** (build 20), 10c-2 à faire.
+losange, planches dans le Stock) ; **10a livrée le 13/12/2026** (build 18), **10b livrée le 20/12/2026** (build 19), **10c-1 livrée le 20/12/2026** (build 20), **10c-2 livrée le 20/12/2026** (build 21), 10d à faire.
 **Réalisée avant la brique 9 (variantes)** ; le numéro 10 est gardé pour ne pas renuméroter la spec des variantes.
 
 Complète `docs/specs_lecture_auto.md` (brique 7 : découpage des étapes, écran Pastilles, poses, sélecteur de
@@ -205,9 +205,15 @@ Migration, `schemaVersion` + 1 :
     ét. 5 », compteur hors reliés ; « Étape terminée » / « Marquage terminé » prévient s'il reste des décalques
     (« Terminer quand même »). Les besoins comptent déjà toute la palette : une couleur choisie pour peindre à la
     place y est déjà.
-  - **10c-2** : planning (case « MF (B) » dans l'arbre, séances vernis brillant → décalques → vernis mat, filtre
+  - **10c-2** (faite) : planning (case « MF (B) » dans l'arbre, séances vernis brillant → décalques → vernis mat, filtre
     « Décalques », « Regrouper les décalques »), « + Nouvelle couleur » d'un décalque abîmé (couleur ajoutée à la
-    palette, retirée si le décalque change de sort et qu'elle ne sert nulle part).
+    palette, retirée si le décalque change de sort et qu'elle ne sert nulle part). Réalisé : cases « MF » après
+    la dernière colonne de l'arbre (losange sur les étapes à décalques), « Séances décalques » dans « À prévoir »
+    avec l'interrupteur « Regrouper » et « Séance » (écran en trois moments : vernis brillant, décalques et
+    couleurs à peindre à la place, vernis mat ; rien n'est stocké pour les vernis). Regroupées : étapes qui se
+    suivent dans l'ordre personnel, marquage final repris s'il clôt le montage. Couleur ajoutée marquée
+    `PaletteSwatches.addedForDecal` (migration 33) ; un « Annuler » du dialogue la retire aussi ; supprimer la
+    pose du décalque la garde (pour l'annulation).
 - **10d** : planches du commerce (catégorie Décalques du Stock, affectation, notice de marquage), type des consommables,
   besoins génériques et achats.
 

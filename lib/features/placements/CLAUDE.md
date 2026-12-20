@@ -64,7 +64,7 @@ Décalques (brique 10b) :
   planche, `boxSheetOf`, `placeDecal` crée le décalque à sa première pose, `boxMarker` encadre le numéro imprimé par
   `findLabelBoxInImage`, `updateBox`, `setScheme`, `unlink`, `deletePlacement` → `RemovedDecals` avec les repères
   reliés, leur remplaçant et leurs couleurs, `restore` garde les ids ; 10c : `setApplied`, `setDamaged` (remplacé,
-  peint, ignoré ou sans suite ; l'ancienne suite est oubliée, remplaçant posé nulle part supprimé) ; `PlacedDecal`
+  peint, ignoré ou sans suite ; l'ancienne suite est oubliée, remplaçant posé nulle part supprimé ; 10c-2 : couleur `addedForDecal` qui ne sert plus nulle part supprimée, après l'écriture des nouvelles couleurs) ; `PlacedDecal`
   porte `replacedBy`, `swatchIds`, `done`) ; `decalSheetsProvider`, `placedDecalsProvider` ; `normalizeDecalNumber` (texte
   libre sans espace), `sameDecalNumber` (casse ignorée), `compareDecalNumbers` (tri naturel), `sheetLabel` (« Boîte », « Cartograf 48-112 »), `linkCandidates` (pose d'étape de même
   planche et numéro, schéma compatible, pas encore reliée).

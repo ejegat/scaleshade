@@ -102,8 +102,9 @@ class AppDatabase extends _$AppDatabase {
   /// 31. Citadel added to the catalogue (data only), swatches linked again.
   /// 32. Brick 10: decal sheets, decals and their placements; marking steps;
   ///     consumable kinds; every kit gets its box sheet.
+  /// 33. Brick 10c: palette colours added for a decal painted instead.
   @override
-  int get schemaVersion => 32;
+  int get schemaVersion => 33;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -333,6 +334,9 @@ class AppDatabase extends _$AppDatabase {
         await customStatement(
           "INSERT INTO decal_sheets (origin, kit_id) SELECT 'kit', id FROM kits",
         );
+      }
+      if (from < 33) {
+        await m.addColumn(paletteSwatches, paletteSwatches.addedForDecal);
       }
     },
     beforeOpen: (details) async {

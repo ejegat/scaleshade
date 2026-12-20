@@ -45,5 +45,13 @@ Règles (sous-ensembles, sans peinture, prête, atteignable, bloquée) : `docs/d
   `DamageChoice` : `NotDamaged` ou `Damaged(outcome, sheetId, number, swatchIds)` → `DecalRepository.setDamaged`),
   `decalStateText`. `step_screen.dart` : les marquages du schéma actif suivent les étapes (`StepKind.marking`,
   `_markingPanel`, « Marquage terminé ») ; `arriveAtStep` ne pose pas de question pour un marquage ; `_decalsLeftOk`
-  avant de terminer. `ahead_panel.dart` : `_FinalMarking` (« Après le montage », « Ouvrir »). `KitProgress` ne
-  connaît toujours que le montage.
+  avant de terminer ; `toggleDecalAt` / `markDecalDamaged` servent aussi à la séance. Dialogue abîmé :
+  « + Nouvelle couleur » (`addSwatch(addedForDecal: true)`, retirée si non gardée à la fermeture). `KitProgress`
+  ne connaît toujours que le montage.
+- Séances décalques (10c-2) : `decal_sessions.dart` (`decalSessions`, pur, testé dans `test/decal_sessions_test.dart` ;
+  `DecalSession` : `stepIds`, `marking`, `decals` hors reliés, `title` ; `markingsOfScheme` ;
+  `decalSessionsProvider`, regroupement par `Kits.groupDecalSessions`). `decal_session_screen.dart`
+  (`openDecalSession`, trois moments, un `DecalBlock` par étape sans rappels vernis). `ahead_panel.dart` :
+  `_DecalSessions` (« Séances décalques », interrupteur « Regrouper », « Séance »). `planning_view.dart` : filtre
+  `_Only.decals`, `_MarkingBox` (« MF », « MF B ») après la dernière colonne, `_DecalMark` (losange),
+  `_MarkingPanel` pour un marquage choisi.

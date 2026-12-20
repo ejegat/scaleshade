@@ -23,12 +23,14 @@ class PaletteRepository {
   }
 
   /// Adds a colour at the end of the palette. [manualCode] is stored in
-  /// upper case.
+  /// upper case. [addedForDecal]: added for a decal painted instead (brick
+  /// 10c), it goes again when no longer used.
   Future<int> addSwatch({
     required int kitId,
     required String manualCode,
     int? manualPaintId,
     String? scheme,
+    bool addedForDecal = false,
   }) {
     return _db.transaction(() async {
       final max = _db.paletteSwatches.number.max();
@@ -48,6 +50,7 @@ class PaletteRepository {
               manualCode: manualCode.trim().toUpperCase(),
               manualPaintId: Value(manualPaintId),
               scheme: Value(scheme),
+              addedForDecal: Value(addedForDecal),
             ),
           );
     });

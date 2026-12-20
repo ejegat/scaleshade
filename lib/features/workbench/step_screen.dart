@@ -6,7 +6,7 @@ import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 
 import '../../core/database/app_database.dart'
-    show DecalSheet, DecalState, ManualPage, StepKind, StepZone;
+    show DecalSheet, ManualPage, StepKind, StepZone;
 import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
@@ -130,58 +130,6 @@ class _StepScreenState extends ConsumerState<StepScreen> {
     _potSwatchId = null;
   });
 
-  DecalRepository get _decals => ref.read(decalRepositoryProvider);
-
-  /// A decal touched: laid, or back to « à poser ». A damaged one opens its
-  /// dialog instead.
-  Future<void> _toggleDecal(
-    PlacedDecal decal,
-    String where,
-    List<DecalSheet> sheets,
-    List<SwatchReview> palette,
-  ) async {
-    if (decal.linked) return;
-    if (decal.state == DecalState.damaged) {
-      return _damaged(decal, where, sheets, palette);
-    }
-    await _decals.setApplied(decal.id, decal.state != DecalState.applied);
-  }
-
-  /// « Abîmé… »: replace, paint instead, ignore, or not damaged after all.
-  Future<void> _damaged(
-    PlacedDecal decal,
-    String where,
-    List<DecalSheet> sheets,
-    List<SwatchReview> palette,
-  ) async {
-    final choice = await showDamagedDialog(
-      context,
-      decal: decal,
-      where: where,
-      sheets: sheets,
-      palette: palette,
-    );
-    switch (choice) {
-      case null:
-        return;
-      case NotDamaged():
-        await _decals.setApplied(decal.id, false);
-      case Damaged(
-        :final outcome,
-        :final sheetId,
-        :final number,
-        :final swatchIds,
-      ):
-        await _decals.setDamaged(
-          decal.id,
-          outcome: outcome,
-          replacementSheetId: sheetId,
-          replacementNumber: number,
-          swatchIds: swatchIds,
-        );
-    }
-  }
-
   /// Decals of the step not laid yet, nor dealt with when damaged: says so
   /// before finishing it. Returns whether to go on.
   Future<bool> _decalsLeftOk(List<PlacedDecal> decals) async {
@@ -304,12 +252,13 @@ class _StepScreenState extends ConsumerState<StepScreen> {
 
     final step = steps[index];
     final decals = decalsOfStep(allDecals, step.step.id, scheme?.scheme);
-    final palette = scheme?.reviews ?? const <SwatchReview>[];
     final where = step.step.kind == StepKind.marking
         ? markingName(step.step.scheme).toLowerCase()
         : 'étape ${step.step.number}';
-    void toggleDecal(PlacedDecal d) => _toggleDecal(d, where, sheets, palette);
-    void damaged(PlacedDecal d) => _damaged(d, where, sheets, palette);
+    void toggleDecal(PlacedDecal d) =>
+        toggleDecalAt(context, ref, widget.kitId, d, where, sheets);
+    void damaged(PlacedDecal d) =>
+        markDecalDamaged(context, ref, widget.kitId, d, where, sheets);
     String? linkedNote(PlacedDecal d) {
       final target = allDecals.where((x) => x.id == d.linkedTo).firstOrNull;
       if (target == null) return 'relié';
