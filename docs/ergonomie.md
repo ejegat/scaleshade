@@ -24,3 +24,24 @@ Lots 1 à 13 livrés et validés ; leur détail est dans `docs/decisions.md` et 
 | 11 | Assemblage sans peinture (`paintFree`) et prêt à monter (`readyToMount`) : icône `Icons.extension` sur les cases de l'arbre, « prêt » dans la case (« prêt à monter » dans la légende), filtre « Assemblage seul », groupe « À monter sans attendre » (3 étapes + « Voir les N étapes sans peinture ») ; une marque de couleur « avant montage » ne compte comme à peindre que si aucune pièce de l'étape n'a sa couleur | 10/12/2026, build 14, validé | `kit_progress.dart`, `ahead_panel.dart`, `planning_view.dart` ; `Assemblage_lot11.dc.html` |
 | 12 | Planning : étapes bloquées par une peinture à acheter (« ✕ 99 » ou camion si commandée dans la case), filtre « Bloquées », ligne « Bloquée : il manque… » dans le panneau, « À prévoir » dit ce que débloque chaque achat ; mélanges et codes sans peinture jamais « à acheter » | 10/12/2026, build 15, validé | `SwatchReview.toBuy`, `KitProgress.reachable` / `blockedBy` / `unblocks`, sans migration |
 | 13 | Libellés : groupe « Peintures » du rail devenu « Atelier », « Catalogue » devenu « Nuancier » partout dans l’appli (rail, titres, « Gérer le nuancier », « Ajouter au nuancier », « à lier au nuancier »…) ; identifiants de code inchangés | 13/12/2026, build 17, validé | `home_shell.dart` ; `test/rail_labels_test.dart` (tient sur une ligne à 1,3) ; rail de `Planches_decal.dc.html` |
+
+## Lots à faire
+
+### Lot 14 — Solidité des décalques et découpage des gros écrans
+
+Relevé à l'analyse du code du 20/12/2026 (commits 10b, 10c-1). Pas de changement visible pour Eric : pas de
+maquette ni de migration.
+
+- [ ] **Annulation d'un retrait de décalque** (`DecalRepository.restore`, `decal_repository.dart`) : la pose est
+  réinsérée en `insertOrIgnore`, mais ses couleurs « peint à la place » sont réinsérées sans condition. Si la pose
+  existe déjà (double « Annuler »), l'insertion des couleurs peut échouer sur un doublon et annuler toute la
+  transaction. N'insérer les couleurs que si la pose vient d'être recréée (ou insérer aussi en `insertOrIgnore`).
+  Test : appeler `restore` deux fois de suite.
+- [ ] **Flux des décalques posés** (`DecalRepository.watchPlacedDecals`) : la première requête passe avant
+  l'abonnement à `tableUpdates` ; une modification faite pendant ce court moment peut ne jamais s'afficher.
+  S'abonner d'abord (ou passer par un `watch()` drift sur la jointure, plus les couleurs et remplacements).
+- [ ] **Fichiers trop gros** : `placement_screen.dart` (≈ 2 500 lignes), `planning_view.dart` (≈ 64 Ko),
+  `step_screen.dart` (≈ 38 Ko). Sortir l'outil « Décal » de l'écran de pose dans son propre fichier
+  (`placements/decal_tool.dart` : pavé, pose, lien au marquage final, menu d'un décalque) et la partie
+  décalques/marquage final de l'écran d'étape (`workbench/`). Découpage à comportement identique, tests existants
+  au vert avant et après ; mettre à jour les `CLAUDE.md` des fonctionnalités.
