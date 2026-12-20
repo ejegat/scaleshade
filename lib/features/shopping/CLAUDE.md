@@ -3,6 +3,8 @@
 - Liste **calculée, non stockée**, par `purchase_list.dart` (`purchaseList`, `purchaseListProvider`) : besoins
   (`kitNeedsProvider`) des maquettes en préparation ou en cours (`isActiveKit`) sans pot, une ligne par article
   (`PurchaseLine`, clé `articleKey` : `p:id` ou `c:` + `searchKey`, `uses` par maquette), plus les `PurchaseMarks`.
+  Besoin générique des décalques (10d-1) : `PurchaseLine.kind`, libellé « Vernis mat (au choix) » (sa marque
+  d'achat porte ce libellé, `genericKindOf`), texte `supplyDetails`.
 - `purchase_repository.dart` : `addFree` (article libre, `addedByHand`), `order` (`orderedAt`), `orderInstead`
   (« Je ne trouve pas » → « Choisir » : `insteadOfPaintId`, la ligne demandée passe dans la commande),
   `cancelOrder` (un article libre revient à acheter), `receive` (pots fermés ; l'équivalent devient la peinture

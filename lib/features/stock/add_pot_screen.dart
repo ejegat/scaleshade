@@ -16,6 +16,8 @@ import '../../core/widgets/text_input_dialog.dart';
 import '../catalog/add_paint_dialog.dart';
 import '../catalog/catalog_repository.dart';
 import '../catalog/paint_tile.dart' show PaintChoiceCard;
+import 'consumable_dialog.dart';
+import 'consumable_kinds.dart';
 import 'stock_repository.dart';
 import '../../core/utils/paint_name.dart';
 
@@ -118,15 +120,17 @@ class _AddPotScreenState extends ConsumerState<AddPotScreen> {
   /// with one closed pot.
   Future<void> _addConsumable() async {
     final messenger = ScaffoldMessenger.of(context);
-    final name = await showTextInputDialog(
-      context,
-      title: 'Ajouter un consommable',
-      label: 'Nom (apprêt gris Tamiya, vernis mat…)',
-      confirmLabel: 'Ajouter',
-    );
-    if (name == null || name.trim().isEmpty) return;
+    final input = await showConsumableDialog(context);
+    if (input == null) return;
     try {
-      await ref.read(stockRepositoryProvider).addConsumable(name, closed: 1);
+      await ref
+          .read(stockRepositoryProvider)
+          .addConsumable(
+            input.name,
+            closed: input.closed,
+            opened: input.opened,
+            kind: input.kind,
+          );
     } on DuplicateConsumableException catch (e) {
       messenger.showNotice('« ${e.existing.label} » est déjà en stock.');
       return;
@@ -134,13 +138,15 @@ class _AddPotScreenState extends ConsumerState<AddPotScreen> {
     setState(() {
       _saved++;
       _recent.insert(0, (
-        label: name.trim(),
-        name: 'consommable',
+        label: input.name,
+        name: input.kind == ConsumableKind.none
+            ? 'consommable'
+            : input.kind.lowerLabel,
         color: null,
-        pots: _potsText(1, 0),
+        pots: _potsText(input.closed, input.opened),
       ));
     });
-    messenger.showNotice('${name.trim()} ajouté au stock.');
+    messenger.showNotice('${input.name} ajouté au stock.');
   }
 
   Future<void> _next(CatalogEntry selected) async {

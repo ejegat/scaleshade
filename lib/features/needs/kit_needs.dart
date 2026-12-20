@@ -11,14 +11,17 @@ import '../../core/utils/text_search.dart';
 import '../catalog/catalog_repository.dart';
 import '../palette/palette_review.dart';
 import '../palette/scheme.dart';
+import '../placements/decal_repository.dart';
 import '../placements/placement_repository.dart';
 import '../reading/flag_table.dart' show isCoatsCode, isMixCode;
+import '../stock/consumable_kinds.dart';
 import '../stock/stock_repository.dart';
 import 'needs_repository.dart';
 
-/// One thing the kit needs: a catalogue paint or a consumable.
+/// One thing the kit needs: a catalogue paint, a consumable, or a generic
+/// decal supply ([kind]: any consumable of the kind will do).
 class NeedLine {
-  NeedLine({this.paint, this.label, this.stock});
+  NeedLine({this.paint, this.label, this.stock, this.kind});
 
   /// The paint; null for a consumable.
   final CatalogEntry? paint;
@@ -26,8 +29,13 @@ class NeedLine {
   /// The consumable's name, as Eric typed it; null for a paint.
   final String? label;
 
-  /// What Eric has of it; null when it is not in the stock.
+  /// What Eric has of it; null when it is not in the stock. For a generic
+  /// supply, the consumable of the kind that meets it.
   final StockItem? stock;
+
+  /// A generic decal supply (brick 10d): gloss varnish, matt varnish or
+  /// softener, met by any product of the kind; null otherwise.
+  final ConsumableKind? kind;
 
   /// Palette colours painted with it, in number order.
   final List<SwatchReview> colours = [];
@@ -63,6 +71,7 @@ class KitNeeds {
     required this.added,
     required this.mixes,
     required this.unlinked,
+    this.supplies = const [],
   });
 
   /// Paints of the palette, with the needs added for the same paint.
@@ -78,20 +87,31 @@ class KitNeeds {
   /// Colours whose code is not linked to the catalogue.
   final List<SwatchReview> unlinked;
 
-  List<NeedLine> get all => [...fromManual, ...added];
+  /// Generic decal supplies (brick 10d), when the kit has decals: gloss
+  /// varnish, matt varnish, softener.
+  final List<NeedLine> supplies;
+
+  List<NeedLine> get all => [...fromManual, ...added, ...supplies];
+
+  /// Decal supplies with no product of their kind in stock.
+  List<ConsumableKind> get missingSupplies => [
+    for (final s in supplies)
+      if (s.toBuy) s.kind!,
+  ];
 
   int get toBuy => all.where((l) => l.toBuy).length;
 }
 
 /// Computes the needs of a kit from its resolved scheme, the needs added
 /// by hand, the catalogue (with stock), the stock's consumables and its
-/// placed parts.
+/// placed parts. A kit [withDecals] also needs the decal supplies.
 KitNeeds kitNeeds({
   required ResolvedScheme scheme,
   required List<KitExtraNeed> extras,
   required Map<int, CatalogEntry> catalog,
   required List<StockItem> consumables,
   required List<PlacedPart> placed,
+  bool withDecals = false,
 }) {
   final partsOfSwatch = <int, Set<int>>{};
   for (final p in placed) {
@@ -159,6 +179,15 @@ KitNeeds kitNeeds({
     added: added,
     mixes: mixes,
     unlinked: unlinked,
+    supplies: [
+      if (withDecals)
+        for (final kind in decalSupplyKinds)
+          NeedLine(
+            label: kind.genericLabel,
+            kind: kind,
+            stock: supplyOf(kind, consumables),
+          ),
+    ],
   );
 }
 
@@ -169,11 +198,13 @@ final kitNeedsProvider = Provider.family<KitNeeds?, int>((ref, kitId) {
   final catalog = ref.watch(catalogProvider).value;
   final stock = ref.watch(stockProvider).value;
   final placed = ref.watch(placedPartsProvider(kitId)).value;
+  final decals = ref.watch(placedDecalsProvider(kitId)).value;
   if (scheme == null ||
       extras == null ||
       catalog == null ||
       stock == null ||
-      placed == null) {
+      placed == null ||
+      decals == null) {
     return null;
   }
   return kitNeeds(
@@ -185,5 +216,12 @@ final kitNeedsProvider = Provider.family<KitNeeds?, int>((ref, kitId) {
         if (line.isConsumable) line.item,
     ],
     placed: placed,
+    // A decal of the active scheme (or of all schemes), linked or not.
+    withDecals: decals.any(
+      (d) =>
+          scheme.scheme == null ||
+          d.placement.scheme == null ||
+          d.placement.scheme == scheme.scheme,
+    ),
   );
 });

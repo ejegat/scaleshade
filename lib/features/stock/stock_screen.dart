@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/database/app_database.dart' show Brand;
+import '../../core/database/app_database.dart' show Brand, ConsumableKind;
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/nuancier_style.dart';
 import '../../core/utils/plural.dart';
@@ -12,8 +12,9 @@ import '../../core/widgets/nuancier_buttons.dart';
 import '../../core/widgets/nuancier_counter.dart';
 import '../../core/widgets/paint_card.dart';
 import '../../core/widgets/section_page.dart';
-import '../../core/widgets/text_input_dialog.dart';
 import 'add_pot_screen.dart';
+import 'consumable_dialog.dart';
+import 'consumable_kinds.dart';
 import 'stock_repository.dart';
 import '../../core/utils/paint_name.dart';
 
@@ -69,15 +70,22 @@ class _StockScreenState extends ConsumerState<StockScreen> {
   }
 
   Future<void> _rename(StockLine line) async {
-    final name = await showTextInputDialog(
+    final messenger = ScaffoldMessenger.of(context);
+    final input = await showConsumableDialog(
       context,
-      title: 'Renommer le consommable',
-      label: 'Nom',
-      initialValue: line.label,
-      confirmLabel: 'Renommer',
+      name: line.label,
+      kind: line.item.consumableKind,
     );
-    if (name == null || name.trim().isEmpty) return;
-    await _repo.renameConsumable(line.item.id, name);
+    if (input == null) return;
+    try {
+      await _repo.updateConsumable(
+        line.item.id,
+        label: input.name,
+        kind: input.kind,
+      );
+    } on DuplicateConsumableException catch (e) {
+      messenger.showNotice('« ${e.existing.label} » est déjà en stock.');
+    }
   }
 
   @override
@@ -261,7 +269,9 @@ class _StockList extends StatelessWidget {
           brand: paint?.brand.name ?? 'Consommable',
           code: paint?.paint.code ?? line.label,
           name: paint == null
-              ? 'touchez pour renommer'
+              ? (item.consumableKind == ConsumableKind.none
+                    ? 'touchez pour modifier'
+                    : '${item.consumableKind.lowerLabel} · touchez pour modifier')
               : joinShown([paint.shownName, paint.paint.range], ' · '),
           statusTone: stockTone(item),
           statusLabel: stockText(item),

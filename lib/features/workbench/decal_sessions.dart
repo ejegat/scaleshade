@@ -10,13 +10,16 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/database/app_database.dart' show DecalDamageOutcome;
+import '../../core/database/app_database.dart'
+    show ConsumableKind, DecalDamageOutcome;
 import '../kits/kit_repository.dart';
+import '../needs/kit_needs.dart';
 import '../palette/scheme.dart';
 import '../placements/decal_repository.dart';
 import '../placements/placement_summary.dart' show frenchList;
 import '../steps/marking_steps.dart';
 import '../steps/step_repository.dart';
+import '../stock/consumable_kinds.dart';
 import 'decal_block.dart';
 import 'workbench_providers.dart';
 
@@ -166,3 +169,15 @@ final decalSessionsProvider = Provider.family<List<DecalSession>, int>((
     group: kit?.groupDecalSessions ?? false,
   );
 });
+
+/// Decal supplies (gloss varnish, matt varnish, softener) with no product
+/// of their kind in stock (brick 10d, docs/specs_decalques.md §6): the
+/// decal sessions are flagged, without blocking anything.
+final missingDecalSuppliesProvider = Provider.family<List<ConsumableKind>, int>(
+  (ref, kitId) =>
+      ref.watch(kitNeedsProvider(kitId))?.missingSupplies ?? const [],
+);
+
+/// « vernis mat et assouplissant ».
+String suppliesText(List<ConsumableKind> kinds) =>
+    frenchList([for (final k in kinds) k.lowerLabel]);

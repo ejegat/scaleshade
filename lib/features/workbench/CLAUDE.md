@@ -55,3 +55,6 @@ Règles (sous-ensembles, sans peinture, prête, atteignable, bloquée) : `docs/d
   `_DecalSessions` (« Séances décalques », interrupteur « Regrouper », « Séance »). `planning_view.dart` : filtre
   `_Only.decals`, `_MarkingBox` (« MF », « MF B ») après la dernière colonne, `_DecalMark` (losange),
   `_MarkingPanel` pour un marquage choisi.
+- Besoins des décalques (10d-1) : `missingDecalSuppliesProvider` / `suppliesText` (`decal_sessions.dart`) ;
+  « Il manque … » sous « Séances décalques » (camion si tout est commandé) et au moment concerné de la séance.
+  Aucun blocage d'étape.

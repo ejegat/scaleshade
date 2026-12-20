@@ -7,11 +7,13 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/database/app_database.dart' show DecalDamageOutcome;
+import '../../core/database/app_database.dart'
+    show ConsumableKind, DecalDamageOutcome;
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/nuancier_style.dart';
 import '../kits/kit_repository.dart';
 import '../placements/decal_repository.dart';
+import '../stock/consumable_kinds.dart';
 import '../steps/marking_steps.dart';
 import 'decal_block.dart';
 import 'decal_sessions.dart';
@@ -51,6 +53,10 @@ class DecalSessionScreen extends ConsumerWidget {
         ?.where((k) => k.id == kitId)
         .firstOrNull;
     final title = session?.title(progress.numberOf) ?? 'Séance décalques';
+    final missing = ref.watch(missingDecalSuppliesProvider(kitId));
+    String? lacking(ConsumableKind kind) => missing.contains(kind)
+        ? 'Aucun ${kind.lowerLabel} en stock : à acheter.'
+        : null;
 
     String where(int id) => session?.marking?.step.id == id
         ? markingName(session!.marking!.step.scheme).toLowerCase()
@@ -96,14 +102,21 @@ class DecalSessionScreen extends ConsumerWidget {
                                   ),
                                 ),
                                 const SizedBox(height: NuancierMetrics.gapM),
-                                const _Moment(
+                                _Moment(
                                   number: 1,
                                   title: 'Vernis brillant',
                                   detail:
                                       'Sur les pièces peintes et sèches, '
                                       'là où vont les décalques.',
+                                  missing: lacking(ConsumableKind.glossVarnish),
                                 ),
-                                const _Moment(number: 2, title: 'Décalques'),
+                                _Moment(
+                                  number: 2,
+                                  title: 'Décalques',
+                                  missing: lacking(
+                                    ConsumableKind.decalSoftener,
+                                  ),
+                                ),
                                 if (painted.isNotEmpty)
                                   Padding(
                                     padding: const EdgeInsets.only(
@@ -156,12 +169,13 @@ class DecalSessionScreen extends ConsumerWidget {
                                         ),
                                       ),
                                     ),
-                                const _Moment(
+                                _Moment(
                                   number: 3,
                                   title: 'Vernis mat',
                                   detail:
                                       'Une fois les décalques secs, pour '
                                       'les fondre et uniformiser l’aspect.',
+                                  missing: lacking(ConsumableKind.mattVarnish),
                                 ),
                               ],
                             ),
@@ -180,11 +194,19 @@ class DecalSessionScreen extends ConsumerWidget {
 /// One of the three moments of the session (nothing stored for the
 /// varnish: a reminder).
 class _Moment extends StatelessWidget {
-  const _Moment({required this.number, required this.title, this.detail});
+  const _Moment({
+    required this.number,
+    required this.title,
+    this.detail,
+    this.missing,
+  });
 
   final int number;
   final String title;
   final String? detail;
+
+  /// The product of the moment is not in stock (brick 10d).
+  final String? missing;
 
   @override
   Widget build(BuildContext context) {
@@ -224,6 +246,14 @@ class _Moment extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 13,
                       color: AppColors.textSecondary,
+                    ),
+                  ),
+                if (missing case final m?)
+                  Text(
+                    m,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.missingText,
                     ),
                   ),
               ],

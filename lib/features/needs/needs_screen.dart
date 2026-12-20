@@ -16,6 +16,7 @@ import '../kits/preparation.dart';
 import '../manual/kit_header.dart';
 import '../palette/palette_review.dart';
 import '../palette/scheme.dart';
+import '../stock/consumable_kinds.dart';
 import '../stock/stock_repository.dart';
 import 'add_need_dialog.dart';
 import 'kit_needs.dart';
@@ -143,6 +144,7 @@ class _NeedsScreenState extends ConsumerState<NeedsScreen> {
     ].join(' · ');
     final fromManual = needs.fromManual.where(_shown).toList();
     final added = needs.added.where(_shown).toList();
+    final supplies = needs.supplies.where(_shown).toList();
     final empty = all.isEmpty && needs.mixes.isEmpty && needs.unlinked.isEmpty;
 
     Widget section(String title) => Padding(
@@ -208,11 +210,18 @@ class _NeedsScreenState extends ConsumerState<NeedsScreen> {
                       for (final r in needs.unlinked)
                         _infoRow(r, toPalette: true),
                     ],
+                    if (supplies.isNotEmpty) ...[
+                      section('Besoins des décalques'),
+                      for (final line in supplies) _card(line),
+                    ],
                     if (added.isNotEmpty) ...[
                       section('Ajoutés à la main'),
                       for (final line in added) _card(line),
                     ],
-                    if (fromManual.isEmpty && added.isEmpty && !empty)
+                    if (fromManual.isEmpty &&
+                        added.isEmpty &&
+                        supplies.isEmpty &&
+                        !empty)
                       Padding(
                         padding: const EdgeInsets.only(
                           top: NuancierMetrics.gapL * 2,
@@ -234,6 +243,12 @@ class _NeedsScreenState extends ConsumerState<NeedsScreen> {
 
   /// "couleurs 1, 4 · 12 pièces · à la place de XF-1 · ajouté : vernis".
   String _details(NeedLine line) {
+    if (line.kind case final kind?) {
+      // The product of the stock that meets it, or what would do.
+      return hasPot(line.stock)
+          ? line.stock!.label ?? ''
+          : 'n’importe quel produit de ce type : ${kind.examples}';
+    }
     final numbers = [for (final c in line.colours) c.swatch.number];
     final notes = [
       for (final e in line.extras)
@@ -259,13 +274,19 @@ class _NeedsScreenState extends ConsumerState<NeedsScreen> {
             line.stock == null ? 'à acheter' : 'vide · à acheter',
           );
     return PaintCard(
-      key: ValueKey(paint == null ? 'c:${line.title}' : 'p:${paint.paint.id}'),
+      key: ValueKey(
+        paint != null
+            ? 'p:${paint.paint.id}'
+            : line.kind != null
+            ? 'g:${line.kind!.name}'
+            : 'c:${line.title}',
+      ),
       paintColor: paint == null
           ? AppColors.background
           : Color(paint.paint.color),
       swatchIcon: paint == null ? Icons.inventory_2_outlined : null,
       brand: paint?.brand.name ?? 'Consommable',
-      code: paint?.paint.code ?? line.title,
+      code: paint?.paint.code ?? line.kind?.label ?? line.title,
       name: _details(line),
       statusTone: tone,
       statusLabel: status,

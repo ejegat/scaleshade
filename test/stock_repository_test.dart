@@ -98,7 +98,11 @@ void main() {
       );
       expect(lines[1].matches('appret'), isTrue);
 
-      await stock.renameConsumable(id, 'Apprêt gris clair');
+      await stock.updateConsumable(
+        id,
+        label: 'Apprêt gris clair',
+        kind: ConsumableKind.none,
+      );
       final item = (await stock.watchStock().first)[1].item;
       await stock.remove(item.id);
       expect(await stock.watchStock().first, hasLength(2));

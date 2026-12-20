@@ -8,6 +8,7 @@ import '../../core/utils/color_distance.dart';
 import '../../core/utils/plural.dart';
 import '../catalog/catalog_repository.dart';
 import '../catalog/match_repository.dart';
+import '../stock/consumable_kinds.dart';
 import 'purchase_list.dart';
 import '../../core/utils/paint_name.dart';
 
@@ -92,6 +93,16 @@ List<Alternative> alternativesFor(
   ];
 }
 
+/// « Pour les décalques du Spitfire, de l'Audi R8. N'importe quel produit
+/// de ce type suffit : Micro Sol, Mr. Mark Softer… »
+String supplyDetails(PurchaseLine line) {
+  final kits = [for (final u in line.uses) u.kit.name];
+  return [
+    if (kits.isNotEmpty) 'Pour les décalques : ${kits.join(', ')}.',
+    'N’importe quel produit de ce type suffit : ${line.kind!.examples}',
+  ].join(' ');
+}
+
 /// "Audi R8 : couleurs 3, 7, 4 pièces".
 String useDetails(PurchaseUse use) {
   final numbers = [for (final c in use.colours) c.swatch.number];
@@ -115,7 +126,10 @@ String useDetails(PurchaseUse use) {
 String lineDetails(PurchaseLine line) => [
   ?line.paint?.shownName,
   if (line.insteadOf != null) 'à la place de ${line.insteadOf!.label}',
-  for (final use in line.uses) useDetails(use),
+  if (line.kind != null)
+    supplyDetails(line)
+  else
+    for (final use in line.uses) useDetails(use),
   if (line.isFree) 'ajouté à la main',
   ?line.mark?.note,
 ].where((s) => s.isNotEmpty).join(' · ');
@@ -142,6 +156,8 @@ ExportDocument shoppingDocument({
     return [
       if (kits.isNotEmpty) 'Pour : ${kits.join(', ')}',
       if (line.isFree && kits.isEmpty) 'Article libre',
+      if (line.kind case final kind?)
+        'N’importe quel produit de ce type : ${kind.examples}',
       ?line.mark?.note,
       if (instead.isNotEmpty)
         'Si introuvable : ${[for (final a in instead) '${a.entry.label} (${alternativeLabel(a)})'].join(', ')}',

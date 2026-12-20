@@ -11,6 +11,7 @@ import '../catalog/catalog_repository.dart';
 import '../kits/kit_repository.dart';
 import '../needs/kit_needs.dart';
 import '../palette/palette_review.dart';
+import '../stock/consumable_kinds.dart';
 import '../stock/stock_repository.dart';
 import 'purchase_repository.dart';
 
@@ -35,9 +36,10 @@ class PurchaseUse {
   final int parts;
 }
 
-/// One article of the list: a catalogue paint or a consumable.
+/// One article of the list: a catalogue paint, a consumable, or a generic
+/// decal supply ([kind], « Assouplissant (au choix) »).
 class PurchaseLine {
-  PurchaseLine({this.paint, this.label, this.stock});
+  PurchaseLine({this.paint, this.label, this.stock, this.kind});
 
   /// The paint; null for a consumable.
   final CatalogEntry? paint;
@@ -47,6 +49,9 @@ class PurchaseLine {
 
   /// Its stock entry, at 0 pot ("vide"); null when not in the stock.
   final StockItem? stock;
+
+  /// A generic decal supply: any product of the kind will do.
+  final ConsumableKind? kind;
 
   /// The kits that need it.
   final List<PurchaseUse> uses = [];
@@ -142,6 +147,7 @@ PurchaseList purchaseList({
           paint: need.paint,
           label: need.label,
           stock: need.stock,
+          kind: need.kind,
         ),
       );
       line.uses.add(
@@ -170,12 +176,18 @@ PurchaseList purchaseList({
   for (final mark in marks) {
     final paint = catalog[mark.paintId];
     if (paint == null && (mark.label?.trim() ?? '').isEmpty) continue;
+    final kind = paint == null ? genericKindOf(mark.label) : null;
     final line =
         needed.remove(articleKey(paint?.paint.id, mark.label)) ??
         PurchaseLine(
           paint: paint,
           label: paint == null ? mark.label!.trim() : null,
-          stock: paint == null ? consumable(mark.label!) : paint.stock,
+          stock: paint != null
+              ? paint.stock
+              : kind != null
+              ? supplyOf(kind, consumables)
+              : consumable(mark.label!),
+          kind: kind,
         );
     line.mark = mark;
     if (mark.orderedAt != null) {

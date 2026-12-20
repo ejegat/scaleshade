@@ -8,6 +8,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/database/app_database.dart' show ConsumableKind;
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/nuancier_style.dart';
 import '../../core/widgets/nuancier_buttons.dart';
@@ -203,6 +204,13 @@ class _DecalSessions extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sessions = ref.watch(decalSessionsProvider(kitId));
     if (sessions.isEmpty) return const SizedBox();
+    final missing = sessions.every((s) => s.finished)
+        ? const <ConsumableKind>[]
+        : ref.watch(missingDecalSuppliesProvider(kitId));
+    final ordered = {
+      for (final line in ref.watch(purchaseListProvider)?.ordered ?? const [])
+        ?line.kind,
+    };
     final group =
         ref
             .watch(kitsProvider)
@@ -228,6 +236,31 @@ class _DecalSessions extends ConsumerWidget {
             ),
           ],
         ),
+        if (missing.isNotEmpty)
+          Row(
+            key: const Key('decal-supplies-missing'),
+            children: [
+              Icon(
+                missing.every(ordered.contains)
+                    ? Icons.local_shipping_outlined
+                    : Icons.close,
+                size: 18,
+                color: AppColors.missingText,
+              ),
+              const SizedBox(width: NuancierMetrics.gapS),
+              Expanded(
+                child: Text(
+                  'Il manque ${suppliesText(missing)}'
+                  '${missing.every(ordered.contains) ? ' (commandé)' : ''}',
+                  style: const TextStyle(color: AppColors.missingText),
+                ),
+              ),
+              UnderlineButton(
+                label: 'Liste d’achats',
+                onPressed: () => openShoppingList(context),
+              ),
+            ],
+          ),
         for (final s in sessions)
           SizedBox(
             height: 48,

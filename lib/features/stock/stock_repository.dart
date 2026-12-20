@@ -5,6 +5,8 @@ import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
 import '../../core/utils/text_search.dart';
 import '../catalog/catalog_repository.dart';
+import 'consumable_kinds.dart';
+import 'pot_count.dart';
 
 export 'pot_count.dart';
 
@@ -125,9 +127,12 @@ class StockRepository {
   }
 
   /// Adds pots of a consumable ("Reçu"): to its entry when one has the same
-  /// name (case and accents ignored), or a new entry.
+  /// name (case and accents ignored), or a new entry. A generic decal
+  /// supply (« Assouplissant (au choix) ») enters as a consumable of its
+  /// kind named after it (« Assouplissant »), to rename later.
   Future<void> addConsumablePots(String label, {int closed = 0}) {
-    final name = label.trim();
+    final kind = genericKindOf(label);
+    final name = kind?.label ?? label.trim();
     return _db.transaction(() async {
       final key = searchKey(name);
       final items = await (_db.select(
@@ -140,20 +145,40 @@ class StockRepository {
             .insert(
               StockItemsCompanion.insert(
                 label: Value(name),
+                consumableKind: Value(kind ?? ConsumableKind.none),
                 closedCount: Value(closed),
               ),
             );
-        if (closed > 0) await _bought(label: name);
+        if (closed > 0) {
+          await _bought(label: name, kind: kind ?? ConsumableKind.none);
+        }
       } else {
-        await _write(item, item.closedCount + closed, item.openedCount);
+        if (kind != null && item.consumableKind == ConsumableKind.none) {
+          await _setKind(item.id, kind);
+        }
+        await _write(
+          item.copyWith(consumableKind: kind ?? item.consumableKind),
+          item.closedCount + closed,
+          item.openedCount,
+        );
       }
     });
   }
 
+  Future<void> _setKind(int itemId, ConsumableKind kind) =>
+      (_db.update(_db.stockItems)..where((s) => s.id.equals(itemId))).write(
+        StockItemsCompanion(consumableKind: Value(kind)),
+      );
+
   /// Puts a consumable in the stock with its pots. Throws
   /// [DuplicateConsumableException] when one has the same name (case and
-  /// accents ignored).
-  Future<int> addConsumable(String label, {int closed = 0, int opened = 0}) {
+  /// accents ignored). Its [kind] counts for the decal needs.
+  Future<int> addConsumable(
+    String label, {
+    int closed = 0,
+    int opened = 0,
+    ConsumableKind kind = ConsumableKind.none,
+  }) {
     final name = label.trim();
     return _db.transaction(() async {
       final key = searchKey(name);
@@ -169,11 +194,12 @@ class StockRepository {
           .insert(
             StockItemsCompanion.insert(
               label: Value(name),
+              consumableKind: Value(kind),
               closedCount: Value(closed),
               openedCount: Value(opened),
             ),
           );
-      if (closed + opened > 0) await _bought(label: name);
+      if (closed + opened > 0) await _bought(label: name, kind: kind);
       return id;
     });
   }
@@ -198,7 +224,13 @@ class StockRepository {
     )..where((s) => s.id.equals(item.id))).write(
       StockItemsCompanion(closedCount: Value(c), openedCount: Value(o)),
     );
-    if (c + o > 0) await _bought(paintId: item.paintId, label: item.label);
+    if (c + o > 0) {
+      await _bought(
+        paintId: item.paintId,
+        label: item.label,
+        kind: item.consumableKind,
+      );
+    }
   }
 
   /// "Pot ouvert": a closed pot of this paint becomes an opened one. With no
@@ -230,9 +262,32 @@ class StockRepository {
     });
   }
 
-  Future<void> renameConsumable(int itemId, String label) {
-    return (_db.update(_db.stockItems)..where((s) => s.id.equals(itemId)))
-        .write(StockItemsCompanion(label: Value(label.trim())));
+  /// Renames a consumable and sets its kind. Throws
+  /// [DuplicateConsumableException] when another one has the new name.
+  Future<void> updateConsumable(
+    int itemId, {
+    required String label,
+    required ConsumableKind kind,
+  }) {
+    final name = label.trim();
+    return _db.transaction(() async {
+      final key = searchKey(name);
+      for (final other in await (_db.select(
+        _db.stockItems,
+      )..where((s) => s.label.isNotNull() & s.id.equals(itemId).not())).get()) {
+        if (searchKey(other.label!) == key) {
+          throw DuplicateConsumableException(other);
+        }
+      }
+      await (_db.update(
+        _db.stockItems,
+      )..where((s) => s.id.equals(itemId))).write(
+        StockItemsCompanion(label: Value(name), consumableKind: Value(kind)),
+      );
+      final item = await _item(itemId);
+      // Now of a kind with a pot: the generic line leaves the list.
+      if (item != null && hasPot(item)) await _bought(kind: kind);
+    });
   }
 
   /// Removes an item from the stock (a paint stays in the catalogue).
@@ -243,20 +298,28 @@ class StockRepository {
   Future<void> restore(StockItem item) => _db.into(_db.stockItems).insert(item);
 
   /// An article now in stock leaves the shopping list: its purchase marks
-  /// (ordered, free article) go.
-  Future<void> _bought({int? paintId, String? label}) async {
+  /// (ordered, free article) go. A consumable of a decal supply [kind] also
+  /// takes away the generic line (« Assouplissant (au choix) »).
+  Future<void> _bought({
+    int? paintId,
+    String? label,
+    ConsumableKind kind = ConsumableKind.none,
+  }) async {
     if (paintId != null) {
       await (_db.delete(
         _db.purchaseMarks,
       )..where((m) => m.paintId.equals(paintId))).go();
     }
-    if (label != null) {
-      final key = searchKey(label);
+    final keys = {
+      if (label != null) searchKey(label),
+      if (kind != ConsumableKind.none) searchKey(kind.genericLabel),
+    };
+    if (keys.isNotEmpty) {
       final marks = await (_db.select(
         _db.purchaseMarks,
       )..where((m) => m.label.isNotNull())).get();
       for (final mark in marks) {
-        if (searchKey(mark.label!) != key) continue;
+        if (!keys.contains(searchKey(mark.label!))) continue;
         await (_db.delete(
           _db.purchaseMarks,
         )..where((m) => m.id.equals(mark.id))).go();
