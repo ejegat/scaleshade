@@ -4,13 +4,16 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 
 /// Number pad of the "Décal" tool (brick 10b): digits, a letter key for
-/// `14a` (touched again: `14b`, `14c`…) and a key taking the last character
-/// off (held: all). Eric types 14, then touches the printed marker.
+/// `14a` (touched again: `14b`, `14c`…), a key taking the last character
+/// off (held: all), and « Clavier » (or a touch on the display) for any
+/// other number (`A12`, `KB-3`). Eric types 14, then touches the printed
+/// marker.
 class DecalKeypad extends StatelessWidget {
   const DecalKeypad({
     super.key,
     required this.number,
     required this.onKey,
+    required this.onKeyboard,
     this.status,
   });
 
@@ -25,20 +28,29 @@ class DecalKeypad extends StatelessWidget {
   /// (all off); see [applyKey].
   final ValueChanged<String> onKey;
 
+  /// « Clavier »: the number typed freely on the tablet's keyboard.
+  final VoidCallback onKeyboard;
+
+  /// Longest number kept.
+  static const maxLength = 10;
+
   /// The number after [key] on [number].
   static String applyKey(String number, String key) {
     final last = number.isEmpty ? null : number[number.length - 1];
-    final endsWithLetter = last != null && RegExp('[a-z]').hasMatch(last);
+    final lower = last != null && RegExp('[a-y]').hasMatch(last);
+    final upper = last != null && RegExp('[A-Y]').hasMatch(last);
     return switch (key) {
       'C' => '',
       '<' => number.isEmpty ? '' : number.substring(0, number.length - 1),
       'L' when number.isEmpty => number,
-      'L' when endsWithLetter =>
+      // 14a, then 14b, 14c… (A12 → B12 is typed on the keyboard).
+      'L' when lower || upper =>
         number.substring(0, number.length - 1) +
-            (last == 'z' ? 'a' : String.fromCharCode(last.codeUnitAt(0) + 1)),
+            String.fromCharCode(last.codeUnitAt(0) + 1),
+      'L' when last == 'z' => '${number.substring(0, number.length - 1)}a',
+      'L' when last == 'Z' => '${number.substring(0, number.length - 1)}A',
+      _ when number.length >= maxLength => number,
       'L' => '${number}a',
-      // A letter ends the number; four digits are plenty.
-      _ when endsWithLetter || number.length >= 4 => number,
       _ => '${number == '0' ? '' : number}$key',
     };
   }
@@ -54,6 +66,7 @@ class DecalKeypad extends StatelessWidget {
           ['1', '2', '3', '4'],
           ['5', '6', '7', '8'],
           ['9', '0', 'L', '<'],
+          ['K'],
         ]) ...[
           Row(
             children: [
@@ -71,7 +84,7 @@ class DecalKeypad extends StatelessWidget {
 
   Widget _display() {
     final empty = number.isEmpty;
-    return Container(
+    final display = Container(
       height: 52,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
@@ -114,10 +127,26 @@ class DecalKeypad extends StatelessWidget {
         ],
       ),
     );
+    return Semantics(
+      button: true,
+      label: 'Taper le numéro au clavier',
+      child: GestureDetector(onTap: onKeyboard, child: display),
+    );
   }
 
   Widget _key(String key) {
     final (label, semantics) = switch (key) {
+      'K' => (
+        const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.keyboard_outlined, size: 20),
+            SizedBox(width: 8),
+            Text('Clavier (A12…)', style: TextStyle(fontSize: 14)),
+          ],
+        ),
+        'Taper le numéro au clavier',
+      ),
       'L' => (
         const Text('a b…', style: TextStyle(fontSize: 15)),
         'Ajouter une lettre',
@@ -151,7 +180,7 @@ class DecalKeypad extends StatelessWidget {
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(4),
-          onTap: () => onKey(key),
+          onTap: key == 'K' ? onKeyboard : () => onKey(key),
           onLongPress: key == '<' ? () => onKey('C') : null,
           child: SizedBox(height: 44, child: Center(child: label)),
         ),

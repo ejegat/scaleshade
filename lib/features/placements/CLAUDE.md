@@ -63,10 +63,11 @@ Décalques (brique 10b) :
 - `decal_repository.dart` : `DecalRepository` (`watchSheets`, `watchPlacedDecals` → `PlacedDecal` : pose + numéro +
   planche, `boxSheetOf`, `placeDecal` crée le décalque à sa première pose, `boxMarker` encadre le numéro imprimé par
   `findLabelBoxInImage`, `updateBox`, `setScheme`, `unlink`, `deletePlacement` → `RemovedDecals` avec les repères
-  reliés, `restore` garde les ids) ; `decalSheetsProvider`, `placedDecalsProvider` ; `normalizeDecalNumber`,
-  `compareDecalNumbers`, `sheetLabel` (« Boîte », « Cartograf 48-112 »), `linkCandidates` (pose d'étape de même
+  reliés, `restore` garde les ids) ; `decalSheetsProvider`, `placedDecalsProvider` ; `normalizeDecalNumber` (texte
+  libre sans espace), `sameDecalNumber` (casse ignorée), `compareDecalNumbers` (tri naturel), `sheetLabel` (« Boîte », « Cartograf 48-112 »), `linkCandidates` (pose d'étape de même
   planche et numéro, schéma compatible, pas encore reliée).
-- `decal_keypad.dart` : `DecalKeypad` (`applyKey` : chiffres, `L` lettre suivante, `<`, appui long = tout effacer)
+- `decal_keypad.dart` : `DecalKeypad` (`applyKey` : chiffres, `L` lettre suivante, `<`, appui long = tout effacer ;
+  touche « Clavier » ou toucher l'affichage → `onKeyboard`, saisie libre `_DecalNumberDialog` dans l'écran)
   et `DecalDiamond` (losange encre, grisé si relié).
 - Écran : outil `_Tool.decal` ; les étapes de marquage (`markingStepsProvider`) suivent celles du montage ;
   `_toolOf` force Décal (ou Notes) sur une page de marquage ; `stepNumbers` ne contient que le montage.

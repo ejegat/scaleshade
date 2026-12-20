@@ -70,11 +70,18 @@ void main() {
     final step = (await assembly()).single.step.id;
     await lay(step, pages[0], '14');
     await lay(step, pages[0], ' 14 ');
+    await lay(step, pages[0], '14a');
     await lay(step, pages[0], '14A');
+    await lay(step, pages[0], 'KB-3');
 
     final placed = await decals.watchPlacedDecals(kitId).first;
-    expect([for (final d in placed) d.number], ['14', '14', '14a']);
-    expect(await db.select(db.decals).get(), hasLength(2));
+    // Free numbers, kept as typed; case does not make another decal.
+    expect(
+      [for (final d in placed) d.number],
+      ['14', '14', '14a', '14a', 'KB-3'],
+    );
+    expect(await db.select(db.decals).get(), hasLength(3));
+    expect(sameDecalNumber('14A', '14a'), isTrue);
     expect(placed.first.placement.scheme, 'B');
     expect(placed.first.placement.state, DecalState.todo);
   });
@@ -188,16 +195,17 @@ void main() {
     expect(n, '14a');
     n = DecalKeypad.applyKey(n, 'L');
     expect(n, '14b');
-    // A letter ends the number.
-    expect(DecalKeypad.applyKey(n, '2'), '14b');
+    // Digits may follow a letter (A12 starts on the keyboard).
+    expect(DecalKeypad.applyKey('A1', '2'), 'A12');
+    expect(DecalKeypad.applyKey('14Z', 'L'), '14A');
     expect(DecalKeypad.applyKey('', 'L'), '');
     expect(DecalKeypad.applyKey(n, '<'), '14');
     expect(DecalKeypad.applyKey(n, 'C'), '');
   });
 
   test('decal numbers sort as printed', () {
-    final numbers = ['21', '14b', '3', '14', '14a'];
+    final numbers = ['A12', '21', '14b', 'B1', '3', '14', '14a', 'A2'];
     numbers.sort(compareDecalNumbers);
-    expect(numbers, ['3', '14', '14a', '14b', '21']);
+    expect(numbers, ['3', '14', '14a', '14b', '21', 'A2', 'A12', 'B1']);
   });
 }

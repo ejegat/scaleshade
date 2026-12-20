@@ -48,20 +48,36 @@ class PlacedDecal {
 typedef RemovedDecals =
     List<({DecalPlacement placement, int sheetId, String number})>;
 
-/// A typed number as stored: no spaces, letters in lower case (`14A` and
-/// `14a` are the same decal).
+/// A typed number as stored: free text (`14a`, `A12`, `KB-3`), without
+/// spaces, letters kept as typed.
 String normalizeDecalNumber(String number) =>
-    number.replaceAll(RegExp(r'\s'), '').toLowerCase();
+    number.replaceAll(RegExp(r'\s'), '');
 
-/// Orders decal numbers as printed: `3`, `14`, `14a`, `14b`, `21`.
+/// Whether two numbers name the same decal: case does not count (`14A` is
+/// `14a`).
+bool sameDecalNumber(String a, String b) =>
+    normalizeDecalNumber(a).toLowerCase() ==
+    normalizeDecalNumber(b).toLowerCase();
+
+/// Orders decal numbers as printed, numbers counted as numbers: `3`, `14`,
+/// `14a`, `14b`, `21`, then those starting with a letter (`A2`, `A12`,
+/// `B1`).
 int compareDecalNumbers(String a, String b) {
-  final ma = RegExp(r'^(\d*)(.*)$').firstMatch(a)!;
-  final mb = RegExp(r'^(\d*)(.*)$').firstMatch(b)!;
-  final na = int.tryParse(ma.group(1)!);
-  final nb = int.tryParse(mb.group(1)!);
-  if (na != null && nb != null && na != nb) return na.compareTo(nb);
-  if ((na == null) != (nb == null)) return na == null ? 1 : -1;
-  return ma.group(2)!.compareTo(mb.group(2)!);
+  final chunk = RegExp(r'\d+|\D+');
+  final ca = [for (final m in chunk.allMatches(a.toLowerCase())) m[0]!];
+  final cb = [for (final m in chunk.allMatches(b.toLowerCase())) m[0]!];
+  for (var i = 0; i < ca.length && i < cb.length; i++) {
+    final na = int.tryParse(ca[i]);
+    final nb = int.tryParse(cb[i]);
+    final order = switch ((na, nb)) {
+      (final x?, final y?) => x.compareTo(y),
+      (_?, null) => -1,
+      (null, _?) => 1,
+      _ => ca[i].compareTo(cb[i]),
+    };
+    if (order != 0) return order;
+  }
+  return ca.length.compareTo(cb.length);
 }
 
 /// Short name of a sheet in the tool's tabs and lists: « Boîte » (« Boîte 2 »
@@ -96,7 +112,7 @@ List<PlacedDecal> linkCandidates({
     for (final d in decals)
       if (assemblyStepIds.contains(d.placement.stepId) &&
           d.sheet.id == sheetId &&
-          d.number == number &&
+          sameDecalNumber(d.number, number) &&
           !taken.contains(d.id) &&
           (markingScheme == null ||
               d.placement.scheme == null ||
@@ -214,7 +230,9 @@ class DecalRepository {
     final decal =
         await (_db.select(_db.decals)
               ..where(
-                (d) => d.sheetId.equals(sheetId) & d.number.equals(number),
+                (d) =>
+                    d.sheetId.equals(sheetId) &
+                    d.number.lower().equals(number.toLowerCase()),
               )
               ..limit(1))
             .getSingleOrNull();

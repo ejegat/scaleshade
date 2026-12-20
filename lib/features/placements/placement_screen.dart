@@ -1939,6 +1939,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
           onKey: (key) => setState(
             () => _decalDigits = DecalKeypad.applyKey(_decalDigits, key),
           ),
+          onKeyboard: _typeDecalNumber,
         ),
         if (!view.marking)
           const Text(
@@ -1949,6 +1950,17 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     );
   }
 
+  /// « Clavier »: any decal number (`A12`, `KB-3`) typed on the tablet's
+  /// keyboard, starting from the one on the pad.
+  Future<void> _typeDecalNumber() async {
+    final typed = await showDialog<String>(
+      context: context,
+      builder: (context) => _DecalNumberDialog(initial: _decalDigits),
+    );
+    if (typed == null || !mounted) return;
+    setState(() => _decalDigits = normalizeDecalNumber(typed));
+  }
+
   /// What the number typed is on its sheet: « nouveau sur la planche »,
   /// « posé ét. 5 », « déjà posé ».
   String? _decalStatus(_StepView view, DecalSheet? sheet) {
@@ -1956,7 +1968,9 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
     if (number.isEmpty) return null;
     final same = [
       for (final d in view.allDecals)
-        if (d.number == number && (sheet == null || d.sheet.id == sheet.id)) d,
+        if (sameDecalNumber(d.number, number) &&
+            (sheet == null || d.sheet.id == sheet.id))
+          d,
     ];
     if (same.isEmpty) return 'nouveau sur la planche';
     final steps = {
@@ -2055,6 +2069,61 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen> {
           onRemove: () => _removeDecal(group.last),
         ),
     ];
+  }
+}
+
+/// The decal number typed freely on the tablet's keyboard.
+class _DecalNumberDialog extends StatefulWidget {
+  const _DecalNumberDialog({required this.initial});
+
+  final String initial;
+
+  @override
+  State<_DecalNumberDialog> createState() => _DecalNumberDialogState();
+}
+
+class _DecalNumberDialogState extends State<_DecalNumberDialog> {
+  late final _controller = TextEditingController(text: widget.initial)
+    ..selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: widget.initial.length,
+    );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _done() => Navigator.pop(context, _controller.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Numéro du décalque'),
+      content: SizedBox(
+        width: 320,
+        child: TextField(
+          controller: _controller,
+          autofocus: true,
+          maxLength: DecalKeypad.maxLength,
+          textCapitalization: TextCapitalization.characters,
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+          decoration: const InputDecoration(
+            hintText: '14a, A12, KB-3…',
+            helperText: 'Tel qu’imprimé sur la planche.',
+          ),
+          onSubmitted: (_) => _done(),
+        ),
+      ),
+      actions: [
+        UnderlineButton(
+          label: 'Annuler',
+          onPressed: () => Navigator.pop(context),
+        ),
+        FilledButton(onPressed: _done, child: const Text('OK')),
+      ],
+    );
   }
 }
 

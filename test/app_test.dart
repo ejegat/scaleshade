@@ -338,6 +338,15 @@ void main() {
     final all = await db.select(db.decalPlacements).get();
     expect(all, hasLength(2));
     expect(all.last.linkedPlacementId, atStep.id);
+
+    // Any other number is typed on the keyboard.
+    await tester.tap(find.byKey(const ValueKey('decal-key-K')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'KB-3');
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('KB-3'), findsOneWidget);
+    expect(find.text('nouveau sur la planche'), findsOneWidget);
   });
 
   testWidgets('a colour is placed on a part of a step', (tester) async {
