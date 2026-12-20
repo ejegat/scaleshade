@@ -71,7 +71,11 @@ Décalques (brique 10b) :
 - `decal_keypad.dart` : `DecalKeypad` (`applyKey` : chiffres, `L` lettre suivante, `<`, appui long = tout effacer ;
   touche « Clavier » ou toucher l'affichage → `onKeyboard`, saisie libre `_DecalNumberDialog` dans l'écran)
   et `DecalDiamond` (losange encre, grisé si relié).
-- Écran : outil `_Tool.decal` ; les étapes de marquage (`markingStepsProvider`) suivent celles du montage ;
+- `watchPlacedDecals` passe par `customSelect(...).watch()` (lot 14 : aucune modification manquée) ; `restore`
+  ne remet pas deux fois les couleurs d'une pose déjà revenue.
+- Écran : outil `_Tool.decal` dans `decal_tool.dart` (`part` de `placement_screen.dart`, mixin `_DecalTool` :
+  champs de l'outil, `_placeDecal`, `_askLink`, `_tapDecal`, `_removeDecal`, `_decalTool`, `_decalStatus`,
+  `_markingList`, `_decalRows`, `_DecalNumberDialog`, `_DecalRow` ; lot 14) ; les étapes de marquage (`markingStepsProvider`) suivent celles du montage ;
   `_toolOf` force Décal (ou Notes) sur une page de marquage ; `stepNumbers` ne contient que le montage.
   `StepPageView.decals` (`DecalLook`) : cadre à l'échelle de la page, losange de taille fixe au coin
   (`linkBadgeOrigin`), « posé ét. 5 » pour un repère relié.

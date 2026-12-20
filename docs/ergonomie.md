@@ -30,18 +30,21 @@ Lots 1 à 13 livrés et validés ; leur détail est dans `docs/decisions.md` et 
 ### Lot 14 — Solidité des décalques et découpage des gros écrans
 
 Relevé à l'analyse du code du 20/12/2026 (commits 10b, 10c-1). Pas de changement visible pour Eric : pas de
-maquette ni de migration.
+maquette ni de migration. **Livré le 20/12/2026, build 24, à valider sur la tablette.** Écart : un double
+« Annuler » doublait les couleurs (pas de clé unique), il ne faisait pas échouer l'annulation.
 
-- [ ] **Annulation d'un retrait de décalque** (`DecalRepository.restore`, `decal_repository.dart`) : la pose est
+- [x] **Annulation d'un retrait de décalque** (`DecalRepository.restore`, `decal_repository.dart`) : la pose est
   réinsérée en `insertOrIgnore`, mais ses couleurs « peint à la place » sont réinsérées sans condition. Si la pose
   existe déjà (double « Annuler »), l'insertion des couleurs peut échouer sur un doublon et annuler toute la
   transaction. N'insérer les couleurs que si la pose vient d'être recréée (ou insérer aussi en `insertOrIgnore`).
   Test : appeler `restore` deux fois de suite.
-- [ ] **Flux des décalques posés** (`DecalRepository.watchPlacedDecals`) : la première requête passe avant
+- [x] **Flux des décalques posés** (`DecalRepository.watchPlacedDecals`) : la première requête passe avant
   l'abonnement à `tableUpdates` ; une modification faite pendant ce court moment peut ne jamais s'afficher.
   S'abonner d'abord (ou passer par un `watch()` drift sur la jointure, plus les couleurs et remplacements).
-- [ ] **Fichiers trop gros** : `placement_screen.dart` (≈ 2 500 lignes), `planning_view.dart` (≈ 64 Ko),
+- [x] **Fichiers trop gros** : `placement_screen.dart` (≈ 2 500 lignes), `planning_view.dart` (≈ 64 Ko),
   `step_screen.dart` (≈ 38 Ko). Sortir l'outil « Décal » de l'écran de pose dans son propre fichier
   (`placements/decal_tool.dart` : pavé, pose, lien au marquage final, menu d'un décalque) et la partie
   décalques/marquage final de l'écran d'étape (`workbench/`). Découpage à comportement identique, tests existants
-  au vert avant et après ; mettre à jour les `CLAUDE.md` des fonctionnalités.
+  au vert avant et après ; mettre à jour les `CLAUDE.md` des fonctionnalités. Fait par fichiers `part` (mixins
+  de l'état de l'écran) : `placements/decal_tool.dart`, `workbench/step_marking.dart`, et en plus
+  `workbench/planning_marking.dart` (cases « MF », losange, ligne de séance, panneau du marquage).

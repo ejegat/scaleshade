@@ -134,6 +134,10 @@ void main() {
       expect(await db.select(db.decalPlacementColours).get(), isEmpty);
       await decals.restore(removed);
       expect((await placed(id)).swatchIds, [swatch]);
+      // « Annuler » twice: the colours are not doubled (lot 14).
+      await decals.restore(removed);
+      expect((await placed(id)).swatchIds, [swatch]);
+      expect(await db.select(db.decalPlacementColours).get(), hasLength(1));
 
       await decals.setDamaged(id, outcome: DecalDamageOutcome.ignored);
       d = await placed(id);
@@ -146,6 +150,21 @@ void main() {
       expect(d.outcome, isNull);
     },
   );
+
+  test('the placed decals follow every change, the first one too', () async {
+    final seen = <List<String>>[];
+    final sub = decals
+        .watchPlacedDecals(kitId)
+        .listen((list) => seen.add([for (final d in list) d.number]));
+    // Laid at once, before the first read is even answered (lot 14).
+    await lay('3');
+    await lay('4');
+    for (var i = 0; i < 100 && seen.lastOrNull?.length != 2; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
+    expect(seen.last, ['3', '4']);
+    await sub.cancel();
+  });
 
   test('the workbench shows the decals of the active scheme', () async {
     await lay('3');

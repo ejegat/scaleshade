@@ -166,19 +166,21 @@ class DecalRepository {
 
   /// Every decal placement of a kit, every step and page, with what became
   /// of the damaged ones.
-  Stream<List<PlacedDecal>> watchPlacedDecals(int kitId) async* {
-    yield await _placedDecals(kitId);
-    await for (final _ in _db.tableUpdates(
-      TableUpdateQuery.onAllTables([
-        _db.decalPlacements,
-        _db.decals,
-        _db.decalSheets,
-        _db.decalPlacementColours,
-      ]),
-    )) {
-      yield await _placedDecals(kitId);
-    }
-  }
+  /// Drift watches the tables read and reads again on each change, the
+  /// first time included: no change is missed between the first read and
+  /// the subscription.
+  Stream<List<PlacedDecal>> watchPlacedDecals(int kitId) => _db
+      .customSelect(
+        'SELECT 1',
+        readsFrom: {
+          _db.decalPlacements,
+          _db.decals,
+          _db.decalSheets,
+          _db.decalPlacementColours,
+        },
+      )
+      .watch()
+      .asyncMap((_) => _placedDecals(kitId));
 
   Future<List<PlacedDecal>> _placedDecals(int kitId) async {
     final query =
@@ -566,6 +568,8 @@ class DecalRepository {
         final replacedById = replacement == null
             ? null
             : await _decalOf(replacement.sheetId, replacement.number);
+        // Already back (a second « Annuler »): its colours are too.
+        if (await _placement(placement.id) != null) continue;
         await _db
             .into(_db.decalPlacements)
             .insert(
@@ -575,7 +579,6 @@ class DecalRepository {
                     decalId: Value(decalId),
                     replacedById: Value(replacedById),
                   ),
-              mode: InsertMode.insertOrIgnore,
             );
         for (final id in swatchIds) {
           await _db

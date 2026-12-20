@@ -58,3 +58,6 @@ Règles (sous-ensembles, sans peinture, prête, atteignable, bloquée) : `docs/d
 - Besoins des décalques (10d-1) : `missingDecalSuppliesProvider` / `suppliesText` (`decal_sessions.dart`) ;
   « Il manque … » sous « Séances décalques » (camion si tout est commandé) et au moment concerné de la séance.
   Aucun blocage d'étape.
+- Fichiers `part` (lot 14) : `step_marking.dart` (mixin `_StepMarking` de `step_screen.dart` : `_decalsLeftOk`,
+  `_finishMarking`, `_markingPanel`) et `planning_marking.dart` (de `planning_view.dart` : `_MarkingBox`,
+  `_DecalMark`, `_SessionLine`, `_MarkingPanel`).
