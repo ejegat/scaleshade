@@ -17,7 +17,7 @@ import 'crop_screen.dart';
 import 'kit_header.dart';
 import 'manual_repository.dart';
 import 'page_canvas.dart';
-import 'page_import.dart';
+import 'page_import_flow.dart';
 import '../steps/step_repository.dart';
 
 /// Kit manual (screen 2): pages on the left, the selected page in large
@@ -36,112 +36,22 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
 
   ManualRepository get _repo => ref.read(manualRepositoryProvider);
 
-  /// Runs an import, showing its progress once the picker has returned.
-  Future<void> _import(
-    Future<int> Function(PhotoStore store, ProgressCallback onProgress) job,
-  ) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final store = await ref.read(photoStoreProvider.future);
-    final progress = ValueNotifier('');
-    var dialogOpen = false;
-    void onProgress(String message) {
-      progress.value = message;
-      if (dialogOpen || !mounted) return;
-      dialogOpen = true;
-      showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => PopScope(
-          canPop: false,
-          child: AlertDialog(
-            content: Row(
-              children: [
-                const CircularProgressIndicator(),
-                const SizedBox(width: 20),
-                Expanded(
-                  child: ValueListenableBuilder(
-                    valueListenable: progress,
-                    builder: (_, text, _) => Text(text),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    String? message;
-    try {
-      final added = await job(store, onProgress);
-      if (added > 0) {
-        message = '${plural(added, 'page')} ajoutée${added > 1 ? 's' : ''}';
-      }
-    } on Exception catch (e) {
-      message = 'Import impossible : $e';
-    } finally {
-      if (dialogOpen && mounted) Navigator.of(context).pop();
-      progress.dispose();
-    }
-    if (message != null) {
-      messenger.showNotice(message);
-    }
-  }
-
-  void _importPhotos(ImageSource source) => _import(
-    (store, onProgress) => importPhotos(
-      source: source,
-      kitId: widget.kitId,
-      store: store,
-      repo: _repo,
-      onProgress: onProgress,
-    ),
+  void _importPhotos(ImageSource source) => runPageImport(
+    context,
+    ref,
+    kitId: widget.kitId,
+    source: source == ImageSource.camera
+        ? PageSource.camera
+        : PageSource.gallery,
   );
 
-  void _importPdf() => _import(
-    (store, onProgress) => importPdf(
-      kitId: widget.kitId,
-      store: store,
-      repo: _repo,
-      onProgress: onProgress,
-    ),
-  );
+  void _importPdf() =>
+      runPageImport(context, ref, kitId: widget.kitId, source: PageSource.pdf);
 
   Future<void> _addMenu() async {
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Prendre une photo'),
-              onTap: () => Navigator.pop(context, 'camera'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Choisir des photos'),
-              subtitle: const Text('Dans l’ordre des pages'),
-              onTap: () => Navigator.pop(context, 'gallery'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.picture_as_pdf_outlined),
-              title: const Text('Importer un PDF'),
-              onTap: () => Navigator.pop(context, 'pdf'),
-            ),
-          ],
-        ),
-      ),
-    );
-    switch (choice) {
-      case 'camera':
-        _importPhotos(ImageSource.camera);
-      case 'gallery':
-        _importPhotos(ImageSource.gallery);
-      case 'pdf':
-        _importPdf();
-    }
+    final source = await choosePageSource(context);
+    if (source == null || !mounted) return;
+    await runPageImport(context, ref, kitId: widget.kitId, source: source);
   }
 
   Future<void> _crop(ManualPage page) async {

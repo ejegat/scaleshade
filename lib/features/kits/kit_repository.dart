@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
 import '../../core/utils/plural.dart';
+import '../stock/decal_sheets.dart';
 import '../../core/utils/text_search.dart';
 
 /// French labels of a kit's status.
@@ -124,8 +125,12 @@ class KitRepository {
     );
   }
 
+  /// Deletes a kit; its aftermarket decal sheets go back to the stock.
   Future<void> deleteKit(int id) {
-    return (_db.delete(_db.kits)..where((k) => k.id.equals(id))).go();
+    return _db.transaction(() async {
+      await DecalSheetRepository(_db).releaseSheetsOf(id);
+      await (_db.delete(_db.kits)..where((k) => k.id.equals(id))).go();
+    });
   }
 
   /// Kit brands in alphabetical order.

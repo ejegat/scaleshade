@@ -10,8 +10,8 @@ import 'page_images.dart';
 typedef ProgressCallback = void Function(String message);
 
 /// Adds manual pages from the camera (one photo) or the gallery (several,
-/// in the order picked). Returns the number of pages added.
-Future<int> importPhotos({
+/// in the order picked). Returns the ids of the pages added.
+Future<List<int>> importPhotos({
   required ImageSource source,
   required int kitId,
   required PhotoStore store,
@@ -30,7 +30,7 @@ Future<int> importPhotos({
           ),
         ]
       : await picker.pickMultiImage(maxWidth: side, maxHeight: side);
-  if (files.isEmpty) return 0;
+  if (files.isEmpty) return const [];
 
   final pages = <({String path, int width, int height})>[];
   for (final (i, file) in files.indexed) {
@@ -39,13 +39,12 @@ Future<int> importPhotos({
     final path = await store.saveBytes(page.bytes, folder: manualFolder(kitId));
     pages.add((path: path, width: page.width, height: page.height));
   }
-  await repo.addPages(kitId, pages);
-  return pages.length;
+  return repo.addPages(kitId, pages);
 }
 
 /// Adds one manual page per page of a PDF file chosen by Eric. Returns the
-/// number of pages added (0 if cancelled).
-Future<int> importPdf({
+/// ids of the pages added (none if cancelled).
+Future<List<int>> importPdf({
   required int kitId,
   required PhotoStore store,
   required ManualRepository repo,
@@ -55,7 +54,7 @@ Future<int> importPdf({
     type: FileType.custom,
     allowedExtensions: ['pdf'],
   );
-  if (picked.isEmpty) return 0;
+  if (picked.isEmpty) return const [];
   onProgress('Ouverture du PDF…');
   final document = await PdfDocument.openData(picked.first.readAsBytes());
   final pages = <({String path, int width, int height})>[];
@@ -89,6 +88,5 @@ Future<int> importPdf({
   } finally {
     await document.close();
   }
-  await repo.addPages(kitId, pages);
-  return pages.length;
+  return repo.addPages(kitId, pages);
 }

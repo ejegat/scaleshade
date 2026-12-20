@@ -9,6 +9,7 @@ import '../../core/utils/plural.dart';
 import '../catalog/catalog_repository.dart';
 import '../catalog/match_repository.dart';
 import '../stock/consumable_kinds.dart';
+import '../stock/decal_sheets.dart';
 import 'purchase_list.dart';
 import '../../core/utils/paint_name.dart';
 
@@ -16,12 +17,15 @@ import '../../core/utils/paint_name.dart';
 typedef BrandLines = ({String name, List<PurchaseLine> lines});
 
 /// Lines grouped by brand (brands by name, paints in catalogue order),
-/// consumables last.
+/// then consumables, then decal sheets.
 List<BrandLines> byBrand(List<PurchaseLine> lines) {
   final groups = <String, BrandLines>{};
   final consumables = <PurchaseLine>[];
+  final sheets = <PurchaseLine>[];
   for (final line in lines) {
-    if (line.paint case final paint?) {
+    if (line.sheet != null) {
+      sheets.add(line);
+    } else if (line.paint case final paint?) {
       groups
           .putIfAbsent(
             paint.brand.name,
@@ -41,8 +45,16 @@ List<BrandLines> byBrand(List<PurchaseLine> lines) {
     ...list,
     if (consumables.isNotEmpty)
       (name: 'Consommables', lines: consumables..sort(compareLines)),
+    if (sheets.isNotEmpty)
+      (name: 'Décalques', lines: sheets..sort(compareLines)),
   ];
 }
+
+/// Over the code of a line: the paint's brand, « Consommable » or
+/// « Planche de décalques ».
+String lineBrand(PurchaseLine line) =>
+    line.paint?.brand.name ??
+    (line.sheet != null ? 'Planche de décalques' : 'Consommable');
 
 /// A paint to buy instead: a known match with its [confidence], or a paint
 /// of a similar shade when [confidence] is null (a hint only: catalogue
@@ -125,12 +137,16 @@ String useDetails(PurchaseUse use) {
 /// the paint it replaces, then who needs it and why.
 String lineDetails(PurchaseLine line) => [
   ?line.paint?.shownName,
+  if (line.sheet case final s?) ...[
+    sheetDetails(s.sheet),
+    if (s.kit case final kit?) 'pour ${kit.name}',
+  ],
   if (line.insteadOf != null) 'à la place de ${line.insteadOf!.label}',
   if (line.kind != null)
     supplyDetails(line)
   else
     for (final use in line.uses) useDetails(use),
-  if (line.isFree) 'ajouté à la main',
+  if (line.isFree && line.sheet == null) 'ajouté à la main',
   ?line.mark?.note,
 ].where((s) => s.isNotEmpty).join(' · ');
 
@@ -155,6 +171,7 @@ ExportDocument shoppingDocument({
     final instead = alternatives(line);
     return [
       if (kits.isNotEmpty) 'Pour : ${kits.join(', ')}',
+      if (line.sheet?.kit case final kit?) 'Pour : ${kit.name}',
       if (line.isFree && kits.isEmpty) 'Article libre',
       if (line.kind case final kind?)
         'N’importe quel produit de ce type : ${kind.examples}',
@@ -169,7 +186,7 @@ ExportDocument shoppingDocument({
     return ExportItem(
       strong: paint?.paint.code ?? line.title,
       text: paint == null
-          ? ''
+          ? (line.sheet == null ? '' : sheetDetails(line.sheet!.sheet))
           : joinShown([paint.brand.name, paint.shownName], ' · '),
       color: paint?.paint.color,
       notes: notes(line),

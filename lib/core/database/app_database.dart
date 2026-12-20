@@ -103,8 +103,10 @@ class AppDatabase extends _$AppDatabase {
   /// 32. Brick 10: decal sheets, decals and their placements; marking steps;
   ///     consumable kinds; every kit gets its box sheet.
   /// 33. Brick 10c: palette colours added for a decal painted instead.
+  /// 34. Brick 10d-2: marking notice pages and purchases of aftermarket
+  ///     decal sheets.
   @override
-  int get schemaVersion => 33;
+  int get schemaVersion => 34;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -337,6 +339,13 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 33) {
         await m.addColumn(paletteSwatches, paletteSwatches.addedForDecal);
+      }
+      if (from < 34) {
+        await m.addColumn(manualPages, manualPages.decalSheetId);
+        // Created with the table before 25.
+        if (from >= 25) {
+          await m.addColumn(purchaseMarks, purchaseMarks.decalSheetId);
+        }
       }
     },
     beforeOpen: (details) async {

@@ -12,6 +12,7 @@ import '../kits/kit_repository.dart';
 import '../needs/kit_needs.dart';
 import '../palette/palette_review.dart';
 import '../stock/consumable_kinds.dart';
+import '../stock/decal_sheets.dart';
 import '../stock/stock_repository.dart';
 import 'purchase_repository.dart';
 
@@ -39,7 +40,7 @@ class PurchaseUse {
 /// One article of the list: a catalogue paint, a consumable, or a generic
 /// decal supply ([kind], « Assouplissant (au choix) »).
 class PurchaseLine {
-  PurchaseLine({this.paint, this.label, this.stock, this.kind});
+  PurchaseLine({this.paint, this.label, this.stock, this.kind, this.sheet});
 
   /// The paint; null for a consumable.
   final CatalogEntry? paint;
@@ -53,6 +54,9 @@ class PurchaseLine {
   /// A generic decal supply: any product of the kind will do.
   final ConsumableKind? kind;
 
+  /// An aftermarket decal sheet bought by hand (brick 10d-2).
+  final SheetEntry? sheet;
+
   /// The kits that need it.
   final List<PurchaseUse> uses = [];
 
@@ -63,18 +67,19 @@ class PurchaseLine {
   /// The paint asked for, when this one is ordered in its place.
   CatalogEntry? insteadOf;
 
-  bool get isConsumable => paint == null;
+  bool get isConsumable => paint == null && sheet == null;
 
   bool get isOrdered => mark?.orderedAt != null;
 
   /// Put on the list by hand.
   bool get isFree => mark?.addedByHand ?? false;
 
-  /// "Tamiya XF-1" or the consumable's name.
-  String get title => paint?.label ?? label ?? '';
+  /// "Tamiya XF-1", the consumable's name or the sheet's.
+  String get title => paint?.label ?? sheet?.title ?? label ?? '';
 
-  /// Same article, same key: "p:12" or "c:apret gris".
-  String get key => articleKey(paint?.paint.id, label);
+  /// Same article, same key: "p:12", "c:apret gris" or "s:4".
+  String get key =>
+      articleKey(paint?.paint.id, label, sheetId: sheet?.sheet.id);
 
   bool usedBy(int kitId) => uses.any((u) => u.kit.id == kitId);
 
@@ -88,9 +93,14 @@ class PurchaseLine {
   ];
 }
 
-/// "p:12" for a paint, "c:" and the name's search key for a consumable.
-String articleKey(int? paintId, String? label) =>
-    paintId != null ? 'p:$paintId' : 'c:${searchKey(label?.trim() ?? '')}';
+/// "p:12" for a paint, "s:4" for a decal sheet, "c:" and the name's search
+/// key for a consumable.
+String articleKey(int? paintId, String? label, {int? sheetId}) =>
+    paintId != null
+    ? 'p:$paintId'
+    : sheetId != null
+    ? 's:$sheetId'
+    : 'c:${searchKey(label?.trim() ?? '')}';
 
 /// A colour of a kit whose code is not linked to the catalogue: it cannot
 /// be bought until it is.
@@ -135,6 +145,7 @@ PurchaseList purchaseList({
   required List<PurchaseMark> marks,
   required Map<int, CatalogEntry> catalog,
   required List<StockItem> consumables,
+  Map<int, SheetEntry> sheets = const {},
 }) {
   final needed = <String, PurchaseLine>{};
   final unlinked = <UnlinkedColour>[];
@@ -174,6 +185,13 @@ PurchaseList purchaseList({
   final free = <PurchaseLine>[];
   final ordered = <PurchaseLine>[];
   for (final mark in marks) {
+    if (mark.decalSheetId case final sheetId?) {
+      final sheet = sheets[sheetId];
+      if (sheet == null) continue;
+      final line = PurchaseLine(sheet: sheet)..mark = mark;
+      (mark.orderedAt != null ? ordered : free).add(line);
+      continue;
+    }
     final paint = catalog[mark.paintId];
     if (paint == null && (mark.label?.trim() ?? '').isEmpty) continue;
     final kind = paint == null ? genericKindOf(mark.label) : null;
@@ -227,13 +245,15 @@ List<OrderGroup> byOrderDay(List<PurchaseLine> ordered) {
   ];
 }
 
-/// Paints in catalogue order (by brand), then consumables by name.
+/// Paints in catalogue order (by brand), then consumables, then decal
+/// sheets, by name.
 int compareLines(PurchaseLine a, PurchaseLine b) {
   if (a.paint != null && b.paint != null) {
     return compareEntries(a.paint!, b.paint!);
   }
   if (a.paint != null) return -1;
   if (b.paint != null) return 1;
+  if ((a.sheet == null) != (b.sheet == null)) return a.sheet == null ? -1 : 1;
   return naturalCompare(searchKey(a.title), searchKey(b.title));
 }
 
@@ -243,7 +263,12 @@ final purchaseListProvider = Provider<PurchaseList?>((ref) {
   final marks = ref.watch(purchaseMarksProvider).value;
   final catalog = ref.watch(catalogProvider).value;
   final stock = ref.watch(stockProvider).value;
-  if (kits == null || marks == null || catalog == null || stock == null) {
+  final sheets = ref.watch(aftermarketSheetsProvider).value;
+  if (kits == null ||
+      marks == null ||
+      catalog == null ||
+      stock == null ||
+      sheets == null) {
     return null;
   }
   final needs = <(Kit, KitNeeds)>[];
@@ -260,5 +285,6 @@ final purchaseListProvider = Provider<PurchaseList?>((ref) {
       for (final line in stock)
         if (line.isConsumable) line.item,
     ],
+    sheets: {for (final s in sheets) s.sheet.id: s},
   );
 });

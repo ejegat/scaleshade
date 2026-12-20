@@ -146,7 +146,11 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
   par étape, **regroupement en option** (désactivé par défaut).
 - Planche de la boîte créée d'office ; **planche du commerce** dans le Stock, catégorie **Décalques** (à côté de
   Peintures et Consommables, pas d'entrée dans le rail), neuve, entamée ou épuisée, affectée à **une seule
-  maquette** au plus.
+  maquette** au plus. Sa notice de marquage s'importe dans la notice de la maquette (pages de marquage) ; quand la
+  planche quitte la maquette, ses décalques posés et ces pages partent, après confirmation (10d-2) ; une maquette
+  supprimée rend ses planches au stock. Achetée à la main (« À acheter » sur sa fiche).
+- Vernis brillant, vernis mat, assouplissant : type du consommable dans le Stock ; un besoin manquant est signalé
+  sur les séances décalques, sans bloquer d'étape (10d-1, à valider par Eric).
 - Repère d'un décalque sur la notice : **losange** encre avec le numéro (les pastilles restent rondes).
 - Vernis brillant, vernis mat et assouplissant : **besoins génériques** (n'importe quel consommable de ce type en
   stock suffit ; sinon « Assouplissant (au choix) » à acheter).

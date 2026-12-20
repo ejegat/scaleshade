@@ -23,7 +23,7 @@ class PurchaseRepository {
 
   Future<List<PurchaseMark>> _marksOf(String key) async => [
     for (final m in await _db.select(_db.purchaseMarks).get())
-      if (articleKey(m.paintId, m.label) == key) m,
+      if (articleKey(m.paintId, m.label, sheetId: m.decalSheetId) == key) m,
   ];
 
   /// A free article: a paint or a consumable to buy for no kit. Null when
@@ -58,6 +58,7 @@ class PurchaseRepository {
           PurchaseMarksCompanion.insert(
             paintId: Value(line.paint?.paint.id),
             label: Value(line.label),
+            decalSheetId: Value(line.sheet?.sheet.id),
             orderedAt: Value(_now()),
           ),
         );
@@ -131,6 +132,7 @@ class PurchaseRepository {
       } else if (mark.label case final label?) {
         await stock.addConsumablePots(label, closed: pots);
       }
+      // A decal sheet: in stock once its mark goes.
       await remove(mark.id);
     });
   }

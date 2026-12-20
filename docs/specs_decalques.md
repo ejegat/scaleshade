@@ -1,7 +1,7 @@
 # ScaleShade — Spec brique 10 : décalcomanies
 
 Déc. 12, 2026 · @Eric · statut : **validée le 12/12/2026** (retouches du 13/12 après maquette : repère en
-losange, planches dans le Stock) ; **10a livrée le 13/12/2026** (build 18), **10b livrée le 20/12/2026** (build 19), **10c-1 livrée le 20/12/2026** (build 20), **10c-2 livrée le 20/12/2026** (build 21), **10d-1 livrée le 20/12/2026** (build 22), 10d-2 à faire.
+losange, planches dans le Stock) ; **10a livrée le 13/12/2026** (build 18), **10b livrée le 20/12/2026** (build 19), **10c-1 livrée le 20/12/2026** (build 20), **10c-2 livrée le 20/12/2026** (build 21), **10d-1 livrée le 20/12/2026** (build 22), **10d-2 livrée le 20/12/2026** (build 23).
 **Réalisée avant la brique 9 (variantes)** ; le numéro 10 est gardé pour ne pas renuméroter la spec des variantes.
 
 Complète `docs/specs_lecture_auto.md` (brique 7 : découpage des étapes, écran Pastilles, poses, sélecteur de
@@ -223,8 +223,18 @@ Migration, `schemaVersion` + 1 :
     réception d'une ligne au choix = consommable « Vernis mat » du bon type (à renommer). Écart : pas de blocage
     d'étape dans l'arbre (une étape reste prête à monter sans ses décalques) ; « Il manque assouplissant » est
     signalé sur « Séances décalques » (avec « Liste d'achats ») et dans l'écran de séance, au moment concerné.
-  - **10d-2** : planches du commerce (catégorie Décalques du Stock, fiche, affectation, notice de marquage, fiche
-    maquette « Décalques » et « Ajouter une planche », achat d'une planche à la main).
+  - **10d-2** (faite) : planches du commerce. Stock, catégorie « Décalques » (« Ajouter une planche » : marque,
+    référence, échelle, sujet, état, « À acheter ») : liste filtrée « Toutes | En stock | Affectées » et fiche de la
+    planche choisie (état, « À acheter », maquette, « Remettre en stock », notice de marquage, « Modifier »,
+    « Supprimer », « Affecter à une maquette » / « Changer de maquette »). Fiche maquette : section « Décalques »
+    (planches, « Retirer », « Ajouter une planche » : une du stock ou une nouvelle) et « Besoins des décalques ».
+    Notice de marquage : importée (photo, galerie, PDF) à la fin de la notice de la maquette, pages marquées
+    « page de marquage » tous schémas (`ManualPages.decalSheetId`, migration 34). Achat : ligne « Planche de
+    décalques » de la liste d'achats (`PurchaseMarks.decalSheetId`), « Reçu » sans pots. Précisions : une planche
+    qui quitte sa maquette (autre maquette, retour au stock, suppression) emporte ses décalques posés **et les
+    pages de sa notice de marquage**, après confirmation (les images sont rangées avec la maquette) ; un décalque
+    d'une autre planche remplacé par l'un des siens redevient « abîmé » à traiter ; une maquette supprimée rend ses
+    planches du commerce au stock. Pas de seconde planche de la boîte pour l'instant.
 
 Chaque sous-brique se termine par une appli qui se lance sur la tablette, un `flutter analyze` propre, des tests
 et un commit ; Eric valide avant la suivante.

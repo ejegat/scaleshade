@@ -144,6 +144,14 @@ class PurchaseMarks extends Table {
   DateTimeColumn get orderedAt => dateTime().nullable()();
   TextColumn get note => text().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  /// An aftermarket decal sheet bought by hand (brick 10d-2), with neither
+  /// [paintId] nor [label]; at "Reçu" the sheet is in stock.
+  IntColumn get decalSheetId => integer().nullable().references(
+    DecalSheets,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
 }
 
 // ---------------------------------------------------------------------------
@@ -218,6 +226,14 @@ class ManualPages extends Table {
   /// When Eric marked every marker of the page (PageMarkers): only such
   /// pages are exported to train the detector. Null: not checked.
   DateTimeColumn get verifiedAt => dateTime().nullable()();
+
+  /// The aftermarket decal sheet whose marking notice this page is (brick
+  /// 10d-2): it leaves the kit with the sheet. Null for the kit's manual.
+  IntColumn get decalSheetId => integer().nullable().references(
+    DecalSheets,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
 
   @override
   List<Set<Column>> get uniqueKeys => [

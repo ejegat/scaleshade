@@ -9,3 +9,6 @@
 - `kits_screen.dart` sert deux entrées du rail (lot 9) : `KitsScope.started` (« En cours » : préparation et en
   cours, terminées en onglet) et `KitsScope.stash` (« Réserve » : `notStarted`, seul écran avec « + Maquette »).
 - `KitStatus` est stocké par son nom (ajouter une valeur ne demande pas de migration).
+- Fiche maquette (`kit_form_screen.dart`, en modification) : `kit_decals_section.dart` (`KitDecalsSection` :
+  planches de la maquette, « Retirer », « Ajouter une planche » du stock ou nouvelle, besoins des décalques ;
+  brique 10d-2). `deleteKit` rend les planches du commerce au stock.

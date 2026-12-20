@@ -1,7 +1,19 @@
 import 'package:scaleshade/core/database/app_database.dart';
 
+/// Back to version 33: no marking notice of a sheet, no sheet to buy
+/// (brick 10d-2).
+Future<void> undoVersion34(AppDatabase db) async {
+  for (final statement in [
+    'ALTER TABLE manual_pages DROP COLUMN decal_sheet_id',
+    'ALTER TABLE purchase_marks DROP COLUMN decal_sheet_id',
+  ]) {
+    await db.customStatement(statement);
+  }
+}
+
 /// Back to version 32: no palette colour added for a decal (brick 10c).
 Future<void> undoVersion33(AppDatabase db) async {
+  await undoVersion34(db);
   await db.customStatement(
     'ALTER TABLE palette_swatches DROP COLUMN added_for_decal',
   );

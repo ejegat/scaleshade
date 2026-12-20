@@ -13,6 +13,7 @@ import '../../core/widgets/status_tag.dart';
 import 'purchase_list.dart';
 import 'purchase_repository.dart';
 import 'shopping_list.dart';
+import 'shopping_screen.dart' show lineIcon;
 
 /// Number of articles ordered and not received yet: the figure on the
 /// « Commandé » icon of the rail.
@@ -83,7 +84,9 @@ class _OrderedScreenState extends ConsumerState<OrderedScreen> {
     await _repo.receiveAll(received);
     if (!mounted) return;
     _close();
-    if (received case [(final line, final pots)]) {
+    if (received case [(final line, _)] when line.sheet != null) {
+      _snack('Planche ${line.title} en stock.');
+    } else if (received case [(final line, final pots)]) {
       _snack(
         '${plural(pots, 'pot')} de ${line.title} en stock'
         '${switched ? ', à la place de ${line.insteadOf!.label} dans les palettes' : ''}.',
@@ -207,8 +210,8 @@ class _OrderedScreenState extends ConsumerState<OrderedScreen> {
       paintColor: paint == null
           ? AppColors.background
           : Color(paint.paint.color),
-      swatchIcon: paint == null ? Icons.inventory_2_outlined : null,
-      brand: paint?.brand.name ?? 'Consommable',
+      swatchIcon: lineIcon(line),
+      brand: lineBrand(line),
       code: paint?.paint.code ?? line.title,
       name: lineDetails(line),
       statusTone: StatusTone.ordered,
@@ -234,20 +237,25 @@ class _OrderedScreenState extends ConsumerState<OrderedScreen> {
                 ),
               ])
             : _row([
-                Text(
-                  'Pots fermés',
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: context.nuancier.mutedText),
-                ),
-                NuancierCounter(
-                  value: pots,
-                  onDecrement: pots > 1 ? () => _setPots(line, pots - 1) : null,
-                  onIncrement: pots < 99
-                      ? () => _setPots(line, pots + 1)
-                      : null,
-                  decrementLabel: 'Un pot de moins',
-                  incrementLabel: 'Un pot de plus',
-                ),
+                // A decal sheet comes alone: no pots to count.
+                if (line.sheet == null) ...[
+                  Text(
+                    'Pots fermés',
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: context.nuancier.mutedText),
+                  ),
+                  NuancierCounter(
+                    value: pots,
+                    onDecrement: pots > 1
+                        ? () => _setPots(line, pots - 1)
+                        : null,
+                    onIncrement: pots < 99
+                        ? () => _setPots(line, pots + 1)
+                        : null,
+                    decrementLabel: 'Un pot de moins',
+                    incrementLabel: 'Un pot de plus',
+                  ),
+                ],
                 if (inOrder)
                   UnderlineButton(
                     label: 'Retirer',

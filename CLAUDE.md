@@ -93,7 +93,7 @@ Commandes : `flutter pub get` ; `dart run build_runner build` ; `dart format .` 
 | Couleur de pose | `PlacementColour` | **peinte oui/non**, peinte après l'étape (`paintAfterStepId`, vide = avant montage) | une pose, une pastille (une pose peut n'en avoir aucune) |
 | Marque de couleur | `ColourMark` | boîte du repère couleur imprimé, `paintAfterStepId` | une étape, une page, une pastille |
 | Renvoi d'étape | `StepLink` | boîte du renvoi imprimé (③ cerclé) ; l'étape reprend un sous-ensemble | une étape, l'étape reprise, une page |
-| Planche de décalques | `DecalSheet` | origine (boîte ou commerce), marque, référence, état en stock | une maquette au plus |
+| Planche de décalques | `DecalSheet` | origine (boîte ou commerce), marque, référence, état en stock ; pages de sa notice de marquage (`ManualPages.decalSheetId`), achat (`PurchaseMarks.decalSheetId`) | une maquette au plus |
 | Décalque | `Decal` | numéro (texte, `14a`) ; naît à sa première pose | une planche |
 | Pose de décalque | `DecalPlacement` | boîte du repère, schéma, état (à poser, posé, abîmé), sort d'un abîmé, lien vers une pose d'étape | une étape, une page, un décalque |
 | Couleur d'un décalque peint | `DecalPlacementColour` | couleur peinte à la place d'un décalque abîmé | une pose de décalque, une pastille |
@@ -110,7 +110,7 @@ Règles clés :
 ## Base et fichiers (pièges transverses)
 
 - Après une modification de `lib/core/database/tables.dart` : `dart run build_runner build`, monter
-  `schemaVersion` (33 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
+  `schemaVersion` (34 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
   coupées pendant `onUpgrade`. Tester une migration sur une copie de la vraie base avant la tablette
   (`test/migration_test.dart`).
 - `KitStatus` est stocké par son nom (ajouter une valeur ne demande pas de migration).
@@ -179,12 +179,12 @@ Anciens widgets : `PillButton` pour interrupteurs et choix dans une ligne seulem
 | 0 à 8 | Socle, catalogue et stock, maquettes, notice, découpage, palette, établi, lecture guidée (7a–7e), achats (8.1–8.4) | validées |
 | Ergonomie | lots 1 à 13 (liste : `docs/ergonomie.md`) ; lot 13 : rail « Atelier », « Catalogue » devenu « Nuancier » | validés, build 17 (13/12/2026) |
 | Catalogue | catalogue complet (2 489 peintures, Revell et Citadel compris), pastilles reliées au catalogue | livré (migrations 29 à 31), build 16 |
-| 10 | Décalcomanies (10a à 10d) | 10a livrée (données, planche de la boîte, pages de marquage au découpage ; migration 32, build 18) ; 10b livrée (outil Décal, marquage final relié aux étapes ; build 19) ; 10c-1 livrée (décalques à l'établi, abîmés, marquage final ; build 20) ; 10c-2 livrée (séances au planning, « + Nouvelle couleur » ; migration 33, build 21) ; 10d-1 livrée (type des consommables, besoins génériques et achats ; build 22) ; 10d-2 à faire |
+| 10 | Décalcomanies (10a à 10d) | 10a livrée (données, planche de la boîte, pages de marquage au découpage ; migration 32, build 18) ; 10b livrée (outil Décal, marquage final relié aux étapes ; build 19) ; 10c-1 livrée (décalques à l'établi, abîmés, marquage final ; build 20) ; 10c-2 livrée (séances au planning, « + Nouvelle couleur » ; migration 33, build 21) ; 10d-1 livrée (type des consommables, besoins génériques et achats ; build 22) ; 10d-2 livrée (planches du commerce ; migration 34, build 23) |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire, après la 10 |
 
 Suite, dans l'ordre convenu :
-1. **Brique 10** : décalcomanies (`docs/specs_decalques.md`, validée le 12/12/2026) ; 10a à 10d-1 faites, suite :
-   10d-2 (planches du commerce : catégorie Décalques du Stock, affectation, notice de marquage, fiche maquette).
+1. **Brique 10** : décalcomanies (`docs/specs_decalques.md`, validée le 12/12/2026) ; 10a à 10d faites, en attente
+   de la validation d'Eric (écarts de la 10d-1 et de la 10d-2 notés dans la spec, §10).
 2. **Brique 9** : variantes (9a, 9b, 9c), spec validée le 12/12/2026 ; la 9a reprend le §7 des décalques.
 3. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**
    marques et pièces dans l'écran de pose.

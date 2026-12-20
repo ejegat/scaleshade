@@ -9,6 +9,9 @@
   `NotesEditor` (annulation par page, enregistre à chaque trait par `saveAnnotations`), `NotesInput`.
 - Onglet Notice (`manual_screen.dart`) : pages seulement (import, recadrage, duplication, suppression) ; la page
   agrandie (`page_canvas.dart`) zoome et montre les notes en lecture seule. Plus de « Dessiner au doigt ».
+- Import : `page_import.dart` (`importPhotos`, `importPdf` rendent les ids des pages ajoutées) ;
+  `page_import_flow.dart` (`choosePageSource`, `runPageImport` avec progression), aussi pour la notice de
+  marquage d'une planche du commerce (`ManualPages.decalSheetId`, brique 10d-2).
 - Photo de biais : `crop_screen.dart`, `page_images.dart` (`findSheetCorners`, `rectifyPage`).
 - Pages dans `manual_pages/kit_<id>/` via `PhotoStore`, JPEG, côté max 2400 px. Supprimer ou recadrer une page
   efface ses zones d'étapes.

@@ -15,11 +15,14 @@ import '../../core/widgets/section_page.dart';
 import 'add_pot_screen.dart';
 import 'consumable_dialog.dart';
 import 'consumable_kinds.dart';
+import 'decal_sheets.dart';
+import 'decal_sheets_view.dart';
 import 'stock_repository.dart';
 import '../../core/utils/paint_name.dart';
 
-/// Which kind of items the stock shows.
-enum _Kind { all, paints, consumables }
+/// Which kind of items the stock shows; decal sheets have their own view
+/// (brick 10d-2).
+enum _Kind { all, paints, consumables, decals }
 
 /// Which pots the stock shows.
 enum _Pots { all, closed, opened, empty }
@@ -92,6 +95,8 @@ class _StockScreenState extends ConsumerState<StockScreen> {
   Widget build(BuildContext context) {
     final stock = ref.watch(stockProvider);
     final lines = stock.value ?? const <StockLine>[];
+    final sheets = ref.watch(aftermarketSheetsProvider).value?.length ?? 0;
+    final decals = _kind == _Kind.decals;
 
     final paints = lines.where((l) => !l.isConsumable).length;
     final empty = lines.where((l) => l.item.total == 0).length;
@@ -110,6 +115,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                 _Kind.all => true,
                 _Kind.paints => !l.isConsumable,
                 _Kind.consumables => l.isConsumable,
+                _Kind.decals => false,
               } &&
               (_brandId == null || l.paint?.brand.id == _brandId) &&
               switch (_pots) {
@@ -128,14 +134,21 @@ class _StockScreenState extends ConsumerState<StockScreen> {
           ? [
               plural(paints, 'peinture'),
               plural(lines.length - paints, 'consommable'),
+              if (sheets > 0) plural(sheets, 'planche'),
               if (empty > 0) '$empty vide${empty > 1 ? 's' : ''}',
             ].join(' · ')
           : null,
-      action: SwatchButton(
-        label: 'Ajouter',
-        icon: Icons.add,
-        onPressed: _openAddPot,
-      ),
+      action: decals
+          ? SwatchButton(
+              label: 'Ajouter une planche',
+              icon: Icons.add,
+              onPressed: () => addSheet(context, ref),
+            )
+          : SwatchButton(
+              label: 'Ajouter',
+              icon: Icons.add,
+              onPressed: _openAddPot,
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -151,12 +164,13 @@ class _StockScreenState extends ConsumerState<StockScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               FilterGroup(
-                title: 'Type',
+                title: 'Catégorie',
                 child: FilterTabs<_Kind>(
                   options: const [
                     FilterOption(_Kind.all, 'Tout'),
                     FilterOption(_Kind.paints, 'Peintures'),
                     FilterOption(_Kind.consumables, 'Consommables'),
+                    FilterOption(_Kind.decals, 'Décalques'),
                   ],
                   selected: _kind,
                   onSelected: (kind) => setState(() => _kind = kind),
@@ -164,7 +178,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
               ),
               const SizedBox(width: _groupGap),
               Expanded(
-                child: _kind == _Kind.consumables
+                child: _kind == _Kind.consumables || decals
                     ? const SizedBox.shrink()
                     : FilterGroup(
                         title: 'Marque',
@@ -180,24 +194,26 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                       ),
               ),
               const SizedBox(width: _groupGap),
-              FilterGroup(
-                title: 'État',
-                child: FilterTabs<_Pots>(
-                  options: const [
-                    FilterOption(_Pots.all, 'Tous'),
-                    FilterOption(_Pots.closed, 'Fermés'),
-                    FilterOption(_Pots.opened, 'Ouverts'),
-                    FilterOption(_Pots.empty, 'Vides'),
-                  ],
-                  selected: _pots,
-                  onSelected: (pots) => setState(() => _pots = pots),
+              if (!decals)
+                FilterGroup(
+                  title: 'État',
+                  child: FilterTabs<_Pots>(
+                    options: const [
+                      FilterOption(_Pots.all, 'Tous'),
+                      FilterOption(_Pots.closed, 'Fermés'),
+                      FilterOption(_Pots.opened, 'Ouverts'),
+                      FilterOption(_Pots.empty, 'Vides'),
+                    ],
+                    selected: _pots,
+                    onSelected: (pots) => setState(() => _pots = pots),
+                  ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: NuancierMetrics.gapL),
           Expanded(
             child: switch (stock) {
+              _ when decals => DecalSheetsView(query: _query),
               AsyncValue(hasValue: false) => const Center(
                 child: CircularProgressIndicator(),
               ),

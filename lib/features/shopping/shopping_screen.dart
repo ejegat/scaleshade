@@ -26,6 +26,13 @@ import 'shopping_list.dart';
 import '../../core/utils/paint_name.dart';
 
 /// Opens the shopping list over the current screen (from the Reprise).
+/// Icon of a line without a paint colour: a consumable or a decal sheet.
+IconData? lineIcon(PurchaseLine line) => line.paint != null
+    ? null
+    : line.sheet != null
+    ? Icons.layers_outlined
+    : Icons.inventory_2_outlined;
+
 Future<void> openShoppingList(BuildContext context) {
   return Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -318,8 +325,8 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
       paintColor: paint == null
           ? AppColors.background
           : Color(paint.paint.color),
-      swatchIcon: paint == null ? Icons.inventory_2_outlined : null,
-      brand: paint?.brand.name ?? 'Consommable',
+      swatchIcon: lineIcon(line),
+      brand: lineBrand(line),
       code: paint?.paint.code ?? line.title,
       name: lineDetails(line),
       statusTone: tone,
@@ -346,7 +353,9 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     child: _card(
       line,
       tone: StatusTone.toBuy,
-      status: line.stock == null ? 'à acheter' : 'vide · à acheter',
+      status: line.stock == null || line.sheet != null
+          ? 'à acheter'
+          : 'vide · à acheter',
       actions: [
         if (line.paint != null)
           UnderlineButton(
