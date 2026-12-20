@@ -138,6 +138,10 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
   une étape d'un schéma compatible et pas encore relié propose « Relier à l'étape 5 » (par défaut) ou « Nouvelle
   pose » ; retirer une pose d'étape retire les repères reliés (annulable). Fusion et coupure d'étape gardent les
   décalques (coupure : par le centre du cadre).
+- Établi (10c-1, 20/12/2026) : seuls les décalques du schéma actif et « tous schémas » ; un décalque est « fait »
+  posé, ou abîmé avec une suite (remplacé, peint, ignoré) ; un abîmé sans suite reste à faire. Terminer une étape
+  ou le marquage avec des décalques restants demande confirmation, sans bloquer. Les vernis sont des rappels, sans
+  case (rien de stocké). Le marquage d'un autre schéma n'apparaît pas à l'établi.
 - Un décalque se pose toujours après la peinture de son étape ; séance « vernis brillant → décalques → vernis mat »
   par étape, **regroupement en option** (désactivé par défaut).
 - Planche de la boîte créée d'office ; **planche du commerce** dans le Stock, catégorie **Décalques** (à côté de

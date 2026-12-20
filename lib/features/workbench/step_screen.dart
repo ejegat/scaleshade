@@ -5,7 +5,8 @@ import '../../core/theme/nuancier_style.dart';
 import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 
-import '../../core/database/app_database.dart' show ManualPage, StepZone;
+import '../../core/database/app_database.dart'
+    show DecalSheet, DecalState, ManualPage, StepKind, StepZone;
 import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
@@ -18,12 +19,16 @@ import '../kits/kit_repository.dart';
 import '../manual/manual_repository.dart';
 import '../manual/notes.dart';
 import '../palette/palette_review.dart';
+import '../palette/scheme.dart';
+import '../placements/decal_repository.dart';
 import '../placements/placement_repository.dart';
 import '../placements/placement_summary.dart' show frenchList;
 import '../placements/step_page_view.dart';
+import '../steps/marking_steps.dart';
 import '../steps/step_links.dart';
 import '../steps/step_repository.dart';
 import 'arrival_dialog.dart';
+import 'decal_block.dart';
 import 'finish_step.dart';
 import '../shopping/purchase_list.dart';
 import '../shopping/shopping_screen.dart' show openShoppingList;
@@ -43,6 +48,8 @@ Future<bool> arriveAtStep(
   Set<int> alsoDone = const {},
 }) async {
   final progress = ref.read(kitProgressProvider(kitId));
+  // A final marking (brick 10) has no colour of its own to check.
+  if (!progress.steps.any((s) => s.step.id == stepId)) return true;
   // Colours painted before this step's assembly, and those to paint
   // after a step assembled into it and finished (lots 6 and 8).
   final unpainted = progress.dueOnArrival(stepId, alsoDone: alsoDone);
@@ -85,7 +92,8 @@ Future<int?> openStep(
 }
 
 /// Screen 7: the step being assembled, its colours to tick one by one, the
-/// pots of these colours, and "Étape terminée".
+/// pots of these colours, its decals (brick 10c), and "Étape terminée".
+/// The final markings of the active scheme come after the last step.
 class StepScreen extends ConsumerStatefulWidget {
   const StepScreen({super.key, required this.kitId, required this.stepId});
 
@@ -122,6 +130,111 @@ class _StepScreenState extends ConsumerState<StepScreen> {
     _potSwatchId = null;
   });
 
+  DecalRepository get _decals => ref.read(decalRepositoryProvider);
+
+  /// A decal touched: laid, or back to « à poser ». A damaged one opens its
+  /// dialog instead.
+  Future<void> _toggleDecal(
+    PlacedDecal decal,
+    String where,
+    List<DecalSheet> sheets,
+    List<SwatchReview> palette,
+  ) async {
+    if (decal.linked) return;
+    if (decal.state == DecalState.damaged) {
+      return _damaged(decal, where, sheets, palette);
+    }
+    await _decals.setApplied(decal.id, decal.state != DecalState.applied);
+  }
+
+  /// « Abîmé… »: replace, paint instead, ignore, or not damaged after all.
+  Future<void> _damaged(
+    PlacedDecal decal,
+    String where,
+    List<DecalSheet> sheets,
+    List<SwatchReview> palette,
+  ) async {
+    final choice = await showDamagedDialog(
+      context,
+      decal: decal,
+      where: where,
+      sheets: sheets,
+      palette: palette,
+    );
+    switch (choice) {
+      case null:
+        return;
+      case NotDamaged():
+        await _decals.setApplied(decal.id, false);
+      case Damaged(
+        :final outcome,
+        :final sheetId,
+        :final number,
+        :final swatchIds,
+      ):
+        await _decals.setDamaged(
+          decal.id,
+          outcome: outcome,
+          replacementSheetId: sheetId,
+          replacementNumber: number,
+          swatchIds: swatchIds,
+        );
+    }
+  }
+
+  /// Decals of the step not laid yet, nor dealt with when damaged: says so
+  /// before finishing it. Returns whether to go on.
+  Future<bool> _decalsLeftOk(List<PlacedDecal> decals) async {
+    final left = [
+      for (final d in decals)
+        if (!d.linked && !d.done) d,
+    ];
+    if (left.isEmpty) return true;
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          left.length == 1
+              ? 'Un décalque à poser'
+              : '${left.length} décalques à poser',
+        ),
+        content: SizedBox(
+          width: 420,
+          child: Text(
+            'Décalques ${frenchList([for (final d in left) d.number])} : '
+            'pas encore posés (ou abîmés sans suite). Terminer quand même ?',
+          ),
+        ),
+        actions: [
+          UnderlineButton(
+            label: 'Annuler',
+            onPressed: () => Navigator.pop(context, false),
+          ),
+          SwatchButton(
+            label: 'Terminer quand même',
+            onPressed: () => Navigator.pop(context, true),
+          ),
+        ],
+      ),
+    );
+    return go ?? false;
+  }
+
+  /// « Marquage terminé »: the final marking is done; back to the planning.
+  Future<void> _finishMarking(
+    StepWithZones step,
+    List<PlacedDecal> decals,
+  ) async {
+    if (!await _decalsLeftOk(decals) || !mounted) return;
+    final repository = ref.read(stepRepositoryProvider);
+    await repository.setDone(step.step.id, true);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showNotice(
+      '${markingName(step.step.scheme)} terminé',
+      onUndo: () => repository.setDone(step.step.id, false),
+    );
+  }
+
   void _toggle(PlacedSwatch placed) {
     _placements.setPainted([placed.id], !placed.isPainted);
     setState(() => _potSwatchId = placed.swatchId);
@@ -131,7 +244,8 @@ class _StepScreenState extends ConsumerState<StepScreen> {
   /// with the arrival question. No question about the colours of the step
   /// just finished (spec); steps it is assembled on, not finished, are
   /// offered too ([finishStep]).
-  Future<void> _finish(KitProgress progress) async {
+  Future<void> _finish(KitProgress progress, List<PlacedDecal> decals) async {
+    if (!await _decalsLeftOk(decals) || !mounted) return;
     final done = await finishStep(context, ref, progress, _stepId, undo: false);
     if (done == null || !mounted) return;
     final next = progress.nextAfter(_stepId, alsoDone: done);
@@ -168,10 +282,41 @@ class _StepScreenState extends ConsumerState<StepScreen> {
         const <ManualPage>[];
     final store = ref.watch(photoStoreProvider).value;
     final links = ref.watch(stepLinksProvider(widget.kitId)).value ?? const [];
-    final index = progress.steps.indexWhere((s) => s.step.id == _stepId);
+    final scheme = ref.watch(resolvedSchemeProvider(widget.kitId));
+    final allDecals =
+        ref.watch(placedDecalsProvider(widget.kitId)).value ?? const [];
+    final sheets =
+        ref.watch(decalSheetsProvider(widget.kitId)).value ??
+        const <DecalSheet>[];
+    // The final markings of the active scheme come after the last step.
+    final steps = <StepWithZones>[
+      ...progress.steps,
+      for (final m
+          in ref.watch(markingStepsProvider(widget.kitId)).value ??
+              const <StepWithZones>[])
+        if (m.step.scheme == null ||
+            scheme?.scheme == null ||
+            m.step.scheme == scheme?.scheme)
+          m,
+    ];
+    final index = steps.indexWhere((s) => s.step.id == _stepId);
     if (kit == null || index < 0) return const Scaffold();
 
-    final step = progress.steps[index];
+    final step = steps[index];
+    final decals = decalsOfStep(allDecals, step.step.id, scheme?.scheme);
+    final palette = scheme?.reviews ?? const <SwatchReview>[];
+    final where = step.step.kind == StepKind.marking
+        ? markingName(step.step.scheme).toLowerCase()
+        : 'étape ${step.step.number}';
+    void toggleDecal(PlacedDecal d) => _toggleDecal(d, where, sheets, palette);
+    void damaged(PlacedDecal d) => _damaged(d, where, sheets, palette);
+    String? linkedNote(PlacedDecal d) {
+      final target = allDecals.where((x) => x.id == d.linkedTo).firstOrNull;
+      if (target == null) return 'relié';
+      final n = progress.numberOf(target.placement.stepId);
+      return '${target.done ? 'posé' : 'à poser'} ét. $n';
+    }
+
     final zone =
         step.zones.where((z) => z.pageId == _pageId).firstOrNull ??
         step.zones.firstOrNull;
@@ -193,7 +338,15 @@ class _StepScreenState extends ConsumerState<StepScreen> {
         body: SafeArea(
           child: Column(
             children: [
-              _header(kit.name, progress, index, step, zone, pageNumbers),
+              _header(
+                kit.name,
+                progress,
+                steps,
+                index,
+                step,
+                zone,
+                pageNumbers,
+              ),
               Expanded(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -216,6 +369,18 @@ class _StepScreenState extends ConsumerState<StepScreen> {
                                           store,
                                           placements,
                                           looks,
+                                          [
+                                            for (final d in decals)
+                                              if (d.placement.pageId ==
+                                                  zone.pageId)
+                                                (
+                                                  decal: d,
+                                                  note: d.linked
+                                                      ? linkedNote(d)
+                                                      : null,
+                                                ),
+                                          ],
+                                          toggleDecal,
                                         ),
                                       ),
                                     ),
@@ -240,6 +405,15 @@ class _StepScreenState extends ConsumerState<StepScreen> {
                         progress,
                         step,
                         reviews,
+                        DecalBlock(
+                          decals: decals,
+                          sheets: sheets,
+                          reviews: reviews,
+                          onToggle: toggleDecal,
+                          onDamaged: damaged,
+                          linkedNote: linkedNote,
+                        ),
+                        decals,
                         stepReminders(
                           step: step.step,
                           links: links,
@@ -266,6 +440,8 @@ class _StepScreenState extends ConsumerState<StepScreen> {
     PhotoStore store,
     List<PlacedSwatch> placements,
     Map<int, SwatchLook> looks,
+    List<DecalLook> decals,
+    ValueChanged<PlacedDecal> onTapDecal,
   ) {
     return StepPageView(
       key: ValueKey(zone.id),
@@ -286,6 +462,8 @@ class _StepScreenState extends ConsumerState<StepScreen> {
               onChanged: (strokes) => setState(() => _notes.set(page, strokes)),
             )
           : null,
+      decals: decals,
+      onTapDecal: _writing ? null : onTapDecal,
       onTapPage: (_) {},
       onTapPlacement: _toggle,
     );
@@ -309,12 +487,13 @@ class _StepScreenState extends ConsumerState<StepScreen> {
   Widget _header(
     String kitName,
     KitProgress progress,
+    List<StepWithZones> steps,
     int index,
     StepWithZones step,
     StepZone? zone,
     Map<int, int> pageNumbers,
   ) {
-    final steps = progress.steps;
+    final marking = step.step.kind == StepKind.marking;
     return Container(
       height: 76,
       padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -346,10 +525,14 @@ class _StepScreenState extends ConsumerState<StepScreen> {
                 Text.rich(
                   TextSpan(
                     children: [
-                      TextSpan(text: 'Étape ${step.step.number}'),
+                      TextSpan(
+                        text: marking
+                            ? markingName(step.step.scheme)
+                            : 'Étape ${step.step.number}',
+                      ),
                       TextSpan(
                         text:
-                            ' sur ${steps.length}'
+                            '${marking ? '' : ' sur ${progress.steps.length}'}'
                             '${zone == null ? '' : ' · page ${pageNumbers[zone.pageId] ?? '?'}'}',
                         style: const TextStyle(
                           fontFamily: AppFonts.text,
@@ -423,9 +606,14 @@ class _StepScreenState extends ConsumerState<StepScreen> {
     KitProgress progress,
     StepWithZones step,
     Map<int, SwatchReview> reviews,
+    DecalBlock decalBlock,
+    List<PlacedDecal> decals,
     List<String> reminders,
   ) {
     final stepId = step.step.id;
+    if (step.step.kind == StepKind.marking) {
+      return _markingPanel(step, decalBlock, decals);
+    }
     final before = progress.beforeOf(stepId);
     final after = progress.afterOf(stepId);
     final marksAfter = progress.marksAfterOf(stepId);
@@ -465,7 +653,8 @@ class _StepScreenState extends ConsumerState<StepScreen> {
                 if (before.isEmpty &&
                     after.isEmpty &&
                     marksAfter.isEmpty &&
-                    parts.isEmpty)
+                    parts.isEmpty &&
+                    decals.isEmpty)
                   const Text(
                     'Aucune couleur posée sur cette étape.',
                     style: TextStyle(color: AppColors.textSecondary),
@@ -534,6 +723,10 @@ class _StepScreenState extends ConsumerState<StepScreen> {
                                 '${progress.numberOf(mark.stepId)}',
                     ),
                 ],
+                if (decals.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  decalBlock,
+                ],
                 if (potColour != null) ...[
                   const SizedBox(height: 16),
                   const Divider(),
@@ -557,8 +750,69 @@ class _StepScreenState extends ConsumerState<StepScreen> {
                     ),
                   )
                 : SwatchButton(
-                    onPressed: () => _finish(progress),
+                    onPressed: () => _finish(progress, decals),
                     label: 'Étape terminée',
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The final marking: its decals only, those laid at a step greyed.
+  Widget _markingPanel(
+    StepWithZones step,
+    DecalBlock decalBlock,
+    List<PlacedDecal> decals,
+  ) {
+    final linked = decals.where((d) => d.linked).length;
+    return Material(
+      color: AppColors.surface,
+      shape: const Border(left: BorderSide(color: AppColors.borderLight)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                Text(
+                  'Après tout le montage et toute la peinture.'
+                  '${linked == 0 ? '' : ' ${linked == 1 ? 'Un décalque déjà posé' : '$linked décalques déjà posés'} '
+                            'à une étape, en grisé.'}',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (decals.isEmpty)
+                  const Text(
+                    'Aucun décalque posé sur cette page : outil « Décal » '
+                    'de l’onglet Pastilles.',
+                    style: TextStyle(color: AppColors.textSecondary),
+                  )
+                else
+                  decalBlock,
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+            child: step.step.isDone
+                ? Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: UnderlineButton(
+                      onPressed: () => ref
+                          .read(stepRepositoryProvider)
+                          .setDone(step.step.id, false),
+                      icon: Icons.check_circle,
+                      label: 'Terminé · rouvrir le marquage',
+                    ),
+                  )
+                : SwatchButton(
+                    onPressed: () => _finishMarking(step, decals),
+                    label: 'Marquage terminé',
                   ),
           ),
         ],

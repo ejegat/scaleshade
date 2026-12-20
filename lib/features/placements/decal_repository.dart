@@ -20,21 +20,38 @@ import 'label_box.dart';
 /// touch, in fractions of the page width (as a step reference).
 const decalBoxWidth = 0.04;
 
-/// A decal placement with its decal's number and its sheet.
+/// A decal placement with its decal's number and its sheet; for a damaged
+/// decal, the decal laid instead or the colours painted instead (10c).
 class PlacedDecal {
   const PlacedDecal({
     required this.placement,
     required this.number,
     required this.sheet,
+    this.replacedBy,
+    this.swatchIds = const [],
   });
 
   final DecalPlacement placement;
   final String number;
   final DecalSheet sheet;
 
+  /// The decal laid instead of a damaged one.
+  final ({String number, DecalSheet sheet})? replacedBy;
+
+  /// Palette colours painted instead of a damaged decal.
+  final List<int> swatchIds;
+
   int get id => placement.id;
   int? get linkedTo => placement.linkedPlacementId;
   bool get linked => placement.linkedPlacementId != null;
+  DecalState get state => placement.state;
+  DecalDamageOutcome? get outcome => placement.damageOutcome;
+
+  /// Nothing left to do at the workbench: laid, or damaged and dealt with
+  /// (replaced, painted instead, ignored).
+  bool get done =>
+      state == DecalState.applied ||
+      (state == DecalState.damaged && outcome != null);
 
   ZoneRect get box => (
     left: placement.left,
@@ -45,8 +62,14 @@ class PlacedDecal {
 }
 
 /// What a removal took away, to put it back (« Annuler »).
-typedef RemovedDecals =
-    List<({DecalPlacement placement, int sheetId, String number})>;
+typedef RemovedDecal = ({
+  DecalPlacement placement,
+  int sheetId,
+  String number,
+  ({int sheetId, String number})? replacement,
+  List<int> swatchIds,
+});
+typedef RemovedDecals = List<RemovedDecal>;
 
 /// A typed number as stored: free text (`14a`, `A12`, `KB-3`), without
 /// spaces, letters kept as typed.
@@ -140,8 +163,23 @@ class DecalRepository {
     );
   }
 
-  /// Every decal placement of a kit, every step and page.
-  Stream<List<PlacedDecal>> watchPlacedDecals(int kitId) {
+  /// Every decal placement of a kit, every step and page, with what became
+  /// of the damaged ones.
+  Stream<List<PlacedDecal>> watchPlacedDecals(int kitId) async* {
+    yield await _placedDecals(kitId);
+    await for (final _ in _db.tableUpdates(
+      TableUpdateQuery.onAllTables([
+        _db.decalPlacements,
+        _db.decals,
+        _db.decalSheets,
+        _db.decalPlacementColours,
+      ]),
+    )) {
+      yield await _placedDecals(kitId);
+    }
+  }
+
+  Future<List<PlacedDecal>> _placedDecals(int kitId) async {
     final query =
         _db.select(_db.decalPlacements).join([
             innerJoin(
@@ -155,16 +193,137 @@ class DecalRepository {
           ])
           ..where(_db.decalPlacements.kitId.equals(kitId))
           ..orderBy([OrderingTerm.asc(_db.decalPlacements.id)]);
-    return query.watch().map(
-      (rows) => [
-        for (final row in rows)
+    final rows = await query.get();
+    final placements = [for (final r in rows) r.readTable(_db.decalPlacements)];
+    final ids = [for (final p in placements) p.id];
+    final colours = await (_db.select(
+      _db.decalPlacementColours,
+    )..where((c) => c.placementId.isIn(ids))).get();
+    final replacedIds = {for (final p in placements) ?p.replacedById};
+    final replacements = {
+      for (final r in await (_db.select(_db.decals).join([
+        innerJoin(
+          _db.decalSheets,
+          _db.decalSheets.id.equalsExp(_db.decals.sheetId),
+        ),
+      ])..where(_db.decals.id.isIn(replacedIds))).get())
+        r.readTable(_db.decals).id: (
+          number: r.readTable(_db.decals).number,
+          sheet: r.readTable(_db.decalSheets),
+        ),
+    };
+    return [
+      for (final row in rows)
+        if (row.readTable(_db.decalPlacements) case final p)
           PlacedDecal(
-            placement: row.readTable(_db.decalPlacements),
+            placement: p,
             number: row.readTable(_db.decals).number,
             sheet: row.readTable(_db.decalSheets),
+            replacedBy: replacements[p.replacedById],
+            swatchIds: [
+              for (final c in colours)
+                if (c.placementId == p.id) c.swatchId,
+            ],
           ),
-      ],
+    ];
+  }
+
+  /// A decal laid (or back to « à poser »): what became of it when damaged
+  /// is forgotten, colours painted instead included.
+  Future<void> setApplied(int placementId, bool applied) {
+    return _db.transaction(() async {
+      await _clearDamage(placementId);
+      await (_db.update(
+        _db.decalPlacements,
+      )..where((p) => p.id.equals(placementId))).write(
+        DecalPlacementsCompanion(
+          state: Value(applied ? DecalState.applied : DecalState.todo),
+        ),
+      );
+    });
+  }
+
+  /// A damaged decal (brick 10c, spec §3.5), and what becomes of it:
+  /// [DecalDamageOutcome.replaced] by the decal [replacementNumber] of sheet
+  /// [replacementSheetId], [DecalDamageOutcome.painted] in [swatchIds]
+  /// (paint needs of the kit), [DecalDamageOutcome.ignored], or null while
+  /// undecided. A former outcome is dropped, its colours included.
+  Future<void> setDamaged(
+    int placementId, {
+    DecalDamageOutcome? outcome,
+    int? replacementSheetId,
+    String? replacementNumber,
+    List<int> swatchIds = const [],
+  }) {
+    return _db.transaction(() async {
+      await _clearDamage(placementId);
+      int? replacedById;
+      if (outcome == DecalDamageOutcome.replaced) {
+        final number = normalizeDecalNumber(replacementNumber ?? '');
+        if (replacementSheetId == null || number.isEmpty) {
+          throw ArgumentError('A replacement needs a sheet and a number');
+        }
+        replacedById = await _decalOf(replacementSheetId, number);
+      }
+      await (_db.update(
+        _db.decalPlacements,
+      )..where((p) => p.id.equals(placementId))).write(
+        DecalPlacementsCompanion(
+          state: const Value(DecalState.damaged),
+          damageOutcome: Value(outcome),
+          replacedById: Value(replacedById),
+        ),
+      );
+      if (outcome == DecalDamageOutcome.painted) {
+        for (final id in swatchIds.toSet()) {
+          await _db
+              .into(_db.decalPlacementColours)
+              .insert(
+                DecalPlacementColoursCompanion.insert(
+                  placementId: placementId,
+                  swatchId: id,
+                ),
+              );
+        }
+      }
+    });
+  }
+
+  /// Forgets what became of a damaged decal: its colours, its replacement
+  /// (a replacement decal laid nowhere goes).
+  Future<void> _clearDamage(int placementId) async {
+    final placement = await _placement(placementId);
+    if (placement == null) return;
+    await (_db.delete(
+      _db.decalPlacementColours,
+    )..where((c) => c.placementId.equals(placementId))).go();
+    await (_db.update(
+      _db.decalPlacements,
+    )..where((p) => p.id.equals(placementId))).write(
+      const DecalPlacementsCompanion(
+        damageOutcome: Value(null),
+        replacedById: Value(null),
+      ),
     );
+    if (placement.replacedById case final old?) {
+      await _deleteUnusedDecals({old});
+    }
+  }
+
+  /// Deletes those of [decalIds] neither laid nor laid instead of another.
+  Future<void> _deleteUnusedDecals(Set<int> decalIds) async {
+    final laid = _db.selectOnly(_db.decalPlacements)
+      ..addColumns([_db.decalPlacements.decalId]);
+    final instead = _db.selectOnly(_db.decalPlacements)
+      ..addColumns([_db.decalPlacements.replacedById])
+      ..where(_db.decalPlacements.replacedById.isNotNull());
+    await (_db.delete(_db.decals)..where(
+          (d) =>
+              d.id.isIn(decalIds) &
+              d.id.isNotInQuery(laid) &
+              d.id.isNotInQuery(instead),
+        ))
+        .go();
   }
 
   /// The kit's box sheet, made when it has none (a kit always gets one,
@@ -323,19 +482,29 @@ class DecalRepository {
       final linked = await (_db.select(
         _db.decalPlacements,
       )..where((p) => p.linkedPlacementId.equals(placementId))).get();
-      final removed =
-          <({DecalPlacement placement, int sheetId, String number})>[];
+      final removed = <RemovedDecal>[];
       final decalIds = <int>{};
+      Future<Decal?> decalOf(int? id) => id == null
+          ? Future.value()
+          : (_db.select(
+              _db.decals,
+            )..where((d) => d.id.equals(id))).getSingleOrNull();
       for (final p in [placement, ...linked]) {
-        final decal = await (_db.select(
-          _db.decals,
-        )..where((d) => d.id.equals(p.decalId))).getSingle();
+        final decal = (await decalOf(p.decalId))!;
+        final replacement = await decalOf(p.replacedById);
+        final colours = await (_db.select(
+          _db.decalPlacementColours,
+        )..where((c) => c.placementId.equals(p.id))).get();
         removed.add((
           placement: p,
           sheetId: decal.sheetId,
           number: decal.number,
+          replacement: replacement == null
+              ? null
+              : (sheetId: replacement.sheetId, number: replacement.number),
+          swatchIds: [for (final c in colours) c.swatchId],
         ));
-        decalIds.add(decal.id);
+        decalIds.addAll([decal.id, ?replacement?.id]);
       }
       await (_db.delete(_db.decalPlacements)..where(
             (p) =>
@@ -343,11 +512,7 @@ class DecalRepository {
                 p.linkedPlacementId.equals(placementId),
           ))
           .go();
-      final used = _db.selectOnly(_db.decalPlacements)
-        ..addColumns([_db.decalPlacements.decalId]);
-      await (_db.delete(
-        _db.decals,
-      )..where((d) => d.id.isIn(decalIds) & d.id.isNotInQuery(used))).go();
+      await _deleteUnusedDecals(decalIds);
       return removed;
     });
   }
@@ -356,14 +521,33 @@ class DecalRepository {
   /// links stay right.
   Future<void> restore(RemovedDecals removed) {
     return _db.transaction(() async {
-      for (final (:placement, :sheetId, :number) in removed) {
+      for (final (:placement, :sheetId, :number, :replacement, :swatchIds)
+          in removed) {
         final decalId = await _decalOf(sheetId, number);
+        final replacedById = replacement == null
+            ? null
+            : await _decalOf(replacement.sheetId, replacement.number);
         await _db
             .into(_db.decalPlacements)
             .insert(
-              placement.toCompanion(true).copyWith(decalId: Value(decalId)),
+              placement
+                  .toCompanion(true)
+                  .copyWith(
+                    decalId: Value(decalId),
+                    replacedById: Value(replacedById),
+                  ),
               mode: InsertMode.insertOrIgnore,
             );
+        for (final id in swatchIds) {
+          await _db
+              .into(_db.decalPlacementColours)
+              .insert(
+                DecalPlacementColoursCompanion.insert(
+                  placementId: placement.id,
+                  swatchId: id,
+                ),
+              );
+        }
       }
     });
   }

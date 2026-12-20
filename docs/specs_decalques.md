@@ -1,7 +1,7 @@
 # ScaleShade — Spec brique 10 : décalcomanies
 
 Déc. 12, 2026 · @Eric · statut : **validée le 12/12/2026** (retouches du 13/12 après maquette : repère en
-losange, planches dans le Stock) ; **10a livrée le 13/12/2026** (build 18), **10b livrée le 20/12/2026** (build 19), 10c à faire.
+losange, planches dans le Stock) ; **10a livrée le 13/12/2026** (build 18), **10b livrée le 20/12/2026** (build 19), **10c-1 livrée le 20/12/2026** (build 20), 10c-2 à faire.
 **Réalisée avant la brique 9 (variantes)** ; le numéro 10 est gardé pour ne pas renuméroter la spec des variantes.
 
 Complète `docs/specs_lecture_auto.md` (brique 7 : découpage des étapes, écran Pastilles, poses, sélecteur de
@@ -197,7 +197,17 @@ Migration, `schemaVersion` + 1 :
   du cadre ; les marquages viennent après la dernière étape dans la navigation ‹ › ; un repère relié peut être
   « compté à part » ensuite ; les boîtes des décalques entrent dans l'export d'apprentissage (`decal_marker`).
 - **10c** : établi et marquage final (cases, abîmé : remplacer, peindre à la place avec besoin de couleur,
-  ignorer), séances au planning, option de regroupement.
+  ignorer), séances au planning, option de regroupement. Coupée en deux (20/12/2026) :
+  - **10c-1** (faite) : bloc « Décalques » de l'étape à l'établi (toucher = posé, appui long = « Abîmé… »,
+    rappels vernis brillant / mat sans case), dialogue abîmé (Remplacer par : planche + numéro libre ; Peindre à
+    la place : couleurs de la palette du schéma actif ; Ignorer ; « Pas abîmé »), marquage final à l'établi
+    (après la dernière étape avec ›, et « Après le montage » dans « À prévoir »), décalques reliés grisés « posé
+    ét. 5 », compteur hors reliés ; « Étape terminée » / « Marquage terminé » prévient s'il reste des décalques
+    (« Terminer quand même »). Les besoins comptent déjà toute la palette : une couleur choisie pour peindre à la
+    place y est déjà.
+  - **10c-2** : planning (case « MF (B) » dans l'arbre, séances vernis brillant → décalques → vernis mat, filtre
+    « Décalques », « Regrouper les décalques »), « + Nouvelle couleur » d'un décalque abîmé (couleur ajoutée à la
+    palette, retirée si le décalque change de sort et qu'elle ne sert nulle part).
 - **10d** : planches du commerce (catégorie Décalques du Stock, affectation, notice de marquage), type des consommables,
   besoins génériques et achats.
 

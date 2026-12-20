@@ -63,7 +63,9 @@ Décalques (brique 10b) :
 - `decal_repository.dart` : `DecalRepository` (`watchSheets`, `watchPlacedDecals` → `PlacedDecal` : pose + numéro +
   planche, `boxSheetOf`, `placeDecal` crée le décalque à sa première pose, `boxMarker` encadre le numéro imprimé par
   `findLabelBoxInImage`, `updateBox`, `setScheme`, `unlink`, `deletePlacement` → `RemovedDecals` avec les repères
-  reliés, `restore` garde les ids) ; `decalSheetsProvider`, `placedDecalsProvider` ; `normalizeDecalNumber` (texte
+  reliés, leur remplaçant et leurs couleurs, `restore` garde les ids ; 10c : `setApplied`, `setDamaged` (remplacé,
+  peint, ignoré ou sans suite ; l'ancienne suite est oubliée, remplaçant posé nulle part supprimé) ; `PlacedDecal`
+  porte `replacedBy`, `swatchIds`, `done`) ; `decalSheetsProvider`, `placedDecalsProvider` ; `normalizeDecalNumber` (texte
   libre sans espace), `sameDecalNumber` (casse ignorée), `compareDecalNumbers` (tri naturel), `sheetLabel` (« Boîte », « Cartograf 48-112 »), `linkCandidates` (pose d'étape de même
   planche et numéro, schéma compatible, pas encore reliée).
 - `decal_keypad.dart` : `DecalKeypad` (`applyKey` : chiffres, `L` lettre suivante, `<`, appui long = tout effacer ;

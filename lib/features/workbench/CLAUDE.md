@@ -40,3 +40,10 @@ Règles (sous-ensembles, sans peinture, prête, atteignable, bloquée) : `docs/d
   des pièces = `dueOnArrival`.
 - `painted_parts.dart` / `painted_parts_view.dart` : états peinte, bloquante, partielle, plus tard, après l'étape N
   (`afterStep`, `waitingFor`), sans couleur ; vues par grappe, par couleur, liste.
+- Décalques (brique 10c-1, `decal_block.dart`) : `decalsOfStep` (schéma actif + « tous », ordre imprimé),
+  `DecalBlock` (rappels vernis, une ligne par pose : toucher = `setApplied`, appui long = `showDamagedDialog` →
+  `DamageChoice` : `NotDamaged` ou `Damaged(outcome, sheetId, number, swatchIds)` → `DecalRepository.setDamaged`),
+  `decalStateText`. `step_screen.dart` : les marquages du schéma actif suivent les étapes (`StepKind.marking`,
+  `_markingPanel`, « Marquage terminé ») ; `arriveAtStep` ne pose pas de question pour un marquage ; `_decalsLeftOk`
+  avant de terminer. `ahead_panel.dart` : `_FinalMarking` (« Après le montage », « Ouvrir »). `KitProgress` ne
+  connaît toujours que le montage.

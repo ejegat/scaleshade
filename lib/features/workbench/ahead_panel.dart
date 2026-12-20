@@ -15,9 +15,12 @@ import '../../core/widgets/swatch_dot.dart';
 import '../palette/palette_review.dart';
 import '../palette/palette_screen.dart';
 import '../palette/scheme.dart';
+import '../placements/decal_repository.dart';
 import '../placements/placement_summary.dart' show frenchList;
 import '../shopping/purchase_list.dart';
 import '../shopping/shopping_screen.dart' show openShoppingList;
+import '../steps/marking_steps.dart';
+import 'decal_block.dart';
 import 'kit_progress.dart';
 import 'workbench_providers.dart';
 
@@ -175,6 +178,7 @@ class AheadPanel extends ConsumerWidget {
                     : 'Voir les $paintFree étapes sans peinture',
               ),
             ),
+          _FinalMarking(kitId: kitId, onOpenStep: onOpenStep),
         ],
       ),
     );
@@ -183,6 +187,72 @@ class AheadPanel extends ConsumerWidget {
   /// « pour l'étape 4 », « après l'étape 9 ».
   static String _forSteps(String steps) =>
       steps.startsWith('après') ? steps : 'pour $steps';
+}
+
+/// The final markings of the active scheme (brick 10c), after the steps:
+/// « Marquage final (B) · 3 / 12 posés · Ouvrir ».
+class _FinalMarking extends ConsumerWidget {
+  const _FinalMarking({required this.kitId, required this.onOpenStep});
+
+  final int kitId;
+  final void Function(int stepId) onOpenStep;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = ref.watch(resolvedSchemeProvider(kitId))?.scheme;
+    final decals = ref.watch(placedDecalsProvider(kitId)).value ?? const [];
+    final markings = [
+      for (final m in ref.watch(markingStepsProvider(kitId)).value ?? const [])
+        if (m.step.scheme == null || scheme == null || m.step.scheme == scheme)
+          m,
+    ];
+    if (markings.isEmpty) return const SizedBox();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: NuancierMetrics.gapM),
+        const _Label('Après le montage'),
+        for (final m in markings)
+          if ([
+                for (final d in decalsOfStep(decals, m.step.id, scheme))
+                  if (!d.linked) d,
+              ]
+              case final own)
+            SizedBox(
+              height: 48,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: markingName(m.step.scheme),
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          TextSpan(
+                            text: m.step.isDone
+                                ? ' · terminé'
+                                : ' · ${own.where((d) => d.done).length} / '
+                                      '${own.length} posés',
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  UnderlineButton(
+                    onPressed: () => onOpenStep(m.step.id),
+                    label: 'Ouvrir',
+                  ),
+                ],
+              ),
+            ),
+      ],
+    );
+  }
 }
 
 /// The paints to buy for the steps blocked (lot 12), most steps unblocked
