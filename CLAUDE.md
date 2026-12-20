@@ -177,15 +177,19 @@ Anciens widgets : `PillButton` pour interrupteurs et choix dans une ligne seulem
 | Brique | Contenu | État |
 | --- | --- | --- |
 | 0 à 8 | Socle, catalogue et stock, maquettes, notice, découpage, palette, établi, lecture guidée (7a–7e), achats (8.1–8.4) | validées |
-| Ergonomie | lots 1 à 13 (liste : `docs/ergonomie.md`) ; lot 13 : rail « Atelier », « Catalogue » devenu « Nuancier » ; lot 14 : solidité des décalques, découpage des gros écrans | 1 à 13 validés (build 17, 13/12/2026) ; 14 livré (build 24), à valider |
+| Ergonomie | lots 1 à 13 (liste : `docs/ergonomie.md`) ; lot 13 : rail « Atelier », « Catalogue » devenu « Nuancier » ; lot 14 : solidité des décalques, découpage des gros écrans | 1 à 13 validés (build 17, 13/12/2026) ; 14 livré (build 24), **en attente de validation** |
 | Catalogue | catalogue complet (2 489 peintures, Revell et Citadel compris), pastilles reliées au catalogue | livré (migrations 29 à 31), build 16 |
-| 10 | Décalcomanies (10a à 10d) | 10a livrée (données, planche de la boîte, pages de marquage au découpage ; migration 32, build 18) ; 10b livrée (outil Décal, marquage final relié aux étapes ; build 19) ; 10c-1 livrée (décalques à l'établi, abîmés, marquage final ; build 20) ; 10c-2 livrée (séances au planning, « + Nouvelle couleur » ; migration 33, build 21) ; 10d-1 livrée (type des consommables, besoins génériques et achats ; build 22) ; 10d-2 livrée (planches du commerce ; migration 34, build 23) |
+| 10 | Décalcomanies (10a à 10d) | 10a livrée (données, planche de la boîte, pages de marquage au découpage ; migration 32, build 18) ; 10b livrée (outil Décal, marquage final relié aux étapes ; build 19) ; 10c-1 livrée (décalques à l'établi, abîmés, marquage final ; build 20) ; 10c-2 livrée (séances au planning, « + Nouvelle couleur » ; migration 33, build 21) ; 10d-1 livrée (type des consommables, besoins génériques et achats ; build 22) ; 10d-2 livrée (planches du commerce ; migration 34, build 23) ; **brique complète, en attente de validation** (build 24 installé sur la tablette le 20/12/2026) |
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire, après la 10 |
 
 Suite, dans l'ordre convenu :
-1. **Brique 10** : décalcomanies (`docs/specs_decalques.md`, validée le 12/12/2026) ; 10a à 10d faites, en attente
-   de la validation d'Eric (écarts de la 10d-1 et de la 10d-2 notés dans la spec, §10).
-2. **Brique 9** : variantes (9a, 9b, 9c), spec validée le 12/12/2026 ; la 9a reprend le §7 des décalques.
+1. **Validation d'Eric sur la tablette (build 24)** : brique 10 (`docs/specs_decalques.md`, 10a à 10d livrées ;
+   choix à valider notés au §10 : manque de vernis ou d'assouplissant signalé sans bloquer d'étape, planche qui
+   quitte sa maquette avec sa notice de marquage, maquette supprimée qui rend ses planches, pas de 2e planche de
+   la boîte) et lot 14 d'ergonomie (`docs/ergonomie.md`). Migrations 33 et 34 essayées sur des bases de test
+   seulement. Une fois validés : lot 14 résumé dans « Lots livrés », statuts mis à jour.
+2. **Brique 9** : variantes (9a, 9b, 9c), spec validée le 12/12/2026 ; la 9a reprend le §7 des décalques. Pas
+   commencée avant l'accord d'Eric.
 3. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**
    marques et pièces dans l'écran de pose.
 4. Catalogue : table `paint_standard_refs` (champ `refs` du fichier), finitions Revell, quand Eric le décide.

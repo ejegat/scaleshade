@@ -120,7 +120,7 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
   l'original ; cibles numérotées 5a, 5b, couleurs ajoutées `V1`. Un calque de notes par variante.
 - Brique 9 faite **après** la brique 10 (décalques) ; la 9a reprend le §7 de `docs/specs_decalques.md`.
 
-## Décalcomanies (détail : `docs/specs_decalques.md`, brique 10, avant les variantes)
+## Décalcomanies (détail : `docs/specs_decalques.md`, brique 10, avant les variantes ; livrée, en attente de validation)
 
 - Suivi **au décalque près** (à poser, posé, abîmé), posés dans les étapes avec l'outil « Décal » (planche +
   numéro + toucher du repère) et sur la **page de marquage final** (page marquée au découpage, avec son schéma,
@@ -147,8 +147,9 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
 - Planche de la boîte créée d'office ; **planche du commerce** dans le Stock, catégorie **Décalques** (à côté de
   Peintures et Consommables, pas d'entrée dans le rail), neuve, entamée ou épuisée, affectée à **une seule
   maquette** au plus. Sa notice de marquage s'importe dans la notice de la maquette (pages de marquage) ; quand la
-  planche quitte la maquette, ses décalques posés et ces pages partent, après confirmation (10d-2) ; une maquette
-  supprimée rend ses planches au stock. Achetée à la main (« À acheter » sur sa fiche).
+  planche quitte la maquette, ses décalques posés et ces pages partent, après confirmation (10d-2, à valider par
+  Eric) ; une maquette supprimée rend ses planches au stock (à valider). Achetée à la main (« À acheter » sur sa
+  fiche).
 - Vernis brillant, vernis mat, assouplissant : type du consommable dans le Stock ; un besoin manquant est signalé
   sur les séances décalques, sans bloquer d'étape (10d-1, à valider par Eric).
 - Repère d'un décalque sur la notice : **losange** encre avec le numéro (les pastilles restent rondes).

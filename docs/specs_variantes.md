@@ -2,7 +2,8 @@
 
 Déc. 12, 2026 · @Eric · statut : **validée le 12/12/2026** (remplace la version du 06/12 : « Remplacer » et
 « Scinder » séparés laissent la place à une correspondance de couleurs suivie d'un passage guidé). Plus aucune
-question ouverte ; prête pour la 9a, **à faire après la brique 10 (décalques)**.
+question ouverte ; prête pour la 9a, **à faire après la brique 10 (décalques)** — livrée le 20/12/2026, en attente de
+validation ; la 9a ne commence qu'avec l'accord d'Eric.
 
 Complète `docs/specs.md` (parcours 1, points 7 et 8 ; « Variantes » du plan de peinture),
 `docs/specs_lecture_auto.md` (brique 7 : pastilles, pièces, poses, « Quand peindre », notes du lot 4) et

@@ -30,7 +30,7 @@ Lots 1 à 13 livrés et validés ; leur détail est dans `docs/decisions.md` et 
 ### Lot 14 — Solidité des décalques et découpage des gros écrans
 
 Relevé à l'analyse du code du 20/12/2026 (commits 10b, 10c-1). Pas de changement visible pour Eric : pas de
-maquette ni de migration. **Livré le 20/12/2026, build 24, à valider sur la tablette.** Écart : un double
+maquette ni de migration. **Livré le 20/12/2026, build 24 installé sur la tablette : en attente de validation.** Écart : un double
 « Annuler » doublait les couleurs (pas de clé unique), il ne faisait pas échouer l'annulation.
 
 - [x] **Annulation d'un retrait de décalque** (`DecalRepository.restore`, `decal_repository.dart`) : la pose est

@@ -78,7 +78,7 @@ Construits selon la charte ci-dessus, validés avec Eric sur la tablette, au sty
 | Apprentissage | ergonomie lot 2 | `Apprentissage_lot2` : pages prêtes par maquette et au total, notices complètes, « Exporter N pages (.zip) » |
 | Pièces | 7c | onglet de la préparation : numérotation « Par grappe » ou « Numéro simple » ; ligne d'ajout d'une grappe (lettre suivante proposée, nombre de pièces, exemplaires) ; liste des grappes ; à droite, grille des pièces (inutilisée barrée, retirer, ajouter) |
 
-## Écrans des décalcomanies (brique 10 ; 10a : découpage fait ; 10b : Pastilles et page de marquage faits)
+## Écrans des décalcomanies (brique 10 : tous faits, 10a à 10d, build 24 ; en attente de validation)
 
 Maquettes : https://claude.ai/artifact/2z2bEh2Z5CW3S8cfsE7Eny ; balisage dans `screens/*_decal.dc.html`.
 Spec : `docs/specs_decalques.md`. Repère décalque = losange encre avec le numéro (les pastilles restent rondes).
@@ -90,9 +90,9 @@ Spec : `docs/specs_decalques.md`. Repère décalque = losange encre avec le num�
 | Decoupage_decal | Écran 2b | « Cette page » : Étapes \| Page de marquage \| Autre ; schéma de la page ; liste des pages de marquage. **Fait (10a)**, écart validé le 13/12 : « Cette page » et le schéma sur une ligne au-dessus de la page (pas dans le panneau), outils de tracé masqués sur une page de marquage, marquages en fin de liste des étapes sous « Après le montage » |
 | Etape_decal | Écran 7 | 3e temps « Décalques » : vernis brillant passé, une case par décalque (toucher = posé, appui long = abîmé), « abîmé → Cartograf 7 », vernis mat |
 | Abime_decal | Dialogue « abîmé » | Remplacer par \| Peindre à la place \| Ignorer ; couleurs de la palette cochées + « Nouvelle couleur » ; pots (en stock, manquant → achats, équivalent) ; « Tracer le dessin (Notes) » |
-| Planning_decal | Écran 5 | filtre « Décalques », case « MF (B) » après le montage, repère décalque dans les cases, interrupteur « Regrouper les décalques » ; panneau du marquage final (séance en 3 temps, « manque assouplissant ») ; « À prévoir » |
-| Planches_decal | Stock, catégorie Décalques (pas d'entrée à part dans le rail) | filtre Catégorie : Peintures \| Consommables \| Décalques ; liste Toutes \| En stock \| Affectées, état neuve / entamée / épuisée / à acheter ; fiche : état, maquette, notice de marquage, « Affecter à une maquette » |
-| FicheAchats_decal | Fiche maquette, achats, consommable | section Décalques de la fiche (planches, besoins génériques) ; ligne « Assouplissant (au choix) » et XF-2 du décalque 21 dans les achats ; champ Type d'un consommable |
+| Planning_decal | Écran 5 | filtre « Décalques », case « MF (B) » après le montage, repère décalque dans les cases, interrupteur « Regrouper les décalques » ; panneau du marquage final (séance en 3 temps, « manque assouplissant ») ; « À prévoir ». **Fait (10c-2, 10d-1)** : « Séances décalques » et « Il manque … » dans « À prévoir », écran de séance en trois moments ; aucune étape bloquée par un vernis ou un assouplissant (à valider) |
+| Planches_decal | Stock, catégorie Décalques (pas d'entrée à part dans le rail) | filtre Catégorie : Peintures \| Consommables \| Décalques ; liste Toutes \| En stock \| Affectées, état neuve / entamée / épuisée / à acheter ; fiche : état, maquette, notice de marquage, « Affecter à une maquette ». **Fait (10d-2)** : « Tout » gardé dans Catégorie ; interrupteur « À acheter » et « Remettre en stock » sur la fiche |
+| FicheAchats_decal | Fiche maquette, achats, consommable | section Décalques de la fiche (planches, besoins génériques) ; ligne « Assouplissant (au choix) » et XF-2 du décalque 21 dans les achats ; champ Type d'un consommable. **Fait (10d-1, 10d-2)** : type et pots dans un dialogue « Ajouter un consommable » (pas dans l'écran d'ajout) ; section « Besoins des décalques » aussi dans l'onglet Besoins |
 
 À venir ensuite : écran Schémas (brique 9, `docs/specs_variantes.md`).
 
