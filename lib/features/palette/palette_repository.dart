@@ -114,10 +114,11 @@ class PaletteRepository {
     if (swatch != null) await deleteSwatch(swatch);
   }
 
-  /// Chooses the kit's decoration scheme (A, B, C…).
+  /// Chooses the kit's decoration scheme (A, B, C…), as the manual gives
+  /// it: no variant is active any more.
   Future<void> setScheme(int kitId, String? scheme) {
     return (_db.update(_db.kits)..where((k) => k.id.equals(kitId))).write(
-      KitsCompanion(scheme: Value(scheme)),
+      KitsCompanion(scheme: Value(scheme), activeVariantId: const Value(null)),
     );
   }
 }

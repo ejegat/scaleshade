@@ -9,6 +9,7 @@ import '../palette/palette_review.dart';
 import '../palette/scheme.dart';
 import '../workbench/kit_progress.dart';
 import '../workbench/workbench_providers.dart';
+import '../variants/variant_data.dart' show SwatchLabel, compareSwatches;
 
 /// "Lancer la maquette" (preparation, step 11): the missing colours of the
 /// active scheme, each with the first step where it is used; they are on
@@ -46,7 +47,7 @@ class _LaunchDialogState extends ConsumerState<_LaunchDialog> {
       final y = b.firstStep ?? 1 << 30;
       return x != y
           ? x.compareTo(y)
-          : a.review.swatch.number.compareTo(b.review.swatch.number);
+          : compareSwatches(a.review.swatch, b.review.swatch);
     });
     return list;
   }
@@ -135,7 +136,7 @@ class _MissingRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
-          SwatchDot(number: review.swatch.number, color: review.color),
+          SwatchDot(number: review.swatch.label, color: review.color),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

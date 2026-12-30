@@ -7,7 +7,8 @@ import '../../core/widgets/filter_tabs.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 
 import '../kits/preparation.dart';
-import '../../core/database/app_database.dart' show Kit, MatchConfidence;
+import '../../core/database/app_database.dart'
+    show Kit, MatchConfidence, SchemeVariant;
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/confirm_dialog.dart';
@@ -25,6 +26,9 @@ import 'palette_review.dart';
 import 'scheme.dart';
 import '../stock/pot_count.dart';
 import 'swatch_dialog.dart';
+import '../variants/matching_screen.dart';
+import '../variants/variant_data.dart' show SwatchLabel, VariantSwatch;
+import '../variants/variants_screen.dart';
 
 /// Screen 3: the kit's palette compared with the stock, and the review
 /// ("bilan") that sends the missing colours to the shopping list.
@@ -73,6 +77,7 @@ class PaletteScreen extends ConsumerWidget {
                         schemes: schemes,
                         scheme: scheme,
                         reviews: reviews,
+                        variant: resolved?.variant,
                       ),
                     ),
                     const SizedBox(width: 24),
@@ -98,8 +103,11 @@ class _PaletteSection extends ConsumerWidget {
     required this.schemes,
     required this.scheme,
     required this.reviews,
+    required this.variant,
   });
 
+  /// The active variant (brick 9); its colours are set in « Schémas ».
+  final SchemeVariant? variant;
   final Kit kit;
   final List<String> schemes;
   final String? scheme;
@@ -151,7 +159,7 @@ class _PaletteSection extends ConsumerWidget {
     if (edit.delete) {
       final yes = await showConfirmDialog(
         context,
-        title: 'Supprimer la couleur n° ${review.swatch.number} ?',
+        title: 'Supprimer la couleur n° ${review.swatch.label} ?',
         message:
             'La couleur ${review.swatch.manualCode} sort de la palette et '
             'les couleurs suivantes sont renumérotées.',
@@ -203,14 +211,25 @@ class _PaletteSection extends ConsumerWidget {
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
-                    if (schemes.isEmpty) ...[
+                    if (variant case final variant?)
+                      Padding(
+                        padding: const EdgeInsets.only(
+                          right: NuancierMetrics.gapL,
+                        ),
+                        child: Text(
+                          '« ${variant.name} », variante '
+                          '${variant.baseScheme == null ? 'de l’original' : 'du schéma ${variant.baseScheme}'}',
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      )
+                    else if (schemes.isEmpty) ...[
                       const Text(
                         'un seul',
                         style: TextStyle(color: AppColors.textSecondary),
                       ),
                       const SizedBox(width: 12),
                     ],
-                    if (schemes.isNotEmpty) ...[
+                    if (variant == null && schemes.isNotEmpty) ...[
                       FilterTabs<String?>(
                         options: [for (final s in schemes) FilterOption(s, s)],
                         selected: scheme,
@@ -220,10 +239,17 @@ class _PaletteSection extends ConsumerWidget {
                       ),
                       const SizedBox(width: NuancierMetrics.gapL),
                     ],
+                    if (variant == null) ...[
+                      UnderlineButton(
+                        label: 'Schéma',
+                        icon: Icons.add,
+                        onPressed: () => _addScheme(context, ref),
+                      ),
+                      const SizedBox(width: NuancierMetrics.gapL),
+                    ],
                     UnderlineButton(
-                      label: 'Schéma',
-                      icon: Icons.add,
-                      onPressed: () => _addScheme(context, ref),
+                      label: 'Variantes',
+                      onPressed: () => openVariants(context, kit.id),
                     ),
                   ],
                 ),
@@ -242,7 +268,9 @@ class _PaletteSection extends ConsumerWidget {
               TableColumn('', width: 120),
             ],
             rowCount: reviews.length,
-            onRowTap: (i) => _editSwatch(context, ref, reviews[i]),
+            onRowTap: (i) => reviews[i].swatch is VariantSwatch
+                ? openMatching(context, kit.id, variant!.id)
+                : _editSwatch(context, ref, reviews[i]),
             cellsOf: (i) => _cells(context, ref, reviews[i]),
             footer: reviews.isEmpty
                 ? const TableHint(
@@ -270,11 +298,11 @@ class _PaletteSection extends ConsumerWidget {
 
   List<Widget> _cells(BuildContext context, WidgetRef ref, SwatchReview r) {
     final swatch = r.swatch;
-    final variant = r.status == SwatchStatus.myChoice;
+    final myChoice = r.status == SwatchStatus.myChoice;
     return [
       Align(
         alignment: Alignment.centerLeft,
-        child: SwatchDot(number: swatch.number, color: r.color),
+        child: SwatchDot(number: swatch.label, color: r.color),
       ),
       Text.rich(
         TextSpan(
@@ -283,9 +311,9 @@ class _PaletteSection extends ConsumerWidget {
               text: swatch.manualCode,
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
-            if (variant)
+            if (myChoice)
               const TextSpan(
-                text: '  → variante',
+                text: '  → mon choix',
                 style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
               )
             // Only worth saying when it is not the scheme shown.
@@ -315,14 +343,20 @@ class _PaletteSection extends ConsumerWidget {
           ),
         ),
       ),
-      Align(alignment: Alignment.centerLeft, child: _statusChip(r)),
+      Align(alignment: Alignment.centerLeft, child: paintStatusTag(r)),
       Align(
         alignment: Alignment.centerRight,
-        child: UnderlineButton(
-          onPressed: () => _choosePaint(context, ref, r),
-          icon: Icons.swap_horiz,
-          label: r.paint == null && !r.isChosen ? 'Choisir' : 'Changer',
-        ),
+        // The pot of a variant's colour is set in its own screen.
+        child: swatch is VariantSwatch
+            ? UnderlineButton(
+                onPressed: () => openMatching(context, kit.id, variant!.id),
+                label: 'Variante',
+              )
+            : UnderlineButton(
+                onPressed: () => _choosePaint(context, ref, r),
+                icon: Icons.swap_horiz,
+                label: r.paint == null && !r.isChosen ? 'Choisir' : 'Changer',
+              ),
       ),
     ];
   }
@@ -338,7 +372,8 @@ String _paintText(SwatchReview r) {
   return '$name · ${stockText(paint.stock)}';
 }
 
-Widget _statusChip(SwatchReview r) {
+/// Whether a colour can be painted, as the palette says it.
+Widget paintStatusTag(SwatchReview r) {
   return switch (r.status) {
     SwatchStatus.inStock => const StatusTag(
       tone: StatusTone.inStock,

@@ -14,6 +14,7 @@ import '../../core/widgets/screen_header.dart';
 import '../../core/widgets/text_input_dialog.dart';
 import '../manual/manual_repository.dart';
 import '../manual/manual_screen.dart';
+import '../variants/kit_schemes_section.dart';
 import 'kit_decals_section.dart';
 import 'kit_repository.dart';
 import 'kit_widgets.dart';
@@ -457,6 +458,8 @@ class _KitFormScreenState extends ConsumerState<KitFormScreen> {
                         ),
                       ),
                     if (kit != null) ...[
+                      const SizedBox(height: 28),
+                      KitSchemesSection(kitId: kit.id),
                       const SizedBox(height: 28),
                       KitDecalsSection(kitId: kit.id),
                     ],

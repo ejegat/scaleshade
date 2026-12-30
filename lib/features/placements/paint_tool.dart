@@ -14,6 +14,7 @@ import 'placement_repository.dart';
 import 'step_page_view.dart';
 import 'step_view.dart';
 import 'placement_tool.dart';
+import '../variants/variant_data.dart' show SwatchLabel;
 
 class PaintTool extends PlacementTool {
   PaintTool(super.host);
@@ -67,7 +68,7 @@ class PaintTool extends PlacementTool {
   }
 
   String _swatchTitle(PaletteSwatch swatch) =>
-      'couleur ${swatch.number} (${swatch.manualCode})';
+      'couleur ${swatch.label} (${swatch.manualCode})';
 
   /// Boxes the colour marker touched, centred on the touch.
   @override
@@ -216,7 +217,7 @@ class PaintTool extends PlacementTool {
                 height: kMinTouchTarget,
                 child: Row(
                   children: [
-                    SwatchDot(number: s.number, color: view.looks[s.id]?.color),
+                    SwatchDot(number: s.label, color: view.looks[s.id]?.color),
                     const SizedBox(width: 16),
                     Text(
                       s.manualCode,
@@ -285,7 +286,7 @@ class _SwatchButton extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: 'Couleur ${swatch.number}, ${swatch.manualCode}',
+      label: 'Couleur ${swatch.label}, ${swatch.manualCode}',
       child: Material(
         color: selected ? AppColors.surface : AppColors.background,
         shape: RoundedRectangleBorder(
@@ -303,7 +304,7 @@ class _SwatchButton extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Row(
               children: [
-                SwatchDot(number: swatch.number, color: look?.color),
+                SwatchDot(number: swatch.label, color: look?.color),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(

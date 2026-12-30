@@ -86,3 +86,14 @@ Décalques (brique 10b) :
   `_toolOf` force Décal (ou Notes) sur une page de marquage ; `stepNumbers` ne contient que le montage.
   `StepPageView.decals` (`DecalLook`) : cadre à l'échelle de la page, losange de taille fixe au coin
   (`linkBadgeOrigin`), « posé ét. 5 » pour un repère relié.
+
+Mode variante (brique 9a ; données : `variants/CLAUDE.md`) :
+- `PlacementScreen(variantId:)` : outils Peinture (`variants/retouch_tool.dart`) et Décal seulement ; « Étape
+  suivante » / « Terminer » au lieu d'« Étape vérifiée ». Sans `variantId`, toujours l'original, avec un rappel
+  (`_ActiveVariantNote`) si une variante est active.
+- `StepView` : `colours`, `variantId`, `layableSheets` ; `StepContents.readOnly` ; crayon et « retouchée »
+  (`PlacedPart.retouched`) ; `showColourSelector` : `onNewColour`, `retouched`, `PlacedAction.reset`.
+- `SwatchLook.number` est un texte (`5a`). `setPainted` passe par `variants/variant_painting.dart` : les ids reçus
+  peuvent être négatifs (couleur d'une variante).
+- `DecalTool` : « Ne pas poser » / « Poser » ; pose seulement les planches réservées à la variante, sur sa page de
+  marquage (`placeDecal(variantId:)`).

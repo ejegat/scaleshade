@@ -21,6 +21,7 @@ import '../stock/stock_repository.dart';
 import 'add_need_dialog.dart';
 import 'kit_needs.dart';
 import 'needs_repository.dart';
+import '../variants/variant_data.dart' show SwatchLabel;
 
 enum _Filter { all, toBuy, owned }
 
@@ -249,7 +250,7 @@ class _NeedsScreenState extends ConsumerState<NeedsScreen> {
           ? line.stock!.label ?? ''
           : 'n’importe quel produit de ce type : ${kind.examples}';
     }
-    final numbers = [for (final c in line.colours) c.swatch.number];
+    final numbers = [for (final c in line.colours) c.swatch.label];
     final notes = [
       for (final e in line.extras)
         e.note == null ? 'ajouté' : 'ajouté : ${e.note}',
@@ -326,7 +327,7 @@ class _NeedsScreenState extends ConsumerState<NeedsScreen> {
                     ),
                   ),
                   TextSpan(
-                    text: ' · couleur ${swatch.number}',
+                    text: ' · couleur ${swatch.label}',
                     style: TextStyle(color: muted),
                   ),
                 ],

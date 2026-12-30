@@ -13,6 +13,7 @@ import '../kits/launch_dialog.dart';
 import '../kits/preparation.dart';
 import '../needs/needs_screen.dart';
 import '../palette/palette_screen.dart';
+import '../palette/scheme.dart';
 import '../parts/parts_screen.dart';
 import '../placements/placement_screen.dart';
 import '../reading/colour_table_screen.dart';
@@ -72,6 +73,7 @@ class KitHeader extends ConsumerWidget {
     final details = [
       kit.manufacturer,
       kit.scale,
+      ?ref.watch(activeSchemeNoteProvider(kit.id)),
     ].where((s) => s.isNotEmpty).join(' · ');
 
     // Underlined tabs, as FilterTabs: the current one in ink, weight 600,

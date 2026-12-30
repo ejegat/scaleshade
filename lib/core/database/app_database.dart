@@ -43,6 +43,13 @@ part 'app_database.g.dart';
     Decals,
     DecalPlacements,
     DecalPlacementColours,
+    SchemeVariants,
+    VariantColours,
+    VariantSwatchTargets,
+    VariantPlacements,
+    VariantPlacementColours,
+    VariantMarkTargets,
+    DecalPlacementHidden,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -107,7 +114,7 @@ class AppDatabase extends _$AppDatabase {
   ///     decal sheets.
   /// 35. Ergonomics lot 15: a colour once per decal painted instead.
   @override
-  int get schemaVersion => 35;
+  int get schemaVersion => 36;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -243,7 +250,8 @@ class AppDatabase extends _$AppDatabase {
                 'MIN(open_count, pot_count)',
               ),
             },
-            // The table is rebuilt as it is today: version 32's column too.
+            // The table is rebuilt as it is today: the columns of versions 32
+            // and 36 too.
             newColumns: [
               stockItems.label,
               stockItems.closedCount,
@@ -357,6 +365,22 @@ class AppDatabase extends _$AppDatabase {
         );
         await m.alterTable(TableMigration(decalPlacementColours));
       }
+      // Brick 9: scheme variants.
+      if (from < 36) {
+        await m.createTable(schemeVariants);
+        await m.createTable(variantColours);
+        await m.createTable(variantSwatchTargets);
+        await m.createTable(variantPlacements);
+        await m.createTable(variantPlacementColours);
+        await m.createTable(variantMarkTargets);
+        await m.createTable(decalPlacementHidden);
+        // Kits rebuilt at 20 and decals made at 32 have their column.
+        if (from >= 20) await m.addColumn(kits, kits.activeVariantId);
+        if (from >= 32) {
+          await m.addColumn(decalSheets, decalSheets.variantId);
+          await m.addColumn(decalPlacements, decalPlacements.variantId);
+        }
+      }
     },
     beforeOpen: (details) async {
       // SQLite ignores foreign keys unless asked to enforce them.
@@ -379,8 +403,13 @@ class AppDatabase extends _$AppDatabase {
             "ELSE 'bySprue' END",
           ),
         },
-        // The table is rebuilt as it is today: version 32's column too.
-        newColumns: [kits.partNumbering, kits.groupDecalSessions],
+        // The table is rebuilt as it is today: the columns of versions 32
+        // and 36 too.
+        newColumns: [
+          kits.partNumbering,
+          kits.groupDecalSessions,
+          kits.activeVariantId,
+        ],
       ),
     );
     await m.alterTable(

@@ -320,6 +320,9 @@ class PartTool extends PlacementTool {
           stopMoving();
           _moving = placed;
         });
+      // Only in a variant (`RetouchTool`).
+      case PlacedActionChosen(action: PlacedAction.reset):
+        return;
       case PlacedActionChosen(action: PlacedAction.remove):
         await _repo.deletePlacement(placed.placement.id);
         snack(

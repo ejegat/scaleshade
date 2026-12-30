@@ -1,7 +1,27 @@
 import 'package:scaleshade/core/database/app_database.dart';
 
+/// Back to version 35: no scheme variants (brick 9).
+Future<void> undoVersion36(AppDatabase db) async {
+  for (final statement in [
+    'DROP TABLE decal_placement_hidden',
+    'DROP TABLE variant_mark_targets',
+    'DROP TABLE variant_placement_colours',
+    'DROP TABLE variant_placements',
+    'DROP TABLE variant_swatch_targets',
+    'DROP TABLE variant_colours',
+    'ALTER TABLE kits DROP COLUMN active_variant_id',
+    'PRAGMA foreign_keys = OFF',
+    'ALTER TABLE decal_sheets DROP COLUMN variant_id',
+    'ALTER TABLE decal_placements DROP COLUMN variant_id',
+    'DROP TABLE scheme_variants',
+  ]) {
+    await db.customStatement(statement);
+  }
+}
+
 /// Back to version 34: a colour could be twice on a decal (lot 15).
 Future<void> undoVersion35(AppDatabase db) async {
+  await undoVersion36(db);
   for (final statement in [
     'ALTER TABLE decal_placement_colours RENAME TO old_colours',
     'CREATE TABLE decal_placement_colours ('

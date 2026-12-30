@@ -164,7 +164,7 @@ final decalSessionsProvider = Provider.family<List<DecalSession>, int>((
       ref.watch(markingStepsProvider(kitId)).value ?? const [],
       scheme,
     ),
-    decals: ref.watch(placedDecalsProvider(kitId)).value ?? const [],
+    decals: ref.watch(resolvedDecalsProvider(kitId)) ?? const [],
     scheme: scheme,
     group: kit?.groupDecalSessions ?? false,
   );

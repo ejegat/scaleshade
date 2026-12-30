@@ -7,7 +7,7 @@ Maquettes : copies dans `docs/screens/*_lot*.dc.html`.
 
 ## Lots livrés
 
-Lots 1 à 15 livrés et validés ; leur détail est dans `docs/decisions.md` et `docs/screens/`.
+Lots 1 à 16 livrés et validés ; leur détail est dans `docs/decisions.md` et `docs/screens/`.
 
 | Lot | Contenu | Livré | Repères |
 | --- | --- | --- | --- |
@@ -26,35 +26,8 @@ Lots 1 à 15 livrés et validés ; leur détail est dans `docs/decisions.md` et 
 | 13 | Libellés : groupe « Peintures » du rail devenu « Atelier », « Catalogue » devenu « Nuancier » partout dans l’appli (rail, titres, « Gérer le nuancier », « Ajouter au nuancier », « à lier au nuancier »…) ; identifiants de code inchangés | 13/12/2026, build 17, validé | `home_shell.dart` ; `test/rail_labels_test.dart` (tient sur une ligne à 1,3) ; rail de `Planches_decal.dc.html` |
 | 14 | Solidité des décalques (annulation d'un retrait, flux des décalques posés) ; écrans de pose, d'étape et de planning découpés une première fois (`part`) | 20/12/2026, build 24, validé avec le build 25 | `DecalRepository.restore`, `watchPlacedDecals`, `step_marking.dart` |
 | 15 | Décalques : nouvelle couleur d'un abîmé limitée au schéma actif ou à tous, repère relié compté une fois, couleur unique par décalque ; vernis brillant et assouplissant nécessaires tant qu'il reste un décalque à poser, vernis mat jusqu'à la fin de l'étape ; planning en fichiers séparés | 30/12/2026, build 25, validé | migration 34 → 35 ; `decalSuppliesNeeded`, `planning_*.dart` |
+| 16 | Écran de pose : un fichier et une classe par outil (`PlacementTool`), sans changement visible ; « Annuler » d'une pièce ou d'une grappe recréée à la main donne un message ; étapes vides trouvées en une requête | 30/12/2026, build 26, validé | `placement_tool.dart`, `test/placement_screen_test.dart` ; « Technique » de `docs/decisions.md` |
 
 ## Lots à faire
 
-### Lot 16 — Écran de pose découpé par outil, petites solidités
-
-Relevé à la relecture du code du 30/12/2026. Pas de changement visible pour Eric, pas de maquette ni de migration.
-**Livré le 30/12/2026 (build 26) : en attente de validation.** L'écran de pose n'avait aucun test : ceux de
-`test/placement_screen_test.dart` ont été écrits et passés sur l'ancien code avant le découpage. Écart : les outils
-reçoivent la vue entière de l'étape (`StepView`) ; ils ne voient ni l'état des autres outils, ni celui de l'écran.
-
-- [x] **Découper `placements/placement_screen.dart`** (≈ 2 000 lignes, plus `decal_tool.dart` en `part`) en vrais
-  fichiers séparés : un par outil (Peinture, Pièce, Étape, Décal, Notes), avec son panneau et son état (chiffres
-  tapés, élément à déplacer, choix en cours). L'écran garde l'étape et la page montrées, l'outil choisi et ce qui
-  reste d'une étape à l'autre (couleur choisie). `_StepView` (18 champs) devient une classe publique dans son propre
-  fichier ; chaque outil ne reçoit que ce qu'il utilise. Comportement identique, tests existants au vert avant et
-  après, `CLAUDE.md` de `placements/` à jour.
-- [x] **« Annuler » qui échoue sans message** (`parts/parts_screen.dart`) : grappe ou pièce supprimée, recréée à la
-  main, puis « Annuler » : `addSprue` / `addPart` lèvent `DuplicateSprueException` / `DuplicatePartException`, que
-  personne n'attrape. Afficher le même message qu'à l'ajout. Test : supprimer, recréer, annuler.
-- [x] **`removeEmptySteps`** (`steps/step_repository.dart`) : une requête de zones par étape ; trouver les étapes
-  sans zone en une seule requête, puis un seul `releasePaintAfter` et une seule suppression. Les tests existants
-  suffisent (page supprimée, étape de marquage sans page).
-
-Vu et laissé tel quel :
-- `renumberSteps` fait deux mises à jour par étape : voulu, les numéros sont uniques par maquette ; `hasOwnSteps`
-  s'arrête à la première réponse positive ; les noms de photos ont déjà un compteur en plus de l'heure ;
-  l'orientation est fixée dans le manifeste et dans `main.dart`, sans conséquence ;
-- `colour_table_screen.dart`, `steps_screen.dart`, `zone_editor.dart` (≈ 1 000 lignes chacun) : à découper le jour
-  où on les modifie ;
-- **signature de l'APK : ne pas changer de clé.** Android refuse une mise à jour signée autrement ; il faudrait
-  désinstaller, ce qui efface les données d'Eric. Garder une copie de la clé debug hors du dépôt ; vraie clé
-  seulement pour une distribution, ou après un export / import des données.
+Aucun pour l'instant.

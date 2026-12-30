@@ -10,6 +10,7 @@ import '../palette/palette_review.dart';
 import 'ahead_panel.dart';
 import 'kit_progress.dart';
 import 'planning_tree.dart';
+import '../variants/variant_data.dart' show SwatchLabel;
 
 /// « Couleur » : « Toutes », « Assemblage seul » (lot 11), « Bloquées »
 /// (lot 12; one choice with the colours), then one swatch per colour used, with its code
@@ -181,7 +182,7 @@ class _FilterSwatch extends StatelessWidget {
       button: true,
       selected: selected,
       label:
-          'Couleur ${review.swatch.number}, ${review.swatch.manualCode}'
+          'Couleur ${review.swatch.label}, ${review.swatch.manualCode}'
           '${count == null ? '' : ', ${count.painted} sur ${count.total} peintes'}',
       excludeSemantics: true,
       child: InkWell(
@@ -202,7 +203,7 @@ class _FilterSwatch extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               SwatchDot(
-                number: review.swatch.number,
+                number: review.swatch.label,
                 color: review.color,
                 size: 26,
               ),

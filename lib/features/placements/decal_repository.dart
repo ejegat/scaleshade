@@ -345,7 +345,22 @@ class DecalRepository {
                 ..where((c) => c.swatchId.equals(id))
                 ..limit(1))
               .get();
-      if (used.isEmpty && marked.isEmpty && painted.isEmpty) {
+      // A variant may use it too (brick 9).
+      final matched =
+          await (_db.select(_db.variantSwatchTargets)
+                ..where((t) => t.targetSwatchId.equals(id))
+                ..limit(1))
+              .get();
+      final retouched =
+          await (_db.select(_db.variantPlacementColours)
+                ..where((c) => c.swatchId.equals(id))
+                ..limit(1))
+              .get();
+      if (used.isEmpty &&
+          marked.isEmpty &&
+          painted.isEmpty &&
+          matched.isEmpty &&
+          retouched.isEmpty) {
         await PaletteRepository(_db).deleteSwatch(swatch);
       }
     }
@@ -394,7 +409,8 @@ class DecalRepository {
   /// Lays the decal [number] of sheet [sheetId] at a step, its printed
   /// marker boxed in [box]; the decal is made at its first placement. With
   /// [linkedPlacementId], the marker of a marking page is linked to that
-  /// placement. Returns the placement's id.
+  /// placement; with [variantId], it is laid for that variant only (brick
+  /// 9). Returns the placement's id.
   Future<int> placeDecal({
     required int kitId,
     required int stepId,
@@ -404,6 +420,7 @@ class DecalRepository {
     required ZoneRect box,
     String? scheme,
     int? linkedPlacementId,
+    int? variantId,
   }) {
     return _db.transaction(() async {
       final decalId = await _decalOf(sheetId, normalizeDecalNumber(number));
@@ -421,6 +438,7 @@ class DecalRepository {
               width: box.width,
               height: box.height,
               linkedPlacementId: Value(linkedPlacementId),
+              variantId: Value(variantId),
             ),
           );
     });

@@ -7,8 +7,10 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/database/app_database.dart' show DecalSheetOrigin;
+import '../../core/database/app_database.dart'
+    show DecalSheet, DecalSheetOrigin;
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart' show kMinTouchTarget;
 import '../../core/theme/nuancier_style.dart';
 import '../../core/utils/plural.dart';
 import '../../core/widgets/nuancier_buttons.dart';
@@ -19,6 +21,8 @@ import '../stock/consumable_kinds.dart';
 import '../stock/decal_sheets.dart';
 import '../stock/decal_sheets_view.dart';
 import '../stock/pot_count.dart';
+import '../variants/variant_data.dart' show VariantData;
+import '../variants/variant_repository.dart';
 
 class KitDecalsSection extends ConsumerWidget {
   const KitDecalsSection({super.key, required this.kitId});
@@ -37,6 +41,7 @@ class KitDecalsSection extends ConsumerWidget {
         e.sheet.id: e,
     };
     final supplies = ref.watch(kitNeedsProvider(kitId))?.supplies ?? const [];
+    final variants = ref.watch(variantsProvider(kitId)).value ?? const [];
     int placedOn(int sheetId) =>
         placed.where((d) => d.sheet.id == sheetId && !d.linked).length;
 
@@ -81,6 +86,12 @@ class KitDecalsSection extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                // Kept for one variant (brick 9), or for every scheme.
+                if (sheet.origin == DecalSheetOrigin.aftermarket &&
+                    variants.isNotEmpty) ...[
+                  _SheetVariant(sheet: sheet, variants: variants),
+                  const SizedBox(width: NuancierMetrics.gapL),
+                ],
                 if (sheet.origin == DecalSheetOrigin.aftermarket &&
                     entries[sheet.id] != null)
                   UnderlineButton(
@@ -203,5 +214,42 @@ class KitDecalsSection extends ConsumerWidget {
     } else {
       await addSheet(context, ref, kitId: kitId);
     }
+  }
+}
+
+/// Which scheme an aftermarket sheet serves: every one, or one variant.
+class _SheetVariant extends ConsumerWidget {
+  const _SheetVariant({required this.sheet, required this.variants});
+
+  final DecalSheet sheet;
+  final List<VariantData> variants;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final kept = variants.where((v) => v.id == sheet.variantId).firstOrNull;
+    return PopupMenuButton<int>(
+      tooltip: 'Schéma qui utilise la planche',
+      // A menu value is never null: 0 for every scheme.
+      onSelected: (id) => ref
+          .read(variantRepositoryProvider)
+          .keepSheetFor(sheet.id, id == 0 ? null : id),
+      itemBuilder: (_) => [
+        const PopupMenuItem(value: 0, child: Text('Tous les schémas')),
+        for (final v in variants)
+          PopupMenuItem(
+            value: v.id,
+            child: Text('Variante « ${v.variant.name} »'),
+          ),
+      ],
+      child: SizedBox(
+        height: kMinTouchTarget,
+        child: Row(
+          children: [
+            Text(kept == null ? 'tous schémas' : '« ${kept.variant.name} »'),
+            const Icon(Icons.arrow_drop_down),
+          ],
+        ),
+      ),
+    );
   }
 }

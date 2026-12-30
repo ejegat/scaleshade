@@ -13,7 +13,8 @@ class SwatchDot extends StatelessWidget {
     this.size = 32,
   });
 
-  final int number;
+  /// « 5 », or « 5a » and « V1 » for the colours of a variant.
+  final String number;
 
   /// ARGB colour; null when the paint is not known yet (grey outline).
   final int? color;
@@ -35,7 +36,7 @@ class SwatchDot extends StatelessWidget {
             : null,
       ),
       child: Text(
-        '$number',
+        number,
         style: TextStyle(
           fontSize: size * 0.44,
           fontWeight: FontWeight.w600,

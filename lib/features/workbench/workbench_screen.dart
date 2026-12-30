@@ -11,6 +11,7 @@ import '../kits/kit_form_screen.dart';
 import '../kits/kit_repository.dart';
 import '../manual/manual_screen.dart';
 import '../palette/palette_screen.dart';
+import '../palette/scheme.dart';
 import 'kit_progress.dart';
 import 'painted_parts_view.dart';
 import 'planning_view.dart';
@@ -119,7 +120,7 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
 
 /// Back, brand · scale · state, the kit's name, Fiche / Palette /
 /// Préparation, the progress line and the view tabs.
-class _Header extends StatelessWidget {
+class _Header extends ConsumerWidget {
   const _Header({
     required this.kit,
     required this.progress,
@@ -136,11 +137,12 @@ class _Header extends StatelessWidget {
   static const _indent = 60.0;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final details = [
       kit.manufacturer,
       kit.scale,
       kit.status.label.toLowerCase(),
+      ?ref.watch(activeSchemeNoteProvider(kit.id)),
     ].where((s) => s.isNotEmpty).join(' · ');
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 12, 32, 0),

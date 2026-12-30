@@ -25,6 +25,7 @@ import 'decal_session_screen.dart';
 import 'decal_sessions.dart';
 import 'kit_progress.dart';
 import 'workbench_providers.dart';
+import '../variants/variant_data.dart' show SwatchLabel, compareSwatches;
 
 /// « Assemblage sans peinture » (ergonomics lot 11): the only icon of the
 /// lot, on the tree's boxes, the filter, the step panel and « À monter
@@ -119,7 +120,7 @@ class AheadPanel extends ConsumerWidget {
 
     Widget row(ColourGroup group, String text) => _ColourRow(
       review: reviews[group.swatch.id],
-      number: group.swatch.number,
+      number: group.swatch.label,
       text: text,
       onSession: () => onSession(group.swatch.id),
     );
@@ -333,7 +334,7 @@ class _Missing extends ConsumerWidget {
       for (final s in progress.reachableSteps)
         for (final id in progress.swatchesOn(s.step.id))
           if (scheme.byId[id] case final r? when r.isUnlinkedCode) r,
-    }.toList()..sort((a, b) => a.swatch.number.compareTo(b.swatch.number));
+    }.toList()..sort((a, b) => compareSwatches(a.swatch, b.swatch));
     if (unblocks.isEmpty && unlinked.isEmpty) return const SizedBox();
     const figures = TextStyle(fontFeatures: [FontFeature.tabularFigures()]);
 
@@ -435,7 +436,7 @@ class _ColourRow extends StatelessWidget {
   });
 
   final SwatchReview? review;
-  final int number;
+  final String number;
   final String text;
   final VoidCallback onSession;
 

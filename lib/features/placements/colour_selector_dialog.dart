@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/database/app_database.dart' show PaletteSwatch;
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/filter_tabs.dart';
+import '../../core/widgets/nuancier_buttons.dart';
 import '../../core/widgets/swatch_dot.dart';
+import '../variants/variant_data.dart' show SwatchLabel;
 import '../steps/zone_editor.dart' show DashedRectPainter;
 import 'step_page_view.dart' show SwatchLook;
 
@@ -26,7 +28,17 @@ class ColoursChosen extends SelectorResult {
 typedef PaintStep = ({int id, int number});
 
 /// Something else to do with a part already placed.
-enum PlacedAction { changePart, move, remove }
+enum PlacedAction {
+  changePart,
+  move,
+  remove,
+
+  /// « Rétablir »: the variant's touch-up goes (brick 9).
+  reset,
+}
+
+/// A colour made by « + Nouvelle couleur » while the selector is open.
+typedef NewColour = ({PaletteSwatch swatch, SwatchLook look, String? name});
 
 class PlacedActionChosen extends SelectorResult {
   const PlacedActionChosen(this.action);
@@ -40,7 +52,9 @@ class PlacedActionChosen extends SelectorResult {
 /// already also offers to change, move or remove it. Each colour ticked is
 /// painted « Avant » montage unless switched to « Après montage », at the
 /// end of [steps].first (the step shown) or of a later step; [paintAfter]
-/// gives the current choice. Null if closed.
+/// gives the current choice. In a variant (brick 9), [onNewColour] adds a
+/// colour, a colour takes the timing of the one just unticked for it, and a
+/// part [retouched] can be put back. Null if closed.
 Future<SelectorResult?> showColourSelector(
   BuildContext context, {
   required String partLabel,
@@ -53,6 +67,8 @@ Future<SelectorResult?> showColourSelector(
   Set<int> selected = const {},
   Set<int> proposed = const {},
   bool placed = false,
+  bool retouched = false,
+  Future<NewColour?> Function()? onNewColour,
 }) {
   return showDialog<SelectorResult>(
     context: context,
@@ -67,6 +83,8 @@ Future<SelectorResult?> showColourSelector(
       selected: selected,
       proposed: proposed,
       placed: placed,
+      retouched: retouched,
+      onNewColour: onNewColour,
     ),
   );
 }
@@ -83,6 +101,8 @@ class _ColourSelector extends StatefulWidget {
     required this.selected,
     required this.proposed,
     required this.placed,
+    required this.retouched,
+    required this.onNewColour,
   });
 
   final String partLabel;
@@ -95,6 +115,8 @@ class _ColourSelector extends StatefulWidget {
   final Set<int> selected;
   final Set<int> proposed;
   final bool placed;
+  final bool retouched;
+  final Future<NewColour?> Function()? onNewColour;
 
   @override
   State<_ColourSelector> createState() => _ColourSelectorState();
@@ -109,10 +131,42 @@ class _ColourSelectorState extends State<_ColourSelector> {
   /// When each colour is painted: swatch id → step id, null = before.
   late final _after = <int, int?>{...widget.paintAfter};
 
+  /// The palette, with the colours added here.
+  late final _swatches = [...widget.swatches];
+  late final _looks = {...widget.looks};
+  late final _names = {...widget.paintNames};
+
+  /// In a variant: the colour unticked last, until another replaces it.
+  int? _unticked;
+
   void _toggle(int id) => setState(() {
     _unconfirmed.remove(id);
-    if (!_ticked.remove(id)) _ticked.add(id);
+    if (_ticked.remove(id)) {
+      _unticked = id;
+    } else {
+      _tick(id);
+    }
   });
+
+  void _tick(int id) {
+    _ticked.add(id);
+    // The colour that replaces another is painted at the same moment.
+    if (widget.onNewColour != null && _unticked != null && _unticked != id) {
+      _after.putIfAbsent(id, () => _after[_unticked]);
+    }
+    _unticked = null;
+  }
+
+  Future<void> _newColour() async {
+    final added = await widget.onNewColour!();
+    if (added == null || !mounted) return;
+    setState(() {
+      _swatches.add(added.swatch);
+      _looks[added.swatch.id] = added.look;
+      if (added.name case final name?) _names[added.swatch.id] = name;
+      _tick(added.swatch.id);
+    });
+  }
 
   void _close(SelectorResult result) => Navigator.pop(context, result);
 
@@ -146,14 +200,20 @@ class _ColourSelectorState extends State<_ColourSelector> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final s in widget.swatches)
+                for (final s in _swatches)
                   _ColourToggle(
                     swatch: s,
-                    look: widget.looks[s.id],
-                    paintName: widget.paintNames[s.id],
+                    look: _looks[s.id],
+                    paintName: _names[s.id],
                     ticked: _ticked.contains(s.id),
                     proposed: _unconfirmed.contains(s.id),
                     onTap: () => _toggle(s.id),
+                  ),
+                if (widget.onNewColour != null)
+                  UnderlineButton(
+                    label: 'Nouvelle couleur',
+                    icon: Icons.add,
+                    onPressed: _newColour,
                   ),
               ],
             ),
@@ -166,7 +226,7 @@ class _ColourSelectorState extends State<_ColourSelector> {
                 style: Theme.of(context).textTheme.labelSmall
                     ?.copyWith(color: AppColors.textSecondary),
               ),
-              for (final s in widget.swatches)
+              for (final s in _swatches)
                 if (_ticked.contains(s.id)) _timingRow(s),
             ],
           ],
@@ -199,9 +259,21 @@ class _ColourSelectorState extends State<_ColourSelector> {
             ],
           )
         else
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Annuler'),
+          Wrap(
+            spacing: 4,
+            children: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Annuler'),
+              ),
+              if (widget.retouched)
+                TextButton.icon(
+                  onPressed: () =>
+                      _close(const PlacedActionChosen(PlacedAction.reset)),
+                  icon: const Icon(Icons.restore),
+                  label: const Text('Rétablir'),
+                ),
+            ],
           ),
         Wrap(
           spacing: 8,
@@ -236,8 +308,8 @@ class _ColourSelectorState extends State<_ColourSelector> {
       child: Row(
         children: [
           SwatchDot(
-            number: swatch.number,
-            color: widget.looks[swatch.id]?.color,
+            number: swatch.label,
+            color: _looks[swatch.id]?.color,
             size: 26,
           ),
           const SizedBox(width: 8),
@@ -330,7 +402,7 @@ class _ColourToggle extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Row(
             children: [
-              SwatchDot(number: swatch.number, color: look?.color),
+              SwatchDot(number: swatch.label, color: look?.color),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(
@@ -369,7 +441,7 @@ class _ColourToggle extends StatelessWidget {
       button: true,
       checked: ticked,
       label:
-          'Couleur ${swatch.number}, ${swatch.manualCode}'
+          'Couleur ${swatch.label}, ${swatch.manualCode}'
           '${proposed ? ', proposée' : ''}',
       excludeSemantics: true,
       child: proposed

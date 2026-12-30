@@ -143,7 +143,8 @@ numéro en blanc (taille fixe à l'écran, comme les pastilles), pour ne pas se 
 
 ## 7. À reprendre dans la brique 9 (variantes)
 
-Hors brique 10. À intégrer à `docs/specs_variantes.md` au début de la 9a :
+Hors brique 10. **Intégré à `docs/specs_variantes.md` (§3.6 et §5) et livré avec la 9a** (30/12/2026, build 27), sauf la
+ligne « Planche(s) » de la comparaison (9c) :
 
 - une variante suit les décalques de son **schéma de départ** (`baseScheme`) ;
 - exception à « une variante ne crée pas de pose » : en mode variante, l'outil **Décal** pose les décalques d'une

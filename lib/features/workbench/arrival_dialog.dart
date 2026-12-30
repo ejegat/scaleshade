@@ -11,6 +11,7 @@ import '../../core/database/app_database.dart' show BuildStep;
 import '../placements/placement_repository.dart';
 import '../steps/step_links.dart';
 import 'kit_progress.dart';
+import '../variants/variant_data.dart' show SwatchLabel;
 
 /// Screen 6: arriving on a step whose colours are not all ticked painted.
 /// For each one, "Elle est peinte" (forgot to tick) or "À peindre" (forgot
@@ -162,7 +163,7 @@ class _ArrivalDialogState extends ConsumerState<_ArrivalDialog> {
       ),
       child: Row(
         children: [
-          SwatchDot(number: review?.swatch.number ?? 0, color: review?.color),
+          SwatchDot(number: review?.swatch.label ?? '?', color: review?.color),
           const SizedBox(width: 12),
           Expanded(
             child: Text.rich(

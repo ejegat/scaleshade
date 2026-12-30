@@ -12,6 +12,7 @@ import '../stock/consumable_kinds.dart';
 import '../stock/decal_sheets.dart';
 import 'purchase_list.dart';
 import '../../core/utils/paint_name.dart';
+import '../variants/variant_data.dart' show SwatchLabel;
 
 /// The lines of one brand, or the consumables.
 typedef BrandLines = ({String name, List<PurchaseLine> lines});
@@ -117,7 +118,7 @@ String supplyDetails(PurchaseLine line) {
 
 /// "Audi R8 : couleurs 3, 7, 4 pièces".
 String useDetails(PurchaseUse use) {
-  final numbers = [for (final c in use.colours) c.swatch.number];
+  final numbers = [for (final c in use.colours) c.swatch.label];
   final notes = [
     for (final e in use.extras)
       e.note == null ? 'ajouté' : 'ajouté : ${e.note}',

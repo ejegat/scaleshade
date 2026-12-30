@@ -33,6 +33,10 @@ class StepContents extends StatelessWidget {
 
   final StepView view;
 
+  /// In a variant (brick 9), the parts, references and marks are the
+  /// original's: only colours change.
+  bool get readOnly => view.variantId != null;
+
   /// One line per decal, made by the « Décal » tool.
   final List<Widget> decalRows;
 
@@ -66,7 +70,7 @@ class StepContents extends StatelessWidget {
           style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
         ),
         // Ergonomics lot 6: the whole step painted after assembly, or back.
-        if (view.hasColours)
+        if (view.hasColours && !readOnly)
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: UnderlineButton(
@@ -92,9 +96,9 @@ class StepContents extends StatelessWidget {
               final n? => () => onOpenStep(n),
               null => null,
             },
-            onRemove: () => onRemoveLink(link),
+            onRemove: readOnly ? null : () => onRemoveLink(link),
           ),
-        if (view.step.step.number > 1)
+        if (view.step.step.number > 1 && !readOnly)
           _SubassemblyBox(
             value: view.step.step.startsSubassembly,
             onChanged: onStartsSubassembly,
@@ -114,7 +118,10 @@ class StepContents extends StatelessWidget {
           _EntryRow(
             title: p.partLabel,
             looks: [for (final c in p.colours) ?view.looks[c.swatchId]],
-            note: p.colours.isEmpty ? 'sans peinture' : view.afterText(p),
+            note: [
+              if (p.colours.isEmpty) 'sans peinture' else ?view.afterText(p),
+              if (p.retouched) 'retouchée',
+            ].join(' · '),
             onTap: () => onTapPart(p),
           ),
         for (final m in loose)
@@ -199,7 +206,7 @@ class _LinkRow extends StatelessWidget {
   final String title;
   final String? note;
   final VoidCallback? onTap;
-  final VoidCallback onRemove;
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -262,7 +269,8 @@ class _LinkRow extends StatelessWidget {
                 ),
               ),
             ),
-            UnderlineButton(onPressed: onRemove, label: 'Retirer'),
+            if (onRemove case final onRemove?)
+              UnderlineButton(onPressed: onRemove, label: 'Retirer'),
           ],
         ),
       ),
@@ -369,7 +377,7 @@ class _EntryRow extends StatelessWidget {
                   SwatchDot(number: look.number, color: look.color, size: 26),
                   const SizedBox(width: 4),
                 ],
-                if (note != null)
+                if (note != null && note!.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(left: 4),
                     child: Text(

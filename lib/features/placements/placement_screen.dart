@@ -2,23 +2,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/database/app_database.dart'
-    show DecalSheet, ManualPage, PaletteSwatch, Part, Sprue, StepKind, StepZone;
+    show DecalSheet, ManualPage, Part, Sprue, StepKind, StepZone;
 import '../../core/files/photo_store.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/filter_tabs.dart';
 import '../../core/widgets/labeled_switch.dart';
 import '../../core/widgets/notice_bar.dart';
+import '../../core/widgets/nuancier_buttons.dart';
+import '../../core/widgets/screen_header.dart';
 import '../../core/widgets/pill_button.dart';
 import '../../core/widgets/swatch_dot.dart';
-import '../catalog/catalog_repository.dart';
-import '../catalog/match_repository.dart';
 import '../kits/kit_repository.dart';
 import '../kits/preparation.dart';
 import '../manual/kit_header.dart';
 import '../manual/manual_repository.dart';
 import '../palette/palette_repository.dart';
 import '../palette/palette_review.dart';
+import '../palette/scheme.dart';
+import '../variants/retouch_tool.dart';
+import '../variants/variants_screen.dart';
 import '../reading/colour_table_repository.dart';
 import '../steps/marking_steps.dart';
 import '../steps/step_links.dart';
@@ -26,7 +29,6 @@ import '../steps/step_repository.dart';
 import 'decal_repository.dart';
 import 'placement_repository.dart';
 import 'step_page_view.dart';
-import '../../core/utils/paint_name.dart';
 import 'step_view.dart';
 import 'placement_tool.dart';
 import 'paint_tool.dart';
@@ -35,6 +37,7 @@ import 'step_ref_tool.dart';
 import 'decal_tool.dart';
 import 'notes_tool.dart';
 import 'step_contents.dart';
+import '../variants/variant_data.dart' show SwatchLabel, compareSwatches;
 
 /// Screen 4: guided entry of a step (brick 7d). Tool "Peinture": a palette
 /// colour, then each of its markers printed in the step. Tool "Pièce": the
@@ -46,10 +49,16 @@ import 'step_contents.dart';
 /// decal's number on the pad, then its printed marker. The marking pages
 /// come after the assembly steps; there, a decal already laid at a step is
 /// linked to it. "Étape vérifiée" when the step is complete.
+///
+/// With [variantId] (brick 9), the screen is in variant mode: the parts show
+/// the colours of the variant, "Peinture" touches them up, "Décal" leaves
+/// decals out or lays those of the variant's own sheet, and nothing of the
+/// original is placed, moved or verified.
 class PlacementScreen extends ConsumerStatefulWidget {
-  const PlacementScreen({super.key, required this.kitId});
+  const PlacementScreen({super.key, required this.kitId, this.variantId});
 
   final int kitId;
+  final int? variantId;
 
   @override
   ConsumerState<PlacementScreen> createState() => _PlacementScreenState();
@@ -70,7 +79,15 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
   late final _decal = DecalTool(this);
   late final _notes = NotesTool(this, palette: _paint.panel);
   late final _tools = [_paint, _part, _stepRef, _decal, _notes];
-  late PlacementTool _tool = _paint;
+
+  /// « Peinture » in a variant; null when the original is entered.
+  late final RetouchTool? _retouch = widget.variantId == null
+      ? null
+      : RetouchTool(this, _schemeKey);
+  late PlacementTool _tool = _retouch ?? _paint;
+
+  SchemeKey get _schemeKey =>
+      (kitId: widget.kitId, variantId: widget.variantId);
 
   @override
   StepView? view;
@@ -153,29 +170,15 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
   }
 
   /// Name of the paint behind each swatch, when known.
-  Map<int, String> _paintNames(List<PaletteSwatch> swatches) {
-    final catalog = ref.read(catalogProvider).value ?? const [];
-    final matches = ref.read(matchesProvider).value ?? MatchIndex.empty;
-    final byId = {for (final e in catalog) e.paint.id: e};
-    return {
-      for (final s in swatches)
-        if (reviewSwatch(s, byId, matches).paint case final paint?)
-          if (paintNameAfterCode(s.manualCode, paint.paint.name) case final name
-              when name.isNotEmpty)
-            s.id: name,
-    };
-  }
+  Map<int, String> _paintNames(Iterable<SwatchReview> reviews) => {
+    for (final r in reviews) r.swatch.id: ?shownPaintName(r),
+  };
 
   /// Colour of each swatch: the paint used, or the manual's one.
-  Map<int, SwatchLook> _looks(List<PaletteSwatch> swatches) {
-    final catalog = ref.read(catalogProvider).value ?? const [];
-    final matches = ref.read(matchesProvider).value ?? MatchIndex.empty;
-    final byId = {for (final e in catalog) e.paint.id: e};
-    return {
-      for (final s in swatches)
-        s.id: (number: s.number, color: reviewSwatch(s, byId, matches).color),
-    };
-  }
+  Map<int, SwatchLook> _looks(Iterable<SwatchReview> reviews) => {
+    for (final r in reviews)
+      r.swatch.id: (number: r.swatch.label, color: r.color),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -189,32 +192,62 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
         ref.watch(manualPagesProvider(kitId)).value ?? const <ManualPage>[];
     final assembly =
         ref.watch(stepsProvider(kitId)).value ?? const <StepWithZones>[];
+    final variantId = widget.variantId;
+    final resolved = variantId == null
+        ? null
+        : ref.watch(schemeProvider(_schemeKey));
+    // While loading, or once the variant is gone.
+    if (variantId != null && resolved?.variant == null) return const Scaffold();
+    final colours = resolved?.colours;
+    bool shownScheme(String? scheme) =>
+        resolved == null ||
+        scheme == null ||
+        resolved.scheme == null ||
+        scheme == resolved.scheme;
     // The final markings come after the assembly steps (brick 10).
     final steps = [
       ...assembly,
-      ...?ref.watch(markingStepsProvider(kitId)).value,
+      for (final m
+          in ref.watch(markingStepsProvider(kitId)).value ??
+              const <StepWithZones>[])
+        if (shownScheme(m.step.scheme)) m,
     ];
-    final decals = ref.watch(placedDecalsProvider(kitId)).value ?? const [];
+    final decals = [
+      for (final d
+          in ref.watch(placedDecalsProvider(kitId)).value ??
+              const <PlacedDecal>[])
+        // In a variant, those it leaves out show too, to lay them again.
+        if (colours == null
+            ? d.placement.variantId == null && d.sheet.variantId == null
+            : colours.isOwnDecal(d) && shownScheme(d.placement.scheme))
+          d,
+    ];
     final sheets =
         ref.watch(decalSheetsProvider(kitId)).value ?? const <DecalSheet>[];
     final allSwatches = ref.watch(swatchesProvider(kitId)).value ?? const [];
-    final placed = ref.watch(placedPartsProvider(kitId)).value ?? const [];
-    final marks = ref.watch(colourMarksProvider(kitId)).value ?? const [];
+    final originalParts =
+        ref.watch(placedPartsProvider(kitId)).value ?? const [];
+    final placed = colours?.partsOf(originalParts) ?? originalParts;
+    final originalMarks =
+        ref.watch(colourMarksProvider(kitId)).value ?? const [];
+    final marks = colours?.marksOf(originalMarks) ?? originalMarks;
     final links = ref.watch(stepLinksProvider(kitId)).value ?? const [];
     final rows = ref.watch(colourTableRowsProvider(kitId)).value ?? const [];
     final declared = ref.watch(partsProvider(kitId)).value ?? const <Part>[];
     final sprues = ref.watch(spruesProvider(kitId)).value ?? const <Sprue>[];
     final store = ref.watch(photoStoreProvider).value;
-    // Rebuild when the paints behind the swatch colours change.
-    ref.watch(catalogProvider);
-    ref.watch(matchesProvider);
+    final review = ref.watch(reviewerProvider);
     if (kit == null) return const Scaffold();
 
     final schemes = schemesOf(allSwatches, kit.scheme);
-    final scheme = schemes.contains(kit.scheme)
-        ? kit.scheme
-        : schemes.firstOrNull;
-    final swatches = swatchesOfScheme(allSwatches, scheme);
+    final scheme =
+        resolved?.scheme ??
+        (schemes.contains(kit.scheme) ? kit.scheme : schemes.firstOrNull);
+    // A touch-up takes any colour of the scheme or of the variant.
+    final swatches = swatchesOfScheme(colours?.swatches ?? allSwatches, scheme)
+      ..sort(compareSwatches);
+    final reviews =
+        resolved?.all.values ?? [for (final s in allSwatches) review(s)];
 
     final stepIndex = steps.isEmpty ? 0 : _stepIndex.clamp(0, steps.length - 1);
     final step = steps.isEmpty ? null : steps[stepIndex];
@@ -232,8 +265,8 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
             zone: zone,
             page: page,
             swatches: swatches,
-            looks: _looks(allSwatches),
-            paintNames: _paintNames(allSwatches),
+            looks: _looks(reviews),
+            paintNames: _paintNames(reviews),
             parts: [
               for (final p in placed)
                 if (p.placement.stepId == step.step.id) p,
@@ -257,6 +290,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
             allDecals: decals,
             sheets: sheets,
             schemes: markingSchemes(schemes),
+            colours: colours,
           );
     this.view = view;
 
@@ -264,7 +298,14 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
       body: SafeArea(
         child: Column(
           children: [
-            KitHeader(kit: kit, current: PrepStep.placements),
+            if (resolved?.variant case final variant?)
+              ScreenHeader(title: 'Variante : ${variant.name} · ${kit.name}')
+            else ...[
+              KitHeader(kit: kit, current: PrepStep.placements),
+              if (ref.watch(resolvedSchemeProvider(kitId))?.variant
+                  case final active?)
+                _ActiveVariantNote(kitId: kitId, name: active.name),
+            ],
             Expanded(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -374,15 +415,23 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
       notes: writing ? _notes.inputOf(page) : null,
       highlightedId: _part.movingId,
       onTapPage: _tapPage,
-      onTapPlacement: (colour) => _part.edit(
+      onTapPlacement: (colour) => _editPart(
         view.parts.firstWhere((p) => p.placement.id == colour.placement.id),
       ),
-      onTapPart: _part.edit,
-      onTapLabel: _part.tapOtherReference,
+      onTapPart: _editPart,
+      onTapLabel: _retouch == null
+          ? _part.tapOtherReference
+          : (placed, _) => _editPart(placed),
       // With the "Pièce" tool, a touch on a mark places the part.
-      onTapMark: _toolOf(view) == _paint ? _paint.tapMark : null,
+      onTapMark:
+          _retouch?.tapMark ??
+          (_toolOf(view) == _paint ? _paint.tapMark : null),
     );
   }
+
+  /// A placed part touched: its colours, in the original or the variant.
+  void _editPart(PlacedPart placed) =>
+      _retouch == null ? _part.edit(placed) : _retouch.edit(placed);
 
   Widget _empty(String text) {
     return Center(
@@ -488,11 +537,12 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
           onChanged: (v) => setState(() => _showNotes = v),
         ),
         const SizedBox(width: 8),
-        IconButton.outlined(
-          onPressed: () => openKitTab(context, widget.kitId, PrepStep.sprues),
-          icon: const Icon(Icons.view_module_outlined),
-          tooltip: 'Pièces de la maquette',
-        ),
+        if (_retouch == null)
+          IconButton.outlined(
+            onPressed: () => openKitTab(context, widget.kitId, PrepStep.sprues),
+            icon: const Icon(Icons.view_module_outlined),
+            tooltip: 'Pièces de la maquette',
+          ),
       ],
     );
   }
@@ -548,9 +598,13 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
                     child: FilterTabs<PlacementTool>(
                       options: [
                         for (final tool in [
-                          if (!view.marking) ...[_paint, _part, _stepRef],
+                          if (!view.marking)
+                            ...switch (_retouch) {
+                              final retouch? => [retouch],
+                              null => [_paint, _part, _stepRef],
+                            },
                           _decal,
-                          _notes,
+                          if (_retouch == null) _notes,
                         ])
                           FilterOption(tool, tool.label),
                       ],
@@ -563,7 +617,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
                       }),
                     ),
                   ),
-                if (view != null && view.marking)
+                if (view != null && view.marking && _retouch == null)
                   const Text(
                     'Peinture, Pièce et Étape : sans objet sur une page de '
                     'marquage.',
@@ -590,14 +644,26 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
                       onStartsSubassembly: (starts) => ref
                           .read(stepLinkRepositoryProvider)
                           .setStartsSubassembly(view.step.step.id, starts),
-                      onTapPart: _part.edit,
-                      onTapMark: _paint.tapMark,
+                      onTapPart: _editPart,
+                      onTapMark: _retouch?.tapMark ?? _paint.tapMark,
                     ),
                 ],
               ],
             ),
           ),
-          if (view != null)
+          if (view != null && _retouch != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+              child: SwatchButton(
+                label: stepIndex < steps.length - 1
+                    ? 'Étape suivante'
+                    : 'Terminer',
+                onPressed: () => stepIndex < steps.length - 1
+                    ? _goToStep(stepIndex + 1)
+                    : Navigator.pop(context),
+              ),
+            ),
+          if (view != null && _retouch == null)
             Container(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
               decoration: const BoxDecoration(
@@ -649,4 +715,33 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
       ),
     );
   }
+}
+
+/// The original is entered while a variant is the one being built: said, so
+/// that a colour changed here is no surprise.
+class _ActiveVariantNote extends StatelessWidget {
+  const _ActiveVariantNote({required this.kitId, required this.name});
+
+  final int kitId;
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
+    color: AppColors.toCheck,
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            'Vous modifiez l’original. Le schéma actif est « $name ».',
+            style: const TextStyle(color: AppColors.toCheckText),
+          ),
+        ),
+        UnderlineButton(
+          label: 'Schémas',
+          onPressed: () => openVariants(context, kitId),
+        ),
+      ],
+    ),
+  );
 }

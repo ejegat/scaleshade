@@ -12,3 +12,5 @@
 - Fiche maquette (`kit_form_screen.dart`, en modification) : `kit_decals_section.dart` (`KitDecalsSection` :
   planches de la maquette, « Retirer », « Ajouter une planche » du stock ou nouvelle, besoins des décalques ;
   brique 10d-2). `deleteKit` rend les planches du commerce au stock.
+- Brique 9a : `KitSchemesSection` (`variants/kit_schemes_section.dart`) dans la fiche ; menu « tous schémas » / variante
+  par planche du commerce (`VariantRepository.keepSheetFor`).

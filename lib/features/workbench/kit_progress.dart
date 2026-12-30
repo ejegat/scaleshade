@@ -9,6 +9,7 @@ import '../placements/placement_repository.dart';
 import '../placements/placement_summary.dart' show frenchList;
 import '../steps/assembly_tree.dart';
 import '../steps/step_repository.dart';
+import '../variants/variant_data.dart' show compareSwatches;
 
 /// Placements of one colour, to paint together.
 class ColourGroup {
@@ -300,7 +301,7 @@ class KitProgress {
     return list..sort((a, b) {
       final byCount = b.steps.length.compareTo(a.steps.length);
       if (byCount != 0) return byCount;
-      return a.swatch.number.compareTo(b.swatch.number);
+      return compareSwatches(a.swatch, b.swatch);
     });
   }();
 
@@ -442,7 +443,7 @@ class KitProgress {
         if (_swatches[key] case final swatch?)
           (swatch: swatch, painted: value.painted, total: value.total),
     ];
-    return list..sort((a, b) => a.swatch.number.compareTo(b.swatch.number));
+    return list..sort((a, b) => compareSwatches(a.swatch, b.swatch));
   }
 
   /// Parts already painted for steps not finished, other than the current
@@ -530,6 +531,6 @@ class KitProgress {
       for (final MapEntry(:key, :value) in groups.entries)
         if (_swatches[key] case final swatch?) ColourGroup(swatch, value),
     ];
-    return list..sort((a, b) => a.swatch.number.compareTo(b.swatch.number));
+    return list..sort((a, b) => compareSwatches(a.swatch, b.swatch));
   }
 }

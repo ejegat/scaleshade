@@ -26,6 +26,7 @@ import 'planning_filter.dart';
 import 'planning_step_panel.dart';
 import 'planning_colour_panel.dart';
 import 'planning_marking.dart';
+import '../variants/variant_data.dart' show compareSwatches;
 
 /// Width of the fade on the right edge of the band.
 const _fadeWidth = 48.0;
@@ -198,8 +199,7 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
             .where(reviews.containsKey)
             .toList()
           ..sort(
-            (a, b) =>
-                reviews[a]!.swatch.number.compareTo(reviews[b]!.swatch.number),
+            (a, b) => compareSwatches(reviews[a]!.swatch, reviews[b]!.swatch),
           );
     if (!inUse.contains(_swatchId)) _swatchId = null;
     final swatchId = _swatchId;

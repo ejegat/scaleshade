@@ -20,6 +20,7 @@ import '../palette/scheme.dart';
 import '../palette/swatch_dialog.dart';
 import '../placements/decal_keypad.dart';
 import '../placements/decal_repository.dart';
+import '../variants/variant_data.dart' show SwatchLabel, compareSwatches;
 
 /// The decals of [stepId] shown at the workbench: those of [scheme] (the
 /// active one) and those of all schemes, in printed order.
@@ -140,6 +141,8 @@ class DecalBlock extends StatelessWidget {
 
   final List<PlacedDecal> decals;
   final List<DecalSheet> sheets;
+
+  /// By colour of the original (`ResolvedScheme.byOriginal`).
   final Map<int, SwatchReview> reviews;
   final ValueChanged<PlacedDecal> onToggle;
   final ValueChanged<PlacedDecal> onDamaged;
@@ -395,9 +398,24 @@ class _DamagedDialog extends ConsumerStatefulWidget {
 }
 
 class _DamagedDialogState extends ConsumerState<_DamagedDialog> {
-  /// Colours of the active scheme, read again when one is added.
-  List<SwatchReview> get _palette =>
-      ref.watch(resolvedSchemeProvider(widget.kitId))?.reviews ?? const [];
+  /// Colours of the active scheme, read again when one is added: the
+  /// original's (kept with the decal), as the variant paints them. Two that
+  /// are painted the same show once.
+  List<({int id, SwatchReview review})> get _palette {
+    final scheme = ref.watch(resolvedSchemeProvider(widget.kitId));
+    if (scheme == null) return const [];
+    final byColour = <int, ({int id, SwatchReview review})>{};
+    for (final MapEntry(key: id, value: review) in scheme.byOriginal.entries) {
+      final own = scheme.all[id]!.swatch.scheme;
+      if (own != null && own != scheme.scheme) continue;
+      final shown = review.swatch.id;
+      if (!byColour.containsKey(shown) || _swatchIds.contains(id)) {
+        byColour[shown] = (id: id, review: review);
+      }
+    }
+    return byColour.values.toList()
+      ..sort((a, b) => compareSwatches(a.review.swatch, b.review.swatch));
+  }
 
   /// Colours added here by « + Nouvelle couleur »: those not kept when the
   /// dialog closes go again.
@@ -488,8 +506,8 @@ class _DamagedDialogState extends ConsumerState<_DamagedDialog> {
       sheetId: _sheetId,
       number: _number.text,
       swatchIds: [
-        for (final r in _palette)
-          if (_swatchIds.contains(r.swatch.id)) r.swatch.id,
+        for (final c in _palette)
+          if (_swatchIds.contains(c.id)) c.id,
       ],
     ),
   );
@@ -602,8 +620,8 @@ class _DamagedDialogState extends ConsumerState<_DamagedDialog> {
 
   List<Widget> _paint() {
     final chosen = [
-      for (final r in _palette)
-        if (_swatchIds.contains(r.swatch.id)) r,
+      for (final c in _palette)
+        if (_swatchIds.contains(c.id)) c.review,
     ];
     return [
       const Text(
@@ -620,14 +638,12 @@ class _DamagedDialogState extends ConsumerState<_DamagedDialog> {
         spacing: 8,
         runSpacing: 8,
         children: [
-          for (final r in _palette)
+          for (final c in _palette)
             _SwatchChoice(
-              review: r,
-              selected: _swatchIds.contains(r.swatch.id),
+              review: c.review,
+              selected: _swatchIds.contains(c.id),
               onTap: () => setState(() {
-                if (!_swatchIds.remove(r.swatch.id)) {
-                  _swatchIds.add(r.swatch.id);
-                }
+                if (!_swatchIds.remove(c.id)) _swatchIds.add(c.id);
               }),
             ),
           UnderlineButton(label: '+ Nouvelle couleur', onPressed: _newColour),
@@ -641,7 +657,7 @@ class _DamagedDialogState extends ConsumerState<_DamagedDialog> {
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(
               children: [
-                SwatchDot(number: r.swatch.number, color: r.color, size: 24),
+                SwatchDot(number: r.swatch.label, color: r.color, size: 24),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -698,7 +714,7 @@ class _SwatchChoice extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: 'Couleur ${review.swatch.number}, ${review.swatch.manualCode}',
+      label: 'Couleur ${review.swatch.label}, ${review.swatch.manualCode}',
       excludeSemantics: true,
       child: Material(
         color: AppColors.surface,
@@ -718,7 +734,7 @@ class _SwatchChoice extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 SwatchDot(
-                  number: review.swatch.number,
+                  number: review.swatch.label,
                   color: review.color,
                   size: 28,
                 ),

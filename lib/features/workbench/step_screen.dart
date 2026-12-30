@@ -35,6 +35,7 @@ import '../shopping/shopping_screen.dart' show openShoppingList;
 import 'kit_progress.dart';
 import 'pot_actions.dart';
 import 'workbench_providers.dart';
+import '../variants/variant_data.dart' show SwatchLabel, compareSwatches;
 
 part 'step_marking.dart';
 
@@ -181,7 +182,7 @@ class _StepScreenState extends ConsumerState<StepScreen> with _StepMarking {
     final links = ref.watch(stepLinksProvider(widget.kitId)).value ?? const [];
     final scheme = ref.watch(resolvedSchemeProvider(widget.kitId));
     final allDecals =
-        ref.watch(placedDecalsProvider(widget.kitId)).value ?? const [];
+        ref.watch(resolvedDecalsProvider(widget.kitId)) ?? const [];
     final sheets =
         ref.watch(decalSheetsProvider(widget.kitId)).value ??
         const <DecalSheet>[];
@@ -223,7 +224,7 @@ class _StepScreenState extends ConsumerState<StepScreen> with _StepMarking {
     final placements = progress.placementsOf(step.step.id);
     final looks = {
       for (final MapEntry(:key, :value) in reviews.entries)
-        key: (number: value.swatch.number, color: value.color),
+        key: (number: value.swatch.label, color: value.color),
     };
 
     return PopScope<int>(
@@ -306,7 +307,7 @@ class _StepScreenState extends ConsumerState<StepScreen> with _StepMarking {
                         DecalBlock(
                           decals: decals,
                           sheets: sheets,
-                          reviews: reviews,
+                          reviews: scheme?.byOriginal ?? const {},
                           onToggle: toggleDecal,
                           onDamaged: damaged,
                           linkedNote: linkedNote,
@@ -413,7 +414,10 @@ class _StepScreenState extends ConsumerState<StepScreen> with _StepMarking {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  kitName,
+                  [
+                    kitName,
+                    ?ref.watch(activeSchemeNoteProvider(widget.kitId)),
+                  ].join(' · '),
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 13,
@@ -527,7 +531,7 @@ class _StepScreenState extends ConsumerState<StepScreen> with _StepMarking {
               p.swatchId: reviews[p.swatchId],
             for (final m in marksAfter) m.swatchId: reviews[m.swatchId],
           }.values.nonNulls.toList()
-          ..sort((a, b) => a.swatch.number.compareTo(b.swatch.number));
+          ..sort((a, b) => compareSwatches(a.swatch, b.swatch));
     final potColour =
         colours.where((r) => r.swatch.id == _potSwatchId).firstOrNull ??
         colours.firstOrNull;
@@ -679,7 +683,7 @@ class _StepScreenState extends ConsumerState<StepScreen> with _StepMarking {
                   showCheckmark: false,
                   onSelected: (_) => setState(() => _potSwatchId = c.swatch.id),
                   avatar: SwatchDot(
-                    number: c.swatch.number,
+                    number: c.swatch.label,
                     color: c.color,
                     size: 24,
                   ),
@@ -704,8 +708,8 @@ class _StepScreenState extends ConsumerState<StepScreen> with _StepMarking {
         ],
         Text(
           paint == null
-              ? 'Couleur ${colour.swatch.number} : aucune peinture choisie'
-              : 'Couleur ${colour.swatch.number} : ${paint.labelWithName}',
+              ? 'Couleur ${colour.swatch.label} : aucune peinture choisie'
+              : 'Couleur ${colour.swatch.label} : ${paint.labelWithName}',
           style: const TextStyle(fontWeight: FontWeight.w500),
         ),
         Text(
@@ -831,7 +835,7 @@ class _MarkAfterRow extends StatelessWidget {
         children: [
           const SizedBox(width: 48),
           SwatchDot(
-            number: review?.swatch.number ?? 0,
+            number: review?.swatch.label ?? '?',
             color: review?.color,
             size: 28,
           ),
@@ -897,7 +901,7 @@ class _ColourRow extends StatelessWidget {
               ),
             ),
             SwatchDot(
-              number: review?.swatch.number ?? 0,
+              number: review?.swatch.label ?? '?',
               color: review?.color,
               size: 28,
             ),

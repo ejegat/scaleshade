@@ -13,6 +13,7 @@ import '../catalog/catalog_repository.dart';
 import '../catalog/match_repository.dart';
 import '../catalog/paint_tile.dart';
 import 'palette_review.dart';
+import '../variants/variant_data.dart' show SwatchLabel;
 
 /// What the paint picker returns: the paint chosen (null to follow the
 /// automatic proposal again) and, when Eric wants it, the confidence of the
@@ -222,14 +223,14 @@ class _PaintPickerState extends ConsumerState<_PaintPicker> {
       padding: const EdgeInsets.fromLTRB(24, 20, 12, 20),
       child: Row(
         children: [
-          SwatchDot(number: review.swatch.number, color: review.color),
+          SwatchDot(number: review.swatch.label, color: review.color),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Peinture de la couleur n° ${review.swatch.number}',
+                  'Peinture de la couleur n° ${review.swatch.label}',
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 Text(

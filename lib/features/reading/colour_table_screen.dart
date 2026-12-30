@@ -30,6 +30,7 @@ import 'flag_table.dart' show isCoatsCode, isMixCode;
 import 'marker_reader.dart';
 import 'step_reading_dialogs.dart';
 import '../../core/utils/paint_name.dart';
+import '../variants/variant_data.dart' show SwatchLabel;
 
 /// The manual's colour table (brick 7b): read on the page, checked by Eric,
 /// each row then a palette swatch. Left, the table on its page; right, its
@@ -636,7 +637,7 @@ class _RowTile extends StatelessWidget {
                     Text(
                       [
                         if (swatch != null)
-                          'Pastille ${swatch!.number}'
+                          'Pastille ${swatch!.label}'
                         else
                           'À vérifier',
                         if (row.pageId == null) 'ajoutée à la main',
@@ -656,7 +657,7 @@ class _RowTile extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: SwatchDot(
-                    number: swatch!.number,
+                    number: swatch!.label,
                     color: paint?.paint.color,
                     size: 28,
                   ),

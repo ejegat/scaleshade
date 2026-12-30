@@ -20,6 +20,7 @@ import 'decal_repository.dart';
 import 'paint_timing.dart';
 import 'placement_repository.dart';
 import 'step_page_view.dart';
+import '../variants/variant_data.dart' show SchemeColours;
 
 /// What the screen shows of the current step, for the tap handlers.
 class StepView {
@@ -42,6 +43,7 @@ class StepView {
     required this.allDecals,
     required this.sheets,
     required this.schemes,
+    this.colours,
   });
 
   final Kit kit;
@@ -75,6 +77,23 @@ class StepView {
   /// Schemes a decal can be laid for (« Tous » aside).
   final List<String> schemes;
 
+  /// The variant whose colours are shown and touched up (brick 9); null
+  /// when the original is entered.
+  final SchemeColours? colours;
+
+  int? get variantId => colours?.data?.id;
+
+  /// Sheets the « Décal » tool lays: in a variant, those kept for it.
+  List<DecalSheet> get layableSheets => variantId == null
+      ? [
+          for (final s in sheets)
+            if (s.variantId == null) s,
+        ]
+      : [
+          for (final s in sheets)
+            if (s.variantId == variantId) s,
+        ];
+
   /// A final marking (brick 10): decals only.
   bool get marking => step.step.kind == StepKind.marking;
 
@@ -84,8 +103,10 @@ class StepView {
     return placed == null ? null : stepNumbers[placed.placement.stepId];
   }
 
-  /// « posé ét. 5 » for a marker linked to a step placement.
+  /// « posé ét. 5 » for a marker linked to a step placement; « pas posé »
+  /// for a decal the variant leaves out.
   String? linkNote(PlacedDecal decal) {
+    if (colours?.isHiddenDecal(decal) ?? false) return 'pas posé';
     if (!decal.linked) return null;
     final n = stepNumberOfPlacement(decal.linkedTo);
     return n == null ? 'relié' : 'posé ét. $n';

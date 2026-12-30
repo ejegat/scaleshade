@@ -228,8 +228,8 @@ final kitNeedsProvider = Provider.family<KitNeeds?, int>((ref, kitId) {
   final extras = ref.watch(extraNeedsProvider(kitId)).value;
   final catalog = ref.watch(catalogProvider).value;
   final stock = ref.watch(stockProvider).value;
-  final placed = ref.watch(placedPartsProvider(kitId)).value;
-  final decals = ref.watch(placedDecalsProvider(kitId)).value;
+  final placed = ref.watch(resolvedPartsProvider(kitId));
+  final decals = ref.watch(resolvedDecalsProvider(kitId));
   final steps = ref.watch(stepsProvider(kitId)).value;
   final markings = ref.watch(markingStepsProvider(kitId)).value;
   if (scheme == null ||

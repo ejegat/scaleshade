@@ -12,6 +12,7 @@ import '../../core/database/app_database.dart'
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/nuancier_style.dart';
 import '../kits/kit_repository.dart';
+import '../palette/scheme.dart';
 import '../placements/decal_repository.dart';
 import '../stock/consumable_kinds.dart';
 import '../steps/marking_steps.dart';
@@ -46,7 +47,8 @@ class DecalSessionScreen extends ConsumerWidget {
     final sessions = ref.watch(decalSessionsProvider(kitId));
     final session = sessions.where((s) => s.contains(stepId)).firstOrNull;
     final sheets = ref.watch(decalSheetsProvider(kitId)).value ?? const [];
-    final reviews = ref.watch(swatchReviewsProvider(kitId));
+    final reviews =
+        ref.watch(resolvedSchemeProvider(kitId))?.byOriginal ?? const {};
     final kit = ref
         .watch(kitsProvider)
         .value

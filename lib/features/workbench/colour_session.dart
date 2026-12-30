@@ -18,6 +18,7 @@ import '../stock/pot_count.dart';
 import 'kit_progress.dart';
 import 'workbench_providers.dart';
 import '../../core/utils/paint_name.dart';
+import '../variants/variant_data.dart' show SwatchLabel;
 
 /// Where a colour of the session stands.
 enum SessionGroup {
@@ -362,7 +363,7 @@ class _ColourSessionScreenState extends ConsumerState<ColourSessionScreen> {
                     Row(
                       children: [
                         SwatchDot(
-                          number: review.swatch.number,
+                          number: review.swatch.label,
                           color: review.color,
                           size: 48,
                         ),
@@ -383,7 +384,7 @@ class _ColourSessionScreenState extends ConsumerState<ColourSessionScreen> {
                               Text(
                                 joinShown([
                                   ?paint?.shownName,
-                                  'couleur ${review.swatch.number} de la notice',
+                                  'couleur ${review.swatch.label} de la notice',
                                 ], ' · '),
                                 style: hint,
                               ),

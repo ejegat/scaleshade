@@ -2,8 +2,8 @@
 
 Déc. 12, 2026 · @Eric · statut : **validée le 12/12/2026** (remplace la version du 06/12 : « Remplacer » et
 « Scinder » séparés laissent la place à une correspondance de couleurs suivie d'un passage guidé). Plus aucune
-question ouverte ; prête pour la 9a, **à faire après la brique 10 (décalques)** — livrée le 20/12/2026, en attente de
-validation ; la 9a ne commence qu'avec l'accord d'Eric.
+question ouverte. Faite après la brique 10 (décalques, validée le 30/12/2026). **9a livrée le 30/12/2026** (build 27,
+migration 36), **en attente de validation** ; la 9b ne commence qu'avec l'accord d'Eric. Écarts de la 9a : §10.
 
 Complète `docs/specs.md` (parcours 1, points 7 et 8 ; « Variantes » du plan de peinture),
 `docs/specs_lecture_auto.md` (brique 7 : pastilles, pièces, poses, « Quand peindre », notes du lot 4) et
@@ -57,7 +57,7 @@ Nouvelles (12/12/2026) :
   change la couleur demandée, le pot est proposé comme pour l'original ; numéros 5a/5b et `V1`.
 - **Décalques** (brique 10, faite avant) : la 9a reprend le §7 de `docs/specs_decalques.md` (décalques suivant le
   schéma de départ, planche du commerce propre à une variante, décalques de la boîte masqués, ligne « Planche(s) »
-  de la comparaison) et l'intègre ici.
+  de la comparaison) et l'intègre ici (§3.6).
 
 ## 3. Principe
 
@@ -99,7 +99,7 @@ plusieurs » devient simplement « à répartir » dans la variante.
 
 Une variante ne crée pas de pose ni de marque, et ne déplace rien : outils **Pièce**, **Étape** et déplacement
 des marques indisponibles en mode variante. L'outil **Notes** reste disponible et écrit sur le calque de la
-variante. (Exception à venir pour l'outil **Décal**, voir §2 « Décalques ».)
+variante. Exception : l'outil **Décal** (§3.6).
 
 ### 3.4 Articulation avec l'existant (confirmée le 12/12/2026)
 
@@ -131,6 +131,15 @@ propre**. Règles :
   à l'établi comme aujourd'hui, chacune sur sa couche ;
 - les notes de l'original ne se recopient pas dans la variante : une note ajoutée plus tard à l'original
   apparaît aussi sous la variante.
+
+### 3.6 Décalques (repris du §7 de `docs/specs_decalques.md`)
+
+- Une variante suit les décalques de son **schéma de départ** (`baseScheme`) et ceux « tous schémas ».
+- En mode variante, l'outil **Décal** pose les décalques d'une **planche du commerce réservée à la variante**, sur sa
+  page de marquage ; ces poses n'existent que dans la variante.
+- Une variante peut **masquer** un décalque de la boîte (« Ne pas poser ») sans le supprimer de l'original.
+- Les couleurs d'un décalque peint à la place suivent la correspondance de la variante.
+- La comparaison (9c) gagne une ligne « Planche(s) ».
 
 ## 4. Parcours et écrans
 
@@ -170,12 +179,14 @@ Migration, `schemaVersion` + 1 (vérifier l'état réel des tables avant de cré
   (`variantId`, `placementId`). Présent = la liste de couleurs de la pose est redéfinie (aussi pour une pose
   sans couleur dans l'original).
 - `VariantPlacementColours` : `variantPlacementId`, `colourId` ou `swatchId` (un seul des deux),
-  `paintAfterStepId` nullable (comme `PlacementColours`), `sortOrder`. Liste vide = « Aucune ».
+  `paintAfterStepId` nullable (comme `PlacementColours`), `sortOrder`, `isPainted` (ajout de la 9a : une couleur
+  propre à la variante n'a pas de ligne dans l'original pour porter la case). Liste vide = « Aucune ».
 - `VariantMarkTargets` : `variantId`, `markId` (`ColourMarks`), `colourId` ou `swatchId`. Répartition d'une
   marque sans pièce.
 - **Notes** : la table des traits du lot 4 (`lib/features/manual/notes.dart`) reçoit `variantId` nullable
   (`null` = calque de l'original). Les traits existants restent sur l'original.
-- **Décalques** : colonnes et table listées au §7 de `docs/specs_decalques.md`.
+- **Décalques** : `DecalPlacements.variantId` (null = original), `DecalSheets.variantId` (null = tous schémas),
+  `DecalPlacementHidden` (`placementId`, `variantId`).
 
 **Résolution** : une seule fonction, `resolveScheme(kitId, variantId?)`. Elle renvoie les couleurs résolues
 (numéro affiché, couleur demandée, pot proposé ou choisi, statut stock) et, pour chaque pose et chaque marque,
@@ -217,7 +228,7 @@ Le module d'export Markdown de la brique 8 sert à l'export de la comparaison en
 
 ## 7. Découpage de la brique 9
 
-- **9a** — tables et migration ; `resolveScheme` (correspondance un vers un, écarts de pose) ; branchement des
+- **9a** (livrée le 30/12/2026, build 27) — tables et migration ; `resolveScheme` (correspondance un vers un, écarts de pose) ; branchement des
   écrans existants (notice, établi, planning, pièces peintes, bilan, achats) ; écran Schémas (créer, renommer,
   supprimer, choisir) ; écran Correspondance et dialogue des cibles en **un vers un** ; mode variante de l'écran
   Pastilles avec **retouche libre** (poses « Aucune » comprises) ; reprise du §7 des décalques.
@@ -270,3 +281,13 @@ tests de `resolveScheme` et un commit ; Eric valide avant la suivante.
 - [x] §3.4 : variante partant d'un schéma A/B/C (4 variantes au plus pour la maquette entière) ; variante =
       couleur demandée, pot proposé comme pour l'original et corrigeable ; numéros 5a/5b et `V1` (12/12/2026).
 - [x] Ordre : brique 10 (décalques) avant la brique 9 (12/12/2026).
+
+## 10. État de la 9a (30/12/2026, build 27)
+
+Choix à confirmer par Eric : `docs/decisions.md`, « Variantes de schéma ». Écarts avec cette spec :
+- toutes les tables du §5 existent (migration 36), sauf `variantId` sur les traits de notes (9b) ;
+  `VariantMarkTargets` est lue mais rien ne l'écrit avant la 9b ;
+- mode variante : outils **Peinture | Décal** ; pas de Notes avant la 9b (celles de l'original restent visibles) ;
+- Correspondance : une seule cible par couleur ; « Répartir (N) » et « + Ajouter une couleur » arrivent en 9b ;
+- Dupliquer et la comparaison arrivent en 9c ;
+- `Kits.activeVariantId` est sans clé étrangère : la suppression d'une variante le remet à null dans le dépôt.

@@ -11,12 +11,14 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/list_table.dart';
 import '../../core/widgets/swatch_dot.dart';
 import '../palette/palette_review.dart';
+import '../palette/scheme.dart';
 import '../placements/placement_repository.dart';
 import '../steps/step_repository.dart';
 import 'painted_parts.dart';
 import 'step_screen.dart';
 import 'workbench_providers.dart';
 import '../../core/utils/paint_name.dart';
+import '../variants/variant_data.dart' show SwatchLabel;
 
 /// Views of the workbench besides the planning (ergonomics lot 10).
 enum PartsView { bySprue, byColour, list }
@@ -42,7 +44,7 @@ class _PaintedPartsViewState extends ConsumerState<PaintedPartsView> {
     final progress = ref.watch(kitProgressProvider(widget.kitId));
     final reviews = ref.watch(swatchReviewsProvider(widget.kitId));
     final placements =
-        ref.watch(placementsProvider(widget.kitId)).value ?? const [];
+        ref.watch(resolvedPlacementsProvider(widget.kitId)) ?? const [];
     final sprues = ref.watch(spruesProvider(widget.kitId)).value ?? const [];
     final inUse = [for (final c in progress.perSwatch) c.swatch];
     if (!inUse.any((s) => s.id == _swatchId)) _swatchId = null;
@@ -84,7 +86,7 @@ class _PaintedPartsViewState extends ConsumerState<PaintedPartsView> {
                           title: Row(
                             children: [
                               SwatchDot(
-                                number: c.swatch.number,
+                                number: c.swatch.label,
                                 color: reviews[c.swatch.id]?.color,
                               ),
                               const SizedBox(width: 10),
@@ -194,7 +196,7 @@ class _PaintedPartsViewState extends ConsumerState<PaintedPartsView> {
                         Semantics(
                           button: true,
                           selected: s.id == _swatchId,
-                          label: 'Couleur ${s.number}, ${s.manualCode}',
+                          label: 'Couleur ${s.label}, ${s.manualCode}',
                           child: Tooltip(
                             message: s.manualCode,
                             child: InkWell(
@@ -215,7 +217,7 @@ class _PaintedPartsViewState extends ConsumerState<PaintedPartsView> {
                                   ),
                                 ),
                                 child: SwatchDot(
-                                  number: s.number,
+                                  number: s.label,
                                   color: reviews[s.id]?.color,
                                   size: 38,
                                 ),
@@ -566,11 +568,7 @@ class _PartsTable extends StatelessWidget {
               children: [
                 for (final p in part.placements) ...[
                   if (reviews[p.swatchId] case final r?) ...[
-                    SwatchDot(
-                      number: r.swatch.number,
-                      color: r.color,
-                      size: 26,
-                    ),
+                    SwatchDot(number: r.swatch.label, color: r.color, size: 26),
                     const SizedBox(width: 6),
                     Text(
                       r.swatch.manualCode,
@@ -655,7 +653,7 @@ class _PartColoursDialog extends ConsumerWidget {
     // Watched so the boxes follow the changes.
     final all = kitId == null
         ? const <PlacedSwatch>[]
-        : ref.watch(placementsProvider(kitId!)).value ?? const [];
+        : ref.watch(resolvedPlacementsProvider(kitId!)) ?? const [];
     final placements =
         [
           for (final p in all)
@@ -684,7 +682,7 @@ class _PartColoursDialog extends ConsumerWidget {
                         ? AppColors.inStockText
                         : Colors.transparent,
                   ),
-                  secondary: SwatchDot(number: r.swatch.number, color: r.color),
+                  secondary: SwatchDot(number: r.swatch.label, color: r.color),
                   title: Text(
                     r.swatch.manualCode,
                     style: const TextStyle(fontWeight: FontWeight.w600),

@@ -3,6 +3,7 @@ library;
 
 import '../../core/database/app_database.dart' show PaletteSwatch;
 import 'placement_repository.dart';
+import '../variants/variant_data.dart' show SwatchLabel, compareSwatches;
 
 /// "A", "A et B", "A, B et C".
 String frenchList(List<String> items) {
@@ -25,11 +26,10 @@ String? toPaintBefore(
     bySwatch.putIfAbsent(swatch, () => {}).add(placed.partLabel);
   }
   if (bySwatch.isEmpty) return null;
-  final swatchesInOrder = bySwatch.keys.toList()
-    ..sort((a, b) => a.number.compareTo(b.number));
+  final swatchesInOrder = bySwatch.keys.toList()..sort(compareSwatches);
   return [
     for (final swatch in swatchesInOrder)
       '${frenchList(bySwatch[swatch]!.toList()..sort(comparePartReferences))} '
-          'en couleur ${swatch.number} (${swatch.manualCode})',
+          'en couleur ${swatch.label} (${swatch.manualCode})',
   ].join(', ');
 }

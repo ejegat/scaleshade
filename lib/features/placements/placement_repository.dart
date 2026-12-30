@@ -8,6 +8,7 @@ import '../../core/database/database_provider.dart';
 import '../../core/files/photo_store.dart';
 import 'label_box.dart';
 import '../parts/parts_repository.dart';
+import '../variants/variant_painting.dart';
 
 export '../parts/parts_repository.dart'
     show
@@ -26,6 +27,7 @@ class PlacedPart {
     this.part,
     this.colours, [
     this.labels = const [],
+    this.retouched = false,
   ]);
 
   final Placement placement;
@@ -37,6 +39,9 @@ class PlacedPart {
   /// Other prints of the part's reference on the page (brick 7e), besides
   /// the placement's own point.
   final List<PlacementLabel> labels;
+
+  /// Its colours were set by hand in the variant shown (brick 9).
+  final bool retouched;
 
   String get partLabel => part.reference;
 
@@ -437,12 +442,10 @@ class PlacementRepository {
     });
   }
 
-  /// Ticks (or unticks) colours as painted ([PlacedSwatch.id]).
-  Future<void> setPainted(Iterable<int> colourIds, bool painted) {
-    return (_db.update(_db.placementColours)
-          ..where((c) => c.id.isIn(colourIds.toList())))
-        .write(PlacementColoursCompanion(isPainted: Value(painted)));
-  }
+  /// Ticks (or unticks) colours as painted ([PlacedSwatch.id]), those of a
+  /// variant's touch-up too.
+  Future<void> setPainted(Iterable<int> colourIds, bool painted) =>
+      setPaintedColours(_db, colourIds, painted);
 
   /// Moves a placed part on its page.
   /// Moves a placed part to a new point; its reference's box is found

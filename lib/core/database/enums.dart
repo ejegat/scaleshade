@@ -74,3 +74,12 @@ enum DecalDamageOutcome { replaced, painted, ignored }
 /// Kind of a consumable in the stock (brick 10d): the decal needs are met by
 /// any product of the right kind.
 enum ConsumableKind { none, glossVarnish, mattVarnish, decalSoftener }
+
+/// How the colours of a placement came to be set in a variant.
+enum VariantPlacementOrigin {
+  /// Shared out: a colour with several targets (brick 9b).
+  split,
+
+  /// Touched up by hand.
+  edit,
+}

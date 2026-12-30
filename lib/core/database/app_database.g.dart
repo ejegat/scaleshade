@@ -1524,6 +1524,17 @@ class $KitsTable extends Kits with TableInfo<$KitsTable, Kit> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _activeVariantIdMeta = const VerificationMeta(
+    'activeVariantId',
+  );
+  @override
+  late final GeneratedColumn<int> activeVariantId = GeneratedColumn<int>(
+    'active_variant_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1538,6 +1549,7 @@ class $KitsTable extends Kits with TableInfo<$KitsTable, Kit> {
     partNumbering,
     createdAt,
     groupDecalSessions,
+    activeVariantId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1622,6 +1634,15 @@ class $KitsTable extends Kits with TableInfo<$KitsTable, Kit> {
         ),
       );
     }
+    if (data.containsKey('active_variant_id')) {
+      context.handle(
+        _activeVariantIdMeta,
+        activeVariantId.isAcceptableOrUnknown(
+          data['active_variant_id']!,
+          _activeVariantIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1683,6 +1704,10 @@ class $KitsTable extends Kits with TableInfo<$KitsTable, Kit> {
         DriftSqlType.bool,
         data['${effectivePrefix}group_decal_sessions'],
       )!,
+      activeVariantId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}active_variant_id'],
+      ),
     );
   }
 
@@ -1729,6 +1754,11 @@ class Kit extends DataClass implements Insertable<Kit> {
   /// « Regrouper les décalques » (brick 10c): decal sessions of steps that
   /// follow each other are merged into one. Off by default.
   final bool groupDecalSessions;
+
+  /// The variant Eric builds (brick 9), a [SchemeVariants] id; null = the
+  /// manual's own scheme. No foreign key on purpose (the variants already
+  /// refer to their kit): an unknown id reads as the original.
+  final int? activeVariantId;
   const Kit({
     required this.id,
     required this.name,
@@ -1742,6 +1772,7 @@ class Kit extends DataClass implements Insertable<Kit> {
     required this.partNumbering,
     required this.createdAt,
     required this.groupDecalSessions,
+    this.activeVariantId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1772,6 +1803,9 @@ class Kit extends DataClass implements Insertable<Kit> {
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['group_decal_sessions'] = Variable<bool>(groupDecalSessions);
+    if (!nullToAbsent || activeVariantId != null) {
+      map['active_variant_id'] = Variable<int>(activeVariantId);
+    }
     return map;
   }
 
@@ -1795,6 +1829,9 @@ class Kit extends DataClass implements Insertable<Kit> {
       partNumbering: Value(partNumbering),
       createdAt: Value(createdAt),
       groupDecalSessions: Value(groupDecalSessions),
+      activeVariantId: activeVariantId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(activeVariantId),
     );
   }
 
@@ -1820,6 +1857,7 @@ class Kit extends DataClass implements Insertable<Kit> {
       ),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       groupDecalSessions: serializer.fromJson<bool>(json['groupDecalSessions']),
+      activeVariantId: serializer.fromJson<int?>(json['activeVariantId']),
     );
   }
   @override
@@ -1842,6 +1880,7 @@ class Kit extends DataClass implements Insertable<Kit> {
       ),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'groupDecalSessions': serializer.toJson<bool>(groupDecalSessions),
+      'activeVariantId': serializer.toJson<int?>(activeVariantId),
     };
   }
 
@@ -1858,6 +1897,7 @@ class Kit extends DataClass implements Insertable<Kit> {
     PartNumbering? partNumbering,
     DateTime? createdAt,
     bool? groupDecalSessions,
+    Value<int?> activeVariantId = const Value.absent(),
   }) => Kit(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -1871,6 +1911,9 @@ class Kit extends DataClass implements Insertable<Kit> {
     partNumbering: partNumbering ?? this.partNumbering,
     createdAt: createdAt ?? this.createdAt,
     groupDecalSessions: groupDecalSessions ?? this.groupDecalSessions,
+    activeVariantId: activeVariantId.present
+        ? activeVariantId.value
+        : this.activeVariantId,
   );
   Kit copyWithCompanion(KitsCompanion data) {
     return Kit(
@@ -1892,6 +1935,9 @@ class Kit extends DataClass implements Insertable<Kit> {
       groupDecalSessions: data.groupDecalSessions.present
           ? data.groupDecalSessions.value
           : this.groupDecalSessions,
+      activeVariantId: data.activeVariantId.present
+          ? data.activeVariantId.value
+          : this.activeVariantId,
     );
   }
 
@@ -1909,7 +1955,8 @@ class Kit extends DataClass implements Insertable<Kit> {
           ..write('scheme: $scheme, ')
           ..write('partNumbering: $partNumbering, ')
           ..write('createdAt: $createdAt, ')
-          ..write('groupDecalSessions: $groupDecalSessions')
+          ..write('groupDecalSessions: $groupDecalSessions, ')
+          ..write('activeVariantId: $activeVariantId')
           ..write(')'))
         .toString();
   }
@@ -1928,6 +1975,7 @@ class Kit extends DataClass implements Insertable<Kit> {
     partNumbering,
     createdAt,
     groupDecalSessions,
+    activeVariantId,
   );
   @override
   bool operator ==(Object other) =>
@@ -1944,7 +1992,8 @@ class Kit extends DataClass implements Insertable<Kit> {
           other.scheme == this.scheme &&
           other.partNumbering == this.partNumbering &&
           other.createdAt == this.createdAt &&
-          other.groupDecalSessions == this.groupDecalSessions);
+          other.groupDecalSessions == this.groupDecalSessions &&
+          other.activeVariantId == this.activeVariantId);
 }
 
 class KitsCompanion extends UpdateCompanion<Kit> {
@@ -1960,6 +2009,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
   final Value<PartNumbering> partNumbering;
   final Value<DateTime> createdAt;
   final Value<bool> groupDecalSessions;
+  final Value<int?> activeVariantId;
   const KitsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -1973,6 +2023,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
     this.partNumbering = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.groupDecalSessions = const Value.absent(),
+    this.activeVariantId = const Value.absent(),
   });
   KitsCompanion.insert({
     this.id = const Value.absent(),
@@ -1987,6 +2038,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
     this.partNumbering = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.groupDecalSessions = const Value.absent(),
+    this.activeVariantId = const Value.absent(),
   }) : name = Value(name),
        manufacturer = Value(manufacturer),
        reference = Value(reference),
@@ -2004,6 +2056,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
     Expression<String>? partNumbering,
     Expression<DateTime>? createdAt,
     Expression<bool>? groupDecalSessions,
+    Expression<int>? activeVariantId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2019,6 +2072,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
       if (createdAt != null) 'created_at': createdAt,
       if (groupDecalSessions != null)
         'group_decal_sessions': groupDecalSessions,
+      if (activeVariantId != null) 'active_variant_id': activeVariantId,
     });
   }
 
@@ -2035,6 +2089,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
     Value<PartNumbering>? partNumbering,
     Value<DateTime>? createdAt,
     Value<bool>? groupDecalSessions,
+    Value<int?>? activeVariantId,
   }) {
     return KitsCompanion(
       id: id ?? this.id,
@@ -2049,6 +2104,7 @@ class KitsCompanion extends UpdateCompanion<Kit> {
       partNumbering: partNumbering ?? this.partNumbering,
       createdAt: createdAt ?? this.createdAt,
       groupDecalSessions: groupDecalSessions ?? this.groupDecalSessions,
+      activeVariantId: activeVariantId ?? this.activeVariantId,
     );
   }
 
@@ -2095,6 +2151,9 @@ class KitsCompanion extends UpdateCompanion<Kit> {
     if (groupDecalSessions.present) {
       map['group_decal_sessions'] = Variable<bool>(groupDecalSessions.value);
     }
+    if (activeVariantId.present) {
+      map['active_variant_id'] = Variable<int>(activeVariantId.value);
+    }
     return map;
   }
 
@@ -2112,7 +2171,410 @@ class KitsCompanion extends UpdateCompanion<Kit> {
           ..write('scheme: $scheme, ')
           ..write('partNumbering: $partNumbering, ')
           ..write('createdAt: $createdAt, ')
-          ..write('groupDecalSessions: $groupDecalSessions')
+          ..write('groupDecalSessions: $groupDecalSessions, ')
+          ..write('activeVariantId: $activeVariantId')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SchemeVariantsTable extends SchemeVariants
+    with TableInfo<$SchemeVariantsTable, SchemeVariant> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SchemeVariantsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _kitIdMeta = const VerificationMeta('kitId');
+  @override
+  late final GeneratedColumn<int> kitId = GeneratedColumn<int>(
+    'kit_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES kits (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _baseSchemeMeta = const VerificationMeta(
+    'baseScheme',
+  );
+  @override
+  late final GeneratedColumn<String> baseScheme = GeneratedColumn<String>(
+    'base_scheme',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kitId,
+    name,
+    baseScheme,
+    sortOrder,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'scheme_variants';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SchemeVariant> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('kit_id')) {
+      context.handle(
+        _kitIdMeta,
+        kitId.isAcceptableOrUnknown(data['kit_id']!, _kitIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kitIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('base_scheme')) {
+      context.handle(
+        _baseSchemeMeta,
+        baseScheme.isAcceptableOrUnknown(data['base_scheme']!, _baseSchemeMeta),
+      );
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sortOrderMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SchemeVariant map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SchemeVariant(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      kitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}kit_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      baseScheme: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}base_scheme'],
+      ),
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SchemeVariantsTable createAlias(String alias) {
+    return $SchemeVariantsTable(attachedDatabase, alias);
+  }
+}
+
+class SchemeVariant extends DataClass implements Insertable<SchemeVariant> {
+  final int id;
+  final int kitId;
+  final String name;
+
+  /// Scheme of the manual it starts from (A, B…); null when there is one.
+  final String? baseScheme;
+  final int sortOrder;
+  final DateTime createdAt;
+  const SchemeVariant({
+    required this.id,
+    required this.kitId,
+    required this.name,
+    this.baseScheme,
+    required this.sortOrder,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['kit_id'] = Variable<int>(kitId);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || baseScheme != null) {
+      map['base_scheme'] = Variable<String>(baseScheme);
+    }
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  SchemeVariantsCompanion toCompanion(bool nullToAbsent) {
+    return SchemeVariantsCompanion(
+      id: Value(id),
+      kitId: Value(kitId),
+      name: Value(name),
+      baseScheme: baseScheme == null && nullToAbsent
+          ? const Value.absent()
+          : Value(baseScheme),
+      sortOrder: Value(sortOrder),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory SchemeVariant.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SchemeVariant(
+      id: serializer.fromJson<int>(json['id']),
+      kitId: serializer.fromJson<int>(json['kitId']),
+      name: serializer.fromJson<String>(json['name']),
+      baseScheme: serializer.fromJson<String?>(json['baseScheme']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'kitId': serializer.toJson<int>(kitId),
+      'name': serializer.toJson<String>(name),
+      'baseScheme': serializer.toJson<String?>(baseScheme),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  SchemeVariant copyWith({
+    int? id,
+    int? kitId,
+    String? name,
+    Value<String?> baseScheme = const Value.absent(),
+    int? sortOrder,
+    DateTime? createdAt,
+  }) => SchemeVariant(
+    id: id ?? this.id,
+    kitId: kitId ?? this.kitId,
+    name: name ?? this.name,
+    baseScheme: baseScheme.present ? baseScheme.value : this.baseScheme,
+    sortOrder: sortOrder ?? this.sortOrder,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  SchemeVariant copyWithCompanion(SchemeVariantsCompanion data) {
+    return SchemeVariant(
+      id: data.id.present ? data.id.value : this.id,
+      kitId: data.kitId.present ? data.kitId.value : this.kitId,
+      name: data.name.present ? data.name.value : this.name,
+      baseScheme: data.baseScheme.present
+          ? data.baseScheme.value
+          : this.baseScheme,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SchemeVariant(')
+          ..write('id: $id, ')
+          ..write('kitId: $kitId, ')
+          ..write('name: $name, ')
+          ..write('baseScheme: $baseScheme, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, kitId, name, baseScheme, sortOrder, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SchemeVariant &&
+          other.id == this.id &&
+          other.kitId == this.kitId &&
+          other.name == this.name &&
+          other.baseScheme == this.baseScheme &&
+          other.sortOrder == this.sortOrder &&
+          other.createdAt == this.createdAt);
+}
+
+class SchemeVariantsCompanion extends UpdateCompanion<SchemeVariant> {
+  final Value<int> id;
+  final Value<int> kitId;
+  final Value<String> name;
+  final Value<String?> baseScheme;
+  final Value<int> sortOrder;
+  final Value<DateTime> createdAt;
+  const SchemeVariantsCompanion({
+    this.id = const Value.absent(),
+    this.kitId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.baseScheme = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  SchemeVariantsCompanion.insert({
+    this.id = const Value.absent(),
+    required int kitId,
+    required String name,
+    this.baseScheme = const Value.absent(),
+    required int sortOrder,
+    this.createdAt = const Value.absent(),
+  }) : kitId = Value(kitId),
+       name = Value(name),
+       sortOrder = Value(sortOrder);
+  static Insertable<SchemeVariant> custom({
+    Expression<int>? id,
+    Expression<int>? kitId,
+    Expression<String>? name,
+    Expression<String>? baseScheme,
+    Expression<int>? sortOrder,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kitId != null) 'kit_id': kitId,
+      if (name != null) 'name': name,
+      if (baseScheme != null) 'base_scheme': baseScheme,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  SchemeVariantsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? kitId,
+    Value<String>? name,
+    Value<String?>? baseScheme,
+    Value<int>? sortOrder,
+    Value<DateTime>? createdAt,
+  }) {
+    return SchemeVariantsCompanion(
+      id: id ?? this.id,
+      kitId: kitId ?? this.kitId,
+      name: name ?? this.name,
+      baseScheme: baseScheme ?? this.baseScheme,
+      sortOrder: sortOrder ?? this.sortOrder,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (kitId.present) {
+      map['kit_id'] = Variable<int>(kitId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (baseScheme.present) {
+      map['base_scheme'] = Variable<String>(baseScheme.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SchemeVariantsCompanion(')
+          ..write('id: $id, ')
+          ..write('kitId: $kitId, ')
+          ..write('name: $name, ')
+          ..write('baseScheme: $baseScheme, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
@@ -2211,6 +2673,20 @@ class $DecalSheetsTable extends DecalSheets
       'REFERENCES kits (id) ON DELETE CASCADE',
     ),
   );
+  static const VerificationMeta _variantIdMeta = const VerificationMeta(
+    'variantId',
+  );
+  @override
+  late final GeneratedColumn<int> variantId = GeneratedColumn<int>(
+    'variant_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES scheme_variants (id) ON DELETE SET NULL',
+    ),
+  );
   static const VerificationMeta _notesMeta = const VerificationMeta('notes');
   @override
   late final GeneratedColumn<String> notes = GeneratedColumn<String>(
@@ -2230,6 +2706,7 @@ class $DecalSheetsTable extends DecalSheets
     subject,
     stockState,
     kitId,
+    variantId,
     notes,
   ];
   @override
@@ -2275,6 +2752,12 @@ class $DecalSheetsTable extends DecalSheets
       context.handle(
         _kitIdMeta,
         kitId.isAcceptableOrUnknown(data['kit_id']!, _kitIdMeta),
+      );
+    }
+    if (data.containsKey('variant_id')) {
+      context.handle(
+        _variantIdMeta,
+        variantId.isAcceptableOrUnknown(data['variant_id']!, _variantIdMeta),
       );
     }
     if (data.containsKey('notes')) {
@@ -2328,6 +2811,10 @@ class $DecalSheetsTable extends DecalSheets
         DriftSqlType.int,
         data['${effectivePrefix}kit_id'],
       ),
+      variantId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}variant_id'],
+      ),
       notes: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
@@ -2367,6 +2854,10 @@ class DecalSheet extends DataClass implements Insertable<DecalSheet> {
   /// The kit using the sheet; null for an aftermarket sheet in stock. No
   /// assignment table: a sheet has one kit at most.
   final int? kitId;
+
+  /// The variant of its kit an aftermarket sheet is kept for (brick 9); null
+  /// when it serves whatever the scheme.
+  final int? variantId;
   final String? notes;
   const DecalSheet({
     required this.id,
@@ -2377,6 +2868,7 @@ class DecalSheet extends DataClass implements Insertable<DecalSheet> {
     required this.subject,
     this.stockState,
     this.kitId,
+    this.variantId,
     this.notes,
   });
   @override
@@ -2400,6 +2892,9 @@ class DecalSheet extends DataClass implements Insertable<DecalSheet> {
     if (!nullToAbsent || kitId != null) {
       map['kit_id'] = Variable<int>(kitId);
     }
+    if (!nullToAbsent || variantId != null) {
+      map['variant_id'] = Variable<int>(variantId);
+    }
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
     }
@@ -2420,6 +2915,9 @@ class DecalSheet extends DataClass implements Insertable<DecalSheet> {
       kitId: kitId == null && nullToAbsent
           ? const Value.absent()
           : Value(kitId),
+      variantId: variantId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(variantId),
       notes: notes == null && nullToAbsent
           ? const Value.absent()
           : Value(notes),
@@ -2444,6 +2942,7 @@ class DecalSheet extends DataClass implements Insertable<DecalSheet> {
         serializer.fromJson<String?>(json['stockState']),
       ),
       kitId: serializer.fromJson<int?>(json['kitId']),
+      variantId: serializer.fromJson<int?>(json['variantId']),
       notes: serializer.fromJson<String?>(json['notes']),
     );
   }
@@ -2463,6 +2962,7 @@ class DecalSheet extends DataClass implements Insertable<DecalSheet> {
         $DecalSheetsTable.$converterstockStaten.toJson(stockState),
       ),
       'kitId': serializer.toJson<int?>(kitId),
+      'variantId': serializer.toJson<int?>(variantId),
       'notes': serializer.toJson<String?>(notes),
     };
   }
@@ -2476,6 +2976,7 @@ class DecalSheet extends DataClass implements Insertable<DecalSheet> {
     String? subject,
     Value<DecalSheetState?> stockState = const Value.absent(),
     Value<int?> kitId = const Value.absent(),
+    Value<int?> variantId = const Value.absent(),
     Value<String?> notes = const Value.absent(),
   }) => DecalSheet(
     id: id ?? this.id,
@@ -2486,6 +2987,7 @@ class DecalSheet extends DataClass implements Insertable<DecalSheet> {
     subject: subject ?? this.subject,
     stockState: stockState.present ? stockState.value : this.stockState,
     kitId: kitId.present ? kitId.value : this.kitId,
+    variantId: variantId.present ? variantId.value : this.variantId,
     notes: notes.present ? notes.value : this.notes,
   );
   DecalSheet copyWithCompanion(DecalSheetsCompanion data) {
@@ -2500,6 +3002,7 @@ class DecalSheet extends DataClass implements Insertable<DecalSheet> {
           ? data.stockState.value
           : this.stockState,
       kitId: data.kitId.present ? data.kitId.value : this.kitId,
+      variantId: data.variantId.present ? data.variantId.value : this.variantId,
       notes: data.notes.present ? data.notes.value : this.notes,
     );
   }
@@ -2515,6 +3018,7 @@ class DecalSheet extends DataClass implements Insertable<DecalSheet> {
           ..write('subject: $subject, ')
           ..write('stockState: $stockState, ')
           ..write('kitId: $kitId, ')
+          ..write('variantId: $variantId, ')
           ..write('notes: $notes')
           ..write(')'))
         .toString();
@@ -2530,6 +3034,7 @@ class DecalSheet extends DataClass implements Insertable<DecalSheet> {
     subject,
     stockState,
     kitId,
+    variantId,
     notes,
   );
   @override
@@ -2544,6 +3049,7 @@ class DecalSheet extends DataClass implements Insertable<DecalSheet> {
           other.subject == this.subject &&
           other.stockState == this.stockState &&
           other.kitId == this.kitId &&
+          other.variantId == this.variantId &&
           other.notes == this.notes);
 }
 
@@ -2556,6 +3062,7 @@ class DecalSheetsCompanion extends UpdateCompanion<DecalSheet> {
   final Value<String> subject;
   final Value<DecalSheetState?> stockState;
   final Value<int?> kitId;
+  final Value<int?> variantId;
   final Value<String?> notes;
   const DecalSheetsCompanion({
     this.id = const Value.absent(),
@@ -2566,6 +3073,7 @@ class DecalSheetsCompanion extends UpdateCompanion<DecalSheet> {
     this.subject = const Value.absent(),
     this.stockState = const Value.absent(),
     this.kitId = const Value.absent(),
+    this.variantId = const Value.absent(),
     this.notes = const Value.absent(),
   });
   DecalSheetsCompanion.insert({
@@ -2577,6 +3085,7 @@ class DecalSheetsCompanion extends UpdateCompanion<DecalSheet> {
     this.subject = const Value.absent(),
     this.stockState = const Value.absent(),
     this.kitId = const Value.absent(),
+    this.variantId = const Value.absent(),
     this.notes = const Value.absent(),
   }) : origin = Value(origin);
   static Insertable<DecalSheet> custom({
@@ -2588,6 +3097,7 @@ class DecalSheetsCompanion extends UpdateCompanion<DecalSheet> {
     Expression<String>? subject,
     Expression<String>? stockState,
     Expression<int>? kitId,
+    Expression<int>? variantId,
     Expression<String>? notes,
   }) {
     return RawValuesInsertable({
@@ -2599,6 +3109,7 @@ class DecalSheetsCompanion extends UpdateCompanion<DecalSheet> {
       if (subject != null) 'subject': subject,
       if (stockState != null) 'stock_state': stockState,
       if (kitId != null) 'kit_id': kitId,
+      if (variantId != null) 'variant_id': variantId,
       if (notes != null) 'notes': notes,
     });
   }
@@ -2612,6 +3123,7 @@ class DecalSheetsCompanion extends UpdateCompanion<DecalSheet> {
     Value<String>? subject,
     Value<DecalSheetState?>? stockState,
     Value<int?>? kitId,
+    Value<int?>? variantId,
     Value<String?>? notes,
   }) {
     return DecalSheetsCompanion(
@@ -2623,6 +3135,7 @@ class DecalSheetsCompanion extends UpdateCompanion<DecalSheet> {
       subject: subject ?? this.subject,
       stockState: stockState ?? this.stockState,
       kitId: kitId ?? this.kitId,
+      variantId: variantId ?? this.variantId,
       notes: notes ?? this.notes,
     );
   }
@@ -2658,6 +3171,9 @@ class DecalSheetsCompanion extends UpdateCompanion<DecalSheet> {
     if (kitId.present) {
       map['kit_id'] = Variable<int>(kitId.value);
     }
+    if (variantId.present) {
+      map['variant_id'] = Variable<int>(variantId.value);
+    }
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
@@ -2675,6 +3191,7 @@ class DecalSheetsCompanion extends UpdateCompanion<DecalSheet> {
           ..write('subject: $subject, ')
           ..write('stockState: $stockState, ')
           ..write('kitId: $kitId, ')
+          ..write('variantId: $variantId, ')
           ..write('notes: $notes')
           ..write(')'))
         .toString();
@@ -11411,6 +11928,20 @@ class $DecalPlacementsTable extends DecalPlacements
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _variantIdMeta = const VerificationMeta(
+    'variantId',
+  );
+  @override
+  late final GeneratedColumn<int> variantId = GeneratedColumn<int>(
+    'variant_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES scheme_variants (id) ON DELETE CASCADE',
+    ),
+  );
   static const VerificationMeta _leftMeta = const VerificationMeta('left');
   @override
   late final GeneratedColumn<double> left = GeneratedColumn<double>(
@@ -11517,6 +12048,7 @@ class $DecalPlacementsTable extends DecalPlacements
     pageId,
     decalId,
     scheme,
+    variantId,
     left,
     top,
     width,
@@ -11578,6 +12110,12 @@ class $DecalPlacementsTable extends DecalPlacements
       context.handle(
         _schemeMeta,
         scheme.isAcceptableOrUnknown(data['scheme']!, _schemeMeta),
+      );
+    }
+    if (data.containsKey('variant_id')) {
+      context.handle(
+        _variantIdMeta,
+        variantId.isAcceptableOrUnknown(data['variant_id']!, _variantIdMeta),
       );
     }
     if (data.containsKey('left')) {
@@ -11669,6 +12207,10 @@ class $DecalPlacementsTable extends DecalPlacements
         DriftSqlType.string,
         data['${effectivePrefix}scheme'],
       ),
+      variantId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}variant_id'],
+      ),
       left: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}left'],
@@ -11739,6 +12281,10 @@ class DecalPlacement extends DataClass implements Insertable<DecalPlacement> {
   /// Scheme (A, B…); null for all schemes.
   final String? scheme;
 
+  /// The variant this decal was laid for (brick 9); null = the original, so
+  /// every variant of its scheme.
+  final int? variantId;
+
   /// Box of the printed marker, in fractions of the page.
   final double left;
   final double top;
@@ -11763,6 +12309,7 @@ class DecalPlacement extends DataClass implements Insertable<DecalPlacement> {
     required this.pageId,
     required this.decalId,
     this.scheme,
+    this.variantId,
     required this.left,
     required this.top,
     required this.width,
@@ -11783,6 +12330,9 @@ class DecalPlacement extends DataClass implements Insertable<DecalPlacement> {
     map['decal_id'] = Variable<int>(decalId);
     if (!nullToAbsent || scheme != null) {
       map['scheme'] = Variable<String>(scheme);
+    }
+    if (!nullToAbsent || variantId != null) {
+      map['variant_id'] = Variable<int>(variantId);
     }
     map['left'] = Variable<double>(left);
     map['top'] = Variable<double>(top);
@@ -11818,6 +12368,9 @@ class DecalPlacement extends DataClass implements Insertable<DecalPlacement> {
       scheme: scheme == null && nullToAbsent
           ? const Value.absent()
           : Value(scheme),
+      variantId: variantId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(variantId),
       left: Value(left),
       top: Value(top),
       width: Value(width),
@@ -11848,6 +12401,7 @@ class DecalPlacement extends DataClass implements Insertable<DecalPlacement> {
       pageId: serializer.fromJson<int>(json['pageId']),
       decalId: serializer.fromJson<int>(json['decalId']),
       scheme: serializer.fromJson<String?>(json['scheme']),
+      variantId: serializer.fromJson<int?>(json['variantId']),
       left: serializer.fromJson<double>(json['left']),
       top: serializer.fromJson<double>(json['top']),
       width: serializer.fromJson<double>(json['width']),
@@ -11873,6 +12427,7 @@ class DecalPlacement extends DataClass implements Insertable<DecalPlacement> {
       'pageId': serializer.toJson<int>(pageId),
       'decalId': serializer.toJson<int>(decalId),
       'scheme': serializer.toJson<String?>(scheme),
+      'variantId': serializer.toJson<int?>(variantId),
       'left': serializer.toJson<double>(left),
       'top': serializer.toJson<double>(top),
       'width': serializer.toJson<double>(width),
@@ -11896,6 +12451,7 @@ class DecalPlacement extends DataClass implements Insertable<DecalPlacement> {
     int? pageId,
     int? decalId,
     Value<String?> scheme = const Value.absent(),
+    Value<int?> variantId = const Value.absent(),
     double? left,
     double? top,
     double? width,
@@ -11912,6 +12468,7 @@ class DecalPlacement extends DataClass implements Insertable<DecalPlacement> {
     pageId: pageId ?? this.pageId,
     decalId: decalId ?? this.decalId,
     scheme: scheme.present ? scheme.value : this.scheme,
+    variantId: variantId.present ? variantId.value : this.variantId,
     left: left ?? this.left,
     top: top ?? this.top,
     width: width ?? this.width,
@@ -11934,6 +12491,7 @@ class DecalPlacement extends DataClass implements Insertable<DecalPlacement> {
       pageId: data.pageId.present ? data.pageId.value : this.pageId,
       decalId: data.decalId.present ? data.decalId.value : this.decalId,
       scheme: data.scheme.present ? data.scheme.value : this.scheme,
+      variantId: data.variantId.present ? data.variantId.value : this.variantId,
       left: data.left.present ? data.left.value : this.left,
       top: data.top.present ? data.top.value : this.top,
       width: data.width.present ? data.width.value : this.width,
@@ -11961,6 +12519,7 @@ class DecalPlacement extends DataClass implements Insertable<DecalPlacement> {
           ..write('pageId: $pageId, ')
           ..write('decalId: $decalId, ')
           ..write('scheme: $scheme, ')
+          ..write('variantId: $variantId, ')
           ..write('left: $left, ')
           ..write('top: $top, ')
           ..write('width: $width, ')
@@ -11982,6 +12541,7 @@ class DecalPlacement extends DataClass implements Insertable<DecalPlacement> {
     pageId,
     decalId,
     scheme,
+    variantId,
     left,
     top,
     width,
@@ -12002,6 +12562,7 @@ class DecalPlacement extends DataClass implements Insertable<DecalPlacement> {
           other.pageId == this.pageId &&
           other.decalId == this.decalId &&
           other.scheme == this.scheme &&
+          other.variantId == this.variantId &&
           other.left == this.left &&
           other.top == this.top &&
           other.width == this.width &&
@@ -12020,6 +12581,7 @@ class DecalPlacementsCompanion extends UpdateCompanion<DecalPlacement> {
   final Value<int> pageId;
   final Value<int> decalId;
   final Value<String?> scheme;
+  final Value<int?> variantId;
   final Value<double> left;
   final Value<double> top;
   final Value<double> width;
@@ -12036,6 +12598,7 @@ class DecalPlacementsCompanion extends UpdateCompanion<DecalPlacement> {
     this.pageId = const Value.absent(),
     this.decalId = const Value.absent(),
     this.scheme = const Value.absent(),
+    this.variantId = const Value.absent(),
     this.left = const Value.absent(),
     this.top = const Value.absent(),
     this.width = const Value.absent(),
@@ -12053,6 +12616,7 @@ class DecalPlacementsCompanion extends UpdateCompanion<DecalPlacement> {
     required int pageId,
     required int decalId,
     this.scheme = const Value.absent(),
+    this.variantId = const Value.absent(),
     required double left,
     required double top,
     required double width,
@@ -12077,6 +12641,7 @@ class DecalPlacementsCompanion extends UpdateCompanion<DecalPlacement> {
     Expression<int>? pageId,
     Expression<int>? decalId,
     Expression<String>? scheme,
+    Expression<int>? variantId,
     Expression<double>? left,
     Expression<double>? top,
     Expression<double>? width,
@@ -12094,6 +12659,7 @@ class DecalPlacementsCompanion extends UpdateCompanion<DecalPlacement> {
       if (pageId != null) 'page_id': pageId,
       if (decalId != null) 'decal_id': decalId,
       if (scheme != null) 'scheme': scheme,
+      if (variantId != null) 'variant_id': variantId,
       if (left != null) 'left': left,
       if (top != null) 'top': top,
       if (width != null) 'width': width,
@@ -12113,6 +12679,7 @@ class DecalPlacementsCompanion extends UpdateCompanion<DecalPlacement> {
     Value<int>? pageId,
     Value<int>? decalId,
     Value<String?>? scheme,
+    Value<int?>? variantId,
     Value<double>? left,
     Value<double>? top,
     Value<double>? width,
@@ -12130,6 +12697,7 @@ class DecalPlacementsCompanion extends UpdateCompanion<DecalPlacement> {
       pageId: pageId ?? this.pageId,
       decalId: decalId ?? this.decalId,
       scheme: scheme ?? this.scheme,
+      variantId: variantId ?? this.variantId,
       left: left ?? this.left,
       top: top ?? this.top,
       width: width ?? this.width,
@@ -12162,6 +12730,9 @@ class DecalPlacementsCompanion extends UpdateCompanion<DecalPlacement> {
     }
     if (scheme.present) {
       map['scheme'] = Variable<String>(scheme.value);
+    }
+    if (variantId.present) {
+      map['variant_id'] = Variable<int>(variantId.value);
     }
     if (left.present) {
       map['left'] = Variable<double>(left.value);
@@ -12208,6 +12779,7 @@ class DecalPlacementsCompanion extends UpdateCompanion<DecalPlacement> {
           ..write('pageId: $pageId, ')
           ..write('decalId: $decalId, ')
           ..write('scheme: $scheme, ')
+          ..write('variantId: $variantId, ')
           ..write('left: $left, ')
           ..write('top: $top, ')
           ..write('width: $width, ')
@@ -12490,6 +13062,2441 @@ class DecalPlacementColoursCompanion
   }
 }
 
+class $VariantColoursTable extends VariantColours
+    with TableInfo<$VariantColoursTable, VariantColour> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $VariantColoursTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _variantIdMeta = const VerificationMeta(
+    'variantId',
+  );
+  @override
+  late final GeneratedColumn<int> variantId = GeneratedColumn<int>(
+    'variant_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES scheme_variants (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _paintIdMeta = const VerificationMeta(
+    'paintId',
+  );
+  @override
+  late final GeneratedColumn<int> paintId = GeneratedColumn<int>(
+    'paint_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES paints (id)',
+    ),
+  );
+  static const VerificationMeta _manualCodeMeta = const VerificationMeta(
+    'manualCode',
+  );
+  @override
+  late final GeneratedColumn<String> manualCode = GeneratedColumn<String>(
+    'manual_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _potPaintIdMeta = const VerificationMeta(
+    'potPaintId',
+  );
+  @override
+  late final GeneratedColumn<int> potPaintId = GeneratedColumn<int>(
+    'pot_paint_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES paints (id)',
+    ),
+  );
+  static const VerificationMeta _fromSwatchIdMeta = const VerificationMeta(
+    'fromSwatchId',
+  );
+  @override
+  late final GeneratedColumn<int> fromSwatchId = GeneratedColumn<int>(
+    'from_swatch_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES palette_swatches (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _suffixMeta = const VerificationMeta('suffix');
+  @override
+  late final GeneratedColumn<String> suffix = GeneratedColumn<String>(
+    'suffix',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    variantId,
+    paintId,
+    manualCode,
+    potPaintId,
+    fromSwatchId,
+    suffix,
+    label,
+    sortOrder,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'variant_colours';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<VariantColour> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('variant_id')) {
+      context.handle(
+        _variantIdMeta,
+        variantId.isAcceptableOrUnknown(data['variant_id']!, _variantIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_variantIdMeta);
+    }
+    if (data.containsKey('paint_id')) {
+      context.handle(
+        _paintIdMeta,
+        paintId.isAcceptableOrUnknown(data['paint_id']!, _paintIdMeta),
+      );
+    }
+    if (data.containsKey('manual_code')) {
+      context.handle(
+        _manualCodeMeta,
+        manualCode.isAcceptableOrUnknown(data['manual_code']!, _manualCodeMeta),
+      );
+    }
+    if (data.containsKey('pot_paint_id')) {
+      context.handle(
+        _potPaintIdMeta,
+        potPaintId.isAcceptableOrUnknown(
+          data['pot_paint_id']!,
+          _potPaintIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('from_swatch_id')) {
+      context.handle(
+        _fromSwatchIdMeta,
+        fromSwatchId.isAcceptableOrUnknown(
+          data['from_swatch_id']!,
+          _fromSwatchIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('suffix')) {
+      context.handle(
+        _suffixMeta,
+        suffix.isAcceptableOrUnknown(data['suffix']!, _suffixMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_suffixMeta);
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  VariantColour map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return VariantColour(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      variantId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}variant_id'],
+      )!,
+      paintId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}paint_id'],
+      ),
+      manualCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}manual_code'],
+      ),
+      potPaintId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pot_paint_id'],
+      ),
+      fromSwatchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}from_swatch_id'],
+      ),
+      suffix: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}suffix'],
+      )!,
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      ),
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+    );
+  }
+
+  @override
+  $VariantColoursTable createAlias(String alias) {
+    return $VariantColoursTable(attachedDatabase, alias);
+  }
+}
+
+class VariantColour extends DataClass implements Insertable<VariantColour> {
+  final int id;
+  final int variantId;
+
+  /// Paint asked for; null for a code outside the catalogue or a mix.
+  final int? paintId;
+
+  /// Code as shown: the paint's, or the one typed.
+  final String? manualCode;
+
+  /// Pot Eric chose; null to follow the automatic proposal.
+  final int? potPaintId;
+
+  /// Original colour it comes from (5 gives 5a); null for one added by a
+  /// touch-up (V1).
+  final int? fromSwatchId;
+
+  /// "a", "b"… after the original's number, or the number after "V".
+  final String suffix;
+  final String? label;
+  final int sortOrder;
+  const VariantColour({
+    required this.id,
+    required this.variantId,
+    this.paintId,
+    this.manualCode,
+    this.potPaintId,
+    this.fromSwatchId,
+    required this.suffix,
+    this.label,
+    required this.sortOrder,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['variant_id'] = Variable<int>(variantId);
+    if (!nullToAbsent || paintId != null) {
+      map['paint_id'] = Variable<int>(paintId);
+    }
+    if (!nullToAbsent || manualCode != null) {
+      map['manual_code'] = Variable<String>(manualCode);
+    }
+    if (!nullToAbsent || potPaintId != null) {
+      map['pot_paint_id'] = Variable<int>(potPaintId);
+    }
+    if (!nullToAbsent || fromSwatchId != null) {
+      map['from_swatch_id'] = Variable<int>(fromSwatchId);
+    }
+    map['suffix'] = Variable<String>(suffix);
+    if (!nullToAbsent || label != null) {
+      map['label'] = Variable<String>(label);
+    }
+    map['sort_order'] = Variable<int>(sortOrder);
+    return map;
+  }
+
+  VariantColoursCompanion toCompanion(bool nullToAbsent) {
+    return VariantColoursCompanion(
+      id: Value(id),
+      variantId: Value(variantId),
+      paintId: paintId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paintId),
+      manualCode: manualCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(manualCode),
+      potPaintId: potPaintId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(potPaintId),
+      fromSwatchId: fromSwatchId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fromSwatchId),
+      suffix: Value(suffix),
+      label: label == null && nullToAbsent
+          ? const Value.absent()
+          : Value(label),
+      sortOrder: Value(sortOrder),
+    );
+  }
+
+  factory VariantColour.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return VariantColour(
+      id: serializer.fromJson<int>(json['id']),
+      variantId: serializer.fromJson<int>(json['variantId']),
+      paintId: serializer.fromJson<int?>(json['paintId']),
+      manualCode: serializer.fromJson<String?>(json['manualCode']),
+      potPaintId: serializer.fromJson<int?>(json['potPaintId']),
+      fromSwatchId: serializer.fromJson<int?>(json['fromSwatchId']),
+      suffix: serializer.fromJson<String>(json['suffix']),
+      label: serializer.fromJson<String?>(json['label']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'variantId': serializer.toJson<int>(variantId),
+      'paintId': serializer.toJson<int?>(paintId),
+      'manualCode': serializer.toJson<String?>(manualCode),
+      'potPaintId': serializer.toJson<int?>(potPaintId),
+      'fromSwatchId': serializer.toJson<int?>(fromSwatchId),
+      'suffix': serializer.toJson<String>(suffix),
+      'label': serializer.toJson<String?>(label),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+    };
+  }
+
+  VariantColour copyWith({
+    int? id,
+    int? variantId,
+    Value<int?> paintId = const Value.absent(),
+    Value<String?> manualCode = const Value.absent(),
+    Value<int?> potPaintId = const Value.absent(),
+    Value<int?> fromSwatchId = const Value.absent(),
+    String? suffix,
+    Value<String?> label = const Value.absent(),
+    int? sortOrder,
+  }) => VariantColour(
+    id: id ?? this.id,
+    variantId: variantId ?? this.variantId,
+    paintId: paintId.present ? paintId.value : this.paintId,
+    manualCode: manualCode.present ? manualCode.value : this.manualCode,
+    potPaintId: potPaintId.present ? potPaintId.value : this.potPaintId,
+    fromSwatchId: fromSwatchId.present ? fromSwatchId.value : this.fromSwatchId,
+    suffix: suffix ?? this.suffix,
+    label: label.present ? label.value : this.label,
+    sortOrder: sortOrder ?? this.sortOrder,
+  );
+  VariantColour copyWithCompanion(VariantColoursCompanion data) {
+    return VariantColour(
+      id: data.id.present ? data.id.value : this.id,
+      variantId: data.variantId.present ? data.variantId.value : this.variantId,
+      paintId: data.paintId.present ? data.paintId.value : this.paintId,
+      manualCode: data.manualCode.present
+          ? data.manualCode.value
+          : this.manualCode,
+      potPaintId: data.potPaintId.present
+          ? data.potPaintId.value
+          : this.potPaintId,
+      fromSwatchId: data.fromSwatchId.present
+          ? data.fromSwatchId.value
+          : this.fromSwatchId,
+      suffix: data.suffix.present ? data.suffix.value : this.suffix,
+      label: data.label.present ? data.label.value : this.label,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VariantColour(')
+          ..write('id: $id, ')
+          ..write('variantId: $variantId, ')
+          ..write('paintId: $paintId, ')
+          ..write('manualCode: $manualCode, ')
+          ..write('potPaintId: $potPaintId, ')
+          ..write('fromSwatchId: $fromSwatchId, ')
+          ..write('suffix: $suffix, ')
+          ..write('label: $label, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    variantId,
+    paintId,
+    manualCode,
+    potPaintId,
+    fromSwatchId,
+    suffix,
+    label,
+    sortOrder,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is VariantColour &&
+          other.id == this.id &&
+          other.variantId == this.variantId &&
+          other.paintId == this.paintId &&
+          other.manualCode == this.manualCode &&
+          other.potPaintId == this.potPaintId &&
+          other.fromSwatchId == this.fromSwatchId &&
+          other.suffix == this.suffix &&
+          other.label == this.label &&
+          other.sortOrder == this.sortOrder);
+}
+
+class VariantColoursCompanion extends UpdateCompanion<VariantColour> {
+  final Value<int> id;
+  final Value<int> variantId;
+  final Value<int?> paintId;
+  final Value<String?> manualCode;
+  final Value<int?> potPaintId;
+  final Value<int?> fromSwatchId;
+  final Value<String> suffix;
+  final Value<String?> label;
+  final Value<int> sortOrder;
+  const VariantColoursCompanion({
+    this.id = const Value.absent(),
+    this.variantId = const Value.absent(),
+    this.paintId = const Value.absent(),
+    this.manualCode = const Value.absent(),
+    this.potPaintId = const Value.absent(),
+    this.fromSwatchId = const Value.absent(),
+    this.suffix = const Value.absent(),
+    this.label = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+  });
+  VariantColoursCompanion.insert({
+    this.id = const Value.absent(),
+    required int variantId,
+    this.paintId = const Value.absent(),
+    this.manualCode = const Value.absent(),
+    this.potPaintId = const Value.absent(),
+    this.fromSwatchId = const Value.absent(),
+    required String suffix,
+    this.label = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+  }) : variantId = Value(variantId),
+       suffix = Value(suffix);
+  static Insertable<VariantColour> custom({
+    Expression<int>? id,
+    Expression<int>? variantId,
+    Expression<int>? paintId,
+    Expression<String>? manualCode,
+    Expression<int>? potPaintId,
+    Expression<int>? fromSwatchId,
+    Expression<String>? suffix,
+    Expression<String>? label,
+    Expression<int>? sortOrder,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (variantId != null) 'variant_id': variantId,
+      if (paintId != null) 'paint_id': paintId,
+      if (manualCode != null) 'manual_code': manualCode,
+      if (potPaintId != null) 'pot_paint_id': potPaintId,
+      if (fromSwatchId != null) 'from_swatch_id': fromSwatchId,
+      if (suffix != null) 'suffix': suffix,
+      if (label != null) 'label': label,
+      if (sortOrder != null) 'sort_order': sortOrder,
+    });
+  }
+
+  VariantColoursCompanion copyWith({
+    Value<int>? id,
+    Value<int>? variantId,
+    Value<int?>? paintId,
+    Value<String?>? manualCode,
+    Value<int?>? potPaintId,
+    Value<int?>? fromSwatchId,
+    Value<String>? suffix,
+    Value<String?>? label,
+    Value<int>? sortOrder,
+  }) {
+    return VariantColoursCompanion(
+      id: id ?? this.id,
+      variantId: variantId ?? this.variantId,
+      paintId: paintId ?? this.paintId,
+      manualCode: manualCode ?? this.manualCode,
+      potPaintId: potPaintId ?? this.potPaintId,
+      fromSwatchId: fromSwatchId ?? this.fromSwatchId,
+      suffix: suffix ?? this.suffix,
+      label: label ?? this.label,
+      sortOrder: sortOrder ?? this.sortOrder,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (variantId.present) {
+      map['variant_id'] = Variable<int>(variantId.value);
+    }
+    if (paintId.present) {
+      map['paint_id'] = Variable<int>(paintId.value);
+    }
+    if (manualCode.present) {
+      map['manual_code'] = Variable<String>(manualCode.value);
+    }
+    if (potPaintId.present) {
+      map['pot_paint_id'] = Variable<int>(potPaintId.value);
+    }
+    if (fromSwatchId.present) {
+      map['from_swatch_id'] = Variable<int>(fromSwatchId.value);
+    }
+    if (suffix.present) {
+      map['suffix'] = Variable<String>(suffix.value);
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VariantColoursCompanion(')
+          ..write('id: $id, ')
+          ..write('variantId: $variantId, ')
+          ..write('paintId: $paintId, ')
+          ..write('manualCode: $manualCode, ')
+          ..write('potPaintId: $potPaintId, ')
+          ..write('fromSwatchId: $fromSwatchId, ')
+          ..write('suffix: $suffix, ')
+          ..write('label: $label, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $VariantSwatchTargetsTable extends VariantSwatchTargets
+    with TableInfo<$VariantSwatchTargetsTable, VariantSwatchTarget> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $VariantSwatchTargetsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _variantIdMeta = const VerificationMeta(
+    'variantId',
+  );
+  @override
+  late final GeneratedColumn<int> variantId = GeneratedColumn<int>(
+    'variant_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES scheme_variants (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _swatchIdMeta = const VerificationMeta(
+    'swatchId',
+  );
+  @override
+  late final GeneratedColumn<int> swatchId = GeneratedColumn<int>(
+    'swatch_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES palette_swatches (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _targetColourIdMeta = const VerificationMeta(
+    'targetColourId',
+  );
+  @override
+  late final GeneratedColumn<int> targetColourId = GeneratedColumn<int>(
+    'target_colour_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES variant_colours (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _targetSwatchIdMeta = const VerificationMeta(
+    'targetSwatchId',
+  );
+  @override
+  late final GeneratedColumn<int> targetSwatchId = GeneratedColumn<int>(
+    'target_swatch_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES palette_swatches (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    variantId,
+    swatchId,
+    sortOrder,
+    targetColourId,
+    targetSwatchId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'variant_swatch_targets';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<VariantSwatchTarget> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('variant_id')) {
+      context.handle(
+        _variantIdMeta,
+        variantId.isAcceptableOrUnknown(data['variant_id']!, _variantIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_variantIdMeta);
+    }
+    if (data.containsKey('swatch_id')) {
+      context.handle(
+        _swatchIdMeta,
+        swatchId.isAcceptableOrUnknown(data['swatch_id']!, _swatchIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_swatchIdMeta);
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    if (data.containsKey('target_colour_id')) {
+      context.handle(
+        _targetColourIdMeta,
+        targetColourId.isAcceptableOrUnknown(
+          data['target_colour_id']!,
+          _targetColourIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('target_swatch_id')) {
+      context.handle(
+        _targetSwatchIdMeta,
+        targetSwatchId.isAcceptableOrUnknown(
+          data['target_swatch_id']!,
+          _targetSwatchIdMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  VariantSwatchTarget map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return VariantSwatchTarget(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      variantId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}variant_id'],
+      )!,
+      swatchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}swatch_id'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      targetColourId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}target_colour_id'],
+      ),
+      targetSwatchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}target_swatch_id'],
+      ),
+    );
+  }
+
+  @override
+  $VariantSwatchTargetsTable createAlias(String alias) {
+    return $VariantSwatchTargetsTable(attachedDatabase, alias);
+  }
+}
+
+class VariantSwatchTarget extends DataClass
+    implements Insertable<VariantSwatchTarget> {
+  final int id;
+  final int variantId;
+  final int swatchId;
+  final int sortOrder;
+  final int? targetColourId;
+  final int? targetSwatchId;
+  const VariantSwatchTarget({
+    required this.id,
+    required this.variantId,
+    required this.swatchId,
+    required this.sortOrder,
+    this.targetColourId,
+    this.targetSwatchId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['variant_id'] = Variable<int>(variantId);
+    map['swatch_id'] = Variable<int>(swatchId);
+    map['sort_order'] = Variable<int>(sortOrder);
+    if (!nullToAbsent || targetColourId != null) {
+      map['target_colour_id'] = Variable<int>(targetColourId);
+    }
+    if (!nullToAbsent || targetSwatchId != null) {
+      map['target_swatch_id'] = Variable<int>(targetSwatchId);
+    }
+    return map;
+  }
+
+  VariantSwatchTargetsCompanion toCompanion(bool nullToAbsent) {
+    return VariantSwatchTargetsCompanion(
+      id: Value(id),
+      variantId: Value(variantId),
+      swatchId: Value(swatchId),
+      sortOrder: Value(sortOrder),
+      targetColourId: targetColourId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(targetColourId),
+      targetSwatchId: targetSwatchId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(targetSwatchId),
+    );
+  }
+
+  factory VariantSwatchTarget.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return VariantSwatchTarget(
+      id: serializer.fromJson<int>(json['id']),
+      variantId: serializer.fromJson<int>(json['variantId']),
+      swatchId: serializer.fromJson<int>(json['swatchId']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      targetColourId: serializer.fromJson<int?>(json['targetColourId']),
+      targetSwatchId: serializer.fromJson<int?>(json['targetSwatchId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'variantId': serializer.toJson<int>(variantId),
+      'swatchId': serializer.toJson<int>(swatchId),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'targetColourId': serializer.toJson<int?>(targetColourId),
+      'targetSwatchId': serializer.toJson<int?>(targetSwatchId),
+    };
+  }
+
+  VariantSwatchTarget copyWith({
+    int? id,
+    int? variantId,
+    int? swatchId,
+    int? sortOrder,
+    Value<int?> targetColourId = const Value.absent(),
+    Value<int?> targetSwatchId = const Value.absent(),
+  }) => VariantSwatchTarget(
+    id: id ?? this.id,
+    variantId: variantId ?? this.variantId,
+    swatchId: swatchId ?? this.swatchId,
+    sortOrder: sortOrder ?? this.sortOrder,
+    targetColourId: targetColourId.present
+        ? targetColourId.value
+        : this.targetColourId,
+    targetSwatchId: targetSwatchId.present
+        ? targetSwatchId.value
+        : this.targetSwatchId,
+  );
+  VariantSwatchTarget copyWithCompanion(VariantSwatchTargetsCompanion data) {
+    return VariantSwatchTarget(
+      id: data.id.present ? data.id.value : this.id,
+      variantId: data.variantId.present ? data.variantId.value : this.variantId,
+      swatchId: data.swatchId.present ? data.swatchId.value : this.swatchId,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      targetColourId: data.targetColourId.present
+          ? data.targetColourId.value
+          : this.targetColourId,
+      targetSwatchId: data.targetSwatchId.present
+          ? data.targetSwatchId.value
+          : this.targetSwatchId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VariantSwatchTarget(')
+          ..write('id: $id, ')
+          ..write('variantId: $variantId, ')
+          ..write('swatchId: $swatchId, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('targetColourId: $targetColourId, ')
+          ..write('targetSwatchId: $targetSwatchId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    variantId,
+    swatchId,
+    sortOrder,
+    targetColourId,
+    targetSwatchId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is VariantSwatchTarget &&
+          other.id == this.id &&
+          other.variantId == this.variantId &&
+          other.swatchId == this.swatchId &&
+          other.sortOrder == this.sortOrder &&
+          other.targetColourId == this.targetColourId &&
+          other.targetSwatchId == this.targetSwatchId);
+}
+
+class VariantSwatchTargetsCompanion
+    extends UpdateCompanion<VariantSwatchTarget> {
+  final Value<int> id;
+  final Value<int> variantId;
+  final Value<int> swatchId;
+  final Value<int> sortOrder;
+  final Value<int?> targetColourId;
+  final Value<int?> targetSwatchId;
+  const VariantSwatchTargetsCompanion({
+    this.id = const Value.absent(),
+    this.variantId = const Value.absent(),
+    this.swatchId = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.targetColourId = const Value.absent(),
+    this.targetSwatchId = const Value.absent(),
+  });
+  VariantSwatchTargetsCompanion.insert({
+    this.id = const Value.absent(),
+    required int variantId,
+    required int swatchId,
+    this.sortOrder = const Value.absent(),
+    this.targetColourId = const Value.absent(),
+    this.targetSwatchId = const Value.absent(),
+  }) : variantId = Value(variantId),
+       swatchId = Value(swatchId);
+  static Insertable<VariantSwatchTarget> custom({
+    Expression<int>? id,
+    Expression<int>? variantId,
+    Expression<int>? swatchId,
+    Expression<int>? sortOrder,
+    Expression<int>? targetColourId,
+    Expression<int>? targetSwatchId,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (variantId != null) 'variant_id': variantId,
+      if (swatchId != null) 'swatch_id': swatchId,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (targetColourId != null) 'target_colour_id': targetColourId,
+      if (targetSwatchId != null) 'target_swatch_id': targetSwatchId,
+    });
+  }
+
+  VariantSwatchTargetsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? variantId,
+    Value<int>? swatchId,
+    Value<int>? sortOrder,
+    Value<int?>? targetColourId,
+    Value<int?>? targetSwatchId,
+  }) {
+    return VariantSwatchTargetsCompanion(
+      id: id ?? this.id,
+      variantId: variantId ?? this.variantId,
+      swatchId: swatchId ?? this.swatchId,
+      sortOrder: sortOrder ?? this.sortOrder,
+      targetColourId: targetColourId ?? this.targetColourId,
+      targetSwatchId: targetSwatchId ?? this.targetSwatchId,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (variantId.present) {
+      map['variant_id'] = Variable<int>(variantId.value);
+    }
+    if (swatchId.present) {
+      map['swatch_id'] = Variable<int>(swatchId.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (targetColourId.present) {
+      map['target_colour_id'] = Variable<int>(targetColourId.value);
+    }
+    if (targetSwatchId.present) {
+      map['target_swatch_id'] = Variable<int>(targetSwatchId.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VariantSwatchTargetsCompanion(')
+          ..write('id: $id, ')
+          ..write('variantId: $variantId, ')
+          ..write('swatchId: $swatchId, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('targetColourId: $targetColourId, ')
+          ..write('targetSwatchId: $targetSwatchId')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $VariantPlacementsTable extends VariantPlacements
+    with TableInfo<$VariantPlacementsTable, VariantPlacement> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $VariantPlacementsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _variantIdMeta = const VerificationMeta(
+    'variantId',
+  );
+  @override
+  late final GeneratedColumn<int> variantId = GeneratedColumn<int>(
+    'variant_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES scheme_variants (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _placementIdMeta = const VerificationMeta(
+    'placementId',
+  );
+  @override
+  late final GeneratedColumn<int> placementId = GeneratedColumn<int>(
+    'placement_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES placements (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<VariantPlacementOrigin, String>
+  origin =
+      GeneratedColumn<String>(
+        'origin',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<VariantPlacementOrigin>(
+        $VariantPlacementsTable.$converterorigin,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [id, variantId, placementId, origin];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'variant_placements';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<VariantPlacement> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('variant_id')) {
+      context.handle(
+        _variantIdMeta,
+        variantId.isAcceptableOrUnknown(data['variant_id']!, _variantIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_variantIdMeta);
+    }
+    if (data.containsKey('placement_id')) {
+      context.handle(
+        _placementIdMeta,
+        placementId.isAcceptableOrUnknown(
+          data['placement_id']!,
+          _placementIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_placementIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {variantId, placementId},
+  ];
+  @override
+  VariantPlacement map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return VariantPlacement(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      variantId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}variant_id'],
+      )!,
+      placementId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}placement_id'],
+      )!,
+      origin: $VariantPlacementsTable.$converterorigin.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}origin'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $VariantPlacementsTable createAlias(String alias) {
+    return $VariantPlacementsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<VariantPlacementOrigin, String, String>
+  $converterorigin = const EnumNameConverter<VariantPlacementOrigin>(
+    VariantPlacementOrigin.values,
+  );
+}
+
+class VariantPlacement extends DataClass
+    implements Insertable<VariantPlacement> {
+  final int id;
+  final int variantId;
+  final int placementId;
+  final VariantPlacementOrigin origin;
+  const VariantPlacement({
+    required this.id,
+    required this.variantId,
+    required this.placementId,
+    required this.origin,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['variant_id'] = Variable<int>(variantId);
+    map['placement_id'] = Variable<int>(placementId);
+    {
+      map['origin'] = Variable<String>(
+        $VariantPlacementsTable.$converterorigin.toSql(origin),
+      );
+    }
+    return map;
+  }
+
+  VariantPlacementsCompanion toCompanion(bool nullToAbsent) {
+    return VariantPlacementsCompanion(
+      id: Value(id),
+      variantId: Value(variantId),
+      placementId: Value(placementId),
+      origin: Value(origin),
+    );
+  }
+
+  factory VariantPlacement.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return VariantPlacement(
+      id: serializer.fromJson<int>(json['id']),
+      variantId: serializer.fromJson<int>(json['variantId']),
+      placementId: serializer.fromJson<int>(json['placementId']),
+      origin: $VariantPlacementsTable.$converterorigin.fromJson(
+        serializer.fromJson<String>(json['origin']),
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'variantId': serializer.toJson<int>(variantId),
+      'placementId': serializer.toJson<int>(placementId),
+      'origin': serializer.toJson<String>(
+        $VariantPlacementsTable.$converterorigin.toJson(origin),
+      ),
+    };
+  }
+
+  VariantPlacement copyWith({
+    int? id,
+    int? variantId,
+    int? placementId,
+    VariantPlacementOrigin? origin,
+  }) => VariantPlacement(
+    id: id ?? this.id,
+    variantId: variantId ?? this.variantId,
+    placementId: placementId ?? this.placementId,
+    origin: origin ?? this.origin,
+  );
+  VariantPlacement copyWithCompanion(VariantPlacementsCompanion data) {
+    return VariantPlacement(
+      id: data.id.present ? data.id.value : this.id,
+      variantId: data.variantId.present ? data.variantId.value : this.variantId,
+      placementId: data.placementId.present
+          ? data.placementId.value
+          : this.placementId,
+      origin: data.origin.present ? data.origin.value : this.origin,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VariantPlacement(')
+          ..write('id: $id, ')
+          ..write('variantId: $variantId, ')
+          ..write('placementId: $placementId, ')
+          ..write('origin: $origin')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, variantId, placementId, origin);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is VariantPlacement &&
+          other.id == this.id &&
+          other.variantId == this.variantId &&
+          other.placementId == this.placementId &&
+          other.origin == this.origin);
+}
+
+class VariantPlacementsCompanion extends UpdateCompanion<VariantPlacement> {
+  final Value<int> id;
+  final Value<int> variantId;
+  final Value<int> placementId;
+  final Value<VariantPlacementOrigin> origin;
+  const VariantPlacementsCompanion({
+    this.id = const Value.absent(),
+    this.variantId = const Value.absent(),
+    this.placementId = const Value.absent(),
+    this.origin = const Value.absent(),
+  });
+  VariantPlacementsCompanion.insert({
+    this.id = const Value.absent(),
+    required int variantId,
+    required int placementId,
+    required VariantPlacementOrigin origin,
+  }) : variantId = Value(variantId),
+       placementId = Value(placementId),
+       origin = Value(origin);
+  static Insertable<VariantPlacement> custom({
+    Expression<int>? id,
+    Expression<int>? variantId,
+    Expression<int>? placementId,
+    Expression<String>? origin,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (variantId != null) 'variant_id': variantId,
+      if (placementId != null) 'placement_id': placementId,
+      if (origin != null) 'origin': origin,
+    });
+  }
+
+  VariantPlacementsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? variantId,
+    Value<int>? placementId,
+    Value<VariantPlacementOrigin>? origin,
+  }) {
+    return VariantPlacementsCompanion(
+      id: id ?? this.id,
+      variantId: variantId ?? this.variantId,
+      placementId: placementId ?? this.placementId,
+      origin: origin ?? this.origin,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (variantId.present) {
+      map['variant_id'] = Variable<int>(variantId.value);
+    }
+    if (placementId.present) {
+      map['placement_id'] = Variable<int>(placementId.value);
+    }
+    if (origin.present) {
+      map['origin'] = Variable<String>(
+        $VariantPlacementsTable.$converterorigin.toSql(origin.value),
+      );
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VariantPlacementsCompanion(')
+          ..write('id: $id, ')
+          ..write('variantId: $variantId, ')
+          ..write('placementId: $placementId, ')
+          ..write('origin: $origin')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $VariantPlacementColoursTable extends VariantPlacementColours
+    with TableInfo<$VariantPlacementColoursTable, VariantPlacementColour> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $VariantPlacementColoursTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _variantPlacementIdMeta =
+      const VerificationMeta('variantPlacementId');
+  @override
+  late final GeneratedColumn<int> variantPlacementId = GeneratedColumn<int>(
+    'variant_placement_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES variant_placements (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _colourIdMeta = const VerificationMeta(
+    'colourId',
+  );
+  @override
+  late final GeneratedColumn<int> colourId = GeneratedColumn<int>(
+    'colour_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES variant_colours (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _swatchIdMeta = const VerificationMeta(
+    'swatchId',
+  );
+  @override
+  late final GeneratedColumn<int> swatchId = GeneratedColumn<int>(
+    'swatch_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES palette_swatches (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _isPaintedMeta = const VerificationMeta(
+    'isPainted',
+  );
+  @override
+  late final GeneratedColumn<bool> isPainted = GeneratedColumn<bool>(
+    'is_painted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_painted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _paintAfterStepIdMeta = const VerificationMeta(
+    'paintAfterStepId',
+  );
+  @override
+  late final GeneratedColumn<int> paintAfterStepId = GeneratedColumn<int>(
+    'paint_after_step_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    variantPlacementId,
+    colourId,
+    swatchId,
+    isPainted,
+    paintAfterStepId,
+    sortOrder,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'variant_placement_colours';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<VariantPlacementColour> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('variant_placement_id')) {
+      context.handle(
+        _variantPlacementIdMeta,
+        variantPlacementId.isAcceptableOrUnknown(
+          data['variant_placement_id']!,
+          _variantPlacementIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_variantPlacementIdMeta);
+    }
+    if (data.containsKey('colour_id')) {
+      context.handle(
+        _colourIdMeta,
+        colourId.isAcceptableOrUnknown(data['colour_id']!, _colourIdMeta),
+      );
+    }
+    if (data.containsKey('swatch_id')) {
+      context.handle(
+        _swatchIdMeta,
+        swatchId.isAcceptableOrUnknown(data['swatch_id']!, _swatchIdMeta),
+      );
+    }
+    if (data.containsKey('is_painted')) {
+      context.handle(
+        _isPaintedMeta,
+        isPainted.isAcceptableOrUnknown(data['is_painted']!, _isPaintedMeta),
+      );
+    }
+    if (data.containsKey('paint_after_step_id')) {
+      context.handle(
+        _paintAfterStepIdMeta,
+        paintAfterStepId.isAcceptableOrUnknown(
+          data['paint_after_step_id']!,
+          _paintAfterStepIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  VariantPlacementColour map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return VariantPlacementColour(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      variantPlacementId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}variant_placement_id'],
+      )!,
+      colourId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}colour_id'],
+      ),
+      swatchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}swatch_id'],
+      ),
+      isPainted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_painted'],
+      )!,
+      paintAfterStepId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}paint_after_step_id'],
+      ),
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+    );
+  }
+
+  @override
+  $VariantPlacementColoursTable createAlias(String alias) {
+    return $VariantPlacementColoursTable(attachedDatabase, alias);
+  }
+}
+
+class VariantPlacementColour extends DataClass
+    implements Insertable<VariantPlacementColour> {
+  final int id;
+  final int variantPlacementId;
+  final int? colourId;
+  final int? swatchId;
+  final bool isPainted;
+
+  /// When to paint, as [PlacementColours.paintAfterStepId].
+  final int? paintAfterStepId;
+  final int sortOrder;
+  const VariantPlacementColour({
+    required this.id,
+    required this.variantPlacementId,
+    this.colourId,
+    this.swatchId,
+    required this.isPainted,
+    this.paintAfterStepId,
+    required this.sortOrder,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['variant_placement_id'] = Variable<int>(variantPlacementId);
+    if (!nullToAbsent || colourId != null) {
+      map['colour_id'] = Variable<int>(colourId);
+    }
+    if (!nullToAbsent || swatchId != null) {
+      map['swatch_id'] = Variable<int>(swatchId);
+    }
+    map['is_painted'] = Variable<bool>(isPainted);
+    if (!nullToAbsent || paintAfterStepId != null) {
+      map['paint_after_step_id'] = Variable<int>(paintAfterStepId);
+    }
+    map['sort_order'] = Variable<int>(sortOrder);
+    return map;
+  }
+
+  VariantPlacementColoursCompanion toCompanion(bool nullToAbsent) {
+    return VariantPlacementColoursCompanion(
+      id: Value(id),
+      variantPlacementId: Value(variantPlacementId),
+      colourId: colourId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(colourId),
+      swatchId: swatchId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(swatchId),
+      isPainted: Value(isPainted),
+      paintAfterStepId: paintAfterStepId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paintAfterStepId),
+      sortOrder: Value(sortOrder),
+    );
+  }
+
+  factory VariantPlacementColour.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return VariantPlacementColour(
+      id: serializer.fromJson<int>(json['id']),
+      variantPlacementId: serializer.fromJson<int>(json['variantPlacementId']),
+      colourId: serializer.fromJson<int?>(json['colourId']),
+      swatchId: serializer.fromJson<int?>(json['swatchId']),
+      isPainted: serializer.fromJson<bool>(json['isPainted']),
+      paintAfterStepId: serializer.fromJson<int?>(json['paintAfterStepId']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'variantPlacementId': serializer.toJson<int>(variantPlacementId),
+      'colourId': serializer.toJson<int?>(colourId),
+      'swatchId': serializer.toJson<int?>(swatchId),
+      'isPainted': serializer.toJson<bool>(isPainted),
+      'paintAfterStepId': serializer.toJson<int?>(paintAfterStepId),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+    };
+  }
+
+  VariantPlacementColour copyWith({
+    int? id,
+    int? variantPlacementId,
+    Value<int?> colourId = const Value.absent(),
+    Value<int?> swatchId = const Value.absent(),
+    bool? isPainted,
+    Value<int?> paintAfterStepId = const Value.absent(),
+    int? sortOrder,
+  }) => VariantPlacementColour(
+    id: id ?? this.id,
+    variantPlacementId: variantPlacementId ?? this.variantPlacementId,
+    colourId: colourId.present ? colourId.value : this.colourId,
+    swatchId: swatchId.present ? swatchId.value : this.swatchId,
+    isPainted: isPainted ?? this.isPainted,
+    paintAfterStepId: paintAfterStepId.present
+        ? paintAfterStepId.value
+        : this.paintAfterStepId,
+    sortOrder: sortOrder ?? this.sortOrder,
+  );
+  VariantPlacementColour copyWithCompanion(
+    VariantPlacementColoursCompanion data,
+  ) {
+    return VariantPlacementColour(
+      id: data.id.present ? data.id.value : this.id,
+      variantPlacementId: data.variantPlacementId.present
+          ? data.variantPlacementId.value
+          : this.variantPlacementId,
+      colourId: data.colourId.present ? data.colourId.value : this.colourId,
+      swatchId: data.swatchId.present ? data.swatchId.value : this.swatchId,
+      isPainted: data.isPainted.present ? data.isPainted.value : this.isPainted,
+      paintAfterStepId: data.paintAfterStepId.present
+          ? data.paintAfterStepId.value
+          : this.paintAfterStepId,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VariantPlacementColour(')
+          ..write('id: $id, ')
+          ..write('variantPlacementId: $variantPlacementId, ')
+          ..write('colourId: $colourId, ')
+          ..write('swatchId: $swatchId, ')
+          ..write('isPainted: $isPainted, ')
+          ..write('paintAfterStepId: $paintAfterStepId, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    variantPlacementId,
+    colourId,
+    swatchId,
+    isPainted,
+    paintAfterStepId,
+    sortOrder,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is VariantPlacementColour &&
+          other.id == this.id &&
+          other.variantPlacementId == this.variantPlacementId &&
+          other.colourId == this.colourId &&
+          other.swatchId == this.swatchId &&
+          other.isPainted == this.isPainted &&
+          other.paintAfterStepId == this.paintAfterStepId &&
+          other.sortOrder == this.sortOrder);
+}
+
+class VariantPlacementColoursCompanion
+    extends UpdateCompanion<VariantPlacementColour> {
+  final Value<int> id;
+  final Value<int> variantPlacementId;
+  final Value<int?> colourId;
+  final Value<int?> swatchId;
+  final Value<bool> isPainted;
+  final Value<int?> paintAfterStepId;
+  final Value<int> sortOrder;
+  const VariantPlacementColoursCompanion({
+    this.id = const Value.absent(),
+    this.variantPlacementId = const Value.absent(),
+    this.colourId = const Value.absent(),
+    this.swatchId = const Value.absent(),
+    this.isPainted = const Value.absent(),
+    this.paintAfterStepId = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+  });
+  VariantPlacementColoursCompanion.insert({
+    this.id = const Value.absent(),
+    required int variantPlacementId,
+    this.colourId = const Value.absent(),
+    this.swatchId = const Value.absent(),
+    this.isPainted = const Value.absent(),
+    this.paintAfterStepId = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+  }) : variantPlacementId = Value(variantPlacementId);
+  static Insertable<VariantPlacementColour> custom({
+    Expression<int>? id,
+    Expression<int>? variantPlacementId,
+    Expression<int>? colourId,
+    Expression<int>? swatchId,
+    Expression<bool>? isPainted,
+    Expression<int>? paintAfterStepId,
+    Expression<int>? sortOrder,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (variantPlacementId != null)
+        'variant_placement_id': variantPlacementId,
+      if (colourId != null) 'colour_id': colourId,
+      if (swatchId != null) 'swatch_id': swatchId,
+      if (isPainted != null) 'is_painted': isPainted,
+      if (paintAfterStepId != null) 'paint_after_step_id': paintAfterStepId,
+      if (sortOrder != null) 'sort_order': sortOrder,
+    });
+  }
+
+  VariantPlacementColoursCompanion copyWith({
+    Value<int>? id,
+    Value<int>? variantPlacementId,
+    Value<int?>? colourId,
+    Value<int?>? swatchId,
+    Value<bool>? isPainted,
+    Value<int?>? paintAfterStepId,
+    Value<int>? sortOrder,
+  }) {
+    return VariantPlacementColoursCompanion(
+      id: id ?? this.id,
+      variantPlacementId: variantPlacementId ?? this.variantPlacementId,
+      colourId: colourId ?? this.colourId,
+      swatchId: swatchId ?? this.swatchId,
+      isPainted: isPainted ?? this.isPainted,
+      paintAfterStepId: paintAfterStepId ?? this.paintAfterStepId,
+      sortOrder: sortOrder ?? this.sortOrder,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (variantPlacementId.present) {
+      map['variant_placement_id'] = Variable<int>(variantPlacementId.value);
+    }
+    if (colourId.present) {
+      map['colour_id'] = Variable<int>(colourId.value);
+    }
+    if (swatchId.present) {
+      map['swatch_id'] = Variable<int>(swatchId.value);
+    }
+    if (isPainted.present) {
+      map['is_painted'] = Variable<bool>(isPainted.value);
+    }
+    if (paintAfterStepId.present) {
+      map['paint_after_step_id'] = Variable<int>(paintAfterStepId.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VariantPlacementColoursCompanion(')
+          ..write('id: $id, ')
+          ..write('variantPlacementId: $variantPlacementId, ')
+          ..write('colourId: $colourId, ')
+          ..write('swatchId: $swatchId, ')
+          ..write('isPainted: $isPainted, ')
+          ..write('paintAfterStepId: $paintAfterStepId, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $VariantMarkTargetsTable extends VariantMarkTargets
+    with TableInfo<$VariantMarkTargetsTable, VariantMarkTarget> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $VariantMarkTargetsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _variantIdMeta = const VerificationMeta(
+    'variantId',
+  );
+  @override
+  late final GeneratedColumn<int> variantId = GeneratedColumn<int>(
+    'variant_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES scheme_variants (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _markIdMeta = const VerificationMeta('markId');
+  @override
+  late final GeneratedColumn<int> markId = GeneratedColumn<int>(
+    'mark_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES colour_marks (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _colourIdMeta = const VerificationMeta(
+    'colourId',
+  );
+  @override
+  late final GeneratedColumn<int> colourId = GeneratedColumn<int>(
+    'colour_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES variant_colours (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _swatchIdMeta = const VerificationMeta(
+    'swatchId',
+  );
+  @override
+  late final GeneratedColumn<int> swatchId = GeneratedColumn<int>(
+    'swatch_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES palette_swatches (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    variantId,
+    markId,
+    colourId,
+    swatchId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'variant_mark_targets';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<VariantMarkTarget> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('variant_id')) {
+      context.handle(
+        _variantIdMeta,
+        variantId.isAcceptableOrUnknown(data['variant_id']!, _variantIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_variantIdMeta);
+    }
+    if (data.containsKey('mark_id')) {
+      context.handle(
+        _markIdMeta,
+        markId.isAcceptableOrUnknown(data['mark_id']!, _markIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_markIdMeta);
+    }
+    if (data.containsKey('colour_id')) {
+      context.handle(
+        _colourIdMeta,
+        colourId.isAcceptableOrUnknown(data['colour_id']!, _colourIdMeta),
+      );
+    }
+    if (data.containsKey('swatch_id')) {
+      context.handle(
+        _swatchIdMeta,
+        swatchId.isAcceptableOrUnknown(data['swatch_id']!, _swatchIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {variantId, markId},
+  ];
+  @override
+  VariantMarkTarget map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return VariantMarkTarget(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      variantId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}variant_id'],
+      )!,
+      markId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}mark_id'],
+      )!,
+      colourId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}colour_id'],
+      ),
+      swatchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}swatch_id'],
+      ),
+    );
+  }
+
+  @override
+  $VariantMarkTargetsTable createAlias(String alias) {
+    return $VariantMarkTargetsTable(attachedDatabase, alias);
+  }
+}
+
+class VariantMarkTarget extends DataClass
+    implements Insertable<VariantMarkTarget> {
+  final int id;
+  final int variantId;
+  final int markId;
+  final int? colourId;
+  final int? swatchId;
+  const VariantMarkTarget({
+    required this.id,
+    required this.variantId,
+    required this.markId,
+    this.colourId,
+    this.swatchId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['variant_id'] = Variable<int>(variantId);
+    map['mark_id'] = Variable<int>(markId);
+    if (!nullToAbsent || colourId != null) {
+      map['colour_id'] = Variable<int>(colourId);
+    }
+    if (!nullToAbsent || swatchId != null) {
+      map['swatch_id'] = Variable<int>(swatchId);
+    }
+    return map;
+  }
+
+  VariantMarkTargetsCompanion toCompanion(bool nullToAbsent) {
+    return VariantMarkTargetsCompanion(
+      id: Value(id),
+      variantId: Value(variantId),
+      markId: Value(markId),
+      colourId: colourId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(colourId),
+      swatchId: swatchId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(swatchId),
+    );
+  }
+
+  factory VariantMarkTarget.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return VariantMarkTarget(
+      id: serializer.fromJson<int>(json['id']),
+      variantId: serializer.fromJson<int>(json['variantId']),
+      markId: serializer.fromJson<int>(json['markId']),
+      colourId: serializer.fromJson<int?>(json['colourId']),
+      swatchId: serializer.fromJson<int?>(json['swatchId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'variantId': serializer.toJson<int>(variantId),
+      'markId': serializer.toJson<int>(markId),
+      'colourId': serializer.toJson<int?>(colourId),
+      'swatchId': serializer.toJson<int?>(swatchId),
+    };
+  }
+
+  VariantMarkTarget copyWith({
+    int? id,
+    int? variantId,
+    int? markId,
+    Value<int?> colourId = const Value.absent(),
+    Value<int?> swatchId = const Value.absent(),
+  }) => VariantMarkTarget(
+    id: id ?? this.id,
+    variantId: variantId ?? this.variantId,
+    markId: markId ?? this.markId,
+    colourId: colourId.present ? colourId.value : this.colourId,
+    swatchId: swatchId.present ? swatchId.value : this.swatchId,
+  );
+  VariantMarkTarget copyWithCompanion(VariantMarkTargetsCompanion data) {
+    return VariantMarkTarget(
+      id: data.id.present ? data.id.value : this.id,
+      variantId: data.variantId.present ? data.variantId.value : this.variantId,
+      markId: data.markId.present ? data.markId.value : this.markId,
+      colourId: data.colourId.present ? data.colourId.value : this.colourId,
+      swatchId: data.swatchId.present ? data.swatchId.value : this.swatchId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VariantMarkTarget(')
+          ..write('id: $id, ')
+          ..write('variantId: $variantId, ')
+          ..write('markId: $markId, ')
+          ..write('colourId: $colourId, ')
+          ..write('swatchId: $swatchId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, variantId, markId, colourId, swatchId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is VariantMarkTarget &&
+          other.id == this.id &&
+          other.variantId == this.variantId &&
+          other.markId == this.markId &&
+          other.colourId == this.colourId &&
+          other.swatchId == this.swatchId);
+}
+
+class VariantMarkTargetsCompanion extends UpdateCompanion<VariantMarkTarget> {
+  final Value<int> id;
+  final Value<int> variantId;
+  final Value<int> markId;
+  final Value<int?> colourId;
+  final Value<int?> swatchId;
+  const VariantMarkTargetsCompanion({
+    this.id = const Value.absent(),
+    this.variantId = const Value.absent(),
+    this.markId = const Value.absent(),
+    this.colourId = const Value.absent(),
+    this.swatchId = const Value.absent(),
+  });
+  VariantMarkTargetsCompanion.insert({
+    this.id = const Value.absent(),
+    required int variantId,
+    required int markId,
+    this.colourId = const Value.absent(),
+    this.swatchId = const Value.absent(),
+  }) : variantId = Value(variantId),
+       markId = Value(markId);
+  static Insertable<VariantMarkTarget> custom({
+    Expression<int>? id,
+    Expression<int>? variantId,
+    Expression<int>? markId,
+    Expression<int>? colourId,
+    Expression<int>? swatchId,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (variantId != null) 'variant_id': variantId,
+      if (markId != null) 'mark_id': markId,
+      if (colourId != null) 'colour_id': colourId,
+      if (swatchId != null) 'swatch_id': swatchId,
+    });
+  }
+
+  VariantMarkTargetsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? variantId,
+    Value<int>? markId,
+    Value<int?>? colourId,
+    Value<int?>? swatchId,
+  }) {
+    return VariantMarkTargetsCompanion(
+      id: id ?? this.id,
+      variantId: variantId ?? this.variantId,
+      markId: markId ?? this.markId,
+      colourId: colourId ?? this.colourId,
+      swatchId: swatchId ?? this.swatchId,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (variantId.present) {
+      map['variant_id'] = Variable<int>(variantId.value);
+    }
+    if (markId.present) {
+      map['mark_id'] = Variable<int>(markId.value);
+    }
+    if (colourId.present) {
+      map['colour_id'] = Variable<int>(colourId.value);
+    }
+    if (swatchId.present) {
+      map['swatch_id'] = Variable<int>(swatchId.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VariantMarkTargetsCompanion(')
+          ..write('id: $id, ')
+          ..write('variantId: $variantId, ')
+          ..write('markId: $markId, ')
+          ..write('colourId: $colourId, ')
+          ..write('swatchId: $swatchId')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DecalPlacementHiddenTable extends DecalPlacementHidden
+    with TableInfo<$DecalPlacementHiddenTable, DecalPlacementHiddenData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DecalPlacementHiddenTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _placementIdMeta = const VerificationMeta(
+    'placementId',
+  );
+  @override
+  late final GeneratedColumn<int> placementId = GeneratedColumn<int>(
+    'placement_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES decal_placements (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _variantIdMeta = const VerificationMeta(
+    'variantId',
+  );
+  @override
+  late final GeneratedColumn<int> variantId = GeneratedColumn<int>(
+    'variant_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES scheme_variants (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [placementId, variantId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'decal_placement_hidden';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DecalPlacementHiddenData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('placement_id')) {
+      context.handle(
+        _placementIdMeta,
+        placementId.isAcceptableOrUnknown(
+          data['placement_id']!,
+          _placementIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_placementIdMeta);
+    }
+    if (data.containsKey('variant_id')) {
+      context.handle(
+        _variantIdMeta,
+        variantId.isAcceptableOrUnknown(data['variant_id']!, _variantIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_variantIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {placementId, variantId};
+  @override
+  DecalPlacementHiddenData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DecalPlacementHiddenData(
+      placementId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}placement_id'],
+      )!,
+      variantId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}variant_id'],
+      )!,
+    );
+  }
+
+  @override
+  $DecalPlacementHiddenTable createAlias(String alias) {
+    return $DecalPlacementHiddenTable(attachedDatabase, alias);
+  }
+}
+
+class DecalPlacementHiddenData extends DataClass
+    implements Insertable<DecalPlacementHiddenData> {
+  final int placementId;
+  final int variantId;
+  const DecalPlacementHiddenData({
+    required this.placementId,
+    required this.variantId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['placement_id'] = Variable<int>(placementId);
+    map['variant_id'] = Variable<int>(variantId);
+    return map;
+  }
+
+  DecalPlacementHiddenCompanion toCompanion(bool nullToAbsent) {
+    return DecalPlacementHiddenCompanion(
+      placementId: Value(placementId),
+      variantId: Value(variantId),
+    );
+  }
+
+  factory DecalPlacementHiddenData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DecalPlacementHiddenData(
+      placementId: serializer.fromJson<int>(json['placementId']),
+      variantId: serializer.fromJson<int>(json['variantId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'placementId': serializer.toJson<int>(placementId),
+      'variantId': serializer.toJson<int>(variantId),
+    };
+  }
+
+  DecalPlacementHiddenData copyWith({int? placementId, int? variantId}) =>
+      DecalPlacementHiddenData(
+        placementId: placementId ?? this.placementId,
+        variantId: variantId ?? this.variantId,
+      );
+  DecalPlacementHiddenData copyWithCompanion(
+    DecalPlacementHiddenCompanion data,
+  ) {
+    return DecalPlacementHiddenData(
+      placementId: data.placementId.present
+          ? data.placementId.value
+          : this.placementId,
+      variantId: data.variantId.present ? data.variantId.value : this.variantId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DecalPlacementHiddenData(')
+          ..write('placementId: $placementId, ')
+          ..write('variantId: $variantId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(placementId, variantId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DecalPlacementHiddenData &&
+          other.placementId == this.placementId &&
+          other.variantId == this.variantId);
+}
+
+class DecalPlacementHiddenCompanion
+    extends UpdateCompanion<DecalPlacementHiddenData> {
+  final Value<int> placementId;
+  final Value<int> variantId;
+  final Value<int> rowid;
+  const DecalPlacementHiddenCompanion({
+    this.placementId = const Value.absent(),
+    this.variantId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DecalPlacementHiddenCompanion.insert({
+    required int placementId,
+    required int variantId,
+    this.rowid = const Value.absent(),
+  }) : placementId = Value(placementId),
+       variantId = Value(variantId);
+  static Insertable<DecalPlacementHiddenData> custom({
+    Expression<int>? placementId,
+    Expression<int>? variantId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (placementId != null) 'placement_id': placementId,
+      if (variantId != null) 'variant_id': variantId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DecalPlacementHiddenCompanion copyWith({
+    Value<int>? placementId,
+    Value<int>? variantId,
+    Value<int>? rowid,
+  }) {
+    return DecalPlacementHiddenCompanion(
+      placementId: placementId ?? this.placementId,
+      variantId: variantId ?? this.variantId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (placementId.present) {
+      map['placement_id'] = Variable<int>(placementId.value);
+    }
+    if (variantId.present) {
+      map['variant_id'] = Variable<int>(variantId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DecalPlacementHiddenCompanion(')
+          ..write('placementId: $placementId, ')
+          ..write('variantId: $variantId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -12498,6 +15505,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PaintMatchesTable paintMatches = $PaintMatchesTable(this);
   late final $StockItemsTable stockItems = $StockItemsTable(this);
   late final $KitsTable kits = $KitsTable(this);
+  late final $SchemeVariantsTable schemeVariants = $SchemeVariantsTable(this);
   late final $DecalSheetsTable decalSheets = $DecalSheetsTable(this);
   late final $PurchaseMarksTable purchaseMarks = $PurchaseMarksTable(this);
   late final $KitBrandsTable kitBrands = $KitBrandsTable(this);
@@ -12530,6 +15538,17 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $DecalPlacementColoursTable decalPlacementColours =
       $DecalPlacementColoursTable(this);
+  late final $VariantColoursTable variantColours = $VariantColoursTable(this);
+  late final $VariantSwatchTargetsTable variantSwatchTargets =
+      $VariantSwatchTargetsTable(this);
+  late final $VariantPlacementsTable variantPlacements =
+      $VariantPlacementsTable(this);
+  late final $VariantPlacementColoursTable variantPlacementColours =
+      $VariantPlacementColoursTable(this);
+  late final $VariantMarkTargetsTable variantMarkTargets =
+      $VariantMarkTargetsTable(this);
+  late final $DecalPlacementHiddenTable decalPlacementHidden =
+      $DecalPlacementHiddenTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -12540,6 +15559,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     paintMatches,
     stockItems,
     kits,
+    schemeVariants,
     decalSheets,
     purchaseMarks,
     kitBrands,
@@ -12561,6 +15581,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     decals,
     decalPlacements,
     decalPlacementColours,
+    variantColours,
+    variantSwatchTargets,
+    variantPlacements,
+    variantPlacementColours,
+    variantMarkTargets,
+    decalPlacementHidden,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -12583,7 +15609,21 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         'kits',
         limitUpdateKind: UpdateKind.delete,
       ),
+      result: [TableUpdate('scheme_variants', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'kits',
+        limitUpdateKind: UpdateKind.delete,
+      ),
       result: [TableUpdate('decal_sheets', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'scheme_variants',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('decal_sheets', kind: UpdateKind.update)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -12832,6 +15872,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
+        'scheme_variants',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('decal_placements', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
         'decals',
         limitUpdateKind: UpdateKind.delete,
       ),
@@ -12857,6 +15904,131 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('decal_placement_colours', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'scheme_variants',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('variant_colours', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'palette_swatches',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('variant_colours', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'scheme_variants',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('variant_swatch_targets', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'palette_swatches',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('variant_swatch_targets', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'variant_colours',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('variant_swatch_targets', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'palette_swatches',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('variant_swatch_targets', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'scheme_variants',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('variant_placements', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'placements',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('variant_placements', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'variant_placements',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('variant_placement_colours', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'variant_colours',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('variant_placement_colours', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'palette_swatches',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [
+        TableUpdate('variant_placement_colours', kind: UpdateKind.delete),
+      ],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'scheme_variants',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('variant_mark_targets', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'colour_marks',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('variant_mark_targets', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'variant_colours',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('variant_mark_targets', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'palette_swatches',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('variant_mark_targets', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'decal_placements',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('decal_placement_hidden', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'scheme_variants',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('decal_placement_hidden', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -13239,6 +16411,47 @@ final class $$PaintsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$VariantColoursTable, List<VariantColour>>
+  _variantColoursAsAskedTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.variantColours,
+        aliasName: 'paints__id__variant_colours__paint_id',
+      );
+
+  $$VariantColoursTableProcessedTableManager get variantColoursAsAsked {
+    final manager = $$VariantColoursTableTableManager(
+      $_db,
+      $_db.variantColours,
+    ).filter((f) => f.paintId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _variantColoursAsAskedTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$VariantColoursTable, List<VariantColour>>
+  _variantColoursAsPotTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.variantColours,
+    aliasName: 'paints__id__variant_colours__pot_paint_id',
+  );
+
+  $$VariantColoursTableProcessedTableManager get variantColoursAsPot {
+    final manager = $$VariantColoursTableTableManager(
+      $_db,
+      $_db.variantColours,
+    ).filter((f) => f.potPaintId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _variantColoursAsPotTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$PaintsTableFilterComposer
@@ -13439,6 +16652,56 @@ class $$PaintsTableFilterComposer
           }) => $$KitExtraNeedsTableFilterComposer(
             $db: $db,
             $table: $db.kitExtraNeeds,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> variantColoursAsAsked(
+    Expression<bool> Function($$VariantColoursTableFilterComposer f) f,
+  ) {
+    final $$VariantColoursTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.variantColours,
+      getReferencedColumn: (t) => t.paintId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantColoursTableFilterComposer(
+            $db: $db,
+            $table: $db.variantColours,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> variantColoursAsPot(
+    Expression<bool> Function($$VariantColoursTableFilterComposer f) f,
+  ) {
+    final $$VariantColoursTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.variantColours,
+      getReferencedColumn: (t) => t.potPaintId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantColoursTableFilterComposer(
+            $db: $db,
+            $table: $db.variantColours,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -13703,6 +16966,56 @@ class $$PaintsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> variantColoursAsAsked<T extends Object>(
+    Expression<T> Function($$VariantColoursTableAnnotationComposer a) f,
+  ) {
+    final $$VariantColoursTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.variantColours,
+      getReferencedColumn: (t) => t.paintId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantColoursTableAnnotationComposer(
+            $db: $db,
+            $table: $db.variantColours,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> variantColoursAsPot<T extends Object>(
+    Expression<T> Function($$VariantColoursTableAnnotationComposer a) f,
+  ) {
+    final $$VariantColoursTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.variantColours,
+      getReferencedColumn: (t) => t.potPaintId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantColoursTableAnnotationComposer(
+            $db: $db,
+            $table: $db.variantColours,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$PaintsTableTableManager
@@ -13726,6 +17039,8 @@ class $$PaintsTableTableManager
             bool swatchesAsManualPaint,
             bool swatchesAsChosenPaint,
             bool kitExtraNeedsRefs,
+            bool variantColoursAsAsked,
+            bool variantColoursAsPot,
           })
         > {
   $$PaintsTableTableManager(_$AppDatabase db, $PaintsTable table)
@@ -13788,6 +17103,8 @@ class $$PaintsTableTableManager
                 swatchesAsManualPaint = false,
                 swatchesAsChosenPaint = false,
                 kitExtraNeedsRefs = false,
+                variantColoursAsAsked = false,
+                variantColoursAsPot = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -13798,6 +17115,8 @@ class $$PaintsTableTableManager
                     if (swatchesAsManualPaint) db.paletteSwatches,
                     if (swatchesAsChosenPaint) db.paletteSwatches,
                     if (kitExtraNeedsRefs) db.kitExtraNeeds,
+                    if (variantColoursAsAsked) db.variantColours,
+                    if (variantColoursAsPot) db.variantColours,
                   ],
                   addJoins:
                       <
@@ -13943,6 +17262,46 @@ class $$PaintsTableTableManager
                           referencedColumn: 'paint_id',
                           typedResults: items,
                         ),
+                      if (variantColoursAsAsked)
+                        await $_getPrefetchedDataByColumns<
+                          Paint,
+                          $PaintsTable,
+                          VariantColour,
+                          $VariantColoursTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PaintsTableReferences
+                              ._variantColoursAsAskedTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PaintsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).variantColoursAsAsked,
+                          currentColumn: 'id',
+                          referencedColumn: 'paint_id',
+                          typedResults: items,
+                        ),
+                      if (variantColoursAsPot)
+                        await $_getPrefetchedDataByColumns<
+                          Paint,
+                          $PaintsTable,
+                          VariantColour,
+                          $VariantColoursTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PaintsTableReferences
+                              ._variantColoursAsPotTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PaintsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).variantColoursAsPot,
+                          currentColumn: 'id',
+                          referencedColumn: 'pot_paint_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -13971,6 +17330,8 @@ typedef $$PaintsTableProcessedTableManager =
         bool swatchesAsManualPaint,
         bool swatchesAsChosenPaint,
         bool kitExtraNeedsRefs,
+        bool variantColoursAsAsked,
+        bool variantColoursAsPot,
       })
     >;
 typedef $$PaintMatchesTableCreateCompanionBuilder =
@@ -14718,6 +18079,7 @@ typedef $$KitsTableCreateCompanionBuilder = KitsCompanion Function({
   Value<PartNumbering> partNumbering,
   Value<DateTime> createdAt,
   Value<bool> groupDecalSessions,
+  Value<int?> activeVariantId,
 });
 typedef $$KitsTableUpdateCompanionBuilder = KitsCompanion Function({
   Value<int> id,
@@ -14732,11 +18094,30 @@ typedef $$KitsTableUpdateCompanionBuilder = KitsCompanion Function({
   Value<PartNumbering> partNumbering,
   Value<DateTime> createdAt,
   Value<bool> groupDecalSessions,
+  Value<int?> activeVariantId,
 });
 
 final class $$KitsTableReferences
     extends BaseReferences<_$AppDatabase, $KitsTable, Kit> {
   $$KitsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$SchemeVariantsTable, List<SchemeVariant>>
+  _schemeVariantsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.schemeVariants,
+    aliasName: 'kits__id__scheme_variants__kit_id',
+  );
+
+  $$SchemeVariantsTableProcessedTableManager get schemeVariantsRefs {
+    final manager = $$SchemeVariantsTableTableManager(
+      $_db,
+      $_db.schemeVariants,
+    ).filter((f) => f.kitId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_schemeVariantsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 
   static MultiTypedResultKey<$DecalSheetsTable, List<DecalSheet>>
   _decalSheetsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
@@ -14978,6 +18359,36 @@ class $$KitsTableFilterComposer extends Composer<_$AppDatabase, $KitsTable> {
     column: $table.groupDecalSessions,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<int> get activeVariantId => $composableBuilder(
+    column: $table.activeVariantId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> schemeVariantsRefs(
+    Expression<bool> Function($$SchemeVariantsTableFilterComposer f) f,
+  ) {
+    final $$SchemeVariantsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.schemeVariants,
+      getReferencedColumn: (t) => t.kitId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SchemeVariantsTableFilterComposer(
+            $db: $db,
+            $table: $db.schemeVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 
   Expression<bool> decalSheetsRefs(
     Expression<bool> Function($$DecalSheetsTableFilterComposer f) f,
@@ -15272,6 +18683,11 @@ class $$KitsTableOrderingComposer extends Composer<_$AppDatabase, $KitsTable> {
     column: $table.groupDecalSessions,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get activeVariantId => $composableBuilder(
+    column: $table.activeVariantId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$KitsTableAnnotationComposer
@@ -15325,6 +18741,36 @@ class $$KitsTableAnnotationComposer
     column: $table.groupDecalSessions,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get activeVariantId => $composableBuilder(
+    column: $table.activeVariantId,
+    builder: (column) => column,
+  );
+
+  Expression<T> schemeVariantsRefs<T extends Object>(
+    Expression<T> Function($$SchemeVariantsTableAnnotationComposer a) f,
+  ) {
+    final $$SchemeVariantsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.schemeVariants,
+      getReferencedColumn: (t) => t.kitId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SchemeVariantsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.schemeVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 
   Expression<T> decalSheetsRefs<T extends Object>(
     Expression<T> Function($$DecalSheetsTableAnnotationComposer a) f,
@@ -15566,6 +19012,7 @@ class $$KitsTableTableManager
           (Kit, $$KitsTableReferences),
           Kit,
           PrefetchHooks Function({
+            bool schemeVariantsRefs,
             bool decalSheetsRefs,
             bool manualPagesRefs,
             bool buildStepsRefs,
@@ -15602,6 +19049,7 @@ class $$KitsTableTableManager
                 Value<PartNumbering> partNumbering = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<bool> groupDecalSessions = const Value.absent(),
+                Value<int?> activeVariantId = const Value.absent(),
               }) => KitsCompanion(
                 id: id,
                 name: name,
@@ -15615,6 +19063,7 @@ class $$KitsTableTableManager
                 partNumbering: partNumbering,
                 createdAt: createdAt,
                 groupDecalSessions: groupDecalSessions,
+                activeVariantId: activeVariantId,
               ),
           createCompanionCallback:
               ({
@@ -15630,6 +19079,7 @@ class $$KitsTableTableManager
                 Value<PartNumbering> partNumbering = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<bool> groupDecalSessions = const Value.absent(),
+                Value<int?> activeVariantId = const Value.absent(),
               }) => KitsCompanion.insert(
                 id: id,
                 name: name,
@@ -15643,6 +19093,7 @@ class $$KitsTableTableManager
                 partNumbering: partNumbering,
                 createdAt: createdAt,
                 groupDecalSessions: groupDecalSessions,
+                activeVariantId: activeVariantId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -15654,6 +19105,7 @@ class $$KitsTableTableManager
               .toList(),
           prefetchHooksCallback:
               ({
+                schemeVariantsRefs = false,
                 decalSheetsRefs = false,
                 manualPagesRefs = false,
                 buildStepsRefs = false,
@@ -15667,6 +19119,7 @@ class $$KitsTableTableManager
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
+                    if (schemeVariantsRefs) db.schemeVariants,
                     if (decalSheetsRefs) db.decalSheets,
                     if (manualPagesRefs) db.manualPages,
                     if (buildStepsRefs) db.buildSteps,
@@ -15680,6 +19133,25 @@ class $$KitsTableTableManager
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
                     return [
+                      if (schemeVariantsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Kit,
+                          $KitsTable,
+                          SchemeVariant,
+                          $SchemeVariantsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$KitsTableReferences
+                              ._schemeVariantsRefsTable(db),
+                          managerFromTypedResult: (p0) => $$KitsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).schemeVariantsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'kit_id',
+                          typedResults: items,
+                        ),
                       if (decalSheetsRefs)
                         await $_getPrefetchedDataByColumns<
                           Kit,
@@ -15866,6 +19338,7 @@ typedef $$KitsTableProcessedTableManager =
       (Kit, $$KitsTableReferences),
       Kit,
       PrefetchHooks Function({
+        bool schemeVariantsRefs,
         bool decalSheetsRefs,
         bool manualPagesRefs,
         bool buildStepsRefs,
@@ -15875,6 +19348,1021 @@ typedef $$KitsTableProcessedTableManager =
         bool kitExtraNeedsRefs,
         bool colourTableRowsRefs,
         bool decalPlacementsRefs,
+      })
+    >;
+typedef $$SchemeVariantsTableCreateCompanionBuilder =
+    SchemeVariantsCompanion Function({
+      Value<int> id,
+      required int kitId,
+      required String name,
+      Value<String?> baseScheme,
+      required int sortOrder,
+      Value<DateTime> createdAt,
+    });
+typedef $$SchemeVariantsTableUpdateCompanionBuilder =
+    SchemeVariantsCompanion Function({
+      Value<int> id,
+      Value<int> kitId,
+      Value<String> name,
+      Value<String?> baseScheme,
+      Value<int> sortOrder,
+      Value<DateTime> createdAt,
+    });
+
+final class $$SchemeVariantsTableReferences
+    extends BaseReferences<_$AppDatabase, $SchemeVariantsTable, SchemeVariant> {
+  $$SchemeVariantsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $KitsTable _kitIdTable(_$AppDatabase db) =>
+      db.kits.createAlias('scheme_variants__kit_id__kits__id');
+
+  $$KitsTableProcessedTableManager get kitId {
+    final $_column = $_itemColumn<int>('kit_id')!;
+
+    final manager = $$KitsTableTableManager(
+      $_db,
+      $_db.kits,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_kitIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$DecalSheetsTable, List<DecalSheet>>
+  _decalSheetsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.decalSheets,
+    aliasName: 'scheme_variants__id__decal_sheets__variant_id',
+  );
+
+  $$DecalSheetsTableProcessedTableManager get decalSheetsRefs {
+    final manager = $$DecalSheetsTableTableManager(
+      $_db,
+      $_db.decalSheets,
+    ).filter((f) => f.variantId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_decalSheetsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$DecalPlacementsTable, List<DecalPlacement>>
+  _decalPlacementsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.decalPlacements,
+    aliasName: 'scheme_variants__id__decal_placements__variant_id',
+  );
+
+  $$DecalPlacementsTableProcessedTableManager get decalPlacementsRefs {
+    final manager = $$DecalPlacementsTableTableManager(
+      $_db,
+      $_db.decalPlacements,
+    ).filter((f) => f.variantId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _decalPlacementsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$VariantColoursTable, List<VariantColour>>
+  _variantColoursRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.variantColours,
+    aliasName: 'scheme_variants__id__variant_colours__variant_id',
+  );
+
+  $$VariantColoursTableProcessedTableManager get variantColoursRefs {
+    final manager = $$VariantColoursTableTableManager(
+      $_db,
+      $_db.variantColours,
+    ).filter((f) => f.variantId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_variantColoursRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $VariantSwatchTargetsTable,
+    List<VariantSwatchTarget>
+  >
+  _variantSwatchTargetsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.variantSwatchTargets,
+        aliasName: 'scheme_variants__id__variant_swatch_targets__variant_id',
+      );
+
+  $$VariantSwatchTargetsTableProcessedTableManager
+  get variantSwatchTargetsRefs {
+    final manager = $$VariantSwatchTargetsTableTableManager(
+      $_db,
+      $_db.variantSwatchTargets,
+    ).filter((f) => f.variantId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _variantSwatchTargetsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$VariantPlacementsTable, List<VariantPlacement>>
+  _variantPlacementsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.variantPlacements,
+        aliasName: 'scheme_variants__id__variant_placements__variant_id',
+      );
+
+  $$VariantPlacementsTableProcessedTableManager get variantPlacementsRefs {
+    final manager = $$VariantPlacementsTableTableManager(
+      $_db,
+      $_db.variantPlacements,
+    ).filter((f) => f.variantId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _variantPlacementsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$VariantMarkTargetsTable, List<VariantMarkTarget>>
+  _variantMarkTargetsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.variantMarkTargets,
+        aliasName: 'scheme_variants__id__variant_mark_targets__variant_id',
+      );
+
+  $$VariantMarkTargetsTableProcessedTableManager get variantMarkTargetsRefs {
+    final manager = $$VariantMarkTargetsTableTableManager(
+      $_db,
+      $_db.variantMarkTargets,
+    ).filter((f) => f.variantId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _variantMarkTargetsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $DecalPlacementHiddenTable,
+    List<DecalPlacementHiddenData>
+  >
+  _decalPlacementHiddenRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.decalPlacementHidden,
+        aliasName: 'scheme_variants__id__decal_placement_hidden__variant_id',
+      );
+
+  $$DecalPlacementHiddenTableProcessedTableManager
+  get decalPlacementHiddenRefs {
+    final manager = $$DecalPlacementHiddenTableTableManager(
+      $_db,
+      $_db.decalPlacementHidden,
+    ).filter((f) => f.variantId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _decalPlacementHiddenRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$SchemeVariantsTableFilterComposer
+    extends Composer<_$AppDatabase, $SchemeVariantsTable> {
+  $$SchemeVariantsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get baseScheme => $composableBuilder(
+    column: $table.baseScheme,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$KitsTableFilterComposer get kitId {
+    final $$KitsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.kitId,
+      referencedTable: $db.kits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KitsTableFilterComposer(
+            $db: $db,
+            $table: $db.kits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> decalSheetsRefs(
+    Expression<bool> Function($$DecalSheetsTableFilterComposer f) f,
+  ) {
+    final $$DecalSheetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.decalSheets,
+      getReferencedColumn: (t) => t.variantId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DecalSheetsTableFilterComposer(
+            $db: $db,
+            $table: $db.decalSheets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> decalPlacementsRefs(
+    Expression<bool> Function($$DecalPlacementsTableFilterComposer f) f,
+  ) {
+    final $$DecalPlacementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.decalPlacements,
+      getReferencedColumn: (t) => t.variantId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DecalPlacementsTableFilterComposer(
+            $db: $db,
+            $table: $db.decalPlacements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> variantColoursRefs(
+    Expression<bool> Function($$VariantColoursTableFilterComposer f) f,
+  ) {
+    final $$VariantColoursTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.variantColours,
+      getReferencedColumn: (t) => t.variantId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantColoursTableFilterComposer(
+            $db: $db,
+            $table: $db.variantColours,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> variantSwatchTargetsRefs(
+    Expression<bool> Function($$VariantSwatchTargetsTableFilterComposer f) f,
+  ) {
+    final $$VariantSwatchTargetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.variantSwatchTargets,
+      getReferencedColumn: (t) => t.variantId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantSwatchTargetsTableFilterComposer(
+            $db: $db,
+            $table: $db.variantSwatchTargets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> variantPlacementsRefs(
+    Expression<bool> Function($$VariantPlacementsTableFilterComposer f) f,
+  ) {
+    final $$VariantPlacementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.variantPlacements,
+      getReferencedColumn: (t) => t.variantId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantPlacementsTableFilterComposer(
+            $db: $db,
+            $table: $db.variantPlacements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> variantMarkTargetsRefs(
+    Expression<bool> Function($$VariantMarkTargetsTableFilterComposer f) f,
+  ) {
+    final $$VariantMarkTargetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.variantMarkTargets,
+      getReferencedColumn: (t) => t.variantId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantMarkTargetsTableFilterComposer(
+            $db: $db,
+            $table: $db.variantMarkTargets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> decalPlacementHiddenRefs(
+    Expression<bool> Function($$DecalPlacementHiddenTableFilterComposer f) f,
+  ) {
+    final $$DecalPlacementHiddenTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.decalPlacementHidden,
+      getReferencedColumn: (t) => t.variantId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DecalPlacementHiddenTableFilterComposer(
+            $db: $db,
+            $table: $db.decalPlacementHidden,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$SchemeVariantsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SchemeVariantsTable> {
+  $$SchemeVariantsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get baseScheme => $composableBuilder(
+    column: $table.baseScheme,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$KitsTableOrderingComposer get kitId {
+    final $$KitsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.kitId,
+      referencedTable: $db.kits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KitsTableOrderingComposer(
+            $db: $db,
+            $table: $db.kits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SchemeVariantsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SchemeVariantsTable> {
+  $$SchemeVariantsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get baseScheme => $composableBuilder(
+    column: $table.baseScheme,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$KitsTableAnnotationComposer get kitId {
+    final $$KitsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.kitId,
+      referencedTable: $db.kits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KitsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.kits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> decalSheetsRefs<T extends Object>(
+    Expression<T> Function($$DecalSheetsTableAnnotationComposer a) f,
+  ) {
+    final $$DecalSheetsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.decalSheets,
+      getReferencedColumn: (t) => t.variantId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DecalSheetsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.decalSheets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> decalPlacementsRefs<T extends Object>(
+    Expression<T> Function($$DecalPlacementsTableAnnotationComposer a) f,
+  ) {
+    final $$DecalPlacementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.decalPlacements,
+      getReferencedColumn: (t) => t.variantId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DecalPlacementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.decalPlacements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> variantColoursRefs<T extends Object>(
+    Expression<T> Function($$VariantColoursTableAnnotationComposer a) f,
+  ) {
+    final $$VariantColoursTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.variantColours,
+      getReferencedColumn: (t) => t.variantId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantColoursTableAnnotationComposer(
+            $db: $db,
+            $table: $db.variantColours,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> variantSwatchTargetsRefs<T extends Object>(
+    Expression<T> Function($$VariantSwatchTargetsTableAnnotationComposer a) f,
+  ) {
+    final $$VariantSwatchTargetsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.variantSwatchTargets,
+          getReferencedColumn: (t) => t.variantId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$VariantSwatchTargetsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.variantSwatchTargets,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> variantPlacementsRefs<T extends Object>(
+    Expression<T> Function($$VariantPlacementsTableAnnotationComposer a) f,
+  ) {
+    final $$VariantPlacementsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.variantPlacements,
+          getReferencedColumn: (t) => t.variantId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$VariantPlacementsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.variantPlacements,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> variantMarkTargetsRefs<T extends Object>(
+    Expression<T> Function($$VariantMarkTargetsTableAnnotationComposer a) f,
+  ) {
+    final $$VariantMarkTargetsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.variantMarkTargets,
+          getReferencedColumn: (t) => t.variantId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$VariantMarkTargetsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.variantMarkTargets,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> decalPlacementHiddenRefs<T extends Object>(
+    Expression<T> Function($$DecalPlacementHiddenTableAnnotationComposer a) f,
+  ) {
+    final $$DecalPlacementHiddenTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.decalPlacementHidden,
+          getReferencedColumn: (t) => t.variantId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$DecalPlacementHiddenTableAnnotationComposer(
+                $db: $db,
+                $table: $db.decalPlacementHidden,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$SchemeVariantsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SchemeVariantsTable,
+          SchemeVariant,
+          $$SchemeVariantsTableFilterComposer,
+          $$SchemeVariantsTableOrderingComposer,
+          $$SchemeVariantsTableAnnotationComposer,
+          $$SchemeVariantsTableCreateCompanionBuilder,
+          $$SchemeVariantsTableUpdateCompanionBuilder,
+          (SchemeVariant, $$SchemeVariantsTableReferences),
+          SchemeVariant,
+          PrefetchHooks Function({
+            bool kitId,
+            bool decalSheetsRefs,
+            bool decalPlacementsRefs,
+            bool variantColoursRefs,
+            bool variantSwatchTargetsRefs,
+            bool variantPlacementsRefs,
+            bool variantMarkTargetsRefs,
+            bool decalPlacementHiddenRefs,
+          })
+        > {
+  $$SchemeVariantsTableTableManager(
+    _$AppDatabase db,
+    $SchemeVariantsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SchemeVariantsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SchemeVariantsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SchemeVariantsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> kitId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> baseScheme = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => SchemeVariantsCompanion(
+                id: id,
+                kitId: kitId,
+                name: name,
+                baseScheme: baseScheme,
+                sortOrder: sortOrder,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int kitId,
+                required String name,
+                Value<String?> baseScheme = const Value.absent(),
+                required int sortOrder,
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => SchemeVariantsCompanion.insert(
+                id: id,
+                kitId: kitId,
+                name: name,
+                baseScheme: baseScheme,
+                sortOrder: sortOrder,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SchemeVariantsTable, SchemeVariant>(table),
+                  $$SchemeVariantsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                kitId = false,
+                decalSheetsRefs = false,
+                decalPlacementsRefs = false,
+                variantColoursRefs = false,
+                variantSwatchTargetsRefs = false,
+                variantPlacementsRefs = false,
+                variantMarkTargetsRefs = false,
+                decalPlacementHiddenRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (decalSheetsRefs) db.decalSheets,
+                    if (decalPlacementsRefs) db.decalPlacements,
+                    if (variantColoursRefs) db.variantColours,
+                    if (variantSwatchTargetsRefs) db.variantSwatchTargets,
+                    if (variantPlacementsRefs) db.variantPlacements,
+                    if (variantMarkTargetsRefs) db.variantMarkTargets,
+                    if (decalPlacementHiddenRefs) db.decalPlacementHidden,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (kitId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.kitId,
+                            referencedTable: $$SchemeVariantsTableReferences
+                                ._kitIdTable(db),
+                            referencedColumn: $$SchemeVariantsTableReferences
+                                ._kitIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (decalSheetsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SchemeVariant,
+                          $SchemeVariantsTable,
+                          DecalSheet,
+                          $DecalSheetsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SchemeVariantsTableReferences
+                              ._decalSheetsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SchemeVariantsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).decalSheetsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'variant_id',
+                          typedResults: items,
+                        ),
+                      if (decalPlacementsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SchemeVariant,
+                          $SchemeVariantsTable,
+                          DecalPlacement,
+                          $DecalPlacementsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SchemeVariantsTableReferences
+                              ._decalPlacementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SchemeVariantsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).decalPlacementsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'variant_id',
+                          typedResults: items,
+                        ),
+                      if (variantColoursRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SchemeVariant,
+                          $SchemeVariantsTable,
+                          VariantColour,
+                          $VariantColoursTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SchemeVariantsTableReferences
+                              ._variantColoursRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SchemeVariantsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).variantColoursRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'variant_id',
+                          typedResults: items,
+                        ),
+                      if (variantSwatchTargetsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SchemeVariant,
+                          $SchemeVariantsTable,
+                          VariantSwatchTarget,
+                          $VariantSwatchTargetsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SchemeVariantsTableReferences
+                              ._variantSwatchTargetsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SchemeVariantsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).variantSwatchTargetsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'variant_id',
+                          typedResults: items,
+                        ),
+                      if (variantPlacementsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SchemeVariant,
+                          $SchemeVariantsTable,
+                          VariantPlacement,
+                          $VariantPlacementsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SchemeVariantsTableReferences
+                              ._variantPlacementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SchemeVariantsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).variantPlacementsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'variant_id',
+                          typedResults: items,
+                        ),
+                      if (variantMarkTargetsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SchemeVariant,
+                          $SchemeVariantsTable,
+                          VariantMarkTarget,
+                          $VariantMarkTargetsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SchemeVariantsTableReferences
+                              ._variantMarkTargetsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SchemeVariantsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).variantMarkTargetsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'variant_id',
+                          typedResults: items,
+                        ),
+                      if (decalPlacementHiddenRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SchemeVariant,
+                          $SchemeVariantsTable,
+                          DecalPlacementHiddenData,
+                          $DecalPlacementHiddenTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SchemeVariantsTableReferences
+                              ._decalPlacementHiddenRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SchemeVariantsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).decalPlacementHiddenRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'variant_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$SchemeVariantsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SchemeVariantsTable,
+      SchemeVariant,
+      $$SchemeVariantsTableFilterComposer,
+      $$SchemeVariantsTableOrderingComposer,
+      $$SchemeVariantsTableAnnotationComposer,
+      $$SchemeVariantsTableCreateCompanionBuilder,
+      $$SchemeVariantsTableUpdateCompanionBuilder,
+      (SchemeVariant, $$SchemeVariantsTableReferences),
+      SchemeVariant,
+      PrefetchHooks Function({
+        bool kitId,
+        bool decalSheetsRefs,
+        bool decalPlacementsRefs,
+        bool variantColoursRefs,
+        bool variantSwatchTargetsRefs,
+        bool variantPlacementsRefs,
+        bool variantMarkTargetsRefs,
+        bool decalPlacementHiddenRefs,
       })
     >;
 typedef $$DecalSheetsTableCreateCompanionBuilder =
@@ -15887,6 +20375,7 @@ typedef $$DecalSheetsTableCreateCompanionBuilder =
       Value<String> subject,
       Value<DecalSheetState?> stockState,
       Value<int?> kitId,
+      Value<int?> variantId,
       Value<String?> notes,
     });
 typedef $$DecalSheetsTableUpdateCompanionBuilder =
@@ -15899,6 +20388,7 @@ typedef $$DecalSheetsTableUpdateCompanionBuilder =
       Value<String> subject,
       Value<DecalSheetState?> stockState,
       Value<int?> kitId,
+      Value<int?> variantId,
       Value<String?> notes,
     });
 
@@ -15917,6 +20407,24 @@ final class $$DecalSheetsTableReferences
       $_db.kits,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_kitIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $SchemeVariantsTable _variantIdTable(_$AppDatabase db) => db
+      .schemeVariants
+      .createAlias('decal_sheets__variant_id__scheme_variants__id');
+
+  $$SchemeVariantsTableProcessedTableManager? get variantId {
+    final $_column = $_itemColumn<int>('variant_id');
+    if ($_column == null) return null;
+    final manager = $$SchemeVariantsTableTableManager(
+      $_db,
+      $_db.schemeVariants,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_variantIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -16044,6 +20552,29 @@ class $$DecalSheetsTableFilterComposer
           }) => $$KitsTableFilterComposer(
             $db: $db,
             $table: $db.kits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$SchemeVariantsTableFilterComposer get variantId {
+    final $$SchemeVariantsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.schemeVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SchemeVariantsTableFilterComposer(
+            $db: $db,
+            $table: $db.schemeVariants,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -16200,6 +20731,29 @@ class $$DecalSheetsTableOrderingComposer
     );
     return composer;
   }
+
+  $$SchemeVariantsTableOrderingComposer get variantId {
+    final $$SchemeVariantsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.schemeVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SchemeVariantsTableOrderingComposer(
+            $db: $db,
+            $table: $db.schemeVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$DecalSheetsTableAnnotationComposer
@@ -16252,6 +20806,29 @@ class $$DecalSheetsTableAnnotationComposer
           }) => $$KitsTableAnnotationComposer(
             $db: $db,
             $table: $db.kits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$SchemeVariantsTableAnnotationComposer get variantId {
+    final $$SchemeVariantsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.schemeVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SchemeVariantsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.schemeVariants,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -16352,6 +20929,7 @@ class $$DecalSheetsTableTableManager
           DecalSheet,
           PrefetchHooks Function({
             bool kitId,
+            bool variantId,
             bool purchaseMarksRefs,
             bool manualPagesRefs,
             bool decalsRefs,
@@ -16378,6 +20956,7 @@ class $$DecalSheetsTableTableManager
                 Value<String> subject = const Value.absent(),
                 Value<DecalSheetState?> stockState = const Value.absent(),
                 Value<int?> kitId = const Value.absent(),
+                Value<int?> variantId = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
               }) => DecalSheetsCompanion(
                 id: id,
@@ -16388,6 +20967,7 @@ class $$DecalSheetsTableTableManager
                 subject: subject,
                 stockState: stockState,
                 kitId: kitId,
+                variantId: variantId,
                 notes: notes,
               ),
           createCompanionCallback:
@@ -16400,6 +20980,7 @@ class $$DecalSheetsTableTableManager
                 Value<String> subject = const Value.absent(),
                 Value<DecalSheetState?> stockState = const Value.absent(),
                 Value<int?> kitId = const Value.absent(),
+                Value<int?> variantId = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
               }) => DecalSheetsCompanion.insert(
                 id: id,
@@ -16410,6 +20991,7 @@ class $$DecalSheetsTableTableManager
                 subject: subject,
                 stockState: stockState,
                 kitId: kitId,
+                variantId: variantId,
                 notes: notes,
               ),
           withReferenceMapper: (p0) => p0
@@ -16423,6 +21005,7 @@ class $$DecalSheetsTableTableManager
           prefetchHooksCallback:
               ({
                 kitId = false,
+                variantId = false,
                 purchaseMarksRefs = false,
                 manualPagesRefs = false,
                 decalsRefs = false,
@@ -16458,6 +21041,17 @@ class $$DecalSheetsTableTableManager
                                 ._kitIdTable(db),
                             referencedColumn: $$DecalSheetsTableReferences
                                 ._kitIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (variantId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.variantId,
+                            referencedTable: $$DecalSheetsTableReferences
+                                ._variantIdTable(db),
+                            referencedColumn: $$DecalSheetsTableReferences
+                                ._variantIdTable(db)
                                 .id,
                           ) as T;
                         }
@@ -16548,6 +21142,7 @@ typedef $$DecalSheetsTableProcessedTableManager =
       DecalSheet,
       PrefetchHooks Function({
         bool kitId,
+        bool variantId,
         bool purchaseMarksRefs,
         bool manualPagesRefs,
         bool decalsRefs,
@@ -21342,6 +25937,112 @@ final class $$PaletteSwatchesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$VariantColoursTable, List<VariantColour>>
+  _variantColoursRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.variantColours,
+    aliasName: 'palette_swatches__id__variant_colours__from_swatch_id',
+  );
+
+  $$VariantColoursTableProcessedTableManager get variantColoursRefs {
+    final manager = $$VariantColoursTableTableManager(
+      $_db,
+      $_db.variantColours,
+    ).filter((f) => f.fromSwatchId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_variantColoursRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $VariantSwatchTargetsTable,
+    List<VariantSwatchTarget>
+  >
+  _variantTargetsOfTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.variantSwatchTargets,
+    aliasName: 'palette_swatches__id__variant_swatch_targets__swatch_id',
+  );
+
+  $$VariantSwatchTargetsTableProcessedTableManager get variantTargetsOf {
+    final manager = $$VariantSwatchTargetsTableTableManager(
+      $_db,
+      $_db.variantSwatchTargets,
+    ).filter((f) => f.swatchId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_variantTargetsOfTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $VariantSwatchTargetsTable,
+    List<VariantSwatchTarget>
+  >
+  _variantTargetsToTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.variantSwatchTargets,
+    aliasName: 'palette_swatches__id__variant_swatch_targets__target_swatch_id',
+  );
+
+  $$VariantSwatchTargetsTableProcessedTableManager get variantTargetsTo {
+    final manager = $$VariantSwatchTargetsTableTableManager(
+      $_db,
+      $_db.variantSwatchTargets,
+    ).filter((f) => f.targetSwatchId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_variantTargetsToTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $VariantPlacementColoursTable,
+    List<VariantPlacementColour>
+  >
+  _variantPlacementColoursRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.variantPlacementColours,
+        aliasName: 'palette_swatches__id__variant_placement_colours__swatch_id',
+      );
+
+  $$VariantPlacementColoursTableProcessedTableManager
+  get variantPlacementColoursRefs {
+    final manager = $$VariantPlacementColoursTableTableManager(
+      $_db,
+      $_db.variantPlacementColours,
+    ).filter((f) => f.swatchId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _variantPlacementColoursRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$VariantMarkTargetsTable, List<VariantMarkTarget>>
+  _variantMarkTargetsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.variantMarkTargets,
+        aliasName: 'palette_swatches__id__variant_mark_targets__swatch_id',
+      );
+
+  $$VariantMarkTargetsTableProcessedTableManager get variantMarkTargetsRefs {
+    final manager = $$VariantMarkTargetsTableTableManager(
+      $_db,
+      $_db.variantMarkTargets,
+    ).filter((f) => f.swatchId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _variantMarkTargetsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$PaletteSwatchesTableFilterComposer
@@ -21545,6 +26246,132 @@ class $$PaletteSwatchesTableFilterComposer
                     $removeJoinBuilderFromRootComposer,
               ),
         );
+    return f(composer);
+  }
+
+  Expression<bool> variantColoursRefs(
+    Expression<bool> Function($$VariantColoursTableFilterComposer f) f,
+  ) {
+    final $$VariantColoursTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.variantColours,
+      getReferencedColumn: (t) => t.fromSwatchId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantColoursTableFilterComposer(
+            $db: $db,
+            $table: $db.variantColours,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> variantTargetsOf(
+    Expression<bool> Function($$VariantSwatchTargetsTableFilterComposer f) f,
+  ) {
+    final $$VariantSwatchTargetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.variantSwatchTargets,
+      getReferencedColumn: (t) => t.swatchId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantSwatchTargetsTableFilterComposer(
+            $db: $db,
+            $table: $db.variantSwatchTargets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> variantTargetsTo(
+    Expression<bool> Function($$VariantSwatchTargetsTableFilterComposer f) f,
+  ) {
+    final $$VariantSwatchTargetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.variantSwatchTargets,
+      getReferencedColumn: (t) => t.targetSwatchId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantSwatchTargetsTableFilterComposer(
+            $db: $db,
+            $table: $db.variantSwatchTargets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> variantPlacementColoursRefs(
+    Expression<bool> Function($$VariantPlacementColoursTableFilterComposer f) f,
+  ) {
+    final $$VariantPlacementColoursTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.variantPlacementColours,
+          getReferencedColumn: (t) => t.swatchId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$VariantPlacementColoursTableFilterComposer(
+                $db: $db,
+                $table: $db.variantPlacementColours,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> variantMarkTargetsRefs(
+    Expression<bool> Function($$VariantMarkTargetsTableFilterComposer f) f,
+  ) {
+    final $$VariantMarkTargetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.variantMarkTargets,
+      getReferencedColumn: (t) => t.swatchId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantMarkTargetsTableFilterComposer(
+            $db: $db,
+            $table: $db.variantMarkTargets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 }
@@ -21850,6 +26677,136 @@ class $$PaletteSwatchesTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> variantColoursRefs<T extends Object>(
+    Expression<T> Function($$VariantColoursTableAnnotationComposer a) f,
+  ) {
+    final $$VariantColoursTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.variantColours,
+      getReferencedColumn: (t) => t.fromSwatchId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantColoursTableAnnotationComposer(
+            $db: $db,
+            $table: $db.variantColours,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> variantTargetsOf<T extends Object>(
+    Expression<T> Function($$VariantSwatchTargetsTableAnnotationComposer a) f,
+  ) {
+    final $$VariantSwatchTargetsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.variantSwatchTargets,
+          getReferencedColumn: (t) => t.swatchId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$VariantSwatchTargetsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.variantSwatchTargets,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> variantTargetsTo<T extends Object>(
+    Expression<T> Function($$VariantSwatchTargetsTableAnnotationComposer a) f,
+  ) {
+    final $$VariantSwatchTargetsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.variantSwatchTargets,
+          getReferencedColumn: (t) => t.targetSwatchId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$VariantSwatchTargetsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.variantSwatchTargets,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> variantPlacementColoursRefs<T extends Object>(
+    Expression<T> Function($$VariantPlacementColoursTableAnnotationComposer a)
+    f,
+  ) {
+    final $$VariantPlacementColoursTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.variantPlacementColours,
+          getReferencedColumn: (t) => t.swatchId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$VariantPlacementColoursTableAnnotationComposer(
+                $db: $db,
+                $table: $db.variantPlacementColours,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> variantMarkTargetsRefs<T extends Object>(
+    Expression<T> Function($$VariantMarkTargetsTableAnnotationComposer a) f,
+  ) {
+    final $$VariantMarkTargetsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.variantMarkTargets,
+          getReferencedColumn: (t) => t.swatchId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$VariantMarkTargetsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.variantMarkTargets,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$PaletteSwatchesTableTableManager
@@ -21873,6 +26830,11 @@ class $$PaletteSwatchesTableTableManager
             bool colourMarksRefs,
             bool colourTableRowsRefs,
             bool decalPlacementColoursRefs,
+            bool variantColoursRefs,
+            bool variantTargetsOf,
+            bool variantTargetsTo,
+            bool variantPlacementColoursRefs,
+            bool variantMarkTargetsRefs,
           })
         > {
   $$PaletteSwatchesTableTableManager(
@@ -21945,6 +26907,11 @@ class $$PaletteSwatchesTableTableManager
                 colourMarksRefs = false,
                 colourTableRowsRefs = false,
                 decalPlacementColoursRefs = false,
+                variantColoursRefs = false,
+                variantTargetsOf = false,
+                variantTargetsTo = false,
+                variantPlacementColoursRefs = false,
+                variantMarkTargetsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -21953,6 +26920,11 @@ class $$PaletteSwatchesTableTableManager
                     if (colourMarksRefs) db.colourMarks,
                     if (colourTableRowsRefs) db.colourTableRows,
                     if (decalPlacementColoursRefs) db.decalPlacementColours,
+                    if (variantColoursRefs) db.variantColours,
+                    if (variantTargetsOf) db.variantSwatchTargets,
+                    if (variantTargetsTo) db.variantSwatchTargets,
+                    if (variantPlacementColoursRefs) db.variantPlacementColours,
+                    if (variantMarkTargetsRefs) db.variantMarkTargets,
                   ],
                   addJoins:
                       <
@@ -22088,6 +27060,106 @@ class $$PaletteSwatchesTableTableManager
                           referencedColumn: 'swatch_id',
                           typedResults: items,
                         ),
+                      if (variantColoursRefs)
+                        await $_getPrefetchedDataByColumns<
+                          PaletteSwatch,
+                          $PaletteSwatchesTable,
+                          VariantColour,
+                          $VariantColoursTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PaletteSwatchesTableReferences
+                              ._variantColoursRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PaletteSwatchesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).variantColoursRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'from_swatch_id',
+                          typedResults: items,
+                        ),
+                      if (variantTargetsOf)
+                        await $_getPrefetchedDataByColumns<
+                          PaletteSwatch,
+                          $PaletteSwatchesTable,
+                          VariantSwatchTarget,
+                          $VariantSwatchTargetsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PaletteSwatchesTableReferences
+                              ._variantTargetsOfTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PaletteSwatchesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).variantTargetsOf,
+                          currentColumn: 'id',
+                          referencedColumn: 'swatch_id',
+                          typedResults: items,
+                        ),
+                      if (variantTargetsTo)
+                        await $_getPrefetchedDataByColumns<
+                          PaletteSwatch,
+                          $PaletteSwatchesTable,
+                          VariantSwatchTarget,
+                          $VariantSwatchTargetsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PaletteSwatchesTableReferences
+                              ._variantTargetsToTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PaletteSwatchesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).variantTargetsTo,
+                          currentColumn: 'id',
+                          referencedColumn: 'target_swatch_id',
+                          typedResults: items,
+                        ),
+                      if (variantPlacementColoursRefs)
+                        await $_getPrefetchedDataByColumns<
+                          PaletteSwatch,
+                          $PaletteSwatchesTable,
+                          VariantPlacementColour,
+                          $VariantPlacementColoursTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PaletteSwatchesTableReferences
+                              ._variantPlacementColoursRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PaletteSwatchesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).variantPlacementColoursRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'swatch_id',
+                          typedResults: items,
+                        ),
+                      if (variantMarkTargetsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          PaletteSwatch,
+                          $PaletteSwatchesTable,
+                          VariantMarkTarget,
+                          $VariantMarkTargetsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PaletteSwatchesTableReferences
+                              ._variantMarkTargetsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PaletteSwatchesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).variantMarkTargetsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'swatch_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -22116,6 +27188,11 @@ typedef $$PaletteSwatchesTableProcessedTableManager =
         bool colourMarksRefs,
         bool colourTableRowsRefs,
         bool decalPlacementColoursRefs,
+        bool variantColoursRefs,
+        bool variantTargetsOf,
+        bool variantTargetsTo,
+        bool variantPlacementColoursRefs,
+        bool variantMarkTargetsRefs,
       })
     >;
 typedef $$PlacementsTableCreateCompanionBuilder = PlacementsCompanion Function({
@@ -22232,6 +27309,27 @@ final class $$PlacementsTableReferences
 
     final cache = $_typedResult.readTableOrNull(
       _placementLabelsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$VariantPlacementsTable, List<VariantPlacement>>
+  _variantPlacementsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.variantPlacements,
+        aliasName: 'placements__id__variant_placements__placement_id',
+      );
+
+  $$VariantPlacementsTableProcessedTableManager get variantPlacementsRefs {
+    final manager = $$VariantPlacementsTableTableManager(
+      $_db,
+      $_db.variantPlacements,
+    ).filter((f) => f.placementId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _variantPlacementsRefsTable($_db),
     );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
@@ -22393,6 +27491,31 @@ class $$PlacementsTableFilterComposer
           }) => $$PlacementLabelsTableFilterComposer(
             $db: $db,
             $table: $db.placementLabels,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> variantPlacementsRefs(
+    Expression<bool> Function($$VariantPlacementsTableFilterComposer f) f,
+  ) {
+    final $$VariantPlacementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.variantPlacements,
+      getReferencedColumn: (t) => t.placementId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantPlacementsTableFilterComposer(
+            $db: $db,
+            $table: $db.variantPlacements,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -22669,6 +27792,32 @@ class $$PlacementsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> variantPlacementsRefs<T extends Object>(
+    Expression<T> Function($$VariantPlacementsTableAnnotationComposer a) f,
+  ) {
+    final $$VariantPlacementsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.variantPlacements,
+          getReferencedColumn: (t) => t.placementId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$VariantPlacementsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.variantPlacements,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$PlacementsTableTableManager
@@ -22690,6 +27839,7 @@ class $$PlacementsTableTableManager
             bool pageId,
             bool placementColoursRefs,
             bool placementLabelsRefs,
+            bool variantPlacementsRefs,
           })
         > {
   $$PlacementsTableTableManager(_$AppDatabase db, $PlacementsTable table)
@@ -22766,12 +27916,14 @@ class $$PlacementsTableTableManager
                 pageId = false,
                 placementColoursRefs = false,
                 placementLabelsRefs = false,
+                variantPlacementsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (placementColoursRefs) db.placementColours,
                     if (placementLabelsRefs) db.placementLabels,
+                    if (variantPlacementsRefs) db.variantPlacements,
                   ],
                   addJoins:
                       <
@@ -22867,6 +28019,26 @@ class $$PlacementsTableTableManager
                           referencedColumn: 'placement_id',
                           typedResults: items,
                         ),
+                      if (variantPlacementsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Placement,
+                          $PlacementsTable,
+                          VariantPlacement,
+                          $VariantPlacementsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PlacementsTableReferences
+                              ._variantPlacementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PlacementsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).variantPlacementsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'placement_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -22893,6 +28065,7 @@ typedef $$PlacementsTableProcessedTableManager =
         bool pageId,
         bool placementColoursRefs,
         bool placementLabelsRefs,
+        bool variantPlacementsRefs,
       })
     >;
 typedef $$PlacementColoursTableCreateCompanionBuilder =
@@ -24173,6 +29346,27 @@ final class $$ColourMarksTableReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static MultiTypedResultKey<$VariantMarkTargetsTable, List<VariantMarkTarget>>
+  _variantMarkTargetsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.variantMarkTargets,
+        aliasName: 'colour_marks__id__variant_mark_targets__mark_id',
+      );
+
+  $$VariantMarkTargetsTableProcessedTableManager get variantMarkTargetsRefs {
+    final manager = $$VariantMarkTargetsTableTableManager(
+      $_db,
+      $_db.variantMarkTargets,
+    ).filter((f) => f.markId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _variantMarkTargetsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ColourMarksTableFilterComposer
@@ -24286,6 +29480,31 @@ class $$ColourMarksTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> variantMarkTargetsRefs(
+    Expression<bool> Function($$VariantMarkTargetsTableFilterComposer f) f,
+  ) {
+    final $$VariantMarkTargetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.variantMarkTargets,
+      getReferencedColumn: (t) => t.markId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantMarkTargetsTableFilterComposer(
+            $db: $db,
+            $table: $db.variantMarkTargets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 }
 
@@ -24503,6 +29722,32 @@ class $$ColourMarksTableAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> variantMarkTargetsRefs<T extends Object>(
+    Expression<T> Function($$VariantMarkTargetsTableAnnotationComposer a) f,
+  ) {
+    final $$VariantMarkTargetsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.variantMarkTargets,
+          getReferencedColumn: (t) => t.markId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$VariantMarkTargetsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.variantMarkTargets,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$ColourMarksTableTableManager
@@ -24518,7 +29763,12 @@ class $$ColourMarksTableTableManager
           $$ColourMarksTableUpdateCompanionBuilder,
           (ColourMark, $$ColourMarksTableReferences),
           ColourMark,
-          PrefetchHooks Function({bool stepId, bool pageId, bool swatchId})
+          PrefetchHooks Function({
+            bool stepId,
+            bool pageId,
+            bool swatchId,
+            bool variantMarkTargetsRefs,
+          })
         > {
   $$ColourMarksTableTableManager(_$AppDatabase db, $ColourMarksTable table)
     : super(
@@ -24588,10 +29838,17 @@ class $$ColourMarksTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({stepId = false, pageId = false, swatchId = false}) {
+              ({
+                stepId = false,
+                pageId = false,
+                swatchId = false,
+                variantMarkTargetsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
-                  explicitlyWatchedTables: [],
+                  explicitlyWatchedTables: [
+                    if (variantMarkTargetsRefs) db.variantMarkTargets,
+                  ],
                   addJoins:
                       <
                         T extends TableManagerState<
@@ -24645,7 +29902,28 @@ class $$ColourMarksTableTableManager
                         return state;
                       },
                   getPrefetchedDataCallback: (items) async {
-                    return [];
+                    return [
+                      if (variantMarkTargetsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ColourMark,
+                          $ColourMarksTable,
+                          VariantMarkTarget,
+                          $VariantMarkTargetsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ColourMarksTableReferences
+                              ._variantMarkTargetsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ColourMarksTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).variantMarkTargetsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'mark_id',
+                          typedResults: items,
+                        ),
+                    ];
                   },
                 );
               },
@@ -24665,7 +29943,12 @@ typedef $$ColourMarksTableProcessedTableManager =
       $$ColourMarksTableUpdateCompanionBuilder,
       (ColourMark, $$ColourMarksTableReferences),
       ColourMark,
-      PrefetchHooks Function({bool stepId, bool pageId, bool swatchId})
+      PrefetchHooks Function({
+        bool stepId,
+        bool pageId,
+        bool swatchId,
+        bool variantMarkTargetsRefs,
+      })
     >;
 typedef $$PageReadingsTableCreateCompanionBuilder =
     PageReadingsCompanion Function({
@@ -26222,6 +31505,7 @@ typedef $$DecalPlacementsTableCreateCompanionBuilder =
       required int pageId,
       required int decalId,
       Value<String?> scheme,
+      Value<int?> variantId,
       required double left,
       required double top,
       required double width,
@@ -26240,6 +31524,7 @@ typedef $$DecalPlacementsTableUpdateCompanionBuilder =
       Value<int> pageId,
       Value<int> decalId,
       Value<String?> scheme,
+      Value<int?> variantId,
       Value<double> left,
       Value<double> top,
       Value<double> width,
@@ -26328,6 +31613,24 @@ final class $$DecalPlacementsTableReferences
     );
   }
 
+  static $SchemeVariantsTable _variantIdTable(_$AppDatabase db) => db
+      .schemeVariants
+      .createAlias('decal_placements__variant_id__scheme_variants__id');
+
+  $$SchemeVariantsTableProcessedTableManager? get variantId {
+    final $_column = $_itemColumn<int>('variant_id');
+    if ($_column == null) return null;
+    final manager = $$SchemeVariantsTableTableManager(
+      $_db,
+      $_db.schemeVariants,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_variantIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
   static $DecalsTable _replacedByIdTable(_$AppDatabase db) =>
       db.decals.createAlias('decal_placements__replaced_by_id__decals__id');
 
@@ -26384,6 +31687,31 @@ final class $$DecalPlacementsTableReferences
 
     final cache = $_typedResult.readTableOrNull(
       _decalPlacementColoursRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $DecalPlacementHiddenTable,
+    List<DecalPlacementHiddenData>
+  >
+  _decalPlacementHiddenRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.decalPlacementHidden,
+        aliasName: 'decal_placements__id__decal_placement_hidden__placement_id',
+      );
+
+  $$DecalPlacementHiddenTableProcessedTableManager
+  get decalPlacementHiddenRefs {
+    final manager = $$DecalPlacementHiddenTableTableManager(
+      $_db,
+      $_db.decalPlacementHidden,
+    ).filter((f) => f.placementId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _decalPlacementHiddenRefsTable($_db),
     );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
@@ -26543,6 +31871,29 @@ class $$DecalPlacementsTableFilterComposer
     return composer;
   }
 
+  $$SchemeVariantsTableFilterComposer get variantId {
+    final $$SchemeVariantsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.schemeVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SchemeVariantsTableFilterComposer(
+            $db: $db,
+            $table: $db.schemeVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   $$DecalsTableFilterComposer get replacedById {
     final $$DecalsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -26612,6 +31963,31 @@ class $$DecalPlacementsTableFilterComposer
                     $removeJoinBuilderFromRootComposer,
               ),
         );
+    return f(composer);
+  }
+
+  Expression<bool> decalPlacementHiddenRefs(
+    Expression<bool> Function($$DecalPlacementHiddenTableFilterComposer f) f,
+  ) {
+    final $$DecalPlacementHiddenTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.decalPlacementHidden,
+      getReferencedColumn: (t) => t.placementId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DecalPlacementHiddenTableFilterComposer(
+            $db: $db,
+            $table: $db.decalPlacementHidden,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 }
@@ -26753,6 +32129,29 @@ class $$DecalPlacementsTableOrderingComposer
           }) => $$DecalsTableOrderingComposer(
             $db: $db,
             $table: $db.decals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$SchemeVariantsTableOrderingComposer get variantId {
+    final $$SchemeVariantsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.schemeVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SchemeVariantsTableOrderingComposer(
+            $db: $db,
+            $table: $db.schemeVariants,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -26940,6 +32339,29 @@ class $$DecalPlacementsTableAnnotationComposer
     return composer;
   }
 
+  $$SchemeVariantsTableAnnotationComposer get variantId {
+    final $$SchemeVariantsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.schemeVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SchemeVariantsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.schemeVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   $$DecalsTableAnnotationComposer get replacedById {
     final $$DecalsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -27011,6 +32433,32 @@ class $$DecalPlacementsTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> decalPlacementHiddenRefs<T extends Object>(
+    Expression<T> Function($$DecalPlacementHiddenTableAnnotationComposer a) f,
+  ) {
+    final $$DecalPlacementHiddenTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.decalPlacementHidden,
+          getReferencedColumn: (t) => t.placementId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$DecalPlacementHiddenTableAnnotationComposer(
+                $db: $db,
+                $table: $db.decalPlacementHidden,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$DecalPlacementsTableTableManager
@@ -27031,9 +32479,11 @@ class $$DecalPlacementsTableTableManager
             bool stepId,
             bool pageId,
             bool decalId,
+            bool variantId,
             bool replacedById,
             bool linkedPlacementId,
             bool decalPlacementColoursRefs,
+            bool decalPlacementHiddenRefs,
           })
         > {
   $$DecalPlacementsTableTableManager(
@@ -27057,6 +32507,7 @@ class $$DecalPlacementsTableTableManager
                 Value<int> pageId = const Value.absent(),
                 Value<int> decalId = const Value.absent(),
                 Value<String?> scheme = const Value.absent(),
+                Value<int?> variantId = const Value.absent(),
                 Value<double> left = const Value.absent(),
                 Value<double> top = const Value.absent(),
                 Value<double> width = const Value.absent(),
@@ -27073,6 +32524,7 @@ class $$DecalPlacementsTableTableManager
                 pageId: pageId,
                 decalId: decalId,
                 scheme: scheme,
+                variantId: variantId,
                 left: left,
                 top: top,
                 width: width,
@@ -27091,6 +32543,7 @@ class $$DecalPlacementsTableTableManager
                 required int pageId,
                 required int decalId,
                 Value<String?> scheme = const Value.absent(),
+                Value<int?> variantId = const Value.absent(),
                 required double left,
                 required double top,
                 required double width,
@@ -27107,6 +32560,7 @@ class $$DecalPlacementsTableTableManager
                 pageId: pageId,
                 decalId: decalId,
                 scheme: scheme,
+                variantId: variantId,
                 left: left,
                 top: top,
                 width: width,
@@ -27131,14 +32585,17 @@ class $$DecalPlacementsTableTableManager
                 stepId = false,
                 pageId = false,
                 decalId = false,
+                variantId = false,
                 replacedById = false,
                 linkedPlacementId = false,
                 decalPlacementColoursRefs = false,
+                decalPlacementHiddenRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (decalPlacementColoursRefs) db.decalPlacementColours,
+                    if (decalPlacementHiddenRefs) db.decalPlacementHidden,
                   ],
                   addJoins:
                       <
@@ -27200,6 +32657,17 @@ class $$DecalPlacementsTableTableManager
                                 .id,
                           ) as T;
                         }
+                        if (variantId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.variantId,
+                            referencedTable: $$DecalPlacementsTableReferences
+                                ._variantIdTable(db),
+                            referencedColumn: $$DecalPlacementsTableReferences
+                                ._variantIdTable(db)
+                                .id,
+                          ) as T;
+                        }
                         if (replacedById) {
                           state = state.withJoin(
                             currentTable: table,
@@ -27247,6 +32715,26 @@ class $$DecalPlacementsTableTableManager
                           referencedColumn: 'placement_id',
                           typedResults: items,
                         ),
+                      if (decalPlacementHiddenRefs)
+                        await $_getPrefetchedDataByColumns<
+                          DecalPlacement,
+                          $DecalPlacementsTable,
+                          DecalPlacementHiddenData,
+                          $DecalPlacementHiddenTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$DecalPlacementsTableReferences
+                              ._decalPlacementHiddenRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$DecalPlacementsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).decalPlacementHiddenRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'placement_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -27272,9 +32760,11 @@ typedef $$DecalPlacementsTableProcessedTableManager =
         bool stepId,
         bool pageId,
         bool decalId,
+        bool variantId,
         bool replacedById,
         bool linkedPlacementId,
         bool decalPlacementColoursRefs,
+        bool decalPlacementHiddenRefs,
       })
     >;
 typedef $$DecalPlacementColoursTableCreateCompanionBuilder =
@@ -27658,6 +33148,3641 @@ typedef $$DecalPlacementColoursTableProcessedTableManager =
       DecalPlacementColour,
       PrefetchHooks Function({bool placementId, bool swatchId})
     >;
+typedef $$VariantColoursTableCreateCompanionBuilder =
+    VariantColoursCompanion Function({
+      Value<int> id,
+      required int variantId,
+      Value<int?> paintId,
+      Value<String?> manualCode,
+      Value<int?> potPaintId,
+      Value<int?> fromSwatchId,
+      required String suffix,
+      Value<String?> label,
+      Value<int> sortOrder,
+    });
+typedef $$VariantColoursTableUpdateCompanionBuilder =
+    VariantColoursCompanion Function({
+      Value<int> id,
+      Value<int> variantId,
+      Value<int?> paintId,
+      Value<String?> manualCode,
+      Value<int?> potPaintId,
+      Value<int?> fromSwatchId,
+      Value<String> suffix,
+      Value<String?> label,
+      Value<int> sortOrder,
+    });
+
+final class $$VariantColoursTableReferences
+    extends BaseReferences<_$AppDatabase, $VariantColoursTable, VariantColour> {
+  $$VariantColoursTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $SchemeVariantsTable _variantIdTable(_$AppDatabase db) => db
+      .schemeVariants
+      .createAlias('variant_colours__variant_id__scheme_variants__id');
+
+  $$SchemeVariantsTableProcessedTableManager get variantId {
+    final $_column = $_itemColumn<int>('variant_id')!;
+
+    final manager = $$SchemeVariantsTableTableManager(
+      $_db,
+      $_db.schemeVariants,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_variantIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PaintsTable _paintIdTable(_$AppDatabase db) =>
+      db.paints.createAlias('variant_colours__paint_id__paints__id');
+
+  $$PaintsTableProcessedTableManager? get paintId {
+    final $_column = $_itemColumn<int>('paint_id');
+    if ($_column == null) return null;
+    final manager = $$PaintsTableTableManager(
+      $_db,
+      $_db.paints,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_paintIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PaintsTable _potPaintIdTable(_$AppDatabase db) =>
+      db.paints.createAlias('variant_colours__pot_paint_id__paints__id');
+
+  $$PaintsTableProcessedTableManager? get potPaintId {
+    final $_column = $_itemColumn<int>('pot_paint_id');
+    if ($_column == null) return null;
+    final manager = $$PaintsTableTableManager(
+      $_db,
+      $_db.paints,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_potPaintIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PaletteSwatchesTable _fromSwatchIdTable(_$AppDatabase db) => db
+      .paletteSwatches
+      .createAlias('variant_colours__from_swatch_id__palette_swatches__id');
+
+  $$PaletteSwatchesTableProcessedTableManager? get fromSwatchId {
+    final $_column = $_itemColumn<int>('from_swatch_id');
+    if ($_column == null) return null;
+    final manager = $$PaletteSwatchesTableTableManager(
+      $_db,
+      $_db.paletteSwatches,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_fromSwatchIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $VariantSwatchTargetsTable,
+    List<VariantSwatchTarget>
+  >
+  _variantSwatchTargetsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.variantSwatchTargets,
+        aliasName:
+            'variant_colours__id__variant_swatch_targets__target_colour_id',
+      );
+
+  $$VariantSwatchTargetsTableProcessedTableManager
+  get variantSwatchTargetsRefs {
+    final manager = $$VariantSwatchTargetsTableTableManager(
+      $_db,
+      $_db.variantSwatchTargets,
+    ).filter((f) => f.targetColourId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _variantSwatchTargetsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $VariantPlacementColoursTable,
+    List<VariantPlacementColour>
+  >
+  _variantPlacementColoursRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.variantPlacementColours,
+        aliasName: 'variant_colours__id__variant_placement_colours__colour_id',
+      );
+
+  $$VariantPlacementColoursTableProcessedTableManager
+  get variantPlacementColoursRefs {
+    final manager = $$VariantPlacementColoursTableTableManager(
+      $_db,
+      $_db.variantPlacementColours,
+    ).filter((f) => f.colourId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _variantPlacementColoursRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$VariantMarkTargetsTable, List<VariantMarkTarget>>
+  _variantMarkTargetsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.variantMarkTargets,
+        aliasName: 'variant_colours__id__variant_mark_targets__colour_id',
+      );
+
+  $$VariantMarkTargetsTableProcessedTableManager get variantMarkTargetsRefs {
+    final manager = $$VariantMarkTargetsTableTableManager(
+      $_db,
+      $_db.variantMarkTargets,
+    ).filter((f) => f.colourId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _variantMarkTargetsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$VariantColoursTableFilterComposer
+    extends Composer<_$AppDatabase, $VariantColoursTable> {
+  $$VariantColoursTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get manualCode => $composableBuilder(
+    column: $table.manualCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get suffix => $composableBuilder(
+    column: $table.suffix,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$SchemeVariantsTableFilterComposer get variantId {
+    final $$SchemeVariantsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.schemeVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SchemeVariantsTableFilterComposer(
+            $db: $db,
+            $table: $db.schemeVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaintsTableFilterComposer get paintId {
+    final $$PaintsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.paintId,
+      referencedTable: $db.paints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaintsTableFilterComposer(
+            $db: $db,
+            $table: $db.paints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaintsTableFilterComposer get potPaintId {
+    final $$PaintsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.potPaintId,
+      referencedTable: $db.paints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaintsTableFilterComposer(
+            $db: $db,
+            $table: $db.paints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaletteSwatchesTableFilterComposer get fromSwatchId {
+    final $$PaletteSwatchesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fromSwatchId,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableFilterComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> variantSwatchTargetsRefs(
+    Expression<bool> Function($$VariantSwatchTargetsTableFilterComposer f) f,
+  ) {
+    final $$VariantSwatchTargetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.variantSwatchTargets,
+      getReferencedColumn: (t) => t.targetColourId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantSwatchTargetsTableFilterComposer(
+            $db: $db,
+            $table: $db.variantSwatchTargets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> variantPlacementColoursRefs(
+    Expression<bool> Function($$VariantPlacementColoursTableFilterComposer f) f,
+  ) {
+    final $$VariantPlacementColoursTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.variantPlacementColours,
+          getReferencedColumn: (t) => t.colourId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$VariantPlacementColoursTableFilterComposer(
+                $db: $db,
+                $table: $db.variantPlacementColours,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> variantMarkTargetsRefs(
+    Expression<bool> Function($$VariantMarkTargetsTableFilterComposer f) f,
+  ) {
+    final $$VariantMarkTargetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.variantMarkTargets,
+      getReferencedColumn: (t) => t.colourId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantMarkTargetsTableFilterComposer(
+            $db: $db,
+            $table: $db.variantMarkTargets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$VariantColoursTableOrderingComposer
+    extends Composer<_$AppDatabase, $VariantColoursTable> {
+  $$VariantColoursTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get manualCode => $composableBuilder(
+    column: $table.manualCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get suffix => $composableBuilder(
+    column: $table.suffix,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SchemeVariantsTableOrderingComposer get variantId {
+    final $$SchemeVariantsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.schemeVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SchemeVariantsTableOrderingComposer(
+            $db: $db,
+            $table: $db.schemeVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaintsTableOrderingComposer get paintId {
+    final $$PaintsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.paintId,
+      referencedTable: $db.paints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaintsTableOrderingComposer(
+            $db: $db,
+            $table: $db.paints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaintsTableOrderingComposer get potPaintId {
+    final $$PaintsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.potPaintId,
+      referencedTable: $db.paints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaintsTableOrderingComposer(
+            $db: $db,
+            $table: $db.paints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaletteSwatchesTableOrderingComposer get fromSwatchId {
+    final $$PaletteSwatchesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fromSwatchId,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableOrderingComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$VariantColoursTableAnnotationComposer
+    extends Composer<_$AppDatabase, $VariantColoursTable> {
+  $$VariantColoursTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get manualCode => $composableBuilder(
+    column: $table.manualCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get suffix =>
+      $composableBuilder(column: $table.suffix, builder: (column) => column);
+
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  $$SchemeVariantsTableAnnotationComposer get variantId {
+    final $$SchemeVariantsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.schemeVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SchemeVariantsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.schemeVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaintsTableAnnotationComposer get paintId {
+    final $$PaintsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.paintId,
+      referencedTable: $db.paints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaintsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.paints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaintsTableAnnotationComposer get potPaintId {
+    final $$PaintsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.potPaintId,
+      referencedTable: $db.paints,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaintsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.paints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaletteSwatchesTableAnnotationComposer get fromSwatchId {
+    final $$PaletteSwatchesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fromSwatchId,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> variantSwatchTargetsRefs<T extends Object>(
+    Expression<T> Function($$VariantSwatchTargetsTableAnnotationComposer a) f,
+  ) {
+    final $$VariantSwatchTargetsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.variantSwatchTargets,
+          getReferencedColumn: (t) => t.targetColourId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$VariantSwatchTargetsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.variantSwatchTargets,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> variantPlacementColoursRefs<T extends Object>(
+    Expression<T> Function($$VariantPlacementColoursTableAnnotationComposer a)
+    f,
+  ) {
+    final $$VariantPlacementColoursTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.variantPlacementColours,
+          getReferencedColumn: (t) => t.colourId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$VariantPlacementColoursTableAnnotationComposer(
+                $db: $db,
+                $table: $db.variantPlacementColours,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> variantMarkTargetsRefs<T extends Object>(
+    Expression<T> Function($$VariantMarkTargetsTableAnnotationComposer a) f,
+  ) {
+    final $$VariantMarkTargetsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.variantMarkTargets,
+          getReferencedColumn: (t) => t.colourId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$VariantMarkTargetsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.variantMarkTargets,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$VariantColoursTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $VariantColoursTable,
+          VariantColour,
+          $$VariantColoursTableFilterComposer,
+          $$VariantColoursTableOrderingComposer,
+          $$VariantColoursTableAnnotationComposer,
+          $$VariantColoursTableCreateCompanionBuilder,
+          $$VariantColoursTableUpdateCompanionBuilder,
+          (VariantColour, $$VariantColoursTableReferences),
+          VariantColour,
+          PrefetchHooks Function({
+            bool variantId,
+            bool paintId,
+            bool potPaintId,
+            bool fromSwatchId,
+            bool variantSwatchTargetsRefs,
+            bool variantPlacementColoursRefs,
+            bool variantMarkTargetsRefs,
+          })
+        > {
+  $$VariantColoursTableTableManager(
+    _$AppDatabase db,
+    $VariantColoursTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$VariantColoursTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$VariantColoursTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$VariantColoursTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> variantId = const Value.absent(),
+                Value<int?> paintId = const Value.absent(),
+                Value<String?> manualCode = const Value.absent(),
+                Value<int?> potPaintId = const Value.absent(),
+                Value<int?> fromSwatchId = const Value.absent(),
+                Value<String> suffix = const Value.absent(),
+                Value<String?> label = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+              }) => VariantColoursCompanion(
+                id: id,
+                variantId: variantId,
+                paintId: paintId,
+                manualCode: manualCode,
+                potPaintId: potPaintId,
+                fromSwatchId: fromSwatchId,
+                suffix: suffix,
+                label: label,
+                sortOrder: sortOrder,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int variantId,
+                Value<int?> paintId = const Value.absent(),
+                Value<String?> manualCode = const Value.absent(),
+                Value<int?> potPaintId = const Value.absent(),
+                Value<int?> fromSwatchId = const Value.absent(),
+                required String suffix,
+                Value<String?> label = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+              }) => VariantColoursCompanion.insert(
+                id: id,
+                variantId: variantId,
+                paintId: paintId,
+                manualCode: manualCode,
+                potPaintId: potPaintId,
+                fromSwatchId: fromSwatchId,
+                suffix: suffix,
+                label: label,
+                sortOrder: sortOrder,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$VariantColoursTable, VariantColour>(table),
+                  $$VariantColoursTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                variantId = false,
+                paintId = false,
+                potPaintId = false,
+                fromSwatchId = false,
+                variantSwatchTargetsRefs = false,
+                variantPlacementColoursRefs = false,
+                variantMarkTargetsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (variantSwatchTargetsRefs) db.variantSwatchTargets,
+                    if (variantPlacementColoursRefs) db.variantPlacementColours,
+                    if (variantMarkTargetsRefs) db.variantMarkTargets,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (variantId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.variantId,
+                            referencedTable: $$VariantColoursTableReferences
+                                ._variantIdTable(db),
+                            referencedColumn: $$VariantColoursTableReferences
+                                ._variantIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (paintId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.paintId,
+                            referencedTable: $$VariantColoursTableReferences
+                                ._paintIdTable(db),
+                            referencedColumn: $$VariantColoursTableReferences
+                                ._paintIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (potPaintId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.potPaintId,
+                            referencedTable: $$VariantColoursTableReferences
+                                ._potPaintIdTable(db),
+                            referencedColumn: $$VariantColoursTableReferences
+                                ._potPaintIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (fromSwatchId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.fromSwatchId,
+                            referencedTable: $$VariantColoursTableReferences
+                                ._fromSwatchIdTable(db),
+                            referencedColumn: $$VariantColoursTableReferences
+                                ._fromSwatchIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (variantSwatchTargetsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          VariantColour,
+                          $VariantColoursTable,
+                          VariantSwatchTarget,
+                          $VariantSwatchTargetsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$VariantColoursTableReferences
+                              ._variantSwatchTargetsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$VariantColoursTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).variantSwatchTargetsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'target_colour_id',
+                          typedResults: items,
+                        ),
+                      if (variantPlacementColoursRefs)
+                        await $_getPrefetchedDataByColumns<
+                          VariantColour,
+                          $VariantColoursTable,
+                          VariantPlacementColour,
+                          $VariantPlacementColoursTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$VariantColoursTableReferences
+                              ._variantPlacementColoursRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$VariantColoursTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).variantPlacementColoursRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'colour_id',
+                          typedResults: items,
+                        ),
+                      if (variantMarkTargetsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          VariantColour,
+                          $VariantColoursTable,
+                          VariantMarkTarget,
+                          $VariantMarkTargetsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$VariantColoursTableReferences
+                              ._variantMarkTargetsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$VariantColoursTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).variantMarkTargetsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'colour_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$VariantColoursTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $VariantColoursTable,
+      VariantColour,
+      $$VariantColoursTableFilterComposer,
+      $$VariantColoursTableOrderingComposer,
+      $$VariantColoursTableAnnotationComposer,
+      $$VariantColoursTableCreateCompanionBuilder,
+      $$VariantColoursTableUpdateCompanionBuilder,
+      (VariantColour, $$VariantColoursTableReferences),
+      VariantColour,
+      PrefetchHooks Function({
+        bool variantId,
+        bool paintId,
+        bool potPaintId,
+        bool fromSwatchId,
+        bool variantSwatchTargetsRefs,
+        bool variantPlacementColoursRefs,
+        bool variantMarkTargetsRefs,
+      })
+    >;
+typedef $$VariantSwatchTargetsTableCreateCompanionBuilder =
+    VariantSwatchTargetsCompanion Function({
+      Value<int> id,
+      required int variantId,
+      required int swatchId,
+      Value<int> sortOrder,
+      Value<int?> targetColourId,
+      Value<int?> targetSwatchId,
+    });
+typedef $$VariantSwatchTargetsTableUpdateCompanionBuilder =
+    VariantSwatchTargetsCompanion Function({
+      Value<int> id,
+      Value<int> variantId,
+      Value<int> swatchId,
+      Value<int> sortOrder,
+      Value<int?> targetColourId,
+      Value<int?> targetSwatchId,
+    });
+
+final class $$VariantSwatchTargetsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $VariantSwatchTargetsTable,
+          VariantSwatchTarget
+        > {
+  $$VariantSwatchTargetsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $SchemeVariantsTable _variantIdTable(_$AppDatabase db) => db
+      .schemeVariants
+      .createAlias('variant_swatch_targets__variant_id__scheme_variants__id');
+
+  $$SchemeVariantsTableProcessedTableManager get variantId {
+    final $_column = $_itemColumn<int>('variant_id')!;
+
+    final manager = $$SchemeVariantsTableTableManager(
+      $_db,
+      $_db.schemeVariants,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_variantIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PaletteSwatchesTable _swatchIdTable(_$AppDatabase db) => db
+      .paletteSwatches
+      .createAlias('variant_swatch_targets__swatch_id__palette_swatches__id');
+
+  $$PaletteSwatchesTableProcessedTableManager get swatchId {
+    final $_column = $_itemColumn<int>('swatch_id')!;
+
+    final manager = $$PaletteSwatchesTableTableManager(
+      $_db,
+      $_db.paletteSwatches,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_swatchIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $VariantColoursTable _targetColourIdTable(_$AppDatabase db) =>
+      db.variantColours.createAlias(
+        'variant_swatch_targets__target_colour_id__variant_colours__id',
+      );
+
+  $$VariantColoursTableProcessedTableManager? get targetColourId {
+    final $_column = $_itemColumn<int>('target_colour_id');
+    if ($_column == null) return null;
+    final manager = $$VariantColoursTableTableManager(
+      $_db,
+      $_db.variantColours,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_targetColourIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PaletteSwatchesTable _targetSwatchIdTable(_$AppDatabase db) =>
+      db.paletteSwatches.createAlias(
+        'variant_swatch_targets__target_swatch_id__palette_swatches__id',
+      );
+
+  $$PaletteSwatchesTableProcessedTableManager? get targetSwatchId {
+    final $_column = $_itemColumn<int>('target_swatch_id');
+    if ($_column == null) return null;
+    final manager = $$PaletteSwatchesTableTableManager(
+      $_db,
+      $_db.paletteSwatches,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_targetSwatchIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$VariantSwatchTargetsTableFilterComposer
+    extends Composer<_$AppDatabase, $VariantSwatchTargetsTable> {
+  $$VariantSwatchTargetsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$SchemeVariantsTableFilterComposer get variantId {
+    final $$SchemeVariantsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.schemeVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SchemeVariantsTableFilterComposer(
+            $db: $db,
+            $table: $db.schemeVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaletteSwatchesTableFilterComposer get swatchId {
+    final $$PaletteSwatchesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.swatchId,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableFilterComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$VariantColoursTableFilterComposer get targetColourId {
+    final $$VariantColoursTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.targetColourId,
+      referencedTable: $db.variantColours,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantColoursTableFilterComposer(
+            $db: $db,
+            $table: $db.variantColours,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaletteSwatchesTableFilterComposer get targetSwatchId {
+    final $$PaletteSwatchesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.targetSwatchId,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableFilterComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$VariantSwatchTargetsTableOrderingComposer
+    extends Composer<_$AppDatabase, $VariantSwatchTargetsTable> {
+  $$VariantSwatchTargetsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SchemeVariantsTableOrderingComposer get variantId {
+    final $$SchemeVariantsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.schemeVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SchemeVariantsTableOrderingComposer(
+            $db: $db,
+            $table: $db.schemeVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaletteSwatchesTableOrderingComposer get swatchId {
+    final $$PaletteSwatchesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.swatchId,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableOrderingComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$VariantColoursTableOrderingComposer get targetColourId {
+    final $$VariantColoursTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.targetColourId,
+      referencedTable: $db.variantColours,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantColoursTableOrderingComposer(
+            $db: $db,
+            $table: $db.variantColours,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaletteSwatchesTableOrderingComposer get targetSwatchId {
+    final $$PaletteSwatchesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.targetSwatchId,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableOrderingComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$VariantSwatchTargetsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $VariantSwatchTargetsTable> {
+  $$VariantSwatchTargetsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  $$SchemeVariantsTableAnnotationComposer get variantId {
+    final $$SchemeVariantsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.schemeVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SchemeVariantsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.schemeVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaletteSwatchesTableAnnotationComposer get swatchId {
+    final $$PaletteSwatchesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.swatchId,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$VariantColoursTableAnnotationComposer get targetColourId {
+    final $$VariantColoursTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.targetColourId,
+      referencedTable: $db.variantColours,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantColoursTableAnnotationComposer(
+            $db: $db,
+            $table: $db.variantColours,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaletteSwatchesTableAnnotationComposer get targetSwatchId {
+    final $$PaletteSwatchesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.targetSwatchId,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$VariantSwatchTargetsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $VariantSwatchTargetsTable,
+          VariantSwatchTarget,
+          $$VariantSwatchTargetsTableFilterComposer,
+          $$VariantSwatchTargetsTableOrderingComposer,
+          $$VariantSwatchTargetsTableAnnotationComposer,
+          $$VariantSwatchTargetsTableCreateCompanionBuilder,
+          $$VariantSwatchTargetsTableUpdateCompanionBuilder,
+          (VariantSwatchTarget, $$VariantSwatchTargetsTableReferences),
+          VariantSwatchTarget,
+          PrefetchHooks Function({
+            bool variantId,
+            bool swatchId,
+            bool targetColourId,
+            bool targetSwatchId,
+          })
+        > {
+  $$VariantSwatchTargetsTableTableManager(
+    _$AppDatabase db,
+    $VariantSwatchTargetsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$VariantSwatchTargetsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$VariantSwatchTargetsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$VariantSwatchTargetsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> variantId = const Value.absent(),
+                Value<int> swatchId = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<int?> targetColourId = const Value.absent(),
+                Value<int?> targetSwatchId = const Value.absent(),
+              }) => VariantSwatchTargetsCompanion(
+                id: id,
+                variantId: variantId,
+                swatchId: swatchId,
+                sortOrder: sortOrder,
+                targetColourId: targetColourId,
+                targetSwatchId: targetSwatchId,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int variantId,
+                required int swatchId,
+                Value<int> sortOrder = const Value.absent(),
+                Value<int?> targetColourId = const Value.absent(),
+                Value<int?> targetSwatchId = const Value.absent(),
+              }) => VariantSwatchTargetsCompanion.insert(
+                id: id,
+                variantId: variantId,
+                swatchId: swatchId,
+                sortOrder: sortOrder,
+                targetColourId: targetColourId,
+                targetSwatchId: targetSwatchId,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$VariantSwatchTargetsTable, VariantSwatchTarget>(
+                    table,
+                  ),
+                  $$VariantSwatchTargetsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                variantId = false,
+                swatchId = false,
+                targetColourId = false,
+                targetSwatchId = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (variantId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.variantId,
+                            referencedTable:
+                                $$VariantSwatchTargetsTableReferences
+                                    ._variantIdTable(db),
+                            referencedColumn:
+                                $$VariantSwatchTargetsTableReferences
+                                    ._variantIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+                        if (swatchId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.swatchId,
+                            referencedTable:
+                                $$VariantSwatchTargetsTableReferences
+                                    ._swatchIdTable(db),
+                            referencedColumn:
+                                $$VariantSwatchTargetsTableReferences
+                                    ._swatchIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+                        if (targetColourId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.targetColourId,
+                            referencedTable:
+                                $$VariantSwatchTargetsTableReferences
+                                    ._targetColourIdTable(db),
+                            referencedColumn:
+                                $$VariantSwatchTargetsTableReferences
+                                    ._targetColourIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+                        if (targetSwatchId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.targetSwatchId,
+                            referencedTable:
+                                $$VariantSwatchTargetsTableReferences
+                                    ._targetSwatchIdTable(db),
+                            referencedColumn:
+                                $$VariantSwatchTargetsTableReferences
+                                    ._targetSwatchIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$VariantSwatchTargetsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $VariantSwatchTargetsTable,
+      VariantSwatchTarget,
+      $$VariantSwatchTargetsTableFilterComposer,
+      $$VariantSwatchTargetsTableOrderingComposer,
+      $$VariantSwatchTargetsTableAnnotationComposer,
+      $$VariantSwatchTargetsTableCreateCompanionBuilder,
+      $$VariantSwatchTargetsTableUpdateCompanionBuilder,
+      (VariantSwatchTarget, $$VariantSwatchTargetsTableReferences),
+      VariantSwatchTarget,
+      PrefetchHooks Function({
+        bool variantId,
+        bool swatchId,
+        bool targetColourId,
+        bool targetSwatchId,
+      })
+    >;
+typedef $$VariantPlacementsTableCreateCompanionBuilder =
+    VariantPlacementsCompanion Function({
+      Value<int> id,
+      required int variantId,
+      required int placementId,
+      required VariantPlacementOrigin origin,
+    });
+typedef $$VariantPlacementsTableUpdateCompanionBuilder =
+    VariantPlacementsCompanion Function({
+      Value<int> id,
+      Value<int> variantId,
+      Value<int> placementId,
+      Value<VariantPlacementOrigin> origin,
+    });
+
+final class $$VariantPlacementsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $VariantPlacementsTable,
+          VariantPlacement
+        > {
+  $$VariantPlacementsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $SchemeVariantsTable _variantIdTable(_$AppDatabase db) => db
+      .schemeVariants
+      .createAlias('variant_placements__variant_id__scheme_variants__id');
+
+  $$SchemeVariantsTableProcessedTableManager get variantId {
+    final $_column = $_itemColumn<int>('variant_id')!;
+
+    final manager = $$SchemeVariantsTableTableManager(
+      $_db,
+      $_db.schemeVariants,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_variantIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PlacementsTable _placementIdTable(_$AppDatabase db) => db.placements
+      .createAlias('variant_placements__placement_id__placements__id');
+
+  $$PlacementsTableProcessedTableManager get placementId {
+    final $_column = $_itemColumn<int>('placement_id')!;
+
+    final manager = $$PlacementsTableTableManager(
+      $_db,
+      $_db.placements,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_placementIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $VariantPlacementColoursTable,
+    List<VariantPlacementColour>
+  >
+  _variantPlacementColoursRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.variantPlacementColours,
+        aliasName: 'variant_placements__id__variant_placement_colours__variant_placement_id',
+      );
+
+  $$VariantPlacementColoursTableProcessedTableManager
+  get variantPlacementColoursRefs {
+    final manager =
+        $$VariantPlacementColoursTableTableManager(
+          $_db,
+          $_db.variantPlacementColours,
+        ).filter(
+          (f) => f.variantPlacementId.id.sqlEquals($_itemColumn<int>('id')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _variantPlacementColoursRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$VariantPlacementsTableFilterComposer
+    extends Composer<_$AppDatabase, $VariantPlacementsTable> {
+  $$VariantPlacementsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<
+    VariantPlacementOrigin,
+    VariantPlacementOrigin,
+    String
+  >
+  get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  $$SchemeVariantsTableFilterComposer get variantId {
+    final $$SchemeVariantsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.schemeVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SchemeVariantsTableFilterComposer(
+            $db: $db,
+            $table: $db.schemeVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PlacementsTableFilterComposer get placementId {
+    final $$PlacementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.placementId,
+      referencedTable: $db.placements,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlacementsTableFilterComposer(
+            $db: $db,
+            $table: $db.placements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> variantPlacementColoursRefs(
+    Expression<bool> Function($$VariantPlacementColoursTableFilterComposer f) f,
+  ) {
+    final $$VariantPlacementColoursTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.variantPlacementColours,
+          getReferencedColumn: (t) => t.variantPlacementId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$VariantPlacementColoursTableFilterComposer(
+                $db: $db,
+                $table: $db.variantPlacementColours,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$VariantPlacementsTableOrderingComposer
+    extends Composer<_$AppDatabase, $VariantPlacementsTable> {
+  $$VariantPlacementsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SchemeVariantsTableOrderingComposer get variantId {
+    final $$SchemeVariantsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.schemeVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SchemeVariantsTableOrderingComposer(
+            $db: $db,
+            $table: $db.schemeVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PlacementsTableOrderingComposer get placementId {
+    final $$PlacementsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.placementId,
+      referencedTable: $db.placements,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlacementsTableOrderingComposer(
+            $db: $db,
+            $table: $db.placements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$VariantPlacementsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $VariantPlacementsTable> {
+  $$VariantPlacementsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<VariantPlacementOrigin, String> get origin =>
+      $composableBuilder(column: $table.origin, builder: (column) => column);
+
+  $$SchemeVariantsTableAnnotationComposer get variantId {
+    final $$SchemeVariantsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.schemeVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SchemeVariantsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.schemeVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PlacementsTableAnnotationComposer get placementId {
+    final $$PlacementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.placementId,
+      referencedTable: $db.placements,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlacementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.placements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> variantPlacementColoursRefs<T extends Object>(
+    Expression<T> Function($$VariantPlacementColoursTableAnnotationComposer a)
+    f,
+  ) {
+    final $$VariantPlacementColoursTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.variantPlacementColours,
+          getReferencedColumn: (t) => t.variantPlacementId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$VariantPlacementColoursTableAnnotationComposer(
+                $db: $db,
+                $table: $db.variantPlacementColours,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$VariantPlacementsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $VariantPlacementsTable,
+          VariantPlacement,
+          $$VariantPlacementsTableFilterComposer,
+          $$VariantPlacementsTableOrderingComposer,
+          $$VariantPlacementsTableAnnotationComposer,
+          $$VariantPlacementsTableCreateCompanionBuilder,
+          $$VariantPlacementsTableUpdateCompanionBuilder,
+          (VariantPlacement, $$VariantPlacementsTableReferences),
+          VariantPlacement,
+          PrefetchHooks Function({
+            bool variantId,
+            bool placementId,
+            bool variantPlacementColoursRefs,
+          })
+        > {
+  $$VariantPlacementsTableTableManager(
+    _$AppDatabase db,
+    $VariantPlacementsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$VariantPlacementsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$VariantPlacementsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$VariantPlacementsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> variantId = const Value.absent(),
+                Value<int> placementId = const Value.absent(),
+                Value<VariantPlacementOrigin> origin = const Value.absent(),
+              }) => VariantPlacementsCompanion(
+                id: id,
+                variantId: variantId,
+                placementId: placementId,
+                origin: origin,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int variantId,
+                required int placementId,
+                required VariantPlacementOrigin origin,
+              }) => VariantPlacementsCompanion.insert(
+                id: id,
+                variantId: variantId,
+                placementId: placementId,
+                origin: origin,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$VariantPlacementsTable, VariantPlacement>(table),
+                  $$VariantPlacementsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                variantId = false,
+                placementId = false,
+                variantPlacementColoursRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (variantPlacementColoursRefs) db.variantPlacementColours,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (variantId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.variantId,
+                            referencedTable: $$VariantPlacementsTableReferences
+                                ._variantIdTable(db),
+                            referencedColumn: $$VariantPlacementsTableReferences
+                                ._variantIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (placementId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.placementId,
+                            referencedTable: $$VariantPlacementsTableReferences
+                                ._placementIdTable(db),
+                            referencedColumn: $$VariantPlacementsTableReferences
+                                ._placementIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (variantPlacementColoursRefs)
+                        await $_getPrefetchedDataByColumns<
+                          VariantPlacement,
+                          $VariantPlacementsTable,
+                          VariantPlacementColour,
+                          $VariantPlacementColoursTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$VariantPlacementsTableReferences
+                              ._variantPlacementColoursRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$VariantPlacementsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).variantPlacementColoursRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'variant_placement_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$VariantPlacementsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $VariantPlacementsTable,
+      VariantPlacement,
+      $$VariantPlacementsTableFilterComposer,
+      $$VariantPlacementsTableOrderingComposer,
+      $$VariantPlacementsTableAnnotationComposer,
+      $$VariantPlacementsTableCreateCompanionBuilder,
+      $$VariantPlacementsTableUpdateCompanionBuilder,
+      (VariantPlacement, $$VariantPlacementsTableReferences),
+      VariantPlacement,
+      PrefetchHooks Function({
+        bool variantId,
+        bool placementId,
+        bool variantPlacementColoursRefs,
+      })
+    >;
+typedef $$VariantPlacementColoursTableCreateCompanionBuilder =
+    VariantPlacementColoursCompanion Function({
+      Value<int> id,
+      required int variantPlacementId,
+      Value<int?> colourId,
+      Value<int?> swatchId,
+      Value<bool> isPainted,
+      Value<int?> paintAfterStepId,
+      Value<int> sortOrder,
+    });
+typedef $$VariantPlacementColoursTableUpdateCompanionBuilder =
+    VariantPlacementColoursCompanion Function({
+      Value<int> id,
+      Value<int> variantPlacementId,
+      Value<int?> colourId,
+      Value<int?> swatchId,
+      Value<bool> isPainted,
+      Value<int?> paintAfterStepId,
+      Value<int> sortOrder,
+    });
+
+final class $$VariantPlacementColoursTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $VariantPlacementColoursTable,
+          VariantPlacementColour
+        > {
+  $$VariantPlacementColoursTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $VariantPlacementsTable _variantPlacementIdTable(
+    _$AppDatabase db,
+  ) => db.variantPlacements.createAlias(
+    'variant_placement_colours__variant_placement_id__variant_placements__id',
+  );
+
+  $$VariantPlacementsTableProcessedTableManager get variantPlacementId {
+    final $_column = $_itemColumn<int>('variant_placement_id')!;
+
+    final manager = $$VariantPlacementsTableTableManager(
+      $_db,
+      $_db.variantPlacements,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_variantPlacementIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $VariantColoursTable _colourIdTable(_$AppDatabase db) => db
+      .variantColours
+      .createAlias('variant_placement_colours__colour_id__variant_colours__id');
+
+  $$VariantColoursTableProcessedTableManager? get colourId {
+    final $_column = $_itemColumn<int>('colour_id');
+    if ($_column == null) return null;
+    final manager = $$VariantColoursTableTableManager(
+      $_db,
+      $_db.variantColours,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_colourIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PaletteSwatchesTable _swatchIdTable(_$AppDatabase db) =>
+      db.paletteSwatches.createAlias(
+        'variant_placement_colours__swatch_id__palette_swatches__id',
+      );
+
+  $$PaletteSwatchesTableProcessedTableManager? get swatchId {
+    final $_column = $_itemColumn<int>('swatch_id');
+    if ($_column == null) return null;
+    final manager = $$PaletteSwatchesTableTableManager(
+      $_db,
+      $_db.paletteSwatches,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_swatchIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$VariantPlacementColoursTableFilterComposer
+    extends Composer<_$AppDatabase, $VariantPlacementColoursTable> {
+  $$VariantPlacementColoursTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isPainted => $composableBuilder(
+    column: $table.isPainted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get paintAfterStepId => $composableBuilder(
+    column: $table.paintAfterStepId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$VariantPlacementsTableFilterComposer get variantPlacementId {
+    final $$VariantPlacementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantPlacementId,
+      referencedTable: $db.variantPlacements,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantPlacementsTableFilterComposer(
+            $db: $db,
+            $table: $db.variantPlacements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$VariantColoursTableFilterComposer get colourId {
+    final $$VariantColoursTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.colourId,
+      referencedTable: $db.variantColours,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantColoursTableFilterComposer(
+            $db: $db,
+            $table: $db.variantColours,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaletteSwatchesTableFilterComposer get swatchId {
+    final $$PaletteSwatchesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.swatchId,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableFilterComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$VariantPlacementColoursTableOrderingComposer
+    extends Composer<_$AppDatabase, $VariantPlacementColoursTable> {
+  $$VariantPlacementColoursTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isPainted => $composableBuilder(
+    column: $table.isPainted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get paintAfterStepId => $composableBuilder(
+    column: $table.paintAfterStepId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$VariantPlacementsTableOrderingComposer get variantPlacementId {
+    final $$VariantPlacementsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantPlacementId,
+      referencedTable: $db.variantPlacements,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantPlacementsTableOrderingComposer(
+            $db: $db,
+            $table: $db.variantPlacements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$VariantColoursTableOrderingComposer get colourId {
+    final $$VariantColoursTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.colourId,
+      referencedTable: $db.variantColours,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantColoursTableOrderingComposer(
+            $db: $db,
+            $table: $db.variantColours,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaletteSwatchesTableOrderingComposer get swatchId {
+    final $$PaletteSwatchesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.swatchId,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableOrderingComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$VariantPlacementColoursTableAnnotationComposer
+    extends Composer<_$AppDatabase, $VariantPlacementColoursTable> {
+  $$VariantPlacementColoursTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get isPainted =>
+      $composableBuilder(column: $table.isPainted, builder: (column) => column);
+
+  GeneratedColumn<int> get paintAfterStepId => $composableBuilder(
+    column: $table.paintAfterStepId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  $$VariantPlacementsTableAnnotationComposer get variantPlacementId {
+    final $$VariantPlacementsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.variantPlacementId,
+          referencedTable: $db.variantPlacements,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$VariantPlacementsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.variantPlacements,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$VariantColoursTableAnnotationComposer get colourId {
+    final $$VariantColoursTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.colourId,
+      referencedTable: $db.variantColours,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantColoursTableAnnotationComposer(
+            $db: $db,
+            $table: $db.variantColours,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaletteSwatchesTableAnnotationComposer get swatchId {
+    final $$PaletteSwatchesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.swatchId,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$VariantPlacementColoursTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $VariantPlacementColoursTable,
+          VariantPlacementColour,
+          $$VariantPlacementColoursTableFilterComposer,
+          $$VariantPlacementColoursTableOrderingComposer,
+          $$VariantPlacementColoursTableAnnotationComposer,
+          $$VariantPlacementColoursTableCreateCompanionBuilder,
+          $$VariantPlacementColoursTableUpdateCompanionBuilder,
+          (VariantPlacementColour, $$VariantPlacementColoursTableReferences),
+          VariantPlacementColour,
+          PrefetchHooks Function({
+            bool variantPlacementId,
+            bool colourId,
+            bool swatchId,
+          })
+        > {
+  $$VariantPlacementColoursTableTableManager(
+    _$AppDatabase db,
+    $VariantPlacementColoursTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$VariantPlacementColoursTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$VariantPlacementColoursTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$VariantPlacementColoursTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> variantPlacementId = const Value.absent(),
+                Value<int?> colourId = const Value.absent(),
+                Value<int?> swatchId = const Value.absent(),
+                Value<bool> isPainted = const Value.absent(),
+                Value<int?> paintAfterStepId = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+              }) => VariantPlacementColoursCompanion(
+                id: id,
+                variantPlacementId: variantPlacementId,
+                colourId: colourId,
+                swatchId: swatchId,
+                isPainted: isPainted,
+                paintAfterStepId: paintAfterStepId,
+                sortOrder: sortOrder,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int variantPlacementId,
+                Value<int?> colourId = const Value.absent(),
+                Value<int?> swatchId = const Value.absent(),
+                Value<bool> isPainted = const Value.absent(),
+                Value<int?> paintAfterStepId = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+              }) => VariantPlacementColoursCompanion.insert(
+                id: id,
+                variantPlacementId: variantPlacementId,
+                colourId: colourId,
+                swatchId: swatchId,
+                isPainted: isPainted,
+                paintAfterStepId: paintAfterStepId,
+                sortOrder: sortOrder,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $VariantPlacementColoursTable,
+                    VariantPlacementColour
+                  >(table),
+                  $$VariantPlacementColoursTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                variantPlacementId = false,
+                colourId = false,
+                swatchId = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (variantPlacementId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.variantPlacementId,
+                            referencedTable:
+                                $$VariantPlacementColoursTableReferences
+                                    ._variantPlacementIdTable(db),
+                            referencedColumn:
+                                $$VariantPlacementColoursTableReferences
+                                    ._variantPlacementIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+                        if (colourId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.colourId,
+                            referencedTable:
+                                $$VariantPlacementColoursTableReferences
+                                    ._colourIdTable(db),
+                            referencedColumn:
+                                $$VariantPlacementColoursTableReferences
+                                    ._colourIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+                        if (swatchId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.swatchId,
+                            referencedTable:
+                                $$VariantPlacementColoursTableReferences
+                                    ._swatchIdTable(db),
+                            referencedColumn:
+                                $$VariantPlacementColoursTableReferences
+                                    ._swatchIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$VariantPlacementColoursTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $VariantPlacementColoursTable,
+      VariantPlacementColour,
+      $$VariantPlacementColoursTableFilterComposer,
+      $$VariantPlacementColoursTableOrderingComposer,
+      $$VariantPlacementColoursTableAnnotationComposer,
+      $$VariantPlacementColoursTableCreateCompanionBuilder,
+      $$VariantPlacementColoursTableUpdateCompanionBuilder,
+      (VariantPlacementColour, $$VariantPlacementColoursTableReferences),
+      VariantPlacementColour,
+      PrefetchHooks Function({
+        bool variantPlacementId,
+        bool colourId,
+        bool swatchId,
+      })
+    >;
+typedef $$VariantMarkTargetsTableCreateCompanionBuilder =
+    VariantMarkTargetsCompanion Function({
+      Value<int> id,
+      required int variantId,
+      required int markId,
+      Value<int?> colourId,
+      Value<int?> swatchId,
+    });
+typedef $$VariantMarkTargetsTableUpdateCompanionBuilder =
+    VariantMarkTargetsCompanion Function({
+      Value<int> id,
+      Value<int> variantId,
+      Value<int> markId,
+      Value<int?> colourId,
+      Value<int?> swatchId,
+    });
+
+final class $$VariantMarkTargetsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $VariantMarkTargetsTable,
+          VariantMarkTarget
+        > {
+  $$VariantMarkTargetsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $SchemeVariantsTable _variantIdTable(_$AppDatabase db) => db
+      .schemeVariants
+      .createAlias('variant_mark_targets__variant_id__scheme_variants__id');
+
+  $$SchemeVariantsTableProcessedTableManager get variantId {
+    final $_column = $_itemColumn<int>('variant_id')!;
+
+    final manager = $$SchemeVariantsTableTableManager(
+      $_db,
+      $_db.schemeVariants,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_variantIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ColourMarksTable _markIdTable(_$AppDatabase db) => db.colourMarks
+      .createAlias('variant_mark_targets__mark_id__colour_marks__id');
+
+  $$ColourMarksTableProcessedTableManager get markId {
+    final $_column = $_itemColumn<int>('mark_id')!;
+
+    final manager = $$ColourMarksTableTableManager(
+      $_db,
+      $_db.colourMarks,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_markIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $VariantColoursTable _colourIdTable(_$AppDatabase db) => db
+      .variantColours
+      .createAlias('variant_mark_targets__colour_id__variant_colours__id');
+
+  $$VariantColoursTableProcessedTableManager? get colourId {
+    final $_column = $_itemColumn<int>('colour_id');
+    if ($_column == null) return null;
+    final manager = $$VariantColoursTableTableManager(
+      $_db,
+      $_db.variantColours,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_colourIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PaletteSwatchesTable _swatchIdTable(_$AppDatabase db) => db
+      .paletteSwatches
+      .createAlias('variant_mark_targets__swatch_id__palette_swatches__id');
+
+  $$PaletteSwatchesTableProcessedTableManager? get swatchId {
+    final $_column = $_itemColumn<int>('swatch_id');
+    if ($_column == null) return null;
+    final manager = $$PaletteSwatchesTableTableManager(
+      $_db,
+      $_db.paletteSwatches,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_swatchIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$VariantMarkTargetsTableFilterComposer
+    extends Composer<_$AppDatabase, $VariantMarkTargetsTable> {
+  $$VariantMarkTargetsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$SchemeVariantsTableFilterComposer get variantId {
+    final $$SchemeVariantsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.schemeVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SchemeVariantsTableFilterComposer(
+            $db: $db,
+            $table: $db.schemeVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ColourMarksTableFilterComposer get markId {
+    final $$ColourMarksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.markId,
+      referencedTable: $db.colourMarks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ColourMarksTableFilterComposer(
+            $db: $db,
+            $table: $db.colourMarks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$VariantColoursTableFilterComposer get colourId {
+    final $$VariantColoursTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.colourId,
+      referencedTable: $db.variantColours,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantColoursTableFilterComposer(
+            $db: $db,
+            $table: $db.variantColours,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaletteSwatchesTableFilterComposer get swatchId {
+    final $$PaletteSwatchesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.swatchId,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableFilterComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$VariantMarkTargetsTableOrderingComposer
+    extends Composer<_$AppDatabase, $VariantMarkTargetsTable> {
+  $$VariantMarkTargetsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SchemeVariantsTableOrderingComposer get variantId {
+    final $$SchemeVariantsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.schemeVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SchemeVariantsTableOrderingComposer(
+            $db: $db,
+            $table: $db.schemeVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ColourMarksTableOrderingComposer get markId {
+    final $$ColourMarksTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.markId,
+      referencedTable: $db.colourMarks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ColourMarksTableOrderingComposer(
+            $db: $db,
+            $table: $db.colourMarks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$VariantColoursTableOrderingComposer get colourId {
+    final $$VariantColoursTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.colourId,
+      referencedTable: $db.variantColours,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantColoursTableOrderingComposer(
+            $db: $db,
+            $table: $db.variantColours,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaletteSwatchesTableOrderingComposer get swatchId {
+    final $$PaletteSwatchesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.swatchId,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableOrderingComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$VariantMarkTargetsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $VariantMarkTargetsTable> {
+  $$VariantMarkTargetsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  $$SchemeVariantsTableAnnotationComposer get variantId {
+    final $$SchemeVariantsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.schemeVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SchemeVariantsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.schemeVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ColourMarksTableAnnotationComposer get markId {
+    final $$ColourMarksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.markId,
+      referencedTable: $db.colourMarks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ColourMarksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.colourMarks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$VariantColoursTableAnnotationComposer get colourId {
+    final $$VariantColoursTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.colourId,
+      referencedTable: $db.variantColours,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$VariantColoursTableAnnotationComposer(
+            $db: $db,
+            $table: $db.variantColours,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PaletteSwatchesTableAnnotationComposer get swatchId {
+    final $$PaletteSwatchesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.swatchId,
+      referencedTable: $db.paletteSwatches,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaletteSwatchesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.paletteSwatches,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$VariantMarkTargetsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $VariantMarkTargetsTable,
+          VariantMarkTarget,
+          $$VariantMarkTargetsTableFilterComposer,
+          $$VariantMarkTargetsTableOrderingComposer,
+          $$VariantMarkTargetsTableAnnotationComposer,
+          $$VariantMarkTargetsTableCreateCompanionBuilder,
+          $$VariantMarkTargetsTableUpdateCompanionBuilder,
+          (VariantMarkTarget, $$VariantMarkTargetsTableReferences),
+          VariantMarkTarget,
+          PrefetchHooks Function({
+            bool variantId,
+            bool markId,
+            bool colourId,
+            bool swatchId,
+          })
+        > {
+  $$VariantMarkTargetsTableTableManager(
+    _$AppDatabase db,
+    $VariantMarkTargetsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$VariantMarkTargetsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$VariantMarkTargetsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$VariantMarkTargetsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> variantId = const Value.absent(),
+                Value<int> markId = const Value.absent(),
+                Value<int?> colourId = const Value.absent(),
+                Value<int?> swatchId = const Value.absent(),
+              }) => VariantMarkTargetsCompanion(
+                id: id,
+                variantId: variantId,
+                markId: markId,
+                colourId: colourId,
+                swatchId: swatchId,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int variantId,
+                required int markId,
+                Value<int?> colourId = const Value.absent(),
+                Value<int?> swatchId = const Value.absent(),
+              }) => VariantMarkTargetsCompanion.insert(
+                id: id,
+                variantId: variantId,
+                markId: markId,
+                colourId: colourId,
+                swatchId: swatchId,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$VariantMarkTargetsTable, VariantMarkTarget>(
+                    table,
+                  ),
+                  $$VariantMarkTargetsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                variantId = false,
+                markId = false,
+                colourId = false,
+                swatchId = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (variantId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.variantId,
+                            referencedTable: $$VariantMarkTargetsTableReferences
+                                ._variantIdTable(db),
+                            referencedColumn:
+                                $$VariantMarkTargetsTableReferences
+                                    ._variantIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+                        if (markId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.markId,
+                            referencedTable: $$VariantMarkTargetsTableReferences
+                                ._markIdTable(db),
+                            referencedColumn:
+                                $$VariantMarkTargetsTableReferences
+                                    ._markIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+                        if (colourId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.colourId,
+                            referencedTable: $$VariantMarkTargetsTableReferences
+                                ._colourIdTable(db),
+                            referencedColumn:
+                                $$VariantMarkTargetsTableReferences
+                                    ._colourIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+                        if (swatchId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.swatchId,
+                            referencedTable: $$VariantMarkTargetsTableReferences
+                                ._swatchIdTable(db),
+                            referencedColumn:
+                                $$VariantMarkTargetsTableReferences
+                                    ._swatchIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$VariantMarkTargetsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $VariantMarkTargetsTable,
+      VariantMarkTarget,
+      $$VariantMarkTargetsTableFilterComposer,
+      $$VariantMarkTargetsTableOrderingComposer,
+      $$VariantMarkTargetsTableAnnotationComposer,
+      $$VariantMarkTargetsTableCreateCompanionBuilder,
+      $$VariantMarkTargetsTableUpdateCompanionBuilder,
+      (VariantMarkTarget, $$VariantMarkTargetsTableReferences),
+      VariantMarkTarget,
+      PrefetchHooks Function({
+        bool variantId,
+        bool markId,
+        bool colourId,
+        bool swatchId,
+      })
+    >;
+typedef $$DecalPlacementHiddenTableCreateCompanionBuilder =
+    DecalPlacementHiddenCompanion Function({
+      required int placementId,
+      required int variantId,
+      Value<int> rowid,
+    });
+typedef $$DecalPlacementHiddenTableUpdateCompanionBuilder =
+    DecalPlacementHiddenCompanion Function({
+      Value<int> placementId,
+      Value<int> variantId,
+      Value<int> rowid,
+    });
+
+final class $$DecalPlacementHiddenTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $DecalPlacementHiddenTable,
+          DecalPlacementHiddenData
+        > {
+  $$DecalPlacementHiddenTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $DecalPlacementsTable _placementIdTable(_$AppDatabase db) =>
+      db.decalPlacements.createAlias(
+        'decal_placement_hidden__placement_id__decal_placements__id',
+      );
+
+  $$DecalPlacementsTableProcessedTableManager get placementId {
+    final $_column = $_itemColumn<int>('placement_id')!;
+
+    final manager = $$DecalPlacementsTableTableManager(
+      $_db,
+      $_db.decalPlacements,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_placementIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $SchemeVariantsTable _variantIdTable(_$AppDatabase db) => db
+      .schemeVariants
+      .createAlias('decal_placement_hidden__variant_id__scheme_variants__id');
+
+  $$SchemeVariantsTableProcessedTableManager get variantId {
+    final $_column = $_itemColumn<int>('variant_id')!;
+
+    final manager = $$SchemeVariantsTableTableManager(
+      $_db,
+      $_db.schemeVariants,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_variantIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$DecalPlacementHiddenTableFilterComposer
+    extends Composer<_$AppDatabase, $DecalPlacementHiddenTable> {
+  $$DecalPlacementHiddenTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$DecalPlacementsTableFilterComposer get placementId {
+    final $$DecalPlacementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.placementId,
+      referencedTable: $db.decalPlacements,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DecalPlacementsTableFilterComposer(
+            $db: $db,
+            $table: $db.decalPlacements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$SchemeVariantsTableFilterComposer get variantId {
+    final $$SchemeVariantsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.schemeVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SchemeVariantsTableFilterComposer(
+            $db: $db,
+            $table: $db.schemeVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DecalPlacementHiddenTableOrderingComposer
+    extends Composer<_$AppDatabase, $DecalPlacementHiddenTable> {
+  $$DecalPlacementHiddenTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$DecalPlacementsTableOrderingComposer get placementId {
+    final $$DecalPlacementsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.placementId,
+      referencedTable: $db.decalPlacements,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DecalPlacementsTableOrderingComposer(
+            $db: $db,
+            $table: $db.decalPlacements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$SchemeVariantsTableOrderingComposer get variantId {
+    final $$SchemeVariantsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.schemeVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SchemeVariantsTableOrderingComposer(
+            $db: $db,
+            $table: $db.schemeVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DecalPlacementHiddenTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DecalPlacementHiddenTable> {
+  $$DecalPlacementHiddenTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$DecalPlacementsTableAnnotationComposer get placementId {
+    final $$DecalPlacementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.placementId,
+      referencedTable: $db.decalPlacements,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DecalPlacementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.decalPlacements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$SchemeVariantsTableAnnotationComposer get variantId {
+    final $$SchemeVariantsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.variantId,
+      referencedTable: $db.schemeVariants,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SchemeVariantsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.schemeVariants,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DecalPlacementHiddenTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DecalPlacementHiddenTable,
+          DecalPlacementHiddenData,
+          $$DecalPlacementHiddenTableFilterComposer,
+          $$DecalPlacementHiddenTableOrderingComposer,
+          $$DecalPlacementHiddenTableAnnotationComposer,
+          $$DecalPlacementHiddenTableCreateCompanionBuilder,
+          $$DecalPlacementHiddenTableUpdateCompanionBuilder,
+          (DecalPlacementHiddenData, $$DecalPlacementHiddenTableReferences),
+          DecalPlacementHiddenData,
+          PrefetchHooks Function({bool placementId, bool variantId})
+        > {
+  $$DecalPlacementHiddenTableTableManager(
+    _$AppDatabase db,
+    $DecalPlacementHiddenTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DecalPlacementHiddenTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DecalPlacementHiddenTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$DecalPlacementHiddenTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> placementId = const Value.absent(),
+                Value<int> variantId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DecalPlacementHiddenCompanion(
+                placementId: placementId,
+                variantId: variantId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int placementId,
+                required int variantId,
+                Value<int> rowid = const Value.absent(),
+              }) => DecalPlacementHiddenCompanion.insert(
+                placementId: placementId,
+                variantId: variantId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $DecalPlacementHiddenTable,
+                    DecalPlacementHiddenData
+                  >(table),
+                  $$DecalPlacementHiddenTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({placementId = false, variantId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (placementId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.placementId,
+                        referencedTable: $$DecalPlacementHiddenTableReferences
+                            ._placementIdTable(db),
+                        referencedColumn: $$DecalPlacementHiddenTableReferences
+                            ._placementIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (variantId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.variantId,
+                        referencedTable: $$DecalPlacementHiddenTableReferences
+                            ._variantIdTable(db),
+                        referencedColumn: $$DecalPlacementHiddenTableReferences
+                            ._variantIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$DecalPlacementHiddenTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DecalPlacementHiddenTable,
+      DecalPlacementHiddenData,
+      $$DecalPlacementHiddenTableFilterComposer,
+      $$DecalPlacementHiddenTableOrderingComposer,
+      $$DecalPlacementHiddenTableAnnotationComposer,
+      $$DecalPlacementHiddenTableCreateCompanionBuilder,
+      $$DecalPlacementHiddenTableUpdateCompanionBuilder,
+      (DecalPlacementHiddenData, $$DecalPlacementHiddenTableReferences),
+      DecalPlacementHiddenData,
+      PrefetchHooks Function({bool placementId, bool variantId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -27671,6 +36796,8 @@ class $AppDatabaseManager {
   $$StockItemsTableTableManager get stockItems =>
       $$StockItemsTableTableManager(_db, _db.stockItems);
   $$KitsTableTableManager get kits => $$KitsTableTableManager(_db, _db.kits);
+  $$SchemeVariantsTableTableManager get schemeVariants =>
+      $$SchemeVariantsTableTableManager(_db, _db.schemeVariants);
   $$DecalSheetsTableTableManager get decalSheets =>
       $$DecalSheetsTableTableManager(_db, _db.decalSheets);
   $$PurchaseMarksTableTableManager get purchaseMarks =>
@@ -27713,4 +36840,19 @@ class $AppDatabaseManager {
       $$DecalPlacementsTableTableManager(_db, _db.decalPlacements);
   $$DecalPlacementColoursTableTableManager get decalPlacementColours =>
       $$DecalPlacementColoursTableTableManager(_db, _db.decalPlacementColours);
+  $$VariantColoursTableTableManager get variantColours =>
+      $$VariantColoursTableTableManager(_db, _db.variantColours);
+  $$VariantSwatchTargetsTableTableManager get variantSwatchTargets =>
+      $$VariantSwatchTargetsTableTableManager(_db, _db.variantSwatchTargets);
+  $$VariantPlacementsTableTableManager get variantPlacements =>
+      $$VariantPlacementsTableTableManager(_db, _db.variantPlacements);
+  $$VariantPlacementColoursTableTableManager get variantPlacementColours =>
+      $$VariantPlacementColoursTableTableManager(
+        _db,
+        _db.variantPlacementColours,
+      );
+  $$VariantMarkTargetsTableTableManager get variantMarkTargets =>
+      $$VariantMarkTargetsTableTableManager(_db, _db.variantMarkTargets);
+  $$DecalPlacementHiddenTableTableManager get decalPlacementHidden =>
+      $$DecalPlacementHiddenTableTableManager(_db, _db.decalPlacementHidden);
 }

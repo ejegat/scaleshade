@@ -12,6 +12,7 @@ import '../placements/placement_summary.dart' show frenchList;
 import 'colour_session.dart';
 import 'kit_progress.dart';
 import 'planning_text.dart';
+import '../variants/variant_data.dart' show SwatchLabel;
 
 /// The colour filtered: its steps, what paints together, the session.
 class PlanningColourPanel extends StatelessWidget {
@@ -70,7 +71,7 @@ class PlanningColourPanel extends StatelessWidget {
                   Row(
                     children: [
                       SwatchDot(
-                        number: review.swatch.number,
+                        number: review.swatch.label,
                         color: review.color,
                         size: 40,
                       ),

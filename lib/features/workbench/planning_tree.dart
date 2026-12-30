@@ -17,6 +17,7 @@ import 'ahead_panel.dart';
 import 'kit_progress.dart';
 import 'planning_layout.dart';
 import 'planning_text.dart';
+import '../variants/variant_data.dart' show compareSwatches;
 
 /// Size of a step's box and spacing of the tree.
 const treeBoxWidth = 52.0;
@@ -221,7 +222,7 @@ class PlanningTree extends StatelessWidget {
                 chosen: s.step.id == chosen,
                 colours: [
                   for (final id in progress.swatchesOn(s.step.id)) ?reviews[id],
-                ]..sort((a, b) => a.swatch.number.compareTo(b.swatch.number)),
+                ]..sort((a, b) => compareSwatches(a.swatch, b.swatch)),
                 onTap: () => onChoose(s.step.id),
               ),
             ),

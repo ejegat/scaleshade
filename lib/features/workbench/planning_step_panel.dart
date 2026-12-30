@@ -24,6 +24,7 @@ import 'kit_progress.dart';
 import 'workbench_providers.dart';
 import 'planning_text.dart';
 import 'planning_tree.dart';
+import '../variants/variant_data.dart' show SwatchLabel, compareSwatches;
 
 /// The chosen step: where it sits in the tree, its colours, the same
 /// colours elsewhere, the place of its sub-assembly, « Marquer terminée ».
@@ -316,7 +317,7 @@ class PlanningStepPanel extends ConsumerWidget {
     final codes = [
       for (final id in progress.swatchesOn(stepId))
         if (scheme?.byId[id] case final r? when r.isUnlinkedCode) r,
-    ]..sort((a, b) => a.swatch.number.compareTo(b.swatch.number));
+    ]..sort((a, b) => compareSwatches(a.swatch, b.swatch));
     if (codes.isEmpty) return const [];
     return [
       Text(
@@ -376,7 +377,7 @@ class PlanningStepPanel extends ConsumerWidget {
           child: Row(
             children: [
               SwatchDot(
-                number: reviews[key.$1]?.swatch.number ?? 0,
+                number: reviews[key.$1]?.swatch.label ?? '?',
                 color: reviews[key.$1]?.color,
                 size: 28,
               ),

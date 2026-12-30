@@ -230,8 +230,11 @@ class DecalSheetRepository {
       final sheet = await _sheet(sheetId);
       if (sheet == null || sheet.kitId == kitId) return const [];
       final files = await _leaveKit(sheet);
-      await (_db.update(_db.decalSheets)..where((s) => s.id.equals(sheetId)))
-          .write(DecalSheetsCompanion(kitId: Value(kitId)));
+      await (_db.update(
+        _db.decalSheets,
+      )..where((s) => s.id.equals(sheetId))).write(
+        DecalSheetsCompanion(kitId: Value(kitId), variantId: const Value(null)),
+      );
       return files;
     });
   }
@@ -303,8 +306,11 @@ class DecalSheetRepository {
       await (_db.delete(
         _db.decals,
       )..where((d) => d.sheetId.equals(sheet.id))).go();
-      await (_db.update(_db.decalSheets)..where((s) => s.id.equals(sheet.id)))
-          .write(const DecalSheetsCompanion(kitId: Value(null)));
+      await (_db.update(
+        _db.decalSheets,
+      )..where((s) => s.id.equals(sheet.id))).write(
+        const DecalSheetsCompanion(kitId: Value(null), variantId: Value(null)),
+      );
     }
   }
 }

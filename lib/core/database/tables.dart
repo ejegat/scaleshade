@@ -201,6 +201,11 @@ class Kits extends Table {
   /// follow each other are merged into one. Off by default.
   BoolColumn get groupDecalSessions =>
       boolean().withDefault(const Constant(false))();
+
+  /// The variant Eric builds (brick 9), a [SchemeVariants] id; null = the
+  /// manual's own scheme. No foreign key on purpose (the variants already
+  /// refer to their kit): an unknown id reads as the original.
+  IntColumn get activeVariantId => integer().nullable()();
 }
 
 /// An imported page of a kit's manual.
@@ -608,6 +613,14 @@ class DecalSheets extends Table {
   /// assignment table: a sheet has one kit at most.
   IntColumn get kitId =>
       integer().nullable().references(Kits, #id, onDelete: KeyAction.cascade)();
+
+  /// The variant of its kit an aftermarket sheet is kept for (brick 9); null
+  /// when it serves whatever the scheme.
+  IntColumn get variantId => integer().nullable().references(
+    SchemeVariants,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
   TextColumn get notes => text().nullable()();
 }
 
@@ -635,6 +648,14 @@ class DecalPlacements extends Table {
 
   /// Scheme (A, B…); null for all schemes.
   TextColumn get scheme => text().nullable()();
+
+  /// The variant this decal was laid for (brick 9); null = the original, so
+  /// every variant of its scheme.
+  IntColumn get variantId => integer().nullable().references(
+    SchemeVariants,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
 
   /// Box of the printed marker, in fractions of the page.
   RealColumn get left => real()();
@@ -678,4 +699,155 @@ class DecalPlacementColours extends Table {
   List<Set<Column>> get uniqueKeys => [
     {placementId, swatchId},
   ];
+}
+
+// ---------------------------------------------------------------------------
+// Scheme variants (brick 9, docs/specs_variantes.md §5)
+// ---------------------------------------------------------------------------
+
+/// A paint scheme of Eric's own, next to the manual's: only what differs
+/// from the original is stored. Four per kit at most (VariantRepository).
+class SchemeVariants extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get kitId =>
+      integer().references(Kits, #id, onDelete: KeyAction.cascade)();
+  TextColumn get name => text()();
+
+  /// Scheme of the manual it starts from (A, B…); null when there is one.
+  TextColumn get baseScheme => text().nullable()();
+  IntColumn get sortOrder => integer()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+/// A colour of a variant's own: what the variant asks for, and the pot.
+class VariantColours extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get variantId =>
+      integer().references(SchemeVariants, #id, onDelete: KeyAction.cascade)();
+
+  /// Paint asked for; null for a code outside the catalogue or a mix.
+  @ReferenceName('variantColoursAsAsked')
+  IntColumn get paintId => integer().nullable().references(Paints, #id)();
+
+  /// Code as shown: the paint's, or the one typed.
+  TextColumn get manualCode => text().nullable()();
+
+  /// Pot Eric chose; null to follow the automatic proposal.
+  @ReferenceName('variantColoursAsPot')
+  IntColumn get potPaintId => integer().nullable().references(Paints, #id)();
+
+  /// Original colour it comes from (5 gives 5a); null for one added by a
+  /// touch-up (V1).
+  IntColumn get fromSwatchId => integer().nullable().references(
+    PaletteSwatches,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+
+  /// "a", "b"… after the original's number, or the number after "V".
+  TextColumn get suffix => text()();
+  TextColumn get label => text().nullable()();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+}
+
+/// What an original colour becomes in a variant: no row = unchanged, one =
+/// replaced everywhere, several = to share out part by part (brick 9b).
+/// Exactly one of the two targets is set.
+class VariantSwatchTargets extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get variantId =>
+      integer().references(SchemeVariants, #id, onDelete: KeyAction.cascade)();
+  @ReferenceName('variantTargetsOf')
+  IntColumn get swatchId =>
+      integer().references(PaletteSwatches, #id, onDelete: KeyAction.cascade)();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  IntColumn get targetColourId => integer().nullable().references(
+    VariantColours,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  @ReferenceName('variantTargetsTo')
+  IntColumn get targetSwatchId => integer().nullable().references(
+    PaletteSwatches,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+}
+
+/// A placement whose colours a variant sets itself, whatever the original
+/// and the matching say; no [VariantPlacementColours] = « Aucune ».
+class VariantPlacements extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get variantId =>
+      integer().references(SchemeVariants, #id, onDelete: KeyAction.cascade)();
+  IntColumn get placementId =>
+      integer().references(Placements, #id, onDelete: KeyAction.cascade)();
+  TextColumn get origin => textEnum<VariantPlacementOrigin>()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {variantId, placementId},
+  ];
+}
+
+/// One colour of a [VariantPlacements]: a colour of the variant or one of
+/// the original, exactly one of the two.
+class VariantPlacementColours extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get variantPlacementId => integer().references(
+    VariantPlacements,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  IntColumn get colourId => integer().nullable().references(
+    VariantColours,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  IntColumn get swatchId => integer().nullable().references(
+    PaletteSwatches,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  BoolColumn get isPainted => boolean().withDefault(const Constant(false))();
+
+  /// When to paint, as [PlacementColours.paintAfterStepId].
+  IntColumn get paintAfterStepId => integer().nullable()();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+}
+
+/// The colour of a mark without a part, when its colour has several targets
+/// (brick 9b).
+class VariantMarkTargets extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get variantId =>
+      integer().references(SchemeVariants, #id, onDelete: KeyAction.cascade)();
+  IntColumn get markId =>
+      integer().references(ColourMarks, #id, onDelete: KeyAction.cascade)();
+  IntColumn get colourId => integer().nullable().references(
+    VariantColours,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  IntColumn get swatchId => integer().nullable().references(
+    PaletteSwatches,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {variantId, markId},
+  ];
+}
+
+/// A decal of the original not laid in a variant (« Ne pas poser »).
+class DecalPlacementHidden extends Table {
+  IntColumn get placementId =>
+      integer().references(DecalPlacements, #id, onDelete: KeyAction.cascade)();
+  IntColumn get variantId =>
+      integer().references(SchemeVariants, #id, onDelete: KeyAction.cascade)();
+
+  @override
+  Set<Column> get primaryKey => {placementId, variantId};
 }

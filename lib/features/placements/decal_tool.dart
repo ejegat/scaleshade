@@ -17,6 +17,7 @@ import 'decal_keypad.dart';
 import 'decal_repository.dart';
 import 'step_view.dart';
 import 'placement_tool.dart';
+import '../variants/variant_repository.dart';
 
 class DecalTool extends PlacementTool {
   DecalTool(super.host);
@@ -37,6 +38,10 @@ class DecalTool extends PlacementTool {
 
   @override
   String hint(StepView view) {
+    if (view.variantId != null && !_canLay(view)) {
+      return 'Touchez un décalque pour ne pas le poser dans cette variante, '
+          'ou pour le remettre.';
+    }
     final number = normalizeDecalNumber(_digits);
     if (number.isEmpty) {
       return 'Tapez le numéro du décalque à droite, puis touchez son repère '
@@ -85,8 +90,13 @@ class DecalTool extends PlacementTool {
 
   /// The sheet of the "Décal" tool: the one chosen, else the first.
   DecalSheet? _sheetOf(StepView view) =>
-      view.sheets.where((s) => s.id == _sheetId).firstOrNull ??
-      view.sheets.firstOrNull;
+      view.layableSheets.where((s) => s.id == _sheetId).firstOrNull ??
+      view.layableSheets.firstOrNull;
+
+  /// A variant lays only the decals of the sheets kept for it, on its
+  /// marking pages (brick 9).
+  bool _canLay(StepView view) =>
+      view.variantId == null || (view.marking && view.layableSheets.isNotEmpty);
 
   /// The scheme a decal is laid for: the marking page's, else the one
   /// chosen when the kit still has it.
@@ -101,6 +111,15 @@ class DecalTool extends PlacementTool {
   /// laid at a step is linked to it, unless Eric lays another copy.
   @override
   Future<void> tapPage(StepView view, Offset point) async {
+    if (!_canLay(view)) {
+      snack(
+        view.layableSheets.isEmpty
+            ? 'Pour poser d’autres décalques, réservez une planche du commerce '
+                  'à cette variante (fiche de la maquette).'
+            : 'La planche de cette variante se pose sur sa page de marquage.',
+      );
+      return;
+    }
     final number = normalizeDecalNumber(_digits);
     if (number.isEmpty) {
       snack('Tapez d’abord le numéro du décalque, à droite.');
@@ -133,6 +152,7 @@ class DecalTool extends PlacementTool {
       number: number,
       scheme: _decalSchemeOf(view),
       linkedPlacementId: linkTo,
+      variantId: view.variantId,
       box: boxAround(
         (x: point.dx, y: point.dy),
         (width: decalBoxWidth, height: decalBoxWidth * view.pageRatio),
@@ -198,6 +218,7 @@ class DecalTool extends PlacementTool {
   Future<void> tapDecal(PlacedDecal decal) async {
     final view = this.view;
     if (view == null) return;
+    if (_isOriginals(view, decal)) return _toggleHidden(view, decal);
     final scheme = _decalSchemeOf(view);
     final schemeChange = !view.marking && decal.placement.scheme != scheme;
     final note = view.linkNote(decal);
@@ -261,6 +282,34 @@ class DecalTool extends PlacementTool {
     }
   }
 
+  /// In a variant, a decal of the original is only left out or laid.
+  bool _isOriginals(StepView view, PlacedDecal decal) =>
+      view.variantId != null && decal.placement.variantId == null;
+
+  Future<void> _toggleHidden(StepView view, PlacedDecal decal) async {
+    final repository = ref.read(variantRepositoryProvider);
+    final variantId = view.variantId!;
+    final hidden = view.colours!.isHiddenDecal(decal);
+    // Both could be left out: its own marker, or the placement it follows.
+    final ids = {
+      ?decal.linkedTo,
+      if (decal.linkedTo == null || hidden) decal.id,
+    };
+    Future<void> set(bool value) async {
+      for (final id in ids) {
+        await repository.setDecalHidden(variantId, id, value);
+      }
+    }
+
+    await set(!hidden);
+    snack(
+      hidden
+          ? 'Décalque ${decal.number} posé dans la variante'
+          : 'Décalque ${decal.number} : pas posé dans la variante',
+      onUndo: () => set(hidden),
+    );
+  }
+
   Future<void> _removeDecal(PlacedDecal decal) async {
     final removed = await _decals.deletePlacement(decal.id);
     if (!mounted || removed.isEmpty) return;
@@ -279,6 +328,17 @@ class DecalTool extends PlacementTool {
   @override
   Widget panel(StepView view) {
     final sheet = _sheetOf(view);
+    if (!_canLay(view)) {
+      return Text(
+        view.layableSheets.isEmpty
+            ? 'La variante suit les décalques de l’original. Pour en poser '
+                  'd’autres, réservez-lui une planche du commerce dans la '
+                  'fiche de la maquette.'
+            : 'La planche de cette variante se pose sur sa page de marquage, '
+                  'après les étapes.',
+        style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -286,12 +346,12 @@ class DecalTool extends PlacementTool {
           spacing: 24,
           runSpacing: 8,
           children: [
-            if (view.sheets.isNotEmpty)
+            if (view.layableSheets.isNotEmpty)
               FilterGroup(
                 title: 'Planche',
                 child: FilterTabs<int>(
                   options: [
-                    for (final s in view.sheets)
+                    for (final s in view.layableSheets)
                       FilterOption(s.id, sheetLabel(s, view.sheets)),
                   ],
                   selected: sheet?.id ?? -1,
@@ -440,9 +500,16 @@ class DecalTool extends PlacementTool {
             ?view.linkNote(group.first),
             if (group.length > 1) '×${group.length}',
           ].join(' · '),
-          greyed: group.first.linked,
+          greyed: view.linkNote(group.first) != null,
           onTap: () => tapDecal(group.first),
-          onRemove: () => _removeDecal(group.last),
+          removeLabel: !_isOriginals(view, group.last)
+              ? 'Retirer'
+              : view.colours!.isHiddenDecal(group.last)
+              ? 'Poser'
+              : 'Ne pas poser',
+          onRemove: () => _isOriginals(view, group.last)
+              ? _toggleHidden(view, group.last)
+              : _removeDecal(group.last),
         ),
     ];
   }
@@ -511,9 +578,11 @@ class _DecalRow extends StatelessWidget {
     required this.title,
     required this.greyed,
     required this.onTap,
+    required this.removeLabel,
     required this.onRemove,
   });
 
+  final String removeLabel;
   final String number;
   final String title;
   final bool greyed;
@@ -551,7 +620,7 @@ class _DecalRow extends StatelessWidget {
             ),
           ),
         ),
-        UnderlineButton(onPressed: onRemove, label: 'Retirer'),
+        UnderlineButton(onPressed: onRemove, label: removeLabel),
       ],
     );
   }

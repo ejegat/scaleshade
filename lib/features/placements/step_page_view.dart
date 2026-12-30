@@ -13,7 +13,7 @@ import 'decal_repository.dart';
 import 'placement_repository.dart';
 
 /// Number and colour of a palette swatch, as drawn on the page.
-typedef SwatchLook = ({int number, int? color});
+typedef SwatchLook = ({String number, int? color});
 
 /// A step reference as drawn on the page (ergonomics lot 7): « ↩ 8 », and
 /// whether it is to check (the step taken up no longer comes before).
@@ -481,7 +481,9 @@ class _PlacedMark extends StatelessWidget {
         : (AppColors.surface, AppColors.text, AppColors.border);
     final label = Semantics(
       button: true,
-      label: 'Pièce ${placed.partLabel}${allPainted ? ', peinte' : ''}',
+      label:
+          'Pièce ${placed.partLabel}${allPainted ? ', peinte' : ''}'
+          '${compact && placed.retouched ? ', retouchée' : ''}',
       child: GestureDetector(
         onTap: onTapLabel,
         behavior: HitTestBehavior.opaque,
@@ -495,13 +497,22 @@ class _PlacedMark extends StatelessWidget {
               width: highlighted ? 2 : 1,
             ),
           ),
-          child: Text(
-            allPainted ? '${placed.partLabel} ✓' : placed.partLabel,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: labelText,
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                allPainted ? '${placed.partLabel} ✓' : placed.partLabel,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: labelText,
+                ),
+              ),
+              if (compact && placed.retouched) ...[
+                const SizedBox(width: 3),
+                Icon(Icons.edit, size: 12, color: labelText),
+              ],
+            ],
           ),
         ),
       ),
@@ -990,7 +1001,7 @@ class _DecalBadge extends StatelessWidget {
               DecalDiamond(
                 number: look.decal.number,
                 size: diamond,
-                greyed: look.decal.linked,
+                greyed: look.note != null,
                 highlighted: highlighted,
               ),
               if (look.note case final note?)
