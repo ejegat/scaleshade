@@ -114,7 +114,7 @@ Règles clés :
 ## Base et fichiers (pièges transverses)
 
 - Après une modification de `lib/core/database/tables.dart` : `dart run build_runner build`, monter
-  `schemaVersion` (37 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
+  `schemaVersion` (38 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
   coupées pendant `onUpgrade`. Tester une migration sur une copie de la vraie base avant la tablette
   (`test/migration_test.dart`).
 - Lecture en plusieurs requêtes à suivre : `_db.watchTables({tables}, lecture)` (`core/database/table_watch.dart`), jamais
@@ -186,16 +186,14 @@ Anciens widgets : `PillButton` pour interrupteurs et choix dans une ligne seulem
 | --- | --- | --- |
 | 0 à 8 | Socle, catalogue et stock, maquettes, notice, découpage, palette, établi, lecture guidée (7a–7e), achats (8.1–8.4) | validées |
 | Ergonomie | lots 1 à 16 (liste : `docs/ergonomie.md`) | validés (build 26, 30/12/2026) |
-| Catalogue | catalogue complet (2 489 peintures, Revell et Citadel compris), pastilles reliées au catalogue | livré (migrations 29 à 31), build 16 |
+| Catalogue | catalogue complet (2 489 peintures, Revell et Citadel compris), pastilles reliées au catalogue | livré (migrations 29 à 31), build 16 ; trois noms Tamiya corrigés (migration 38, build 31) |
 | 10 | Décalcomanies (10a à 10d ; détail : `docs/specs_decalques.md` §10) | validée (build 25, 30/12/2026 ; migrations 32 à 35) |
-| 9 | Variantes de schéma (9a, 9b, 9c ; `docs/specs_variantes.md`) | 9a validée (build 28, migration 36) ; 9b validée (build 29, migration 37) ; 9c livrée (build 30), **en attente de validation** |
+| 9 | Variantes de schéma (9a, 9b, 9c ; `docs/specs_variantes.md`) | 9a validée (build 28, migration 36) ; 9b validée (build 29, migration 37) ; 9c validée (build 30) |
 
 Suite, dans l'ordre convenu :
-1. **Validation de la 9c** (build 30, installé le 30/12/2026 : comparaison, dupliquer, export Markdown), qui termine
-   la brique 9 ; choix à confirmer : `docs/decisions.md`, « Variantes de schéma ».
-2. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**
+1. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**
    marques et pièces dans l'écran de pose.
-3. Catalogue : table `paint_standard_refs` (champ `refs` du fichier), finitions Revell, quand Eric le décide.
+2. Catalogue : table `paint_standard_refs` (champ `refs` du fichier), finitions Revell, quand Eric le décide.
 
 En attente : ergonomie de la pose guidée (« un peu bizarre ») ; passage de l'écran de pose et de ses dialogues
 au style « Nuancier ».

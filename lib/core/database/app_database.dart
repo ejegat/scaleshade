@@ -117,8 +117,9 @@ class AppDatabase extends _$AppDatabase {
   /// 36. Brick 9a: scheme variants.
   /// 37. Brick 9b: a variant's notes; the original's colours a touch-up was
   ///     made on.
+  /// 38. Three Tamiya names of the catalogue ended with ".jpeg" (data only).
   @override
-  int get schemaVersion => 37;
+  int get schemaVersion => 38;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -403,6 +404,12 @@ class AppDatabase extends _$AppDatabase {
             'WHERE c.variant_placement_id = variant_placements.id)',
           );
         }
+      }
+      if (from < 38) {
+        await customStatement(
+          'UPDATE paints SET name = SUBSTR(name, 1, LENGTH(name) - 5) '
+          "WHERE name LIKE '%.jpeg'",
+        );
       }
     },
     beforeOpen: (details) async {

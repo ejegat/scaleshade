@@ -315,6 +315,36 @@ void main() {
     await db.close();
   });
 
+  test('no name of the catalogue is a file name', () {
+    final full = jsonDecode(_realCatalog()) as Map<String, dynamic>;
+    final image = RegExp(r'\.(jpe?g|png|webp|gif)$', caseSensitive: false);
+    expect([
+      for (final p in full['paints'] as List)
+        if (image.hasMatch(p['name'] as String)) p['name'],
+    ], isEmpty);
+  });
+
+  test('37 → 38: the ".jpeg" names are cleaned, nothing else', () async {
+    final dir = Directory.systemTemp.createTempSync('scaleshade_db');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/db.sqlite');
+    Future<String> catalogue() async => _realCatalog();
+    var db = AppDatabase(NativeDatabase(file), catalogue);
+    final clean = await db.select(db.paints).get();
+    await db.customStatement(
+      "UPDATE paints SET name = name || '.jpeg' "
+      "WHERE code IN ('LP-17', 'LP-18', 'LP-26')",
+    );
+    expect((await _paint(db, 'Tamiya', 'LP-18')).name, 'Dull red.jpeg');
+    await db.customStatement('PRAGMA user_version = 37');
+    await db.close();
+
+    db = AppDatabase(NativeDatabase(file), catalogue);
+    expect(await db.select(db.paints).get(), clean);
+    expect((await _paint(db, 'Tamiya', 'LP-18')).name, 'Dull red');
+    await db.close();
+  });
+
   test('a Games Workshop kit prefers Citadel for a shared code', () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
