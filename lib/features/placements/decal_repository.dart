@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
+import '../../core/database/table_watch.dart';
 import '../../core/files/photo_store.dart';
 import '../palette/palette_repository.dart';
 import '../steps/step_repository.dart' show ZoneRect;
@@ -169,18 +170,12 @@ class DecalRepository {
   /// Drift watches the tables read and reads again on each change, the
   /// first time included: no change is missed between the first read and
   /// the subscription.
-  Stream<List<PlacedDecal>> watchPlacedDecals(int kitId) => _db
-      .customSelect(
-        'SELECT 1',
-        readsFrom: {
-          _db.decalPlacements,
-          _db.decals,
-          _db.decalSheets,
-          _db.decalPlacementColours,
-        },
-      )
-      .watch()
-      .asyncMap((_) => _placedDecals(kitId));
+  Stream<List<PlacedDecal>> watchPlacedDecals(int kitId) => _db.watchTables({
+    _db.decalPlacements,
+    _db.decals,
+    _db.decalSheets,
+    _db.decalPlacementColours,
+  }, () => _placedDecals(kitId));
 
   Future<List<PlacedDecal>> _placedDecals(int kitId) async {
     final query =

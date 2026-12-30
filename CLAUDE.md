@@ -116,6 +116,9 @@ Règles clés :
   `schemaVersion` (36 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
   coupées pendant `onUpgrade`. Tester une migration sur une copie de la vraie base avant la tablette
   (`test/migration_test.dart`).
+- Lecture en plusieurs requêtes à suivre : `_db.watchTables({tables}, lecture)` (`core/database/table_watch.dart`), jamais
+  `customSelect('SELECT 1')` : drift partage le flux de deux requêtes au même texte **sans comparer leurs tables**
+  (build 27 : variante créée, jamais affichée).
 - `KitStatus` est stocké par son nom (ajouter une valeur ne demande pas de migration).
 - Catalogue : départ dans `lib/core/database/starter_catalog.dart` (Humbrol n'est que là), puis catalogue complet
   `assets/data/paints_catalog.json` (format `docs/catalogue.md`) importé par `catalog_import.dart`
@@ -186,7 +189,7 @@ Anciens widgets : `PillButton` pour interrupteurs et choix dans une ligne seulem
 | 9 | Variantes de schéma (9a, 9b, 9c ; `docs/specs_variantes.md`) | 9a livrée (build 27, migration 36), **en attente de validation** ; 9b, 9c à faire |
 
 Suite, dans l'ordre convenu :
-1. **Validation de la 9a** (build 27, installé le 30/12/2026, migration 36 passée) ; choix à confirmer : `docs/decisions.md`, « Variantes de schéma ».
+1. **Validation de la 9a** (build 28 : corrige la variante créée jamais affichée ; build 27 installé le 30/12/2026, migration 36 passée) ; choix à confirmer : `docs/decisions.md`, « Variantes de schéma ».
 2. **Brique 9, suite** : 9b (un vers plusieurs, passage guidé, notes par variante) puis 9c (comparaison, dupliquer).
    Pas commencées avant l'accord d'Eric.
 3. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**

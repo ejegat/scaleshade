@@ -79,7 +79,7 @@ Décalques (brique 10b) :
 - `decal_keypad.dart` : `DecalKeypad` (`applyKey` : chiffres, `L` lettre suivante, `<`, appui long = tout effacer ;
   touche « Clavier » ou toucher l'affichage → `onKeyboard`, saisie libre `_DecalNumberDialog` dans l'écran)
   et `DecalDiamond` (losange encre, grisé si relié).
-- `watchPlacedDecals` passe par `customSelect(...).watch()` (lot 14 : aucune modification manquée) ; `restore`
+- `watchPlacedDecals` passe par `watchTables` (lot 14 : aucune modification manquée) ; `restore`
   ne remet pas deux fois les couleurs d'une pose déjà revenue.
 - Écran : `decal_tool.dart` (`DecalTool` : `tapPage` pose, `_askLink`, `tapDecal`, `markingList`, `rows`,
   `_DecalNumberDialog`, `_DecalRow`) ; les étapes de marquage (`markingStepsProvider`) suivent celles du montage ;

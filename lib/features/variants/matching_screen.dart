@@ -130,7 +130,18 @@ class _MatchingScreenState extends ConsumerState<MatchingScreen> {
       schemeProvider((kitId: kitId, variantId: widget.variantId)),
     );
     final data = scheme?.colours.data;
-    if (kit == null || scheme == null || data == null) return const Scaffold();
+    if (kit == null || scheme == null || data == null) {
+      return const Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              ScreenHeader(title: 'Variante'),
+              Expanded(child: Center(child: CircularProgressIndicator())),
+            ],
+          ),
+        ),
+      );
+    }
 
     final palette = [
       for (final s in swatchesOfScheme(scheme.colours.swatches, scheme.scheme))

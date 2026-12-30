@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
+import '../../core/database/table_watch.dart';
 import '../../core/utils/text_search.dart';
 import '../manual/manual_repository.dart';
 
@@ -85,20 +86,14 @@ class DecalSheetRepository {
 
   /// Every aftermarket sheet, by brand and reference, kept up to date
   /// (drift watches the tables read).
-  Stream<List<SheetEntry>> watchAftermarket() => _db
-      .customSelect(
-        'SELECT 1',
-        readsFrom: {
-          _db.decalSheets,
-          _db.decals,
-          _db.decalPlacements,
-          _db.manualPages,
-          _db.purchaseMarks,
-          _db.kits,
-        },
-      )
-      .watch()
-      .asyncMap((_) => _aftermarket());
+  Stream<List<SheetEntry>> watchAftermarket() => _db.watchTables({
+    _db.decalSheets,
+    _db.decals,
+    _db.decalPlacements,
+    _db.manualPages,
+    _db.purchaseMarks,
+    _db.kits,
+  }, () => _aftermarket());
 
   Future<List<SheetEntry>> _aftermarket() async {
     final sheets = await (_db.select(

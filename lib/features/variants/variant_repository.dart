@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
+import '../../core/database/table_watch.dart';
 import '../placements/decal_repository.dart';
 import 'variant_data.dart';
 
@@ -49,21 +50,15 @@ class VariantRepository {
   final AppDatabase _db;
 
   /// The variants of a kit with all they change, in the order made.
-  Stream<List<VariantData>> watchVariants(int kitId) => _db
-      .customSelect(
-        'SELECT 1',
-        readsFrom: {
-          _db.schemeVariants,
-          _db.variantColours,
-          _db.variantSwatchTargets,
-          _db.variantPlacements,
-          _db.variantPlacementColours,
-          _db.variantMarkTargets,
-          _db.decalPlacementHidden,
-        },
-      )
-      .watch()
-      .asyncMap((_) => variantsOf(kitId));
+  Stream<List<VariantData>> watchVariants(int kitId) => _db.watchTables({
+    _db.schemeVariants,
+    _db.variantColours,
+    _db.variantSwatchTargets,
+    _db.variantPlacements,
+    _db.variantPlacementColours,
+    _db.variantMarkTargets,
+    _db.decalPlacementHidden,
+  }, () => variantsOf(kitId));
 
   Future<List<VariantData>> variantsOf(int kitId) async {
     final variants =
