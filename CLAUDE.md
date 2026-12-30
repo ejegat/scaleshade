@@ -188,11 +188,13 @@ Suite, dans l'ordre convenu :
    quitte sa maquette avec sa notice de marquage, maquette supprimée qui rend ses planches, pas de 2e planche de
    la boîte) et lots 14 et 15 d'ergonomie (`docs/ergonomie.md`). Migrations 33 à 35 passées sur la tablette (35 essayée
    avant sur une copie de la vraie base, aucune ligne changée). Une fois validés : lots 14 et 15 résumés dans « Lots livrés », statuts mis à jour.
-2. **Brique 9** : variantes (9a, 9b, 9c), spec validée le 12/12/2026 ; la 9a reprend le §7 des décalques. Pas
+2. **Lot 16 d'ergonomie** (`docs/ergonomie.md`) : écran de pose découpé par outil, petites solidités ; après la
+   validation du build 25.
+3. **Brique 9** : variantes (9a, 9b, 9c), spec validée le 12/12/2026 ; la 9a reprend le §7 des décalques. Pas
    commencée avant l'accord d'Eric.
-3. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**
+4. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**
    marques et pièces dans l'écran de pose.
-4. Catalogue : table `paint_standard_refs` (champ `refs` du fichier), finitions Revell, quand Eric le décide.
+5. Catalogue : table `paint_standard_refs` (champ `refs` du fichier), finitions Revell, quand Eric le décide.
 
 En attente : ergonomie de la pose guidée (« un peu bizarre ») ; passage de `placement_screen` et de ses dialogues
 au style « Nuancier ».

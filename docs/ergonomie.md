@@ -83,3 +83,31 @@ Relevé à l'analyse du code du 20/12/2026 au soir (commits 10c-2, 10d-1, 10d-2,
   les onglets Par grappe / Par couleur / Liste, et le panneau de l'étape. Comportement identique, tests existants
   au vert avant et après, `CLAUDE.md` de `workbench/` à jour. `placements/placement_screen.dart` (≈ 2 000 lignes)
   ensuite, si le premier découpage se passe bien.
+
+### Lot 16 — Écran de pose découpé par outil, petites solidités
+
+Relevé à la relecture du code du 30/12/2026. **À faire après la validation du build 25, avant la brique 9.** Pas de
+changement visible pour Eric, pas de maquette ni de migration.
+
+- [ ] **Découper `placements/placement_screen.dart`** (≈ 2 000 lignes, plus `decal_tool.dart` en `part`) en vrais
+  fichiers séparés : un par outil (Peinture, Pièce, Étape, Décal, Notes), avec son panneau et son état (chiffres
+  tapés, élément à déplacer, choix en cours). L'écran garde l'étape et la page montrées, l'outil choisi et ce qui
+  reste d'une étape à l'autre (couleur choisie). `_StepView` (18 champs) devient une classe publique dans son propre
+  fichier ; chaque outil ne reçoit que ce qu'il utilise. Comportement identique, tests existants au vert avant et
+  après, `CLAUDE.md` de `placements/` à jour.
+- [ ] **« Annuler » qui échoue sans message** (`parts/parts_screen.dart`) : grappe ou pièce supprimée, recréée à la
+  main, puis « Annuler » : `addSprue` / `addPart` lèvent `DuplicateSprueException` / `DuplicatePartException`, que
+  personne n'attrape. Afficher le même message qu'à l'ajout. Test : supprimer, recréer, annuler.
+- [ ] **`removeEmptySteps`** (`steps/step_repository.dart`) : une requête de zones par étape ; trouver les étapes
+  sans zone en une seule requête, puis un seul `releasePaintAfter` et une seule suppression. Les tests existants
+  suffisent (page supprimée, étape de marquage sans page).
+
+Vu et laissé tel quel :
+- `renumberSteps` fait deux mises à jour par étape : voulu, les numéros sont uniques par maquette ; `hasOwnSteps`
+  s'arrête à la première réponse positive ; les noms de photos ont déjà un compteur en plus de l'heure ;
+  l'orientation est fixée dans le manifeste et dans `main.dart`, sans conséquence ;
+- `colour_table_screen.dart`, `steps_screen.dart`, `zone_editor.dart` (≈ 1 000 lignes chacun) : à découper le jour
+  où on les modifie ;
+- **signature de l'APK : ne pas changer de clé.** Android refuse une mise à jour signée autrement ; il faudrait
+  désinstaller, ce qui efface les données d'Eric. Garder une copie de la clé debug hors du dépôt ; vraie clé
+  seulement pour une distribution, ou après un export / import des données.
