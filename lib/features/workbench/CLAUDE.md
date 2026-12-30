@@ -18,12 +18,19 @@ Règles (sous-ensembles, sans peinture, prête, atteignable, bloquée) : `docs/d
 - `workbench_screen.dart` (`WorkbenchScreen`) : seul écran d'une maquette en cours. En-tête (`progressLine`),
   onglets `WorkbenchView` : Planning et `PaintedPartsView`. Garde l'étape choisie (`_chosen`) ; `openStep`
   (`step_screen.dart`) rend l'étape montrée au retour (`PopScope` pour le retour système).
-- `planning_view.dart` (`PlanningView`) : filtre `_ColourFilter` (« Toutes », `_Only.assembly`, `_Only.blocked`,
-  puis les couleurs ; choix unique avec `_swatchId`) ; bandeau `_band` (clé `planning-tree-scroll`, `_reveal`,
-  légende) ; arbre `_Tree` + `_LinesPainter`, `_StepBox` (icône `assemblyIcon`, « prêt », « ✕ 99 » / camion),
-  `_DashedOutline` ; `_StepPanel` (`_blockedLine`, `_assemblyLine`, `_unlinkedLine`, couleurs, `_place` pour
-  avancer un sous-ensemble ; « Ouvrir l'étape N » = action principale) ; `_ColourPanel`. « Commandée » se lit à
-  l'affichage (`_orderedOf` : `purchaseListProvider.lineOfPaint(...).isOrdered`).
+- `planning_view.dart` (`PlanningView`) : état du planning (étape choisie, `_swatchId`, `_only`) et bandeau `_band`
+  (clé `planning-tree-scroll`, `_reveal`, légende). Le reste dans des fichiers séparés (lot 15) :
+  - `planning_filter.dart` (`PlanningFilter` : « Toutes », `PlanningOnly.assembly`, `.blocked`, `.decals`, puis les
+    couleurs ; choix unique) ;
+  - `planning_tree.dart` (`PlanningTree` + `_LinesPainter`, `_StepBox` (icône `assemblyIcon`, « prêt », « ✕ 99 » /
+    camion), `_DashedOutline`, `_MarkingBox` (« MF »), `DecalMark` (losange), `PlanningOnly`, mesures lues par le
+    bandeau : `treeLeft`, `treeHeight`, `treeBoxWidth`, `treePadding`) ;
+  - `planning_step_panel.dart` (`PlanningStepPanel` : `_blockedLine`, `_assemblyLine`, `_unlinkedLine`, couleurs,
+    `_SessionLine`, `_place` pour avancer un sous-ensemble ; « Ouvrir l'étape N » = action principale) ;
+  - `planning_colour_panel.dart` (`PlanningColourPanel`), `planning_marking.dart` (`PlanningMarkingPanel`) ;
+  - `planning_text.dart` : textes purs (`subassemblySpan`, `takenText`, `decalsText`, `colourName`).
+  « Commandée » se lit à l'affichage (`orderedPaints`, `workbench_providers.dart` :
+  `purchaseListProvider.lineOfPaint(...).isOrdered`).
 - `planning_layout.dart` : colonnes = ordre personnel, lignes des sous-ensembles sans chevauchement (testé).
 - `ahead_panel.dart` (`AheadPanel`, « À prévoir ») : `_Missing` (ce que débloque chaque peinture à acheter,
   `unblockText`, `unblocksShown` puis « et N autres » → filtre « Bloquées » ; codes sans peinture à part), à
@@ -46,18 +53,18 @@ Règles (sous-ensembles, sans peinture, prête, atteignable, bloquée) : `docs/d
   `decalStateText`. `step_screen.dart` : les marquages du schéma actif suivent les étapes (`StepKind.marking`,
   `_markingPanel`, « Marquage terminé ») ; `arriveAtStep` ne pose pas de question pour un marquage ; `_decalsLeftOk`
   avant de terminer ; `toggleDecalAt` / `markDecalDamaged` servent aussi à la séance. Dialogue abîmé :
-  « + Nouvelle couleur » (`addSwatch(addedForDecal: true)`, retirée si non gardée à la fermeture). `KitProgress`
+  « + Nouvelle couleur » (`addSwatch(addedForDecal: true)`, schéma actif ou « tous » seulement, retirée par son id
+  si non gardée à la fermeture). `KitProgress`
   ne connaît toujours que le montage.
 - Séances décalques (10c-2) : `decal_sessions.dart` (`decalSessions`, pur, testé dans `test/decal_sessions_test.dart` ;
   `DecalSession` : `stepIds`, `marking`, `decals` hors reliés, `title` ; `markingsOfScheme` ;
   `decalSessionsProvider`, regroupement par `Kits.groupDecalSessions`). `decal_session_screen.dart`
   (`openDecalSession`, trois moments, un `DecalBlock` par étape sans rappels vernis). `ahead_panel.dart` :
-  `_DecalSessions` (« Séances décalques », interrupteur « Regrouper », « Séance »). `planning_view.dart` : filtre
-  `_Only.decals`, `_MarkingBox` (« MF », « MF B ») après la dernière colonne, `_DecalMark` (losange),
-  `_MarkingPanel` pour un marquage choisi.
+  `_DecalSessions` (« Séances décalques », interrupteur « Regrouper », « Séance »). Planning : filtre
+  `PlanningOnly.decals`, case « MF » / « MF B » après la dernière colonne, `PlanningMarkingPanel` pour un marquage
+  choisi.
 - Besoins des décalques (10d-1) : `missingDecalSuppliesProvider` / `suppliesText` (`decal_sessions.dart`) ;
   « Il manque … » sous « Séances décalques » (camion si tout est commandé) et au moment concerné de la séance.
   Aucun blocage d'étape.
-- Fichiers `part` (lot 14) : `step_marking.dart` (mixin `_StepMarking` de `step_screen.dart` : `_decalsLeftOk`,
-  `_finishMarking`, `_markingPanel`) et `planning_marking.dart` (de `planning_view.dart` : `_MarkingBox`,
-  `_DecalMark`, `_SessionLine`, `_MarkingPanel`).
+- Fichier `part` (lot 14) : `step_marking.dart` (mixin `_StepMarking` de `step_screen.dart` : `_decalsLeftOk`,
+  `_finishMarking`, `_markingPanel`).

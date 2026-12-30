@@ -6,6 +6,7 @@ import '../palette/palette_repository.dart';
 import '../palette/palette_review.dart';
 import '../palette/scheme.dart';
 import '../placements/placement_repository.dart';
+import '../shopping/purchase_list.dart';
 import '../steps/step_links.dart';
 import '../steps/step_repository.dart';
 import 'kit_progress.dart';
@@ -38,3 +39,15 @@ final swatchReviewsProvider = Provider.family<Map<int, SwatchReview>, int>((
   final byId = {for (final e in catalog) e.paint.id: e};
   return {for (final s in swatches) s.id: reviewSwatch(s, byId, matches)};
 });
+
+/// A paint to buy of the kit's active scheme already in « Commandé »
+/// (« à la place » too, lot 12).
+bool Function(int swatchId) orderedPaints(WidgetRef ref, int kitId) {
+  final scheme = ref.watch(resolvedSchemeProvider(kitId));
+  final list = ref.watch(purchaseListProvider);
+  return (swatchId) {
+    final paint = scheme?.byId[swatchId]?.paint;
+    return paint != null &&
+        (list?.lineOfPaint(paint.paint.id)?.isOrdered ?? false);
+  };
+}

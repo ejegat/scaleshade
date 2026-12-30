@@ -52,26 +52,33 @@ maquette ni de migration. **Livré le 20/12/2026, build 24 installé sur la tabl
 ### Lot 15 — Décalques : couleurs ajoutées, comptes, produits ; découpage du planning
 
 Relevé à l'analyse du code du 20/12/2026 au soir (commits 10c-2, 10d-1, 10d-2, lot 14).
+**Livré le 30/12/2026 (build 25, migration 35) : en attente de validation.** Notes :
+- la liste d'achats écartait déjà les maquettes terminées ; la règle « tant qu'il reste un décalque à poser » a été
+  ajoutée pour les maquettes en cours. À confirmer par Eric : le vernis mat sort aussi de la liste au dernier
+  décalque posé, juste avant de servir ;
+- les onglets Par grappe / Par couleur / Liste étaient déjà à part (`painted_parts_view.dart`) ; `planning_view.dart`
+  passe à ≈ 530 lignes, le reste dans six fichiers `planning_*.dart` ;
+- `placement_screen.dart` n'est pas découpé : à faire dans une session à part.
 
-- [ ] **« + Nouvelle couleur » dans un autre schéma** (`workbench/decal_block.dart`, `_DamagedDialog`) : la boîte
+- [x] **« + Nouvelle couleur » dans un autre schéma** (`workbench/decal_block.dart`, `_DamagedDialog`) : la boîte
   de couleur laisse choisir un schéma ; si ce n'est pas le schéma actif, la couleur est créée mais n'apparaît pas
   dans la liste à cocher (`_palette` = couleurs du schéma actif) et `_close` ne la retire pas (il ne parcourt que
   ces mêmes couleurs) : elle reste orpheline dans la palette, marquée `addedForDecal`. Imposer le schéma actif (ou
   « tous schémas ») à la création, et retirer les couleurs de `_created` non gardées par leur id, sans passer par
   le schéma résolu. Test : créer une couleur, fermer sans la garder, la palette n'a plus la couleur.
-- [ ] **Repères reliés comptés deux fois** (`stock/decal_sheets.dart`, `_aftermarket()` et `leaving()`) : un repère
+- [x] **Repères reliés comptés deux fois** (`stock/decal_sheets.dart`, `_aftermarket()` et `leaving()`) : un repère
   du marquage final relié à une étape (`linkedPlacementId` non nul) est compté en plus de sa pose à l'étape. La
   fiche de la planche (« N posés ») et la confirmation avant de retirer une planche d'une maquette annoncent trop
   de décalques. Ne compter que les poses non reliées. Test : une pose à l'étape + son repère relié = 1.
-- [ ] **Clé unique sur `decal_placement_colours`** (pose, couleur) : sans elle, une couleur peut être rattachée deux
+- [x] **Clé unique sur `decal_placement_colours`** (pose, couleur) : sans elle, une couleur peut être rattachée deux
   fois au même décalque (c'est ce qui doublait les couleurs au double « Annuler », corrigé au lot 14 dans
   `restore()`). Ajouter `uniqueKeys` à la table, avec une migration qui supprime d'abord les doublons éventuels ;
   à grouper avec la prochaine évolution du schéma si une autre arrive avant.
-- [ ] **Produits de décalques toujours nécessaires** (`needs/kit_needs.dart`, `withDecals`) : vernis brillant,
+- [x] **Produits de décalques toujours nécessaires** (`needs/kit_needs.dart`, `withDecals`) : vernis brillant,
   vernis mat et assouplissant comptent dès qu'un décalque est placé sur la notice, même quand tous sont posés (ou
   traités) et la maquette terminée. Vérifier d'abord si la liste d'achats écarte déjà les maquettes terminées ; sinon,
   ne compter les produits que s'il reste au moins un décalque à poser (`!done`) dans le schéma actif.
-- [ ] **Découper `workbench/planning_view.dart`** (≈ 1 960 lignes, il a grossi malgré `planning_marking.dart`) en
+- [x] **Découper `workbench/planning_view.dart`** (≈ 1 960 lignes, il a grossi malgré `planning_marking.dart`) en
   vrais fichiers séparés (widgets et fonctions pures, pas seulement des `part`) : par exemple l'arbre de montage,
   les onglets Par grappe / Par couleur / Liste, et le panneau de l'étape. Comportement identique, tests existants
   au vert avant et après, `CLAUDE.md` de `workbench/` à jour. `placements/placement_screen.dart` (≈ 2 000 lignes)

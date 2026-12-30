@@ -12,7 +12,7 @@
   `consumable_dialog.dart` (`showConsumableDialog` : nom, type, pots si nouveau) ; `updateConsumable` (nom et type,
   refuse un doublon) ; `addConsumablePots` d'une ligne au choix crée « Vernis mat » du bon type.
 - Planches du commerce (brique 10d-2) : `decal_sheets.dart` (`DecalSheetRepository` : `watchAftermarket` →
-  `SheetEntry` (maquette, décalques posés, pages de notice, marque d'achat ; flux par `customSelect(...).watch()`),
+  `SheetEntry` (maquette, décalques posés hors repères reliés, pages de notice, marque d'achat ; flux par `customSelect(...).watch()`),
   `addSheet`, `updateSheet`, `setState`, `setToBuy`, `leaving`, `assign` / `deleteSheet` (emportent décalques
   posés et pages de notice, rendent les fichiers à effacer), `setNoticePages`, `releaseSheetsOf` (appelé par
   `KitRepository.deleteKit`) ; `sheetTitle`, `sheetDetails`, `sheetStateText`). `decal_sheets_view.dart`

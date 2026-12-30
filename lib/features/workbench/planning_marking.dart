@@ -1,148 +1,25 @@
-part of 'planning_view.dart';
+/// The panel of a final marking chosen in the planning (brick 10c-2).
+library;
 
-// Decals in the planning (brick 10c-2, lot 14): the final markings after
-// the tree's last column, the diamond of a step with decals, a decal
-// session's line and the panel of a final marking chosen.
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
-/// A final marking in the tree: « MF », or « MF B » for one scheme;
-/// a diamond when it has decals of its own.
-class _MarkingBox extends StatelessWidget {
-  const _MarkingBox({
-    super.key,
-    required this.scheme,
-    required this.done,
-    required this.chosen,
-    required this.decals,
-    required this.dimmed,
-    required this.onTap,
-  });
-
-  final String? scheme;
-  final bool done;
-  final bool chosen;
-  final bool decals;
-  final bool dimmed;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final label = scheme == null ? 'MF' : 'MF $scheme';
-    return Semantics(
-      button: true,
-      selected: chosen,
-      label: '${markingName(scheme)}, ${done ? 'terminé' : 'à faire'}',
-      child: GestureDetector(
-        onTap: onTap,
-        child: Opacity(
-          opacity: dimmed ? 0.3 : 1,
-          child: Container(
-            width: _boxWidth,
-            height: _boxHeight,
-            padding: const EdgeInsets.fromLTRB(2, 5, 2, 7),
-            decoration: BoxDecoration(
-              color: done ? AppColors.background : AppColors.surface,
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(
-                color: done ? AppColors.borderLight : AppColors.border,
-              ),
-              boxShadow: chosen
-                  ? const [
-                      BoxShadow(color: AppColors.background, spreadRadius: 3),
-                      BoxShadow(color: AppColors.accent, spreadRadius: 6),
-                    ]
-                  : null,
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  done ? '✓ $label' : label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: AppFonts.title,
-                    fontSize: 14,
-                    height: 1.1,
-                    fontWeight: FontWeight.w600,
-                    color: done ? AppColors.textSecondary : AppColors.text,
-                  ),
-                ),
-                if (decals) const _DecalMark(size: 12),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The small ink diamond of a step with decals (the decal marker's shape).
-class _DecalMark extends StatelessWidget {
-  const _DecalMark({this.size = 9});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return Transform.rotate(
-      angle: 0.785398,
-      child: Container(
-        width: size * 0.7,
-        height: size * 0.7,
-        color: AppColors.text,
-      ),
-    );
-  }
-}
-
-/// « Séance décalques : étapes 5 à 7 · 3 / 8 posés » with « Séance ».
-class _SessionLine extends StatelessWidget {
-  const _SessionLine({
-    required this.session,
-    required this.title,
-    required this.onOpen,
-  });
-
-  final DecalSession session;
-  final String title;
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const _DecalMark(size: 14),
-        const SizedBox(width: NuancierMetrics.gapS),
-        Expanded(
-          child: Text.rich(
-            TextSpan(
-              children: [
-                const TextSpan(
-                  text: 'Séance décalques',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-                TextSpan(
-                  text:
-                      ' · $title · '
-                      '${session.finished ? 'terminée' : '${session.done} / ${session.total} posés'}',
-                  style: const TextStyle(color: AppColors.textSecondary),
-                ),
-              ],
-            ),
-          ),
-        ),
-        UnderlineButton(onPressed: onOpen, label: 'Séance'),
-      ],
-    );
-  }
-}
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/nuancier_style.dart';
+import '../../core/widgets/nuancier_buttons.dart';
+import '../placements/placement_summary.dart' show frenchList;
+import '../placements/decal_keypad.dart' show DecalDiamond;
+import '../steps/marking_steps.dart';
+import '../steps/step_repository.dart';
+import 'decal_session_screen.dart';
+import 'decal_sessions.dart';
 
 /// A final marking chosen in the tree: its session in three moments
 /// (gloss varnish, decals, matt varnish), the numbers to lay, and
 /// « Ouvrir le marquage final ».
-class _MarkingPanel extends ConsumerWidget {
-  const _MarkingPanel({
+class PlanningMarkingPanel extends ConsumerWidget {
+  const PlanningMarkingPanel({
+    super.key,
     required this.kitId,
     required this.marking,
     required this.session,
