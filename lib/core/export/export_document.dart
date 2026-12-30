@@ -1,7 +1,7 @@
 /// Generic export (brick 8.4): a document made of sections, check-box
 /// items and tables, written as Markdown or as a PDF the size of a phone
 /// screen, then shared through the Android menu. The shopping list uses it;
-/// the scheme comparison (9c) will give it a table.
+/// the scheme comparison (9c) gives it a table.
 library;
 
 import 'dart:convert';

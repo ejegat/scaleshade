@@ -95,8 +95,8 @@ Spec : `docs/specs_decalques.md`. Repère décalque = losange encre avec le num�
 | FicheAchats_decal | Fiche maquette, achats, consommable | section Décalques de la fiche (planches, besoins génériques) ; ligne « Assouplissant (au choix) » et XF-2 du décalque 21 dans les achats ; champ Type d'un consommable. **Fait (10d-1, 10d-2)** : type et pots dans un dialogue « Ajouter un consommable » (pas dans l'écran d'ajout) ; section « Besoins des décalques » aussi dans l'onglet Besoins |
 
 Brique 9 (`docs/specs_variantes.md`), sans maquette, d'après la spec et la charte. **Fait** : écrans Schémas et
-Correspondance, écran Pastilles en mode variante (9a) ; plusieurs couleurs, passage guidé, notes par variante (9b).
-À venir : comparaison (9c).
+Correspondance, écran Pastilles en mode variante (9a) ; plusieurs couleurs, passage guidé, notes par variante (9b) ;
+onglet Comparaison de l'écran Schémas, dupliquer (9c).
 
 ## Enchaînements
 

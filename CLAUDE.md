@@ -135,7 +135,8 @@ Règles clés :
   avec notes et pastille, `ExportTable`, `ExportParagraph` ; `exportMarkdown`, `exportPdf` page de téléphone
   390 × 844 en Inter, `shareDocument(doc, ExportFormat)`), `export_dialog.dart` (`showExportDialog` : PDF ou
   Markdown), `markdown.dart` (`markdownTable`), `share_file.dart`. La liste d'achats : `shoppingDocument`
-  (`shopping_list.dart`, suit le filtre par maquette, seulement les articles à acheter) ; la 9c y passera un tableau.
+  (`shopping_list.dart`, suit le filtre par maquette, seulement les articles à acheter) ; la comparaison des schémas
+  y passe un tableau (`variants/comparison.dart`).
   Recherche : `lib/core/utils/text_search.dart` (ignore casse, accents, tirets, points).
 
 ## Décisions en bref (détail : `docs/decisions.md` ; ne pas rediscuter sans Eric)
@@ -187,16 +188,14 @@ Anciens widgets : `PillButton` pour interrupteurs et choix dans une ligne seulem
 | Ergonomie | lots 1 à 16 (liste : `docs/ergonomie.md`) | validés (build 26, 30/12/2026) |
 | Catalogue | catalogue complet (2 489 peintures, Revell et Citadel compris), pastilles reliées au catalogue | livré (migrations 29 à 31), build 16 |
 | 10 | Décalcomanies (10a à 10d ; détail : `docs/specs_decalques.md` §10) | validée (build 25, 30/12/2026 ; migrations 32 à 35) |
-| 9 | Variantes de schéma (9a, 9b, 9c ; `docs/specs_variantes.md`) | 9a validée (build 28, migration 36) ; 9b livrée (build 29, migration 37), **en attente de validation** ; 9c à faire |
+| 9 | Variantes de schéma (9a, 9b, 9c ; `docs/specs_variantes.md`) | 9a validée (build 28, migration 36) ; 9b validée (build 29, migration 37) ; 9c livrée (build 30), **en attente de validation** |
 
 Suite, dans l'ordre convenu :
-1. **Validation de la 9b** (build 29, installé le 30/12/2026, migration 37 passée : un vers plusieurs, passage
-   guidé, notes par variante) ; choix à confirmer :
-   `docs/decisions.md`, « Variantes de schéma ».
-2. **Brique 9, fin** : 9c (comparaison, dupliquer). Pas commencée avant l'accord d'Eric.
-3. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**
+1. **Validation de la 9c** (build 30 : comparaison, dupliquer, export Markdown), qui termine la brique 9 ; choix à
+   confirmer : `docs/decisions.md`, « Variantes de schéma ».
+2. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**
    marques et pièces dans l'écran de pose.
-4. Catalogue : table `paint_standard_refs` (champ `refs` du fichier), finitions Revell, quand Eric le décide.
+3. Catalogue : table `paint_standard_refs` (champ `refs` du fichier), finitions Revell, quand Eric le décide.
 
 En attente : ergonomie de la pose guidée (« un peu bizarre ») ; passage de l'écran de pose et de ses dialogues
 au style « Nuancier ».

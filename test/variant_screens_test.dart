@@ -362,6 +362,33 @@ void main() {
     });
   });
 
+  testWidgets('duplicated, compared, opened on a colour', (tester) async {
+    await tester.runAsync(() async {
+      final v = await variants.create(kitId, 'Désert');
+      final grey = (await db.select(db.paletteSwatches).get()).last.id;
+      await variants.replaceColour(v, grey, (paintId: null, code: 'sable'));
+    });
+    await open(tester, VariantsScreen(kitId: kitId));
+    await tapText(tester, 'Dupliquer');
+    expect(find.text('Désert (copie)'), findsOne);
+    await tester.enterText(find.byType(TextField), 'Nuit');
+    await tester.pump();
+    await tapText(tester, 'Dupliquer');
+    expect(find.text('« Nuit » créée'), findsOne);
+    expect(find.textContaining('1 couleur remplacée'), findsNWidgets(2));
+
+    await tapText(tester, 'Comparaison');
+    expect(find.text('Nouvelle variante'), findsNothing);
+    expect(find.text('inchangée'), findsNWidgets(2));
+    expect(find.text('SABLE'), findsNWidgets(2));
+    expect(find.text('Boîte'), findsNWidgets(3));
+    await tester.tap(find.text('SABLE').last);
+    await settle(tester);
+    expect(find.text('Variante : Nuit · Spitfire'), findsOne);
+    expect(find.text('Changer la couleur'), findsOne);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a fifth variant is refused', (tester) async {
     await tester.runAsync(() async {
       for (final name in ['1', '2', '3', '4']) {

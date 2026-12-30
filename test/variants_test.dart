@@ -18,6 +18,8 @@ import 'package:scaleshade/features/steps/marking_steps.dart';
 import 'package:scaleshade/features/steps/step_repository.dart';
 import 'package:scaleshade/features/stock/decal_sheets.dart';
 import 'package:scaleshade/features/stock/stock_repository.dart';
+import 'package:scaleshade/core/export/export_document.dart';
+import 'package:scaleshade/features/variants/comparison.dart';
 import 'package:scaleshade/features/variants/sharing.dart';
 import 'package:scaleshade/features/variants/variant_data.dart';
 import 'package:scaleshade/features/variants/variant_repository.dart';
@@ -632,6 +634,189 @@ void main() {
     expect((await manual.watchVariantNotes(v).first).keys, [copy]);
     await manual.saveAnnotations(copy, null, variantId: v);
     expect(await manual.watchVariantNotes(v).first, isEmpty);
+  });
+
+  test('duplicated: everything but its sheet, then on its own', () async {
+    final b1 = await place('B1', [white]);
+    final b2 = await place('B2', [white, grey]);
+    final b3 = await place('B3', []);
+    final step2 = await db
+        .into(db.buildSteps)
+        .insert(BuildStepsCompanion.insert(kitId: kitId, number: 2));
+    final mark = await placements.addColourMark(
+      stepId: step2,
+      pageId: pageId,
+      swatchId: white,
+      left: 0.1,
+      top: 0.1,
+      width: 0.02,
+      height: 0.02,
+    );
+    final decals = DecalRepository(db);
+    final sheet = await DecalSheetRepository(db).addSheet((
+      brand: 'Cartograf',
+      reference: '1',
+      scale: '',
+      subject: '',
+    ), kitId: kitId);
+    Future<int> lay(int sheetId, String number, {int? variantId}) =>
+        decals.placeDecal(
+          kitId: kitId,
+          stepId: stepId,
+          pageId: pageId,
+          sheetId: sheetId,
+          number: number,
+          box: (left: 0, top: 0, width: 0.1, height: 0.1),
+          variantId: variantId,
+        );
+    final boxed = await lay(await decals.boxSheetOf(kitId), '1');
+
+    final v = await variants.create(kitId, 'Nuit', baseScheme: 'B');
+    await variants.replaceColour(
+      v,
+      white,
+      asked(5),
+      potPaintId: catalog[9].paint.id,
+    );
+    await variants.addTarget(v, white, asked: asked(6));
+    final [first, second] = (await scheme(v)).colours.targetsOf(white);
+    await variants.share(v, b2, {second});
+    await variants.shareMark(v, mark, first);
+    final own = await variants.addColour(v, asked(7));
+    await variants.retouch(v, b3, [own, red]);
+    await variants.setDecalHidden(v, boxed, true);
+    await variants.keepSheetFor(sheet, v);
+    await lay(sheet, 'X', variantId: v);
+    await ManualRepository(db).saveAnnotations(pageId, 'notes', variantId: v);
+
+    final copy = await variants.duplicate(v, 'Nuit 2');
+    Future<List<Object?>> read(int id) async {
+      final s = await scheme(id);
+      final marks = s.colours.marksOf(
+        await placements.watchColourMarks(kitId).first,
+        await placements.watchPlacedParts(kitId).first,
+      );
+      return [
+        s.variant!.baseScheme,
+        await parts(id),
+        [for (final r in s.reviews) (r.swatch.label, r.manualPaint?.paint.id)],
+        [for (final r in s.reviews) r.swatch.paintId],
+        [for (final m in marks) s.all[m.swatchId]!.swatch.label],
+        s.colours.data!.hiddenDecals,
+        [for (final p in s.colours.data!.placements) p.origin],
+        await ManualRepository(db).watchVariantNotes(id).first,
+      ];
+    }
+
+    final before = await read(v);
+    expect(await read(copy), before);
+    expect((before[1]! as Map)['B1'], '1a 1b');
+    // The sheet, one in the box, stays with the first.
+    final laid = await decals.watchPlacedDecals(kitId).first;
+    Future<List<String>> laidIn(int id) async => [
+      for (final d in (await scheme(id)).colours.decalsOf(laid)) d.number,
+    ];
+    expect(await laidIn(v), ['X']);
+    expect(await laidIn(copy), isEmpty);
+
+    // Neither follows the other.
+    await variants.share(copy, b1, {
+      (await scheme(copy)).colours.targetsOf(white).first,
+    });
+    await variants.keepColour(copy, white);
+    await ManualRepository(db).saveAnnotations(pageId, null, variantId: copy);
+    expect(await read(v), before);
+    await variants.delete(v);
+    expect((await parts(copy))['B1'], '1');
+    expect((await scheme(copy)).variant!.name, 'Nuit 2');
+
+    for (final name in ['3', '4', '5']) {
+      await variants.create(kitId, name);
+    }
+    await expectLater(
+      variants.duplicate(copy, '6'),
+      throwsA(isA<TooManyVariantsException>()),
+    );
+    expect(await variants.variantsOf(kitId), hasLength(maxVariants));
+  });
+
+  test('comparison: a row per colour, a column per variant', () async {
+    await place('B1', [white]);
+    final b2 = await place('B2', [grey]);
+    final night = await variants.create(kitId, 'Nuit', baseScheme: 'A');
+    await variants.replaceColour(night, white, asked(5));
+    await variants.addTarget(night, white, asked: asked(6));
+    final desert = await variants.create(kitId, 'Désert', baseScheme: 'B');
+    final sand = await variants.addColour(desert, (paintId: null, code: 'a|b'));
+    await variants.retouch(desert, b2, [sand]);
+    final decals = DecalRepository(db);
+    final sheet = await DecalSheetRepository(db).addSheet((
+      brand: 'Cartograf',
+      reference: '1',
+      scale: '',
+      subject: '',
+    ), kitId: kitId);
+    await variants.keepSheetFor(sheet, desert);
+    final box = await decals.boxSheetOf(kitId);
+    final one = await decals.placeDecal(
+      kitId: kitId,
+      stepId: stepId,
+      pageId: pageId,
+      sheetId: box,
+      number: '1',
+      box: (left: 0, top: 0, width: 0.1, height: 0.1),
+    );
+    await variants.setDecalHidden(desert, one, true);
+
+    Future<ComparedScheme> compared(int id) async {
+      final s = await scheme(id);
+      return (
+        scheme: s,
+        sharing: sharingOf(
+          s.colours,
+          placed: await placements.watchPlacedParts(kitId).first,
+          marks: const [],
+          stepNumbers: {stepId: 1},
+        ),
+      );
+    }
+
+    final result = compareSchemes(
+      original: await scheme(),
+      variants: [await compared(night), await compared(desert)],
+      sheets: await decals.watchSheets(kitId).first,
+      decals: await decals.watchPlacedDecals(kitId).first,
+    );
+    String text(ComparedCell? c) => c == null
+        ? '—'
+        : c.unchanged
+        ? '='
+        : '${[for (final r in c.colours) r.swatch.label].join(' ')}'
+              '${c.toShare > 0 ? ' (${c.toShare})' : ''}';
+    expect(
+      [
+        for (final r in result.rows)
+          '${r.label} ${r.inOriginal} ${r.cells.map(text).join(', ')}',
+      ],
+      ['1 true 1a 1b (1), =', '2 true =, =', '3 false —, =', 'V1 false —, V1'],
+    );
+    expect(result.originalSheets, 'Boîte');
+    expect(result.variantSheets, ['Boîte', 'Cartograf 1']);
+
+    final markdown = exportMarkdown(
+      comparisonDocument(result, date: DateTime(2026, 12, 30)),
+    );
+    final table = markdown.split('\n').where((l) => l.startsWith('|')).toList();
+    expect(table, hasLength(2 + 4 + 1));
+    expect(
+      table.first,
+      '| N° | Original · schéma A | Nuit · schéma A | Désert · schéma B |',
+    );
+    expect(table[2], contains('1 à répartir'));
+    expect(table[2], contains('(manquante)'));
+    expect(table[4], contains('(schéma B)'));
+    expect(table[5], contains(r'A\|B'));
+    expect(table.last, '| Planche(s) | Boîte | Boîte | Cartograf 1 |');
   });
 
   test('36 → 37: a touch-up made before is not to check', () async {

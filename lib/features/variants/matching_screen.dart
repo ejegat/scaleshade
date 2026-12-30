@@ -31,12 +31,18 @@ import 'variant_data.dart';
 import 'variant_repository.dart';
 import 'variants_screen.dart' show chooseScheme, variantChanges;
 
-void openMatching(BuildContext context, int kitId, int variantId) =>
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => MatchingScreen(kitId: kitId, variantId: variantId),
-      ),
-    );
+/// [swatchId]: the colour of the original to show first.
+void openMatching(
+  BuildContext context,
+  int kitId,
+  int variantId, {
+  int? swatchId,
+}) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    builder: (_) =>
+        MatchingScreen(kitId: kitId, variantId: variantId, swatchId: swatchId),
+  ),
+);
 
 /// A point of the manual where a colour is used.
 typedef _Spot = ({int pageId, double x, double y});
@@ -46,17 +52,21 @@ class MatchingScreen extends ConsumerStatefulWidget {
     super.key,
     required this.kitId,
     required this.variantId,
+    this.swatchId,
   });
 
   final int kitId;
   final int variantId;
+
+  /// The colour chosen on arrival; the first one by default.
+  final int? swatchId;
 
   @override
   ConsumerState<MatchingScreen> createState() => _MatchingScreenState();
 }
 
 class _MatchingScreenState extends ConsumerState<MatchingScreen> {
-  int? _swatchId;
+  late int? _swatchId = widget.swatchId;
 
   /// Page shown among those where the colour is used.
   int _page = 0;

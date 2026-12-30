@@ -129,7 +129,7 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
   - supprimer une variante se fait sans confirmation, avec « Annuler » ;
   - planche du commerce : « tous schémas » ou réservée à une variante (menu de la fiche maquette) ; retirée de la
     maquette, elle n'est plus réservée. Un décalque de la boîte se masque par « Ne pas poser » / « Poser ».
-- **Choix de la 9b, à confirmer par Eric** (build 29) :
+- Choix de la 9b (validée le 30/12/2026) :
   - une pièce à répartir compte toutes ses couleurs possibles (besoins, achats, planning) ; cochée « peinte » avant
     d'être répartie, elle le reste après ;
   - un toucher sur une couleur valide et passe à la pièce suivante ; « Plusieurs couleurs » pour une pièce de deux
@@ -140,6 +140,11 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
   - une marque de couleur suit les pièces de son étape qui ont la même couleur ; seule, elle se répartit ;
   - une pièce dont l'original a changé après coup est « à vérifier » : « Garder » ou « Rétablir » ;
   - à l'établi, le stylet écrit sur la couche choisie dans la barre (« Original | Variante », Variante par défaut).
+- **Choix de la 9c, à confirmer par Eric** (build 30) :
+  - la copie d'une variante reprend tout (couleurs, répartition, retouches, cases « peinte », notes, décalques non posés)
+    sauf la planche du commerce réservée à la première, qui lui reste ; les deux vivent ensuite séparément ;
+  - comparaison en lecture seule ; croix rouge = aucun pot en stock ; toucher une case ouvre la variante sur la couleur ;
+  - export en Markdown seul.
 
 ## Décalcomanies (détail : `docs/specs_decalques.md`, brique 10, avant les variantes ; validée le 30/12/2026)
 

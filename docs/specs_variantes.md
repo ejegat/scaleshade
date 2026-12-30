@@ -3,8 +3,8 @@
 Déc. 12, 2026 · @Eric · statut : **validée le 12/12/2026** (remplace la version du 06/12 : « Remplacer » et
 « Scinder » séparés laissent la place à une correspondance de couleurs suivie d'un passage guidé). Plus aucune
 question ouverte. Faite après la brique 10 (décalques, validée le 30/12/2026). **9a validée le 30/12/2026** (build 28,
-migration 36). **9b livrée le 30/12/2026** (build 29, migration 37), **en attente de validation** ; la 9c ne commence
-qu'avec l'accord d'Eric. Écarts : §10.
+migration 36). **9b validée le 30/12/2026** (build 29, migration 37). **9c livrée le 30/12/2026** (build 30, sans
+migration), **en attente de validation**. Écarts : §10.
 
 Complète `docs/specs.md` (parcours 1, points 7 et 8 ; « Variantes » du plan de peinture),
 `docs/specs_lecture_auto.md` (brique 7 : pastilles, pièces, poses, « Quand peindre », notes du lot 4) et
@@ -235,11 +235,11 @@ Le module d'export Markdown de la brique 8 sert à l'export de la comparaison en
   écrans existants (notice, établi, planning, pièces peintes, bilan, achats) ; écran Schémas (créer, renommer,
   supprimer, choisir) ; écran Correspondance et dialogue des cibles en **un vers un** ; mode variante de l'écran
   Pastilles avec **retouche libre** (poses « Aucune » comprises) ; reprise du §7 des décalques.
-- **9b** (livrée le 30/12/2026, build 29) — **un vers plusieurs** : cibles multiples, état « à répartir », passage guidé (« Pièce suivante à
+- **9b** (validée le 30/12/2026, build 29) — **un vers plusieurs** : cibles multiples, état « à répartir », passage guidé (« Pièce suivante à
   répartir », sélecteur réduit), marques sans pièce, besoins comptant toutes les cibles, règles de changement de
   correspondance, poses « à vérifier » ; **calque de notes par variante** (outil Notes en mode variante, deux
   couches affichées, interrupteurs, établi).
-- **9c** — comparaison, dupliquer (notes comprises) ; puis, **facultatif**, export Markdown de la comparaison.
+- **9c** (livrée le 30/12/2026, build 30, export compris) — comparaison, dupliquer (notes comprises) ; puis, **facultatif**, export Markdown de la comparaison.
   Abandonné sans regret si Eric ne s'en sert pas.
 
 Chaque sous-brique se termine par une appli qui se lance sur la tablette, un `flutter analyze` propre, des
@@ -289,12 +289,10 @@ tests de `resolveScheme` et un commit ; Eric valide avant la suivante.
 
 ### 9a (validée le 30/12/2026)
 
-- Dupliquer et la comparaison arrivent en 9c ;
 - `Kits.activeVariantId` est sans clé étrangère : la suppression d'une variante le remet à null dans le dépôt.
 
-### 9b (build 29, à valider)
+### 9b (validée le 30/12/2026, build 29)
 
-Choix à confirmer : `docs/decisions.md`, « Variantes de schéma ». Écarts avec cette spec :
 - une pose ou une marque à répartir montre ses cibles **côte à côte** (pastilles), pas en bandes ; le nom de la pièce
   prend un « ? » (« B12 ? ») ;
 - marque de couleur : elle suit les pièces de **la même étape** qui ont sa couleur dans l'original ; elle n'est à
@@ -303,3 +301,12 @@ Choix à confirmer : `docs/decisions.md`, « Variantes de schéma ». Écarts av
 - mode variante : outils **Peinture | Décal | Notes** ; Pièce et Étape ne sont pas montrés (au lieu de grisés) ;
 - un décalque peint à la place, dont la couleur en devient plusieurs, se lit « XF-7 ou XF-8 » ;
 - recadrer une page efface les notes des variantes sur cette page, comme celles de l'original ; la dupliquer les copie.
+
+### 9c (build 30, à valider)
+
+- **Dupliquer** copie aussi les décalques « Ne pas poser » ; une planche du commerce réservée à la variante source et ses
+  poses ne sont pas copiées (une planche ne sert qu'à une variante), l'appli le dit.
+- **Comparaison** : la colonne « Original » porte aussi le numéro et le code de la couleur ; une couleur que le schéma
+  affiché de l'original n'a pas y est notée « schéma B ». « inchangée » ne répète pas l'état du stock.
+- Les couleurs `V1`, `V2`… de plusieurs variantes partagent une ligne : `V1` peut être une couleur différente dans chacune.
+- **Export** : Markdown seul, sans dialogue de format.

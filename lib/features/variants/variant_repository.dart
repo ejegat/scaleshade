@@ -168,6 +168,90 @@ class VariantRepository {
             );
       });
 
+  /// « Dupliquer »: a new variant with the colours, the matching, the parts
+  /// set by hand, the decals left out and the notes of [variantId]. A sheet
+  /// of decals kept for it is not shared: it stays with [variantId], with
+  /// the decals laid from it. Throws [TooManyVariantsException].
+  Future<int> duplicate(int variantId, String name) =>
+      _db.transaction(() async {
+        final data = await _data(variantId);
+        final id = await create(
+          data.variant.kitId,
+          name,
+          baseScheme: data.variant.baseScheme,
+        );
+        final colours = <int, int>{
+          for (final c in data.colours)
+            c.id: await _db
+                .into(_db.variantColours)
+                .insert(
+                  c
+                      .toCompanion(false)
+                      .copyWith(id: const Value.absent(), variantId: Value(id)),
+                ),
+        };
+        Value<int?> colour(int? old) => Value(colours[old]);
+        for (final p in data.placements) {
+          final own = await _db
+              .into(_db.variantPlacements)
+              .insert(
+                p
+                    .toCompanion(false)
+                    .copyWith(id: const Value.absent(), variantId: Value(id)),
+              );
+          for (final c in data.coloursOf(p)) {
+            await _db
+                .into(_db.variantPlacementColours)
+                .insert(
+                  c
+                      .toCompanion(false)
+                      .copyWith(
+                        id: const Value.absent(),
+                        variantPlacementId: Value(own),
+                        colourId: colour(c.colourId),
+                      ),
+                );
+          }
+        }
+        final notes = await (_db.select(
+          _db.variantNotes,
+        )..where((n) => n.variantId.equals(variantId))).get();
+        await _db.batch((batch) {
+          batch
+            ..insertAll(_db.variantSwatchTargets, [
+              for (final t in data.targets)
+                t
+                    .toCompanion(false)
+                    .copyWith(
+                      id: const Value.absent(),
+                      variantId: Value(id),
+                      targetColourId: colour(t.targetColourId),
+                    ),
+            ])
+            ..insertAll(_db.variantMarkTargets, [
+              for (final t in data.markTargets)
+                t
+                    .toCompanion(false)
+                    .copyWith(
+                      id: const Value.absent(),
+                      variantId: Value(id),
+                      colourId: colour(t.colourId),
+                    ),
+            ])
+            ..insertAll(_db.decalPlacementHidden, [
+              for (final d in data.hiddenDecals)
+                DecalPlacementHiddenCompanion.insert(
+                  placementId: d,
+                  variantId: id,
+                ),
+            ])
+            ..insertAll(_db.variantNotes, [
+              for (final n in notes) n.copyWith(variantId: id),
+            ]);
+        });
+        return id;
+      });
+
   Future<void> rename(int variantId, String name) =>
       (_db.update(_db.schemeVariants)..where((v) => v.id.equals(variantId)))
           .write(SchemeVariantsCompanion(name: Value(name.trim())));

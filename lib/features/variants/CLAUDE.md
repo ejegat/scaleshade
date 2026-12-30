@@ -1,4 +1,4 @@
-# variants/ — variantes de schéma (brique 9 ; 9c à faire)
+# variants/ — variantes de schéma (brique 9)
 
 Spec : `docs/specs_variantes.md` (état et écarts : §10) ; choix : `docs/decisions.md`, « Variantes de schéma ».
 
@@ -25,6 +25,8 @@ Spec : `docs/specs_variantes.md` (état et écarts : §10) ; choix : `docs/decis
   entrée par couleur (même id) ; `isLooseMark` = aucune pièce de l'étape n'a sa couleur.
 - `sharing.dart` : `sharingProvider((kitId, variantId))` → `Sharing` (`toShare`, `toCheck`, `countOf`), la file du passage
   guidé. `RetouchTool` (`guided`) la parcourt : `next()`, `action`, `tapPart`, `tapMark`, `penColours`.
-- Notes par variante : table `VariantNotes`, voir `manual/CLAUDE.md`. Reste la 9c : dupliquer (notes comprises),
-  comparaison.
+- Notes par variante : table `VariantNotes`, voir `manual/CLAUDE.md`.
+- Comparaison (9c) : `comparison.dart` (`compareSchemes` pur, `comparisonProvider`, `comparisonDocument` pour l'export
+  Markdown), `comparison_view.dart` (onglet de `variants_screen.dart`). `VariantRepository.duplicate` : toute nouvelle table
+  ou colonne d'écart doit y être copiée.
 - Tests : `test/variants_test.dart`, `test/variant_screens_test.dart`.

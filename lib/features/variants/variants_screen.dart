@@ -21,6 +21,8 @@ import '../../core/database/enums.dart' show VariantPlacementOrigin;
 import '../kits/kit_repository.dart';
 import '../manual/annotations.dart' show decodeStrokes;
 import '../palette/scheme.dart';
+import '../placements/decal_repository.dart' show decalSheetsProvider;
+import 'comparison_view.dart';
 import 'matching_screen.dart';
 import 'sharing.dart';
 import 'variant_data.dart';
@@ -84,17 +86,21 @@ Future<void> chooseScheme(
   messenger.showNotice('Schéma actif : $name');
 }
 
-class VariantsScreen extends ConsumerWidget {
+class VariantsScreen extends ConsumerStatefulWidget {
   const VariantsScreen({super.key, required this.kitId});
 
   final int kitId;
 
-  Future<void> _create(
-    BuildContext context,
-    WidgetRef ref,
-    List<String> schemes,
-    String? current,
-  ) async {
+  @override
+  ConsumerState<VariantsScreen> createState() => _VariantsScreenState();
+}
+
+class _VariantsScreenState extends ConsumerState<VariantsScreen> {
+  var _comparing = false;
+
+  int get kitId => widget.kitId;
+
+  Future<void> _create(List<String> schemes, String? current) async {
     final choice = await showDialog<({String name, String? scheme})>(
       context: context,
       builder: (_) => _NewVariantDialog(schemes: schemes, scheme: current),
@@ -103,14 +109,10 @@ class VariantsScreen extends ConsumerWidget {
     final id = await ref
         .read(variantRepositoryProvider)
         .create(kitId, choice.name, baseScheme: choice.scheme);
-    if (context.mounted) openMatching(context, kitId, id);
+    if (mounted) openMatching(context, kitId, id);
   }
 
-  Future<void> _rename(
-    BuildContext context,
-    WidgetRef ref,
-    VariantData variant,
-  ) async {
+  Future<void> _rename(VariantData variant) async {
     final name = await showTextInputDialog(
       context,
       title: 'Renommer la variante',
@@ -122,11 +124,39 @@ class VariantsScreen extends ConsumerWidget {
     await ref.read(variantRepositoryProvider).rename(variant.id, name);
   }
 
-  Future<void> _delete(
-    BuildContext context,
-    WidgetRef ref,
-    VariantData variant,
-  ) async {
+  /// The copy keeps everything but the decals of a sheet kept for the
+  /// first one, which the notice says.
+  Future<void> _duplicate(VariantData variant, Set<String> names) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final repository = ref.read(variantRepositoryProvider);
+    final hasSheet =
+        ref
+            .read(decalSheetsProvider(kitId))
+            .value
+            ?.any((s) => s.variantId == variant.id) ??
+        false;
+    final base = variant.variant.name;
+    var proposed = '$base (copie)';
+    for (var n = 2; names.contains(proposed); n++) {
+      proposed = '$base (copie $n)';
+    }
+    final name = await showTextInputDialog(
+      context,
+      title: 'Dupliquer « $base »',
+      label: 'Nom de la copie',
+      confirmLabel: 'Dupliquer',
+      initialValue: proposed,
+    );
+    if (name == null) return;
+    final id = await repository.duplicate(variant.id, name);
+    messenger.showNotice(
+      '« $name » créée'
+      '${hasSheet ? ' ; la planche de décalques reste à « $base »' : ''}',
+      onUndo: () => repository.delete(id),
+    );
+  }
+
+  Future<void> _delete(VariantData variant) async {
     final messenger = ScaffoldMessenger.of(context);
     final repository = ref.read(variantRepositoryProvider);
     final removed = await repository.delete(variant.id);
@@ -143,7 +173,9 @@ class VariantsScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    // For « Dupliquer », which reads them.
+    ref.watch(decalSheetsProvider(kitId));
     final kit = ref
         .watch(kitsProvider)
         .value
@@ -165,93 +197,114 @@ class VariantsScreen extends ConsumerWidget {
         child: Column(
           children: [
             ScreenHeader(title: 'Schémas · ${kit.name}'),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(32, 24, 32, 24),
-                children: [
-                  _SchemeRow(
-                    key: const Key('scheme-original'),
-                    title: 'Original',
-                    details: [
-                      original.scheme == null
-                          ? 'le schéma de la notice'
-                          : 'schéma ${original.scheme} de la notice',
-                      plural(original.summary.total, 'couleur'),
-                    ].join(' · '),
-                    toBuy: original.summary.toBuy.length,
-                    active: activeId == null,
-                    onChoose: () => chooseScheme(context, ref, kitId, null),
-                  ),
-                  for (final v in variants)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(32, 12, 32, 12),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FilterTabs<bool>(
+                  options: const [
+                    FilterOption(false, 'Schémas'),
+                    FilterOption(true, 'Comparaison'),
+                  ],
+                  selected: _comparing,
+                  onSelected: (v) => setState(() => _comparing = v),
+                ),
+              ),
+            ),
+            if (_comparing)
+              Expanded(child: ComparisonView(kitId: kitId))
+            else ...[
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(32, 0, 32, 24),
+                  children: [
                     _SchemeRow(
-                      key: ValueKey('scheme-${v.id}'),
-                      title: v.variant.name,
+                      key: const Key('scheme-original'),
+                      title: 'Original',
                       details: [
-                        if (v.variant.baseScheme case final base?)
-                          'part du schéma $base',
-                        variantChanges(v),
-                        ?_sharingText(
-                          ref.watch(
-                            sharingProvider((kitId: kitId, variantId: v.id)),
-                          ),
-                        ),
+                        original.scheme == null
+                            ? 'le schéma de la notice'
+                            : 'schéma ${original.scheme} de la notice',
+                        plural(original.summary.total, 'couleur'),
                       ].join(' · '),
-                      toBuy:
-                          ref
-                              .watch(
-                                schemeProvider((kitId: kitId, variantId: v.id)),
-                              )
-                              ?.summary
-                              .toBuy
-                              .length ??
-                          0,
-                      active: activeId == v.id,
-                      onTap: () => openMatching(context, kitId, v.id),
-                      onChoose: () => chooseScheme(context, ref, kitId, v),
-                      onRename: () => _rename(context, ref, v),
-                      onDelete: () => _delete(context, ref, v),
+                      toBuy: original.summary.toBuy.length,
+                      active: activeId == null,
+                      onChoose: () => chooseScheme(context, ref, kitId, null),
                     ),
-                  if (variants.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(
-                        vertical: NuancierMetrics.gapM,
+                    for (final v in variants)
+                      _SchemeRow(
+                        key: ValueKey('scheme-${v.id}'),
+                        title: v.variant.name,
+                        details: [
+                          if (v.variant.baseScheme case final base?)
+                            'part du schéma $base',
+                          variantChanges(v),
+                          ?_sharingText(
+                            ref.watch(
+                              sharingProvider((kitId: kitId, variantId: v.id)),
+                            ),
+                          ),
+                        ].join(' · '),
+                        toBuy:
+                            ref
+                                .watch(
+                                  schemeProvider((
+                                    kitId: kitId,
+                                    variantId: v.id,
+                                  )),
+                                )
+                                ?.summary
+                                .toBuy
+                                .length ??
+                            0,
+                        active: activeId == v.id,
+                        onTap: () => openMatching(context, kitId, v.id),
+                        onChoose: () => chooseScheme(context, ref, kitId, v),
+                        onRename: () => _rename(v),
+                        onDuplicate: full
+                            ? null
+                            : () => _duplicate(v, {
+                                for (final v in variants) v.variant.name,
+                              }),
+                        onDelete: () => _delete(v),
                       ),
-                      child: Text(
-                        'Une variante part de l’original et n’en garde que '
-                        'les différences : une couleur remplacée partout, une '
-                        'pièce peinte autrement.',
+                    if (variants.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(
+                          vertical: NuancierMetrics.gapM,
+                        ),
+                        child: Text(
+                          'Une variante part de l’original et n’en garde que '
+                          'les différences : une couleur remplacée partout, une '
+                          'pièce peinte autrement.',
+                          style: TextStyle(color: AppColors.textSecondary),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(32, 0, 32, 24),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    if (full) ...[
+                      const Text(
+                        '4 variantes au plus : supprime-en une',
                         style: TextStyle(color: AppColors.textSecondary),
                       ),
+                      const SizedBox(width: NuancierMetrics.gapL),
+                    ],
+                    SwatchButton(
+                      label: 'Nouvelle variante',
+                      onPressed: full
+                          ? null
+                          : () => _create(original.schemes, original.scheme),
                     ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(32, 0, 32, 24),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  if (full) ...[
-                    const Text(
-                      '4 variantes au plus : supprime-en une',
-                      style: TextStyle(color: AppColors.textSecondary),
-                    ),
-                    const SizedBox(width: NuancierMetrics.gapL),
                   ],
-                  SwatchButton(
-                    label: 'Nouvelle variante',
-                    onPressed: full
-                        ? null
-                        : () => _create(
-                            context,
-                            ref,
-                            original.schemes,
-                            original.scheme,
-                          ),
-                  ),
-                ],
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),
@@ -269,6 +322,7 @@ class _SchemeRow extends StatelessWidget {
     required this.onChoose,
     this.onTap,
     this.onRename,
+    this.onDuplicate,
     this.onDelete,
   });
 
@@ -281,6 +335,9 @@ class _SchemeRow extends StatelessWidget {
   final VoidCallback onChoose;
   final VoidCallback? onTap;
   final VoidCallback? onRename;
+
+  /// Null for the original, and once there are four variants.
+  final VoidCallback? onDuplicate;
   final VoidCallback? onDelete;
 
   @override
@@ -311,6 +368,8 @@ class _SchemeRow extends StatelessWidget {
             const SizedBox(width: NuancierMetrics.gapL),
             if (onRename != null) ...[
               UnderlineButton(label: 'Renommer', onPressed: onRename),
+              const SizedBox(width: NuancierMetrics.gapL),
+              UnderlineButton(label: 'Dupliquer', onPressed: onDuplicate),
               const SizedBox(width: NuancierMetrics.gapL),
             ],
             if (onDelete != null) ...[
