@@ -14,6 +14,8 @@ import '../palette/scheme.dart';
 import '../placements/decal_repository.dart';
 import '../placements/placement_repository.dart';
 import '../reading/flag_table.dart' show isCoatsCode, isMixCode;
+import '../steps/marking_steps.dart';
+import '../steps/step_repository.dart' show stepsProvider;
 import '../stock/consumable_kinds.dart';
 import '../stock/stock_repository.dart';
 import 'needs_repository.dart';
@@ -87,7 +89,7 @@ class KitNeeds {
   /// Colours whose code is not linked to the catalogue.
   final List<SwatchReview> unlinked;
 
-  /// Generic decal supplies (brick 10d), while decals are left to lay: gloss
+  /// Generic decal supplies (brick 10d), see [decalSuppliesNeeded]: gloss
   /// varnish, matt varnish, softener.
   final List<NeedLine> supplies;
 
@@ -104,15 +106,14 @@ class KitNeeds {
 
 /// Computes the needs of a kit from its resolved scheme, the needs added
 /// by hand, the catalogue (with stock), the stock's consumables and its
-/// placed parts. A kit [withDecals] left to lay also needs the decal
-/// supplies.
+/// placed parts, plus its [decalSupplies].
 KitNeeds kitNeeds({
   required ResolvedScheme scheme,
   required List<KitExtraNeed> extras,
   required Map<int, CatalogEntry> catalog,
   required List<StockItem> consumables,
   required List<PlacedPart> placed,
-  bool withDecals = false,
+  List<ConsumableKind> decalSupplies = const [],
 }) {
   final partsOfSwatch = <int, Set<int>>{};
   for (final p in placed) {
@@ -181,15 +182,44 @@ KitNeeds kitNeeds({
     mixes: mixes,
     unlinked: unlinked,
     supplies: [
-      if (withDecals)
-        for (final kind in decalSupplyKinds)
-          NeedLine(
-            label: kind.genericLabel,
-            kind: kind,
-            stock: supplyOf(kind, consumables),
-          ),
+      for (final kind in decalSupplies)
+        NeedLine(
+          label: kind.genericLabel,
+          kind: kind,
+          stock: supplyOf(kind, consumables),
+        ),
     ],
   );
+}
+
+/// Decal supplies still of use (lot 15), for the decals of [scheme] and of
+/// all schemes; a linked marker is laid with its step. Gloss varnish and
+/// softener while a decal is left to lay; matt varnish, which comes after
+/// the decals, until their step or final marking ([doneSteps]) is finished
+/// too, unless they were all ignored.
+List<ConsumableKind> decalSuppliesNeeded({
+  required List<PlacedDecal> decals,
+  required String? scheme,
+  required Set<int> doneSteps,
+}) {
+  final own = [
+    for (final d in decals)
+      if (!d.linked &&
+          (scheme == null ||
+              d.placement.scheme == null ||
+              d.placement.scheme == scheme))
+        d,
+  ];
+  final toLay = own.any((d) => !d.done);
+  final toVarnish = own.any(
+    (d) =>
+        d.outcome != DecalDamageOutcome.ignored &&
+        !doneSteps.contains(d.placement.stepId),
+  );
+  return [
+    for (final kind in decalSupplyKinds)
+      if (toLay || (toVarnish && kind == ConsumableKind.mattVarnish)) kind,
+  ];
 }
 
 /// The needs of a kit, kept up to date; null while loading.
@@ -200,12 +230,16 @@ final kitNeedsProvider = Provider.family<KitNeeds?, int>((ref, kitId) {
   final stock = ref.watch(stockProvider).value;
   final placed = ref.watch(placedPartsProvider(kitId)).value;
   final decals = ref.watch(placedDecalsProvider(kitId)).value;
+  final steps = ref.watch(stepsProvider(kitId)).value;
+  final markings = ref.watch(markingStepsProvider(kitId)).value;
   if (scheme == null ||
       extras == null ||
       catalog == null ||
       stock == null ||
       placed == null ||
-      decals == null) {
+      decals == null ||
+      steps == null ||
+      markings == null) {
     return null;
   }
   return kitNeeds(
@@ -217,15 +251,13 @@ final kitNeedsProvider = Provider.family<KitNeeds?, int>((ref, kitId) {
         if (line.isConsumable) line.item,
     ],
     placed: placed,
-    // A decal of the active scheme (or of all schemes) still to lay (lot
-    // 15); a linked marker is laid with its step.
-    withDecals: decals.any(
-      (d) =>
-          !d.linked &&
-          !d.done &&
-          (scheme.scheme == null ||
-              d.placement.scheme == null ||
-              d.placement.scheme == scheme.scheme),
+    decalSupplies: decalSuppliesNeeded(
+      decals: decals,
+      scheme: scheme.scheme,
+      doneSteps: {
+        for (final s in [...steps, ...markings])
+          if (s.step.isDone) s.step.id,
+      },
     ),
   );
 });

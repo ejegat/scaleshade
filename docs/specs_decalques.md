@@ -134,6 +134,8 @@ numéro en blanc (taille fixe à l'écran, comme les pastilles), pour ne pas se 
 - Sinon, une ligne « Assouplissant (au choix) » passe dans la liste d'achats, rattachée à la maquette ; les étapes
   à décalques sont « bloquées » (lot des étapes bloquées) avec « manque assouplissant », sans blocage dur. La
   ligne disparaît dès qu'un produit de ce type entre en stock.
+- Durée du besoin (lot 15) : vernis brillant et assouplissant tant qu'il reste un décalque à poser ; vernis mat
+  jusqu'à ce que l'étape ou le marquage final soit terminé.
 - Les couleurs d'un décalque peint à la place (§3.5) sont des besoins de peinture ordinaires.
 - Une planche du commerce n'est pas un besoin calculé : elle s'achète à la main (ajout à la liste d'achats depuis
   sa fiche, état « à acheter »).

@@ -154,7 +154,8 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
   sur les séances décalques, sans bloquer d'étape (10d-1, à valider par Eric).
 - Repère d'un décalque sur la notice : **losange** encre avec le numéro (les pastilles restent rondes).
 - Vernis brillant, vernis mat et assouplissant : **besoins génériques** (n'importe quel consommable de ce type en
-  stock suffit ; sinon « Assouplissant (au choix) » à acheter).
+  stock suffit ; sinon « Assouplissant (au choix) » à acheter). Nécessaires tant qu'il reste un décalque à poser ; le
+  vernis mat jusqu'à la fin de l'étape ou du marquage final (choix d'Eric, 30/12/2026).
 - Décalque abîmé : remplacer (autre planche), **peindre à la place** (sélecteur de couleurs → besoin de couleur
   ordinaire, peint dans la séance décalques) ou ignorer.
 

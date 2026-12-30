@@ -146,19 +146,32 @@ void main() {
     ]);
   });
 
-  test('no supply needed once every decal is laid or dealt with', () async {
+  test('decals laid: matt varnish only, until the step is finished', () async {
     final id = await layDecal();
     final decals = DecalRepository(db);
     Future<List<ConsumableKind>> missing() async =>
         (await read<KitNeeds>(kitNeedsProvider(kitId))).missingSupplies;
 
     await decals.setApplied(id, true);
+    expect(await missing(), [ConsumableKind.mattVarnish]);
+    expect(toBuy(await read<PurchaseList>(purchaseListProvider)), [
+      'Vernis mat (au choix)',
+    ]);
+    final steps = StepRepository(db);
+    final stepId = (await steps.watchSteps(kitId).first).single.step.id;
+    await steps.setDone(stepId, true);
     expect(await missing(), isEmpty);
     expect(toBuy(await read<PurchaseList>(purchaseListProvider)), isEmpty);
+
+    // A step finished with a decal left: all three again.
+    await decals.setApplied(id, false);
+    expect(await missing(), decalSupplyKinds);
+    await steps.setDone(stepId, false);
 
     // Damaged, undecided: something is left to do.
     await decals.setDamaged(id);
     expect(await missing(), decalSupplyKinds);
+    // Ignored: nothing to varnish.
     await decals.setDamaged(id, outcome: DecalDamageOutcome.ignored);
     expect(await missing(), isEmpty);
   });

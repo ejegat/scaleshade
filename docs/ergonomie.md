@@ -54,8 +54,8 @@ maquette ni de migration. **Livré le 20/12/2026, build 24 installé sur la tabl
 Relevé à l'analyse du code du 20/12/2026 au soir (commits 10c-2, 10d-1, 10d-2, lot 14).
 **Livré le 30/12/2026 (build 25, migration 35) : en attente de validation.** Notes :
 - la liste d'achats écartait déjà les maquettes terminées ; la règle « tant qu'il reste un décalque à poser » a été
-  ajoutée pour les maquettes en cours. À confirmer par Eric : le vernis mat sort aussi de la liste au dernier
-  décalque posé, juste avant de servir ;
+  ajoutée pour les maquettes en cours. Le vernis mat, qui vient après les décalques, reste nécessaire jusqu'à ce
+  que l'étape ou le marquage final soit terminé (choix d'Eric, 30/12/2026) ;
 - les onglets Par grappe / Par couleur / Liste étaient déjà à part (`painted_parts_view.dart`) ; `planning_view.dart`
   passe à ≈ 530 lignes, le reste dans six fichiers `planning_*.dart` ;
 - `placement_screen.dart` n'est pas découpé : à faire dans une session à part.
