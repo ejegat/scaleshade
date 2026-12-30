@@ -1,8 +1,26 @@
 import 'package:scaleshade/core/database/app_database.dart';
 
+/// Back to version 34: a colour could be twice on a decal (lot 15).
+Future<void> undoVersion35(AppDatabase db) async {
+  for (final statement in [
+    'ALTER TABLE decal_placement_colours RENAME TO old_colours',
+    'CREATE TABLE decal_placement_colours ('
+        'id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, '
+        'placement_id INTEGER NOT NULL REFERENCES decal_placements (id) '
+        'ON DELETE CASCADE, '
+        'swatch_id INTEGER NOT NULL REFERENCES palette_swatches (id) '
+        'ON DELETE CASCADE)',
+    'INSERT INTO decal_placement_colours SELECT * FROM old_colours',
+    'DROP TABLE old_colours',
+  ]) {
+    await db.customStatement(statement);
+  }
+}
+
 /// Back to version 33: no marking notice of a sheet, no sheet to buy
 /// (brick 10d-2).
 Future<void> undoVersion34(AppDatabase db) async {
+  await undoVersion35(db);
   for (final statement in [
     'ALTER TABLE manual_pages DROP COLUMN decal_sheet_id',
     'ALTER TABLE purchase_marks DROP COLUMN decal_sheet_id',

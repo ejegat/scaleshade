@@ -234,6 +234,59 @@ void main() {
     expect(row!.damageOutcome, DecalDamageOutcome.ignored);
   });
 
+  testWidgets('a new colour not kept leaves the palette', (tester) async {
+    late int id;
+    await tester.runAsync(() async {
+      id = await lay('15');
+      final palette = PaletteRepository(db);
+      for (final scheme in ['A', 'B']) {
+        await palette.addSwatch(
+          kitId: kitId,
+          manualCode: 'KEEP $scheme',
+          scheme: scheme,
+        );
+      }
+      await palette.setScheme(kitId, 'A');
+    });
+    Future<List<(String, String?)>> palette() async => (await tester.runAsync(
+      () async => [
+        for (final s in await db.select(db.paletteSwatches).get())
+          (s.manualCode, s.scheme),
+      ],
+    ))!;
+    await pumpStep(tester, stepId);
+    await tester.longPress(find.byKey(ValueKey('decal-row-$id')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Peindre à la place'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('+ Nouvelle couleur'));
+    await tester.pumpAndSettle();
+    // The active scheme or all of them: no other.
+    final dialog = find.byType(AlertDialog).last;
+    Finder inDialog(String text) =>
+        find.descendant(of: dialog, matching: find.text(text));
+    expect(inDialog('Tous les schémas'), findsOneWidget);
+    expect(inDialog('B'), findsNothing);
+    expect(inDialog('Autre'), findsNothing);
+    await tester.enterText(
+      find.descendant(of: dialog, matching: find.byType(TextField)),
+      'ZZ-1',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(inDialog('A'));
+    await tester.pumpAndSettle();
+    await tester.tap(inDialog('Ajouter'));
+    await tester.pumpAndSettle();
+    expect(await palette(), contains(('ZZ-1', 'A')));
+    // Its choice in the damaged decal dialog.
+    expect(find.text('ZZ-1'), findsWidgets);
+
+    await tester.tap(find.text('Annuler'));
+    await tester.pumpAndSettle();
+    expect(find.text('Décalque 15 abîmé'), findsNothing);
+    expect(await palette(), [('KEEP A', 'A'), ('KEEP B', 'B')]);
+  });
+
   testWidgets('the final marking greys the decals laid at a step, and warns '
       'of those left', (tester) async {
     await tester.runAsync(() async {

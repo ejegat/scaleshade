@@ -11,6 +11,7 @@ import 'package:scaleshade/core/database/database_provider.dart';
 import 'package:scaleshade/core/theme/app_theme.dart';
 import 'package:scaleshade/features/kits/kit_form_screen.dart';
 import 'package:scaleshade/features/kits/kit_repository.dart';
+import 'package:scaleshade/features/palette/palette_repository.dart';
 import 'package:scaleshade/features/placements/decal_repository.dart';
 import 'package:scaleshade/features/shopping/purchase_list.dart';
 import 'package:scaleshade/features/shopping/purchase_repository.dart';
@@ -146,6 +147,35 @@ void main() {
     );
   });
 
+  test('a marker linked to a step counts for no decal more', () async {
+    final id = await sheets.addSheet(cartograf, kitId: spitfire);
+    final (stepId, pageId) = await step(spitfire);
+    final markingPage = await page(spitfire, 2);
+    await MarkingRepository(db).setPageMarking(spitfire, markingPage);
+    final marking = (await MarkingRepository(
+      db,
+    ).watchMarkingSteps(spitfire).first).single.step.id;
+    final laid = await decals.placeDecal(
+      kitId: spitfire,
+      stepId: stepId,
+      pageId: pageId,
+      sheetId: id,
+      number: '7',
+      box: box,
+    );
+    await decals.placeDecal(
+      kitId: spitfire,
+      stepId: marking,
+      pageId: markingPage,
+      sheetId: id,
+      number: '7',
+      box: box,
+      linkedPlacementId: laid,
+    );
+    expect((await entry(id)).placed, 1);
+    expect(await sheets.leaving(id), (placed: 1, pages: 0));
+  });
+
   test('its marking notice leaves the kit with it', () async {
     final id = await sheets.addSheet(cartograf, kitId: spitfire);
     await page(spitfire, 1);
@@ -259,6 +289,71 @@ void main() {
     final mark = await fileDb.select(fileDb.purchaseMarks).getSingle();
     expect((mark.label, mark.decalSheetId), ('Mastic', null));
     await fileDb.close();
+  });
+
+  test('34 → 35: a colour twice on a decal is kept once', () async {
+    final dir = await Directory.systemTemp.createTemp('scaleshade_');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/db.sqlite');
+    var fileDb = AppDatabase(NativeDatabase(file));
+    final kit = await KitRepository(fileDb).addKit(
+      name: 'Zero',
+      manufacturer: 'Tamiya',
+      reference: '61016',
+      scale: '1/48',
+      status: KitStatus.inProgress,
+    );
+    final pageId = await fileDb
+        .into(fileDb.manualPages)
+        .insert(
+          ManualPagesCompanion.insert(
+            kitId: kit,
+            pageNumber: 1,
+            imagePath: 'p1.jpg',
+          ),
+        );
+    await StepRepository(fileDb).addStep(kit, pageId, wholePage);
+    final repository = DecalRepository(fileDb);
+    final palette = PaletteRepository(fileDb);
+    final colours = [
+      for (final code in ['XF-2', 'XF-7'])
+        await palette.addSwatch(kitId: kit, manualCode: code),
+    ];
+    final id = await repository.placeDecal(
+      kitId: kit,
+      stepId: (await StepRepository(
+        fileDb,
+      ).watchSteps(kit).first).single.step.id,
+      pageId: pageId,
+      sheetId: await repository.boxSheetOf(kit),
+      number: '7',
+      box: box,
+    );
+    await repository.setDamaged(
+      id,
+      outcome: DecalDamageOutcome.painted,
+      swatchIds: colours,
+    );
+    await undoVersion35(fileDb);
+    final again =
+        'INSERT INTO decal_placement_colours (placement_id, swatch_id) '
+        'VALUES ($id, ${colours.first})';
+    await fileDb.customStatement(again);
+    expect(
+      await fileDb.select(fileDb.decalPlacementColours).get(),
+      hasLength(3),
+    );
+    await fileDb.customStatement('PRAGMA user_version = 34');
+    await fileDb.close();
+
+    fileDb = AppDatabase(NativeDatabase(file));
+    addTearDown(() => fileDb.close());
+    final placed = (await DecalRepository(
+      fileDb,
+    ).watchPlacedDecals(kit).first).single;
+    expect(placed.swatchIds, colours);
+    // Not twice any more.
+    await expectLater(fileDb.customStatement(again), throwsA(anything));
   });
 
   testWidgets('Stock, category « Décalques »: the sheets and a card', (

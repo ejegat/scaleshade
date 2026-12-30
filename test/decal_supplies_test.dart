@@ -41,7 +41,7 @@ void main() {
   });
   tearDown(() => db.close());
 
-  Future<void> layDecal() async {
+  Future<int> layDecal() async {
     final pageId = await db
         .into(db.manualPages)
         .insert(
@@ -58,7 +58,7 @@ void main() {
       db,
     ).watchSteps(kitId).first).single.step.id;
     final decals = DecalRepository(db);
-    await decals.placeDecal(
+    return decals.placeDecal(
       kitId: kitId,
       stepId: stepId,
       pageId: pageId,
@@ -144,6 +144,23 @@ void main() {
       ConsumableKind.glossVarnish,
       ConsumableKind.mattVarnish,
     ]);
+  });
+
+  test('no supply needed once every decal is laid or dealt with', () async {
+    final id = await layDecal();
+    final decals = DecalRepository(db);
+    Future<List<ConsumableKind>> missing() async =>
+        (await read<KitNeeds>(kitNeedsProvider(kitId))).missingSupplies;
+
+    await decals.setApplied(id, true);
+    expect(await missing(), isEmpty);
+    expect(toBuy(await read<PurchaseList>(purchaseListProvider)), isEmpty);
+
+    // Damaged, undecided: something is left to do.
+    await decals.setDamaged(id);
+    expect(await missing(), decalSupplyKinds);
+    await decals.setDamaged(id, outcome: DecalDamageOutcome.ignored);
+    expect(await missing(), isEmpty);
   });
 
   test('ordered then received: a consumable of the kind', () async {

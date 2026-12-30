@@ -403,13 +403,15 @@ class _DamagedDialogState extends ConsumerState<_DamagedDialog> {
   /// dialog closes go again.
   final Set<int> _created = {};
 
-  /// « + Nouvelle couleur »: a colour added to the palette, ticked.
+  /// « + Nouvelle couleur »: a colour added to the palette, ticked. Of the
+  /// active scheme or of all: one of another scheme would not show here.
   Future<void> _newColour() async {
-    final scheme = ref.read(resolvedSchemeProvider(widget.kitId));
+    final scheme = ref.read(resolvedSchemeProvider(widget.kitId))?.scheme;
     final edit = await showSwatchDialog(
       context,
-      schemes: scheme?.schemes ?? const [],
+      schemes: [?scheme],
       defaultScheme: null,
+      otherSchemes: false,
     );
     if (edit == null || edit.code.trim().isEmpty || !mounted) return;
     final id = await ref
@@ -435,12 +437,8 @@ class _DamagedDialogState extends ConsumerState<_DamagedDialog> {
         ? result.swatchIds.toSet()
         : const <int>{};
     final repository = ref.read(paletteRepositoryProvider);
-    for (final r
-        in ref.read(resolvedSchemeProvider(widget.kitId))?.reviews ??
-            const <SwatchReview>[]) {
-      if (_created.contains(r.swatch.id) && !kept.contains(r.swatch.id)) {
-        await repository.deleteSwatch(r.swatch);
-      }
+    for (final id in _created.difference(kept)) {
+      await repository.deleteSwatchById(id);
     }
     if (mounted) Navigator.pop(context, result);
   }

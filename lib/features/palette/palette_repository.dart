@@ -106,6 +106,14 @@ class PaletteRepository {
     });
   }
 
+  /// [deleteSwatch] by id; nothing when it is already gone.
+  Future<void> deleteSwatchById(int id) async {
+    final swatch = await (_db.select(
+      _db.paletteSwatches,
+    )..where((s) => s.id.equals(id))).getSingleOrNull();
+    if (swatch != null) await deleteSwatch(swatch);
+  }
+
   /// Chooses the kit's decoration scheme (A, B, C…).
   Future<void> setScheme(int kitId, String? scheme) {
     return (_db.update(_db.kits)..where((k) => k.id.equals(kitId))).write(

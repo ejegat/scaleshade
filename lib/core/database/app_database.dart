@@ -105,8 +105,9 @@ class AppDatabase extends _$AppDatabase {
   /// 33. Brick 10c: palette colours added for a decal painted instead.
   /// 34. Brick 10d-2: marking notice pages and purchases of aftermarket
   ///     decal sheets.
+  /// 35. Ergonomics lot 15: a colour once per decal painted instead.
   @override
-  int get schemaVersion => 34;
+  int get schemaVersion => 35;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -346,6 +347,15 @@ class AppDatabase extends _$AppDatabase {
         if (from >= 25) {
           await m.addColumn(purchaseMarks, purchaseMarks.decalSheetId);
         }
+      }
+      // Created with its unique key before 32.
+      if (from >= 32 && from < 35) {
+        await customStatement(
+          'DELETE FROM decal_placement_colours WHERE id NOT IN '
+          '(SELECT MIN(id) FROM decal_placement_colours '
+          'GROUP BY placement_id, swatch_id)',
+        );
+        await m.alterTable(TableMigration(decalPlacementColours));
       }
     },
     beforeOpen: (details) async {

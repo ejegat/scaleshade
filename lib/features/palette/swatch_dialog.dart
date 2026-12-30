@@ -25,12 +25,14 @@ typedef SwatchEdit = ({
 });
 
 /// Opens the dialog to add a colour of the manual to the palette, or to
-/// correct [swatch]. Returns null if cancelled.
+/// correct [swatch]. Without [otherSchemes], only « Tous les schémas » and
+/// [schemes] can be chosen. Returns null if cancelled.
 Future<SwatchEdit?> showSwatchDialog(
   BuildContext context, {
   required List<String> schemes,
   String? defaultScheme,
   PaletteSwatch? swatch,
+  bool otherSchemes = true,
 }) {
   return showDialog<SwatchEdit>(
     context: context,
@@ -38,6 +40,7 @@ Future<SwatchEdit?> showSwatchDialog(
       schemes: schemes,
       scheme: swatch == null ? defaultScheme : swatch.scheme,
       swatch: swatch,
+      otherSchemes: otherSchemes,
     ),
   );
 }
@@ -50,7 +53,11 @@ class _SwatchDialog extends ConsumerStatefulWidget {
     required this.schemes,
     required this.scheme,
     this.swatch,
+    this.otherSchemes = true,
   });
+
+  /// « Autre » names a scheme not listed.
+  final bool otherSchemes;
 
   final List<String> schemes;
   final String? scheme;
@@ -225,11 +232,12 @@ class _SwatchDialogState extends ConsumerState<_SwatchDialog> {
                     selected: _scheme,
                     onSelected: (s) => setState(() => _scheme = s),
                   ),
-                  UnderlineButton(
-                    label: 'Autre',
-                    icon: Icons.add,
-                    onPressed: _otherScheme,
-                  ),
+                  if (widget.otherSchemes)
+                    UnderlineButton(
+                      label: 'Autre',
+                      icon: Icons.add,
+                      onPressed: _otherScheme,
+                    ),
                 ],
               ),
             ],

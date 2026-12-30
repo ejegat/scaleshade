@@ -12311,6 +12311,10 @@ class $DecalPlacementColoursTable extends DecalPlacementColours
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {placementId, swatchId},
+  ];
+  @override
   DecalPlacementColour map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return DecalPlacementColour(

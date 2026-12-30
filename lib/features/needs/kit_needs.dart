@@ -87,7 +87,7 @@ class KitNeeds {
   /// Colours whose code is not linked to the catalogue.
   final List<SwatchReview> unlinked;
 
-  /// Generic decal supplies (brick 10d), when the kit has decals: gloss
+  /// Generic decal supplies (brick 10d), while decals are left to lay: gloss
   /// varnish, matt varnish, softener.
   final List<NeedLine> supplies;
 
@@ -104,7 +104,8 @@ class KitNeeds {
 
 /// Computes the needs of a kit from its resolved scheme, the needs added
 /// by hand, the catalogue (with stock), the stock's consumables and its
-/// placed parts. A kit [withDecals] also needs the decal supplies.
+/// placed parts. A kit [withDecals] left to lay also needs the decal
+/// supplies.
 KitNeeds kitNeeds({
   required ResolvedScheme scheme,
   required List<KitExtraNeed> extras,
@@ -216,12 +217,15 @@ final kitNeedsProvider = Provider.family<KitNeeds?, int>((ref, kitId) {
         if (line.isConsumable) line.item,
     ],
     placed: placed,
-    // A decal of the active scheme (or of all schemes), linked or not.
+    // A decal of the active scheme (or of all schemes) still to lay (lot
+    // 15); a linked marker is laid with its step.
     withDecals: decals.any(
       (d) =>
-          scheme.scheme == null ||
-          d.placement.scheme == null ||
-          d.placement.scheme == scheme.scheme,
+          !d.linked &&
+          !d.done &&
+          (scheme.scheme == null ||
+              d.placement.scheme == null ||
+              d.placement.scheme == scheme.scheme),
     ),
   );
 });

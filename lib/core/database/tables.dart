@@ -672,4 +672,10 @@ class DecalPlacementColours extends Table {
       integer().references(DecalPlacements, #id, onDelete: KeyAction.cascade)();
   IntColumn get swatchId =>
       integer().references(PaletteSwatches, #id, onDelete: KeyAction.cascade)();
+
+  /// A colour is painted once instead of a decal (lot 15).
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {placementId, swatchId},
+  ];
 }

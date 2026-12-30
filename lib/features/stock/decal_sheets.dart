@@ -28,7 +28,8 @@ class SheetEntry {
   /// The kit using it; null when in stock.
   final Kit? kit;
 
-  /// Decals of the sheet laid on the kit's manual.
+  /// Decals of the sheet laid on the kit's manual; a marker of the final
+  /// marking linked to a step is the same decal, not counted again.
   final int placed;
 
   /// Pages of its marking notice in the kit's manual, in page order.
@@ -110,7 +111,7 @@ class DecalSheetRepository {
         _db.decals,
         _db.decals.id.equalsExp(_db.decalPlacements.decalId),
       ),
-    ])).get()) {
+    ])..where(_db.decalPlacements.linkedPlacementId.isNull())).get()) {
       final sheetId = row.readTable(_db.decals).sheetId;
       placed[sheetId] = (placed[sheetId] ?? 0) + 1;
     }
@@ -201,14 +202,20 @@ class DecalSheetRepository {
     _db.decalSheets,
   )..where((s) => s.id.equals(id))).getSingleOrNull();
 
-  /// What [sheetId] would take away from its kit if it left it.
+  /// What [sheetId] would take away from its kit if it left it; linked
+  /// markers go too, but count for no decal more.
   Future<SheetLeaving> leaving(int sheetId) async {
-    final placed = await (_db.select(_db.decalPlacements).join([
-      innerJoin(
-        _db.decals,
-        _db.decals.id.equalsExp(_db.decalPlacements.decalId),
-      ),
-    ])..where(_db.decals.sheetId.equals(sheetId))).get();
+    final placed =
+        await (_db.select(_db.decalPlacements).join([
+              innerJoin(
+                _db.decals,
+                _db.decals.id.equalsExp(_db.decalPlacements.decalId),
+              ),
+            ])..where(
+              _db.decals.sheetId.equals(sheetId) &
+                  _db.decalPlacements.linkedPlacementId.isNull(),
+            ))
+            .get();
     final pages = await (_db.select(
       _db.manualPages,
     )..where((p) => p.decalSheetId.equals(sheetId))).get();
