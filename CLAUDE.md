@@ -183,11 +183,11 @@ Anciens widgets : `PillButton` pour interrupteurs et choix dans une ligne seulem
 | 9 | Variantes de schéma (9a, 9b, 9c) | à faire, après la 10 |
 
 Suite, dans l'ordre convenu :
-1. **Validation d'Eric sur la tablette (build 25, à installer ; le build 24 y est)** : brique 10 (`docs/specs_decalques.md`, 10a à 10d livrées ;
+1. **Validation d'Eric sur la tablette (build 25, installé le 30/12/2026)** : brique 10 (`docs/specs_decalques.md`, 10a à 10d livrées ;
    choix à valider notés au §10 : manque de vernis ou d'assouplissant signalé sans bloquer d'étape, planche qui
    quitte sa maquette avec sa notice de marquage, maquette supprimée qui rend ses planches, pas de 2e planche de
-   la boîte) et lots 14 et 15 d'ergonomie (`docs/ergonomie.md`). Migrations 33 à 35 essayées sur des bases de test
-   seulement. Une fois validés : lots 14 et 15 résumés dans « Lots livrés », statuts mis à jour.
+   la boîte) et lots 14 et 15 d'ergonomie (`docs/ergonomie.md`). Migrations 33 à 35 passées sur la tablette (35 essayée
+   avant sur une copie de la vraie base, aucune ligne changée). Une fois validés : lots 14 et 15 résumés dans « Lots livrés », statuts mis à jour.
 2. **Brique 9** : variantes (9a, 9b, 9c), spec validée le 12/12/2026 ; la 9a reprend le §7 des décalques. Pas
    commencée avant l'accord d'Eric.
 3. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**
