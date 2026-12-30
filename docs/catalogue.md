@@ -1,6 +1,6 @@
 # Catalogue de peintures (données)
 
-Mis à jour le 10/12/2026 (Citadel ajouté le soir). Copie détaillée des sources : projet claude.ai, `specs/SOURCES_catalogue_peintures.md`.
+Mis à jour le 30/12/2026 (noms Tamiya LP-17, LP-18 et LP-26 corrigés). Copie détaillée des sources : projet claude.ai, `specs/SOURCES_catalogue_peintures.md`.
 
 ## Fichiers
 
@@ -61,5 +61,8 @@ Reconstruire : cloner https://github.com/Arcturus5404/miniature-paints dans un d
   les 5 peintures ci-dessus, puis import complet (les peintures de départ supprimées reviennent : choix d'Eric).
 - Migration 30 : `linkSwatchesToCatalog` relie les pastilles sans peinture à la peinture de leur code (même règle
   que la lecture du tableau : nombre seul → Revell, et seulement sur une maquette Revell ; mélanges non reliés).
+- Migration 31 : import de Citadel (374 peintures), pastilles reliées de nouveau. Migration 38 : retire « .jpeg » à la fin de
+  trois noms Tamiya (LP-17, LP-18, LP-26), erreur de la source ; le script les nettoie aussi et un test le vérifie.
+- Corriger un nom ou une teinte déjà importés demande une migration : `importCatalog` ne modifie rien d'existant.
 - Un nouveau fichier sur une base existante demande une migration qui relance `importCatalog`, puis
   `linkSwatchesToCatalog`.

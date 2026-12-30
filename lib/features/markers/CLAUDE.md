@@ -12,7 +12,7 @@
   qui a une notice, pages prêtes / comptées, étapes à vérifier (une étape sur deux pages compte une fois), pièces
   sans repère encadré, numéros à encadrer, lignes du tableau. Notice **complète** = des étapes et toutes les pages
   comptées prêtes ; sans étape, le total affiché est le nombre de pages.
-- `training_screen.dart` : entrée « Apprentissage » en tête du rail (`core/navigation/home_shell.dart`) ;
+- `training_screen.dart` : entrée « Apprentissage » en bas du rail (`core/navigation/home_shell.dart`) ;
   compteurs, tableau par maquette (lien vers l'onglet Pastilles, ou Étapes si la notice n'est pas découpée),
   bouton « Exporter N pages (.zip) » (`SwatchButton`, seul sur l'écran).
 - `PageMarkers` et `ManualPages.verifiedAt` : **lecture seule** depuis le lot 2 (écran Repères supprimé, plus rien

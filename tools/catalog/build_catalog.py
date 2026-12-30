@@ -100,6 +100,8 @@ paints = []
 def add(
     brand, rng, code, name, hex_, src, est=False, refs=None, finish=None, added=False
 ):
+    # Three Tamiya names of the source end with a file extension.
+    name = re.sub(r"\.(jpe?g|png|webp|gif)$", "", name, flags=re.I)
     p = {"brand": brand, "range": rng, "code": code, "name": name, "hex": hex_}
     if finish:
         p["finish"] = finish

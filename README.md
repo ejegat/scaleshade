@@ -1,7 +1,7 @@
 # ScaleShade
 
 Scale model build tracker for Android tablets: annotated manuals, painting plan per step, paint stock and
-cross-brand paint matches. Works offline.
+cross-brand paint matches, decals, scheme variants and shopping list. Works offline.
 
 ## Development
 

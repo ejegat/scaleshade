@@ -2,7 +2,7 @@
 
 Règles (sous-ensembles, sans peinture, prête, atteignable, bloquée) : `docs/decisions.md`, « Établi et planning ».
 
-- Schéma actif (brique 9a) : poses, marques et décalques viennent des providers `resolved…` de `palette/scheme.dart`,
+- Schéma actif (brique 9) : poses, marques et décalques viennent des providers `resolved…` de `palette/scheme.dart`,
   jamais de ceux de `placements/` ; des ids de couleurs négatifs sont ceux d'une variante. Le dialogue « abîmé » garde les
   ids de l'original et montre les couleurs de la variante.
 - Pièce à répartir (9b) : une ligne par couleur possible, même id, mention « à répartir » (`PlacedSwatch.toShare`). Deux

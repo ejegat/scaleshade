@@ -11,8 +11,9 @@ correspondances de teintes entre marques.
 | `docs/screens.md`, `docs/screens/` | écrans validés : charte, contenu, enchaînements |
 | `docs/specs_lecture_auto.md` | brique 7 : notice en saisie guidée, déclaration des pièces, pose guidée, notes, export et détecteur |
 | `docs/specs_decalques.md` | brique 10 (faite avant la 9) : décalcomanies, planches, page de marquage final, séances vernis / décalques, besoins génériques |
-| `docs/specs_variantes.md` | brique 9 : variantes de schéma ; à lire aussi avant la brique 8 (`resolveScheme`) |
-| `docs/ergonomie.md` | retouches d'ergonomie après la V1, en lots (un lot = une session) : lots livrés résumés, lots à faire détaillés ; maquettes dans `docs/screens/*_lot*.dc.html` |
+| `docs/specs_variantes.md` | brique 9 : variantes de schéma (`resolveScheme`, répartition, notes, comparaison) ; écarts avec la spec : §10 |
+| `docs/catalogue.md` | fichier du catalogue de peintures : format, conventions, script qui le reconstruit, import |
+| `docs/ergonomie.md` | retouches d'ergonomie après la V1, en lots (un lot = une session) : lots livrés résumés, sujets à décider ; maquettes dans `docs/screens/*_lot*.dc.html` |
 | `docs/decisions.md` | règles en vigueur par thème (peintures et achats, préparation, notice, établi et planning, variantes, design) |
 | `lib/features/<f>/CLAUDE.md` | repères techniques de chaque fonctionnalité (chargés quand on travaille dans le dossier) |
 
@@ -36,15 +37,20 @@ specs 7 et 9 et de `docs/ergonomie.md`, `specs/SOURCES_catalogue_peintures.md`).
 
 - Tablette Android avec stylet, en **paysage**. Le téléphone ne reçoit qu'un fichier (PDF ou Markdown) de la liste
   d'achats. Windows prévu plus tard (Visual Studio pas installé).
-- Identifiant `fr.gaelic.scaleshade` ; Flutter 3.50.1 / Dart 3.14 dans `C:\Users\jegat\Documents\dev\flutter` ;
-  VS Code uniquement ; NDK 28.2 requis (SQLite compilé pour Android).
+- Identifiant `fr.gaelic.scaleshade` ; VS Code uniquement ; NDK 28.2 requis (SQLite compilé pour Android).
+- Poste Linux : Flutter 3.50.3 / Dart 3.14.3 dans `/home/eric/dev/flutter`, SDK Android dans `/home/eric/Android/Sdk`
+  (`platform-tools/adb`). Poste Windows : `C:\Users\jegat\Documents\dev\flutter`.
 - **Hors connexion, sans IA ni service en ligne**, sans compte ni cloud en V1. Exception : ML Kit (reconnaissance
   de texte, modèle embarqué non génératif, sur l'appareil ; désactivé sous Windows).
 - **Ne jamais lancer `flutter install`** : il désinstalle l'appli et efface les données d'Eric. Utiliser
   `flutter run`, ou `flutter build apk --debug` puis `adb install -r`.
+- Installer un build (avec l'accord d'Eric) : arrêter l'appli, copier la base dans `/home/eric/dev/scaleshade_backups/`
+  (`adb exec-out run-as fr.gaelic.scaleshade cat app_flutter/scaleshade.sqlite`, nom `scaleshade_v<schéma>_<date>`),
+  comparer les empreintes, `adb install -r`, lancer, puis vérifier la version de la base et que rien d'autre n'a changé.
 - Version en bas du rail : `lib/core/app_info.dart` (`appBuild` + 1 à chaque lot livré, et `pubspec.yaml`) ; date
-  du build par `--dart-define=BUILD_DATE="$(Get-Date -Format 'dd/MM HH:mm')"` (PowerShell) ou
-  `--dart-define-from-file=.dart_tool/build_info.json` (écrit par la tâche VS Code « build date »).
+  du build par `--dart-define=BUILD_DATE="$(date '+%d/%m %H:%M')"` (bash), `"$(Get-Date -Format 'dd/MM HH:mm')"`
+  (PowerShell) ou
+  `--dart-define-from-file=.dart_tool/build_info.json` (écrit par la tâche VS Code « build date », qui demande PowerShell).
 
 ## Façon de travailler
 
@@ -165,7 +171,8 @@ Règles clés :
   maquette à la fois). Repères calculés : sans peinture, prête à monter, bloquée par une peinture à acheter
   (filtres « Assemblage seul », « Bloquées »).
 - **Variantes** : écarts seulement (correspondance, répartition guidée, retouche libre), 4 au plus, un seul schéma
-  actif (`Kits.activeVariantId`).
+  actif (`Kits.activeVariantId`) ; notes propres à chacune ; dupliquer copie tout sauf la planche réservée ;
+  comparaison en lecture seule, export en Markdown.
 - **Après la V1** : technique de peinture, peindre une pièce que la notice ne peint pas, scan des codes-barres.
 
 ## Design (charte « Nuancier », toute l'appli)
@@ -182,6 +189,8 @@ Anciens widgets : `PillButton` pour interrupteurs et choix dans une ligne seulem
 
 ## Plan V1 et état
 
+Toutes les briques de la V1 sont livrées et validées (30/12/2026) ; sur la tablette : build 31, base en version 38.
+
 | Brique | Contenu | État |
 | --- | --- | --- |
 | 0 à 8 | Socle, catalogue et stock, maquettes, notice, découpage, palette, établi, lecture guidée (7a–7e), achats (8.1–8.4) | validées |
@@ -195,8 +204,8 @@ Suite, dans l'ordre convenu :
    marques et pièces dans l'écran de pose.
 2. Catalogue : table `paint_standard_refs` (champ `refs` du fichier), finitions Revell, quand Eric le décide.
 
-En attente : ergonomie de la pose guidée (« un peu bizarre ») ; passage de l'écran de pose et de ses dialogues
-au style « Nuancier ».
+En attente, à décider avec Eric : ergonomie de la pose guidée (« un peu bizarre ») ; passage de l'écran de pose et
+de ses dialogues au style « Nuancier ». Aucun lot ni aucune brique en cours.
 
 Notices de test : Platz (cas n° 1) ; Revell 07242 Shelby GT 350 H (11 pages ; tableau page 4, plan page 5, étapes
 pages 6 à 10).

@@ -30,4 +30,7 @@ Lots 1 à 16 livrés et validés ; leur détail est dans `docs/decisions.md` et 
 
 ## Lots à faire
 
-Aucun pour l'instant.
+Aucun pour l'instant. Sujets notés, à décider avec Eric avant d'en faire un lot :
+
+- ergonomie de la pose guidée, qu'Eric trouve « un peu bizarre » (ce qui gêne reste à préciser) ;
+- écran de pose et ses dialogues au style « Nuancier » (dernier écran à y passer).

@@ -1,10 +1,10 @@
 # ScaleShade — Spécifications des besoins
 
-Nov 29, 2026 · @Eric · mise à jour le 10 déc. 2026 (ménage : texte périmé retiré ; modèle de données et avancement tenus dans `CLAUDE.md`)
+Nov 29, 2026 · @Eric · mise à jour le 30 déc. 2026 (V1 complète : briques 0 à 10 et lots d'ergonomie 1 à 16 validés ; modèle de données et avancement tenus dans `CLAUDE.md`)
 
 Specs détaillées à part : `docs/specs_lecture_auto.md` (brique 7, notice en saisie guidée),
 `docs/specs_decalques.md` (brique 10, décalcomanies, faite avant la 9 ; validée), `docs/specs_variantes.md` (brique 9,
-variantes de schéma) et `docs/ergonomie.md` (retouches après la V1, dont le
+variantes de schéma ; validée) et `docs/ergonomie.md` (retouches après la V1, dont le
 planning). Plan de développement, avancement et modèle de données : `CLAUDE.md`.
 
 ## Contexte et cadre
@@ -46,14 +46,15 @@ Le cœur de l'appli relie la notice d'une maquette au stock de peinture, pour sa
 - Une palette de la maquette, définie sur le schéma global : chaque couleur choisie devient une pastille numérotée, liée à une référence de peinture.
 - Pose des pastilles sur les pièces, étape par étape.
 - Alerte « à peindre avant l'étape N » : quelles pièces, dans quelle couleur, pour ne pas peindre en avance de phase. Chaque couleur se peint avant ou après le montage de son étape. Vue par couleur : toutes les pièces d'une même teinte, toutes étapes confondues, pour les peindre en une seule session quand c'est plus simple.
-- Planning (renvois d'étape saisis depuis le lot 7 ; planning à venir, lot 8 de `docs/ergonomie.md`) : arbre de montage tiré des renvois d'étape de la notice, ordre de montage personnel (un sous-ensemble se monte plus tôt), séances de peinture par couleur.
+- Planning (parcours 2) : arbre de montage tiré des renvois d'étape de la notice, ordre de montage personnel (un sous-ensemble se monte plus tôt), séances de peinture par couleur.
 - Technique de peinture (le « comment » : sous-couche, dilution, aérographe ou pinceau, masquage, ordre des couches) : **après la V1** (décidé le 06/12/2026).
-- Variantes : la palette s'adapte au schéma choisi et aux choix personnels d'Eric. Jusqu'à 4 variantes par maquette à côté du schéma de la notice : remplacer une couleur pour toutes ses pièces, ou scinder (changer seulement certaines pièces), comparer, puis choisir celle de la réalisation. Détail dans `docs/specs_variantes.md` (brique 9, décidée le 05/12/2026).
+- Variantes : la palette s'adapte au schéma choisi et aux choix personnels d'Eric. Jusqu'à 4 variantes par maquette à côté du schéma de la notice : remplacer une couleur partout, la répartir en plusieurs pièce par pièce, ou retoucher une pièce ; chaque variante a ses notes, se duplique et se compare ; Eric choisit ensuite celle de la réalisation. Détail dans `docs/specs_variantes.md` (brique 9).
+- Décalcomanies : planche de la boîte et planches du commerce, chaque décalque suivi (à poser, posé, abîmé) sur ses étapes et sur la page de marquage final, séances vernis / décalques. Détail dans `docs/specs_decalques.md` (brique 10).
 
 ### Peintures et correspondances
 
 - Marques traitées en priorité : Vallejo et Tamiya surtout, Humbrol de temps en temps. Le stock n'est pas limité à ces marques : Eric peut en ajouter d'autres, avec leurs références.
-- Catalogue de départ : Vallejo, Tamiya, Humbrol, plus Mr. Color (marque « Mr. Hobby », ajoutée le 04/12/2026 car citée par les notices japonaises). Revell Email Color sera ajoutée lors d'une reconstruction du catalogue après la brique 7 ; d'ici là, une couleur Revell lue sur une notice garde son code sans peinture liée.
+- Catalogue : 2 489 peintures Vallejo, Tamiya, Mr. Color (marque « Mr. Hobby », citée par les notices japonaises), Revell Email Color et Citadel, plus les Humbrol du catalogue de départ (`docs/catalogue.md`). Un code que le catalogue ne connaît pas reste sans peinture, « à lier ».
 - Pour chaque référence : nombre de pots, en sous-total fermés et ouverts (parcours 3).
 - Correspondances entre marques, surtout depuis Tamiya (souvent citée dans les notices) vers les marques du stock, avec un niveau de confiance : exacte, proche ou approchante. Sources combinées : tables des fabricants et tableaux de la communauté.
 - Possibilité d'enregistrer ses propres correspondances validées.
@@ -189,7 +190,7 @@ Modèle revu avec Eric le 06/12/2026 (brique 8) : la liste d'achats **n'est pas 
      ou proposée (pot en stock, équivalent en stock, à défaut la peinture demandée par la notice). Deux
      pastilles sur la même peinture font un seul besoin ;
    - les **mélanges** (« 302 + 378 (50/50) ») sont affichés pour information, jamais comptés manquants ; un code
-     sans peinture liée est signalé « à relier au catalogue » ;
+     sans peinture liée est signalé « à lier au nuancier » ;
    - **ajoutés à la main** : ce que la notice ne donne pas (apprêt, vernis, mastic, teinte ajoutée), une peinture
      du catalogue ou un consommable (choisi dans le stock ou nommé librement), avec une note facultative. Une
      peinture ajoutée qui est déjà dans la palette rejoint sa ligne (« couleur 3 · ajouté : vernis final ») ; un

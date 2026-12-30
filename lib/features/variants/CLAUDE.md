@@ -9,7 +9,7 @@ Spec : `docs/specs_variantes.md` (état et écarts : §10) ; choix : `docs/decis
   −`VariantColours.id` ; une couleur de retouche se présente comme un `PlacementColour` d'id
   −`VariantPlacementColours.id`. Ne jamais les écrire dans une table de l'original.
 - `SwatchLabel.label` (`5a`, `V1`), `compareSwatches` pour l'ordre.
-- `variant_repository.dart` : `VariantRepository` (`create`, `rename`, `choose` règle aussi `Kits.scheme`, `delete` →
+- `variant_repository.dart` : `VariantRepository` (`create`, `duplicate`, `rename`, `choose` règle aussi `Kits.scheme`, `delete` →
   `VariantSnapshot` pour `restore`, `replaceColour`, `replaceBySwatch`, `keepColour`, `choosePot`, `addColour`,
   `retouch`, `resetPlacement`, `setDecalHidden`, `keepSheetFor`, `deleteUnusedColours`), `maxVariants` = 4.
 - `variant_painting.dart` : `setPaintedColours` ; « peinte » vaut pour la pièce, dans tous les schémas.

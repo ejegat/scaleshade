@@ -5,8 +5,9 @@ losange, planches dans le Stock) ; **10a livrée le 13/12/2026** (build 18), **1
 **Réalisée avant la brique 9 (variantes)** ; le numéro 10 est gardé pour ne pas renuméroter la spec des variantes.
 
 Complète `docs/specs_lecture_auto.md` (brique 7 : découpage des étapes, écran Pastilles, poses, sélecteur de
-couleurs). Lève la décision « décalcomanies ignorées en V1 ». Deux copies identiques : dépôt
-(`docs/specs_decalques.md`) et projet claude.ai « Application Gestion Maquette » (`specs/SPEC_decalques.md`).
+couleurs). Lève la décision « décalcomanies ignorées en V1 ». Copie de travail :
+dépôt (`docs/specs_decalques.md`) ; original dans le projet claude.ai « Application Gestion Maquette »
+(`specs/SPEC_decalques.md`).
 Maquettes : https://claude.ai/artifact/2z2bEh2Z5CW3S8cfsE7Eny, balisage dans `docs/screens/*_decal.dc.html`.
 
 ## 1. Objectif
@@ -141,10 +142,10 @@ numéro en blanc (taille fixe à l'écran, comme les pastilles), pour ne pas se 
 - Vérifier l'état réel des tables de consommables avant de créer quoi que ce soit (champ de type existant ou non ;
   aujourd'hui `StockItem` ne porte qu'un libellé libre pour un consommable).
 
-## 7. À reprendre dans la brique 9 (variantes)
+## 7. Repris dans la brique 9 (variantes)
 
-Hors brique 10. **Intégré à `docs/specs_variantes.md` (§3.6 et §5) et livré avec la 9a** (30/12/2026, build 27), sauf la
-ligne « Planche(s) » de la comparaison (9c) :
+Hors brique 10. **Intégré à `docs/specs_variantes.md` (§3.6 et §5) et livré** (30/12/2026) : tout avec la
+9a (build 27), la ligne « Planche(s) » avec la 9c (build 30) :
 
 - une variante suit les décalques de son **schéma de départ** (`baseScheme`) ;
 - exception à « une variante ne crée pas de pose » : en mode variante, l'outil **Décal** pose les décalques d'une
@@ -152,7 +153,7 @@ ligne « Planche(s) » de la comparaison (9c) :
 - une variante peut **masquer** des décalques de la boîte (« ne pas poser ») sans les supprimer de l'original ;
 - les couleurs d'un décalque peint à la place suivent la correspondance de la variante comme celles des pièces ;
 - la comparaison des variantes (9c) gagne une ligne « Planche(s) » ;
-- données à ajouter alors : `DecalPlacements.variantId` (nullable = original), `DecalSheets.variantId`
+- données : `DecalPlacements.variantId` (nullable = original), `DecalSheets.variantId`
   (nullable : planche réservée à une variante de sa maquette), table `DecalPlacementHidden` (`placementId`,
   `variantId`).
 

@@ -3,8 +3,7 @@
 - Analyse d'image en Dart pur dans un isolate (`page_analysis.dart`), lecture ML Kit sur une planche
   (`marker_reader.dart`).
 - Résultats par page dans `PageReadings` (JSON fusionné par `savePageReading`, `page_reading_store.dart` : étapes ;
-  d'anciennes clés `codeMarks`, `planParts` restent sans lecteur, sauf `codeMarks`/`partLabels` encore repris par
-  les propositions de l'écran Repères).
+  d'anciennes clés `codeMarks`, `partLabels`, `planParts` restent dans la base, sans lecteur).
 - Une zone ou une ligne proposée est « à vérifier » et devient celle d'Eric dès qu'il la touche ; une lecture ne
   remplace pas ce qu'Eric a fait.
 - Étapes : `step_detection.dart` (cases noires, Platz) ; `framed_steps.dart` (Revell : cadres = grandes zones de

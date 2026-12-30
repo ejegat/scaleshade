@@ -178,20 +178,19 @@ Migrations, `schemaVersion` + 1. Réutiliser les tables existantes chaque fois q
 menu Android. Boîtes : `step_number` (zones 7a), `colour_marker` (`ColourMarks`), `part_label`
 (`Placements`), les repères du tableau des couleurs et, depuis le lot 7, `step_ref` (`StepLinks`, classe 7 ; les
 classes 0 à 6 ne bougent pas, réexporter les pages après la pose des renvois). Les notices restent chez Eric.
-Il se lance depuis l'**écran Apprentissage** (entrée du rail tout en haut, lot 2) : pages prêtes par maquette et au total, notices
+Il se lance depuis l'**écran Apprentissage** (lot 2 ; en bas du rail depuis le lot 9) : pages prêtes par maquette et au total, notices
 complètes (10 à 20 conseillées), ce qui reste à faire, « Exporter N pages (.zip) ». Une page de tableau seul est
 prête quand le tableau n'a plus de ligne à vérifier. Les repères tracés à la main avant le lot 2 restent exportés.
 
-**Détecteur (après la brique 9)** : entraîné sur le PC (Ultralytics) dès 10 à 20 notices vérifiées,
+**Détecteur (pas commencé ; attend les notices vérifiées)** : entraîné sur le PC (Ultralytics) dès 10 à 20 notices vérifiées,
 modèle nano quantifié, branché pour **proposer** marques et pièces dans l'écran de pose (contour pointillé,
 un toucher pour accepter). Activé seulement s'il fait gagner du temps sur les notices de référence. Les
 modèles génératifs restent écartés.
 
-## 8. Impact sur la brique 9 (variantes)
+## 8. Lien avec la brique 9 (variantes)
 
-Une pose porte maintenant plusieurs couleurs. Dans `docs/specs_variantes.md`, « Scinder » porte sur une
-**couleur d'une pose** : `VariantPlacementOverrides` devient (`variantId`, `placementId`, `swatchId`) →
-`variantSwatchId`. Le reste (remplacer, `resolveScheme`) est inchangé.
+Une pose porte plusieurs couleurs ; une variante redéfinit la **liste complète** des couleurs d'une pose
+(`VariantPlacements`, `VariantPlacementColours`), sans toucher à l'original : `docs/specs_variantes.md` §3 et §5.
 
 ## 9. Choix retenus en cours de route
 

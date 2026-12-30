@@ -6,7 +6,8 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
 ## Peintures et achats
 
 - Catalogue : Vallejo, Tamiya, Mr. Color (marque « Mr. Hobby », codes `C28`), Revell Email Color et Citadel, importés de
-  `assets/data/paints_catalog.json` (2 489 peintures, format `docs/catalogue.md`) sans rien modifier d'existant ;
+  `assets/data/paints_catalog.json` (2 489 peintures, format `docs/catalogue.md`) sans rien modifier d'existant
+  (seule retouche : trois noms Tamiya finissant par « .jpeg », migration 38) ;
   Humbrol n'est que dans le catalogue de départ. Un code Revell (nombre seul) n'est jamais lié à une autre
   marque. `finish`, `refs` et `sku` restent dans le fichier (future table `paint_standard_refs`, quand Eric le décide).
 - Citadel (migration 31) : pas de numéro sur les pots, code = nom (« Nuln Oil ») ; une pastille d'une maquette
@@ -57,9 +58,9 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
 - **Renvois d'étape** (« ↩ 8 ») saisis à la pose (outil « Étape »), avec la page du renvoi ; case
   « Sous-ensemble à part ». Fusion : renvois sur l'étape gardée ; coupe : par le centre du cadre ; un renvoi qui
   ne vient plus avant son étape est gardé « à vérifier ». Marques et renvois se déplacent (« Déplacer »).
-- Notes pendant la pose (outils « Peinture | Pièce | Étape | Notes ») : le stylet dessine, le doigt zoome ; un
-  calque par page ; traits d'épaisseur fixe. Notes en lecture seule dans l'onglet Notice, modifiables à l'établi.
-- Export d'apprentissage `.zip` YOLO depuis l'écran Apprentissage (en haut du rail) : une page est prête quand
+- Notes pendant la pose (outils « Peinture | Pièce | Étape | Décal | Notes ») : le stylet dessine, le doigt zoome ; un
+  calque par page, plus un par variante ; traits d'épaisseur fixe. Notes en lecture seule dans l'onglet Notice, modifiables à l'établi.
+- Export d'apprentissage `.zip` YOLO depuis l'écran Apprentissage (en bas du rail) : une page est prête quand
   toutes ses étapes sont vérifiées (page de tableau seul : quand le tableau n'a plus de ligne à vérifier). Classe
   `step_ref` pour les renvois. La table `PageMarkers` est gardée (84 repères de l'Audi, exportés en lecture seule).
 
