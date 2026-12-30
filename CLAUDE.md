@@ -190,7 +190,8 @@ Anciens widgets : `PillButton` pour interrupteurs et choix dans une ligne seulem
 | 9 | Variantes de schéma (9a, 9b, 9c ; `docs/specs_variantes.md`) | 9a validée (build 28, migration 36) ; 9b livrée (build 29, migration 37), **en attente de validation** ; 9c à faire |
 
 Suite, dans l'ordre convenu :
-1. **Validation de la 9b** (build 29 : un vers plusieurs, passage guidé, notes par variante) ; choix à confirmer :
+1. **Validation de la 9b** (build 29, installé le 30/12/2026, migration 37 passée : un vers plusieurs, passage
+   guidé, notes par variante) ; choix à confirmer :
    `docs/decisions.md`, « Variantes de schéma ».
 2. **Brique 9, fin** : 9c (comparaison, dupliquer). Pas commencée avant l'accord d'Eric.
 3. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**
