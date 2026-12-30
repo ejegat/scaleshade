@@ -610,17 +610,19 @@ Future<void> renumberSteps(AppDatabase db, int kitId, List<int> ids) async {
 /// Deletes the steps left without any zone (after a page was deleted or
 /// cropped), marking steps included, and renumbers the assembly steps.
 Future<void> removeEmptySteps(AppDatabase db, int kitId) async {
-  final steps = await (db.select(
-    db.buildSteps,
-  )..where((s) => s.kitId.equals(kitId))).get();
-  for (final step in steps) {
-    final zones = await (db.select(
-      db.stepZones,
-    )..where((z) => z.stepId.equals(step.id))).get();
-    if (zones.isEmpty) {
-      await releasePaintAfter(db, [step.id]);
-      await (db.delete(db.buildSteps)..where((s) => s.id.equals(step.id))).go();
-    }
+  final withZones = db.selectOnly(db.stepZones)
+    ..addColumns([db.stepZones.stepId]);
+  final empty = [
+    for (final step
+        in await (db.select(db.buildSteps)..where(
+              (s) => s.kitId.equals(kitId) & s.id.isNotInQuery(withZones),
+            ))
+            .get())
+      step.id,
+  ];
+  if (empty.isNotEmpty) {
+    await releasePaintAfter(db, empty);
+    await (db.delete(db.buildSteps)..where((s) => s.id.isIn(empty))).go();
   }
   await renumberSteps(db, kitId, await orderedStepIds(db, kitId));
 }

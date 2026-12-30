@@ -97,13 +97,27 @@ class _PartsScreenState extends ConsumerState<PartsScreen> {
       '${sprueTitle(sprue.name)} supprimée.',
       onUndo: placed > 0
           ? null
-          : () => _repo.addSprue(
-              widget.kitId,
-              sprue.name,
-              sprue.partCount,
-              copies: sprue.copies,
+          : () => _undo(
+              () => _repo.addSprue(
+                widget.kitId,
+                sprue.name,
+                sprue.partCount,
+                copies: sprue.copies,
+              ),
             ),
     );
+  }
+
+  /// « Annuler » a removal, with a message when the sprue or the part was
+  /// declared again meanwhile.
+  Future<void> _undo(Future<int> Function() restore) async {
+    try {
+      await restore();
+    } on DuplicateSprueException {
+      if (mounted) _snack('Cette grappe est déjà déclarée.');
+    } on DuplicatePartException catch (e) {
+      if (mounted) _snack('La pièce ${e.label} existe déjà.');
+    }
   }
 
   Future<void> _setPlainCount(int count) async {
@@ -185,10 +199,12 @@ class _PartsScreenState extends ConsumerState<PartsScreen> {
           'Pièce ${part.reference} retirée.',
           onUndo: placed > 0
               ? null
-              : () => _repo.addPart(
-                  widget.kitId,
-                  sprueId: part.sprueId,
-                  number: part.number,
+              : () => _undo(
+                  () => _repo.addPart(
+                    widget.kitId,
+                    sprueId: part.sprueId,
+                    number: part.number,
+                  ),
                 ),
         );
     }
