@@ -25,10 +25,12 @@ class PlacedPart {
   const PlacedPart(
     this.placement,
     this.part,
-    this.colours, [
+    this.colours, {
     this.labels = const [],
     this.retouched = false,
-  ]);
+    this.unsettled = const {},
+    this.toCheck = false,
+  });
 
   final Placement placement;
   final Part part;
@@ -43,11 +45,22 @@ class PlacedPart {
   /// Its colours were set by hand in the variant shown (brick 9).
   final bool retouched;
 
+  /// One of its colours becomes several in the variant shown and Eric has
+  /// not said which it takes: [colours] has them all (brick 9b).
+  bool get toShare => unsettled.isNotEmpty;
+
+  /// The colours it may take, while [toShare].
+  final Set<int> unsettled;
+
+  /// The original changed since its colours were set in the variant.
+  final bool toCheck;
+
   String get partLabel => part.reference;
 
   /// One entry per colour, as the workbench counts them.
   List<PlacedSwatch> get swatches => [
-    for (final c in colours) PlacedSwatch(placement, part, c),
+    for (final c in colours)
+      PlacedSwatch(placement, part, c, toShare: unsettled.contains(c.swatchId)),
   ];
 }
 
@@ -59,19 +72,33 @@ List<PlacedPart> placedPartsOf(Iterable<PlacedSwatch> colours) {
   }
   return [
     for (final list in byId.values)
-      PlacedPart(list.first.placement, list.first.part, [
-        for (final c in list) c.colour,
-      ]),
+      PlacedPart(
+        list.first.placement,
+        list.first.part,
+        [for (final c in list) c.colour],
+        unsettled: {
+          for (final c in list)
+            if (c.toShare) c.swatchId,
+        },
+      ),
   ];
 }
 
 /// One colour of a placed part: what the workbench ticks as painted.
 class PlacedSwatch {
-  const PlacedSwatch(this.placement, this.part, this.colour);
+  const PlacedSwatch(
+    this.placement,
+    this.part,
+    this.colour, {
+    this.toShare = false,
+  });
 
   final Placement placement;
   final Part part;
   final PlacementColour colour;
+
+  /// One of the colours its part may take ([PlacedPart.unsettled]).
+  final bool toShare;
 
   /// Id of the colour row ([PlacementRepository.setPainted]).
   int get id => colour.id;
@@ -148,7 +175,7 @@ class PlacementRepository {
             value,
             parts[key]!,
             colours[key]!.values.toList(),
-            labels[key]!.values.toList(),
+            labels: labels[key]!.values.toList(),
           ),
       ];
     });

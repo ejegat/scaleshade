@@ -99,7 +99,8 @@ Commandes : `flutter pub get` ; `dart run build_runner build` ; `dart format .` 
 | Couleur d'un décalque peint | `DecalPlacementColour` | couleur peinte à la place d'un décalque abîmé | une pose de décalque, une pastille |
 | Variante de schéma | `SchemeVariant` | nom, schéma de départ (`baseScheme`) ; active si `Kits.activeVariantId` | une maquette (4 au plus) ; planches et décalques réservés (`variantId`) |
 | Couleur de variante | `VariantColour` | couleur demandée, pot choisi, numéro `5a` ou `V1` | une variante |
-| Écarts d'une variante | `VariantSwatchTargets`, `VariantPlacements` + `VariantPlacementColours`, `VariantMarkTargets`, `DecalPlacementHidden` | correspondance, retouche d'une pose (avec « peinte »), marque (9b), décalque masqué | une variante et l'élément de l'original |
+| Écarts d'une variante | `VariantSwatchTargets`, `VariantPlacements` + `VariantPlacementColours`, `VariantMarkTargets`, `DecalPlacementHidden` | correspondance, retouche d'une pose (avec « peinte »), marque, décalque masqué | une variante et l'élément de l'original |
+| Notes d'une variante | `VariantNote` | calque de notes propre à la variante (`annotations`) | une variante, une page |
 
 Règles clés :
 - Catalogue séparé du stock (l'appli connaît des peintures non possédées, pour proposer des équivalents).
@@ -113,7 +114,7 @@ Règles clés :
 ## Base et fichiers (pièges transverses)
 
 - Après une modification de `lib/core/database/tables.dart` : `dart run build_runner build`, monter
-  `schemaVersion` (36 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
+  `schemaVersion` (37 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
   coupées pendant `onUpgrade`. Tester une migration sur une copie de la vraie base avant la tablette
   (`test/migration_test.dart`).
 - Lecture en plusieurs requêtes à suivre : `_db.watchTables({tables}, lecture)` (`core/database/table_watch.dart`), jamais
@@ -186,12 +187,12 @@ Anciens widgets : `PillButton` pour interrupteurs et choix dans une ligne seulem
 | Ergonomie | lots 1 à 16 (liste : `docs/ergonomie.md`) | validés (build 26, 30/12/2026) |
 | Catalogue | catalogue complet (2 489 peintures, Revell et Citadel compris), pastilles reliées au catalogue | livré (migrations 29 à 31), build 16 |
 | 10 | Décalcomanies (10a à 10d ; détail : `docs/specs_decalques.md` §10) | validée (build 25, 30/12/2026 ; migrations 32 à 35) |
-| 9 | Variantes de schéma (9a, 9b, 9c ; `docs/specs_variantes.md`) | 9a livrée (build 27, migration 36), **en attente de validation** ; 9b, 9c à faire |
+| 9 | Variantes de schéma (9a, 9b, 9c ; `docs/specs_variantes.md`) | 9a validée (build 28, migration 36) ; 9b livrée (build 29, migration 37), **en attente de validation** ; 9c à faire |
 
 Suite, dans l'ordre convenu :
-1. **Validation de la 9a** (build 28 : corrige la variante créée jamais affichée ; build 27 installé le 30/12/2026, migration 36 passée) ; choix à confirmer : `docs/decisions.md`, « Variantes de schéma ».
-2. **Brique 9, suite** : 9b (un vers plusieurs, passage guidé, notes par variante) puis 9c (comparaison, dupliquer).
-   Pas commencées avant l'accord d'Eric.
+1. **Validation de la 9b** (build 29 : un vers plusieurs, passage guidé, notes par variante) ; choix à confirmer :
+   `docs/decisions.md`, « Variantes de schéma ».
+2. **Brique 9, fin** : 9c (comparaison, dupliquer). Pas commencée avant l'accord d'Eric.
 3. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**
    marques et pièces dans l'écran de pose.
 4. Catalogue : table `paint_standard_refs` (champ `refs` du fichier), finitions Revell, quand Eric le décide.

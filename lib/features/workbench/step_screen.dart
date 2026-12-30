@@ -120,6 +120,9 @@ class _StepScreenState extends ConsumerState<StepScreen> with _StepMarking {
   bool _writing = false;
   NoteTool _noteTool = NoteTool.pen;
   Color _noteColor = notePenColors.first;
+
+  /// With a variant, whether the pen writes on its layer (brick 9b).
+  bool _onVariant = true;
   late final _notes = NotesEditor(ref.read(manualRepositoryProvider));
 
   /// Colour whose pot actions are shown; null for the step's first colour.
@@ -342,6 +345,7 @@ class _StepScreenState extends ConsumerState<StepScreen> with _StepMarking {
     List<DecalLook> decals,
     ValueChanged<PlacedDecal> onTapDecal,
   ) {
+    final (sheet, other) = _sheets(page);
     return StepPageView(
       key: ValueKey(zone.id),
       page: page,
@@ -353,12 +357,17 @@ class _StepScreenState extends ConsumerState<StepScreen> with _StepMarking {
           if (p.pageId == zone.pageId) p,
       ]),
       looks: looks,
-      strokes: _showNotes || _writing ? _notes.strokesOf(page) : const [],
+      strokes: _showNotes || _writing ? _notes.strokesOf(sheet) : const [],
+      backStrokes: other != null && (_showNotes || _writing)
+          ? _notes.strokesOf(other)
+          : const [],
+      backFaded: _writing,
       notes: _writing
           ? NotesInput(
               tool: _noteTool,
               color: _noteColor,
-              onChanged: (strokes) => setState(() => _notes.set(page, strokes)),
+              onChanged: (strokes) =>
+                  setState(() => _notes.set(sheet, strokes)),
             )
           : null,
       decals: decals,
@@ -368,8 +377,26 @@ class _StepScreenState extends ConsumerState<StepScreen> with _StepMarking {
     );
   }
 
+  /// The two layers of notes of a page: the one the pen writes on, then the
+  /// other one (null without a variant, or while its notes load).
+  (NoteSheet, NoteSheet?) _sheets(ManualPage page) {
+    final original = NoteSheet.original(page);
+    final variantId = ref
+        .watch(resolvedSchemeProvider(widget.kitId))
+        ?.variant
+        ?.id;
+    if (variantId == null) return (original, null);
+    final notes = ref.watch(variantNotesProvider(variantId)).value;
+    if (notes == null) return (original, null);
+    final own = NoteSheet.variant(page, variantId, notes[page.id]);
+    return _onVariant ? (own, original) : (original, own);
+  }
+
   Widget _notesBar(ManualPage page) {
+    final (sheet, other) = _sheets(page);
     return NotesToolbar(
+      onVariant: other == null ? null : _onVariant,
+      onLayer: (variant) => setState(() => _onVariant = variant),
       tool: _noteTool,
       color: _noteColor,
       onTool: (tool) => setState(() => _noteTool = tool),
@@ -377,8 +404,8 @@ class _StepScreenState extends ConsumerState<StepScreen> with _StepMarking {
         _noteColor = color;
         if (_noteTool == NoteTool.eraser) _noteTool = NoteTool.pen;
       }),
-      onUndo: _notes.canUndo(page)
-          ? () => setState(() => _notes.undo(page))
+      onUndo: _notes.canUndo(sheet)
+          ? () => setState(() => _notes.undo(sheet))
           : null,
     );
   }
@@ -915,6 +942,15 @@ class _ColourRow extends StatelessWidget {
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     TextSpan(text: ' · ${review?.swatch.manualCode ?? ''}'),
+                    // Which of its colours it takes is not said yet (9b).
+                    if (placed.toShare)
+                      const TextSpan(
+                        text: '  à répartir',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppColors.toCheckText,
+                        ),
+                      ),
                     if (rank != null)
                       TextSpan(
                         text: '  $rank',

@@ -1,7 +1,19 @@
 import 'package:scaleshade/core/database/app_database.dart';
 
+/// Back to version 36: no notes per variant (brick 9b).
+Future<void> undoVersion37(AppDatabase db) async {
+  for (final statement in [
+    'DROP TABLE variant_notes',
+    'ALTER TABLE variant_placements DROP COLUMN original_colours',
+    'ALTER TABLE variant_placements DROP COLUMN colour_count',
+  ]) {
+    await db.customStatement(statement);
+  }
+}
+
 /// Back to version 35: no scheme variants (brick 9).
 Future<void> undoVersion36(AppDatabase db) async {
+  await undoVersion37(db);
   for (final statement in [
     'DROP TABLE decal_placement_hidden',
     'DROP TABLE variant_mark_targets',

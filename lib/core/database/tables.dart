@@ -784,6 +784,12 @@ class VariantPlacements extends Table {
       integer().references(Placements, #id, onDelete: KeyAction.cascade)();
   TextColumn get origin => textEnum<VariantPlacementOrigin>()();
 
+  /// Colours of the original (swatch ids, "3,7") and number of colours set,
+  /// when Eric last set them: the part is to check once either differs
+  /// (brick 9b). Null: not known.
+  TextColumn get originalColours => text().nullable()();
+  IntColumn get colourCount => integer().nullable()();
+
   @override
   List<Set<Column>> get uniqueKeys => [
     {variantId, placementId},
@@ -839,6 +845,19 @@ class VariantMarkTargets extends Table {
   List<Set<Column>> get uniqueKeys => [
     {variantId, markId},
   ];
+}
+
+/// Eric's notes on a page for one variant (brick 9b), over those of the
+/// original ([ManualPages.annotations], same JSON). No row = no note.
+class VariantNotes extends Table {
+  IntColumn get variantId =>
+      integer().references(SchemeVariants, #id, onDelete: KeyAction.cascade)();
+  IntColumn get pageId =>
+      integer().references(ManualPages, #id, onDelete: KeyAction.cascade)();
+  TextColumn get annotations => text()();
+
+  @override
+  Set<Column> get primaryKey => {variantId, pageId};
 }
 
 /// A decal of the original not laid in a variant (« Ne pas poser »).

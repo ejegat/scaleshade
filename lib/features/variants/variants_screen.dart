@@ -17,9 +17,12 @@ import '../../core/widgets/nuancier_tile.dart';
 import '../../core/widgets/screen_header.dart';
 import '../../core/widgets/status_tag.dart';
 import '../../core/widgets/text_input_dialog.dart';
+import '../../core/database/enums.dart' show VariantPlacementOrigin;
 import '../kits/kit_repository.dart';
+import '../manual/annotations.dart' show decodeStrokes;
 import '../palette/scheme.dart';
 import 'matching_screen.dart';
+import 'sharing.dart';
 import 'variant_data.dart';
 import 'variant_repository.dart';
 
@@ -30,7 +33,9 @@ void openVariants(BuildContext context, int kitId) => Navigator.of(
 /// « 3 couleurs remplacées · 2 pièces retouchées », or that nothing changed.
 String variantChanges(VariantData data) {
   final replaced = {for (final t in data.targets) t.swatchId}.length;
-  final retouched = data.placements.length;
+  final retouched = data.placements
+      .where((p) => p.origin == VariantPlacementOrigin.edit)
+      .length;
   final hidden = data.hiddenDecals.length;
   final parts = [
     if (replaced > 0)
@@ -41,6 +46,18 @@ String variantChanges(VariantData data) {
       '${plural(hidden, 'décalque')} non posé${hidden > 1 ? 's' : ''}',
   ];
   return parts.isEmpty ? 'identique à l’original' : parts.join(' · ');
+}
+
+/// « 9 à répartir · 2 à vérifier », null when nothing is left to do.
+String? _sharingText(Sharing? sharing) {
+  final left = sharing?.toShare.length ?? 0;
+  final check = sharing?.toCheck.length ?? 0;
+  return left + check == 0
+      ? null
+      : [
+          if (left > 0) '$left à répartir',
+          if (check > 0) '$check à vérifier',
+        ].join(' · ');
 }
 
 /// « Choisir pour la réalisation », after a simple confirmation.
@@ -113,8 +130,13 @@ class VariantsScreen extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     final repository = ref.read(variantRepositoryProvider);
     final removed = await repository.delete(variant.id);
+    final strokes = removed.notes.fold(
+      0,
+      (n, page) => n + decodeStrokes(page.annotations).length,
+    );
     messenger.showNotice(
       '« ${variant.variant.name} » supprimée'
+      '${strokes > 0 ? ' avec ${plural(strokes, 'trait')} de notes' : ''}'
       '${removed.wasActive ? ' : l’original redevient le schéma actif' : ''}',
       onUndo: () => repository.restore(removed),
     );
@@ -168,6 +190,11 @@ class VariantsScreen extends ConsumerWidget {
                         if (v.variant.baseScheme case final base?)
                           'part du schéma $base',
                         variantChanges(v),
+                        ?_sharingText(
+                          ref.watch(
+                            sharingProvider((kitId: kitId, variantId: v.id)),
+                          ),
+                        ),
                       ].join(' · '),
                       toBuy:
                           ref

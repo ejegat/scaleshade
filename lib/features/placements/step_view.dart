@@ -137,6 +137,10 @@ class StepView {
     numberOf: (id) => stepNumbers[id],
   );
 
+  /// How many marks: in a variant, one of several colours comes once per
+  /// colour in [marks].
+  int get markCount => {for (final m in marks) m.id}.length;
+
   /// Whether every colour and mark of the step is painted after assembly
   /// (false when the step has none).
   bool get allAfter {

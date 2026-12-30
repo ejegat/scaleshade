@@ -8,6 +8,8 @@
   affiché en tête), `reviewerProvider`. Palette, « Lancer la maquette »
   (`kits/launch_dialog.dart`), établi (étapes bloquées par une peinture à acheter, lot 12) et besoins
   passent par lui. Tout nouvel écran qui montre une couleur aussi.
+- Une couleur « un vers plusieurs » (9b) compte toutes ses cibles tant qu'elle n'est pas répartie ; `byOriginal` les
+  rassemble (« XF-7 ou XF-8 »).
 - `manualPaintId` = peinture citée ; `paintId` = choix d'Eric, null = proposition automatique recalculée à chaque
   changement de stock (`palette_review.dart`).
 - `Kits.scheme` ; pastille `scheme` null = commune. Numéros de pastilles continus.

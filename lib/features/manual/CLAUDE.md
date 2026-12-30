@@ -7,6 +7,9 @@
   bouton « Notes »). `NotesLayer` (stylet ou souris écrit, doigt zoome, bloque le zoom par `ZoomScope.holdOf`
   pendant un trait, gomme à rayon fixe à l'écran), `NotesToolbar` (barre verticale posée sur la page),
   `NotesEditor` (annulation par page, enregistre à chaque trait par `saveAnnotations`), `NotesInput`.
+- Notes par variante (9b) : table `VariantNotes` (un JSON par variante et par page), `saveAnnotations(…, variantId:)`,
+  `variantNotesProvider`. `NoteSheet.original` / `.variant` dit sur quelle couche écrit `NotesEditor` (annulation par page
+  et par couche) ; l'autre se dessine dessous, atténuée si c'est l'original vu d'une variante.
 - Onglet Notice (`manual_screen.dart`) : pages seulement (import, recadrage, duplication, suppression) ; la page
   agrandie (`page_canvas.dart`) zoome et montre les notes en lecture seule. Plus de « Dessiner au doigt ».
 - Import : `page_import.dart` (`importPhotos`, `importPdf` rendent les ids des pages ajoutées) ;

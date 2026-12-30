@@ -22,6 +22,9 @@ abstract interface class PlacementHost {
 
   void snack(String text, {VoidCallback? onUndo});
 
+  /// Goes to that page of that step.
+  void showStep(int stepId, int pageId);
+
   /// Nothing waits for a new point any more, whatever the tool.
   void stopMoving();
 }

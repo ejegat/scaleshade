@@ -119,7 +119,7 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
 - Une variante part d'un schéma A/B/C (`baseScheme`) ; elle change la couleur demandée, le pot est proposé comme pour
   l'original ; cibles numérotées 5a, 5b, couleurs ajoutées `V1`. Un calque de notes par variante.
 - Brique 9 faite **après** la brique 10 (décalques) ; la 9a reprend le §7 de `docs/specs_decalques.md`.
-- Choix faits en codant la 9a (30/12/2026, **à confirmer par Eric**) :
+- Choix faits en codant la 9a (30/12/2026 ; 9a validée le même jour) :
   - « peinte » vaut pour la pièce : une pose entièrement cochée dans un schéma est montrée peinte dans les autres ;
     la décocher la décoche partout ;
   - une couleur que la variante ne change pas garde le pot choisi sur l'original ;
@@ -129,6 +129,17 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
   - supprimer une variante se fait sans confirmation, avec « Annuler » ;
   - planche du commerce : « tous schémas » ou réservée à une variante (menu de la fiche maquette) ; retirée de la
     maquette, elle n'est plus réservée. Un décalque de la boîte se masque par « Ne pas poser » / « Poser ».
+- **Choix de la 9b, à confirmer par Eric** (build 29) :
+  - une pièce à répartir compte toutes ses couleurs possibles (besoins, achats, planning) ; cochée « peinte » avant
+    d'être répartie, elle le reste après ;
+  - un toucher sur une couleur valide et passe à la pièce suivante ; « Plusieurs couleurs » pour une pièce de deux
+    couleurs ; « Annuler » revient sur la pièce ;
+  - retirer une couleur remet à répartir les pièces qui l'avaient, avec « Annuler » ; s'il n'en reste qu'une, elle
+    s'applique partout ; changer une couleur garde la répartition ;
+  - une retouche libre n'est jamais effacée par un changement de correspondance ;
+  - une marque de couleur suit les pièces de son étape qui ont la même couleur ; seule, elle se répartit ;
+  - une pièce dont l'original a changé après coup est « à vérifier » : « Garder » ou « Rétablir » ;
+  - à l'établi, le stylet écrit sur la couche choisie dans la barre (« Original | Variante », Variante par défaut).
 
 ## Décalcomanies (détail : `docs/specs_decalques.md`, brique 10, avant les variantes ; validée le 30/12/2026)
 

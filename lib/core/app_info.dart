@@ -6,7 +6,7 @@
 library;
 
 const appVersion = '1.0.0';
-const appBuild = 28;
+const appBuild = 29;
 
 /// When the app was built, passed at launch:
 /// `--dart-define=BUILD_DATE="$(Get-Date -Format 'dd/MM HH:mm')"` with

@@ -43,52 +43,74 @@ class NotesInput {
   final ValueChanged<List<Stroke>> onChanged;
 }
 
+/// The notes of a page on one layer: the original's, or a variant's own
+/// (brick 9b), [json] being what the database holds.
+@immutable
+class NoteSheet {
+  NoteSheet.original(this.page) : variantId = null, json = page.annotations;
+
+  const NoteSheet.variant(this.page, int this.variantId, this.json);
+
+  final ManualPage page;
+  final int? variantId;
+  final String? json;
+}
+
 /// Notes of the pages being edited, with their undo history; each change is
 /// saved at once in the page's annotation layer.
 class NotesEditor {
   NotesEditor(this._repo);
 
   final ManualRepository _repo;
-  final _pages = <int, _EditedPage>{};
+  final _pages = <(int, int?), _EditedPage>{};
 
-  /// Strokes of [page]: the ones being edited, unless the page changed
+  _EditedPage? _editedOf(NoteSheet sheet) =>
+      _pages[(sheet.page.id, sheet.variantId)];
+
+  /// Strokes of [sheet]: the ones being edited, unless the page changed
   /// elsewhere meanwhile (new image after cropping, layer cleared).
-  List<Stroke> strokesOf(ManualPage page) {
-    final edited = _pages[page.id];
+  List<Stroke> strokesOf(NoteSheet sheet) {
+    final page = sheet.page;
+    final edited = _editedOf(sheet);
     if (edited != null &&
         edited.imagePath == page.imagePath &&
-        edited.known.contains(page.annotations)) {
+        edited.known.contains(sheet.json)) {
       return edited.strokes;
     }
-    final strokes = decodeStrokes(page.annotations);
-    _pages[page.id] = _EditedPage(page.imagePath, page.annotations, strokes);
+    final strokes = decodeStrokes(sheet.json);
+    _pages[(page.id, sheet.variantId)] = _EditedPage(
+      page.imagePath,
+      sheet.json,
+      strokes,
+    );
     return strokes;
   }
 
-  bool canUndo(ManualPage page) => _pages[page.id]?.history.isNotEmpty ?? false;
+  bool canUndo(NoteSheet sheet) =>
+      _editedOf(sheet)?.history.isNotEmpty ?? false;
 
-  /// Replaces the strokes of [page] and saves them.
-  void set(ManualPage page, List<Stroke> strokes) {
-    final edited = _pages[page.id];
+  /// Replaces the strokes of [sheet] and saves them.
+  void set(NoteSheet sheet, List<Stroke> strokes) {
+    final edited = _editedOf(sheet);
     if (edited == null) return;
     edited.history.add(edited.strokes);
-    _apply(page, edited, strokes);
+    _apply(sheet, edited, strokes);
   }
 
-  /// Takes back the last change of [page].
-  void undo(ManualPage page) {
-    final edited = _pages[page.id];
+  /// Takes back the last change of [sheet].
+  void undo(NoteSheet sheet) {
+    final edited = _editedOf(sheet);
     if (edited == null || edited.history.isEmpty) return;
-    _apply(page, edited, edited.history.removeLast());
+    _apply(sheet, edited, edited.history.removeLast());
   }
 
-  void _apply(ManualPage page, _EditedPage edited, List<Stroke> strokes) {
+  void _apply(NoteSheet sheet, _EditedPage edited, List<Stroke> strokes) {
     final json = encodeStrokes(strokes);
     edited
       ..strokes = strokes
       // The database echoes this layer back a moment later: still ours.
       ..known.add(json);
-    _repo.saveAnnotations(page.id, json);
+    _repo.saveAnnotations(sheet.page.id, json, variantId: sheet.variantId);
   }
 }
 
@@ -256,10 +278,21 @@ class NotesToolbar extends StatelessWidget {
     required this.onTool,
     required this.onColor,
     required this.onUndo,
+    this.firstColors = const [],
+    this.onVariant,
+    this.onLayer,
   });
 
   final NoteTool tool;
   final Color color;
+
+  /// Pens proposed first: the colours of the part being shared out.
+  final List<Color> firstColors;
+
+  /// With a variant (brick 9b), whether the pen writes on its layer or on
+  /// the original's; null when there is no choice.
+  final bool? onVariant;
+  final ValueChanged<bool>? onLayer;
   final ValueChanged<NoteTool> onTool;
   final ValueChanged<Color> onColor;
 
@@ -289,6 +322,18 @@ class NotesToolbar extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (onVariant case final onVariant?) ...[
+                for (final (value, label) in const [
+                  (false, 'Original'),
+                  (true, 'Variante'),
+                ])
+                  _BarButton(
+                    label: label,
+                    selected: onVariant == value,
+                    onTap: () => onLayer?.call(value),
+                  ),
+                divider(),
+              ],
               for (final (value, label) in const [
                 (NoteTool.pen, 'Stylo'),
                 (NoteTool.highlighter, 'Surlig.'),
@@ -300,7 +345,7 @@ class NotesToolbar extends StatelessWidget {
                   onTap: () => onTool(value),
                 ),
               divider(),
-              for (final c in notePenColors)
+              for (final c in {...firstColors, ...notePenColors})
                 Semantics(
                   button: true,
                   selected: c == color && tool != NoteTool.eraser,

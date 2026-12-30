@@ -2,8 +2,9 @@
 
 Déc. 12, 2026 · @Eric · statut : **validée le 12/12/2026** (remplace la version du 06/12 : « Remplacer » et
 « Scinder » séparés laissent la place à une correspondance de couleurs suivie d'un passage guidé). Plus aucune
-question ouverte. Faite après la brique 10 (décalques, validée le 30/12/2026). **9a livrée le 30/12/2026** (build 27,
-migration 36), **en attente de validation** ; la 9b ne commence qu'avec l'accord d'Eric. Écarts de la 9a : §10.
+question ouverte. Faite après la brique 10 (décalques, validée le 30/12/2026). **9a validée le 30/12/2026** (build 28,
+migration 36). **9b livrée le 30/12/2026** (build 29, migration 37), **en attente de validation** ; la 9c ne commence
+qu'avec l'accord d'Eric. Écarts : §10.
 
 Complète `docs/specs.md` (parcours 1, points 7 et 8 ; « Variantes » du plan de peinture),
 `docs/specs_lecture_auto.md` (brique 7 : pastilles, pièces, poses, « Quand peindre », notes du lot 4) et
@@ -183,8 +184,10 @@ Migration, `schemaVersion` + 1 (vérifier l'état réel des tables avant de cré
   propre à la variante n'a pas de ligne dans l'original pour porter la case). Liste vide = « Aucune ».
 - `VariantMarkTargets` : `variantId`, `markId` (`ColourMarks`), `colourId` ou `swatchId`. Répartition d'une
   marque sans pièce.
-- **Notes** : la table des traits du lot 4 (`lib/features/manual/notes.dart`) reçoit `variantId` nullable
-  (`null` = calque de l'original). Les traits existants restent sur l'original.
+- **Notes** : `VariantNotes` (`variantId`, `pageId`, `annotations`), un calque JSON par page et par variante. Il n'y a
+  pas de table des traits : ceux de l'original sont un JSON dans `ManualPages.annotations`, inchangé.
+- `VariantPlacements.originalColours` et `colourCount` (9b) : couleurs de l'original et nombre de couleurs au moment du
+  choix ; une différence rend la pose « à vérifier ».
 - **Décalques** : `DecalPlacements.variantId` (null = original), `DecalSheets.variantId` (null = tous schémas),
   `DecalPlacementHidden` (`placementId`, `variantId`).
 
@@ -228,11 +231,11 @@ Le module d'export Markdown de la brique 8 sert à l'export de la comparaison en
 
 ## 7. Découpage de la brique 9
 
-- **9a** (livrée le 30/12/2026, build 27) — tables et migration ; `resolveScheme` (correspondance un vers un, écarts de pose) ; branchement des
+- **9a** (validée le 30/12/2026, build 28) — tables et migration ; `resolveScheme` (correspondance un vers un, écarts de pose) ; branchement des
   écrans existants (notice, établi, planning, pièces peintes, bilan, achats) ; écran Schémas (créer, renommer,
   supprimer, choisir) ; écran Correspondance et dialogue des cibles en **un vers un** ; mode variante de l'écran
   Pastilles avec **retouche libre** (poses « Aucune » comprises) ; reprise du §7 des décalques.
-- **9b** — **un vers plusieurs** : cibles multiples, état « à répartir », passage guidé (« Pièce suivante à
+- **9b** (livrée le 30/12/2026, build 29) — **un vers plusieurs** : cibles multiples, état « à répartir », passage guidé (« Pièce suivante à
   répartir », sélecteur réduit), marques sans pièce, besoins comptant toutes les cibles, règles de changement de
   correspondance, poses « à vérifier » ; **calque de notes par variante** (outil Notes en mode variante, deux
   couches affichées, interrupteurs, établi).
@@ -282,12 +285,21 @@ tests de `resolveScheme` et un commit ; Eric valide avant la suivante.
       couleur demandée, pot proposé comme pour l'original et corrigeable ; numéros 5a/5b et `V1` (12/12/2026).
 - [x] Ordre : brique 10 (décalques) avant la brique 9 (12/12/2026).
 
-## 10. État de la 9a (30/12/2026, build 27)
+## 10. État et écarts
 
-Choix à confirmer par Eric : `docs/decisions.md`, « Variantes de schéma ». Écarts avec cette spec :
-- toutes les tables du §5 existent (migration 36), sauf `variantId` sur les traits de notes (9b) ;
-  `VariantMarkTargets` est lue mais rien ne l'écrit avant la 9b ;
-- mode variante : outils **Peinture | Décal** ; pas de Notes avant la 9b (celles de l'original restent visibles) ;
-- Correspondance : une seule cible par couleur ; « Répartir (N) » et « + Ajouter une couleur » arrivent en 9b ;
+### 9a (validée le 30/12/2026)
+
 - Dupliquer et la comparaison arrivent en 9c ;
 - `Kits.activeVariantId` est sans clé étrangère : la suppression d'une variante le remet à null dans le dépôt.
+
+### 9b (build 29, à valider)
+
+Choix à confirmer : `docs/decisions.md`, « Variantes de schéma ». Écarts avec cette spec :
+- une pose ou une marque à répartir montre ses cibles **côte à côte** (pastilles), pas en bandes ; le nom de la pièce
+  prend un « ? » (« B12 ? ») ;
+- marque de couleur : elle suit les pièces de **la même étape** qui ont sa couleur dans l'original ; elle n'est à
+  répartir seule que s'il n'y en a aucune ;
+- les poses « à vérifier » passent aussi dans le passage guidé, après celles à répartir (« Garder » ou « Rétablir ») ;
+- mode variante : outils **Peinture | Décal | Notes** ; Pièce et Étape ne sont pas montrés (au lieu de grisés) ;
+- un décalque peint à la place, dont la couleur en devient plusieurs, se lit « XF-7 ou XF-8 » ;
+- recadrer une page efface les notes des variantes sur cette page, comme celles de l'original ; la dupliquer les copie.

@@ -18,6 +18,7 @@ import 'kit_header.dart';
 import 'manual_repository.dart';
 import 'page_canvas.dart';
 import 'page_import_flow.dart';
+import '../palette/scheme.dart';
 import '../steps/step_repository.dart';
 
 /// Kit manual (screen 2): pages on the left, the selected page in large
@@ -56,6 +57,7 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
 
   Future<void> _crop(ManualPage page) async {
     final store = await ref.read(photoStoreProvider.future);
+    final variantNotes = await _repo.hasVariantNotes(page.id);
     if (!mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -64,6 +66,7 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
           page: page,
           store: store,
           hasZones: _zonesOn(page.id) > 0,
+          hasVariantNotes: variantNotes,
         ),
       ),
     );
@@ -187,6 +190,14 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
   }
 
   Widget _center(List<ManualPage> pages, ManualPage? page, PhotoStore? store) {
+    // The original's notes, and those of the active variant (brick 9b).
+    final variantId = ref
+        .watch(resolvedSchemeProvider(widget.kitId))
+        ?.variant
+        ?.id;
+    final variantNotes = variantId == null
+        ? const <int, String>{}
+        : ref.watch(variantNotesProvider(variantId)).value ?? const {};
     return Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -261,6 +272,7 @@ class _ManualScreenState extends ConsumerState<ManualScreen> {
                         page: page,
                         store: store,
                         strokes: decodeStrokes(page.annotations),
+                        variantStrokes: decodeStrokes(variantNotes[page.id]),
                       ),
                     ),
             ),

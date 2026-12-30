@@ -129,6 +129,11 @@ class ManualRepository {
       final ids = [for (final p in pages) p.id];
       ids.insert(ids.indexOf(page.id) + 1, id);
       await reorder(page.kitId, ids);
+      for (final n in await (_db.select(
+        _db.variantNotes,
+      )..where((n) => n.pageId.equals(page.id))).get()) {
+        await _db.into(_db.variantNotes).insert(n.copyWith(pageId: id));
+      }
       return id;
     });
   }
@@ -152,6 +157,9 @@ class ManualRepository {
           annotations: const Value(null),
         ),
       );
+      await (_db.delete(
+        _db.variantNotes,
+      )..where((n) => n.pageId.equals(pageId))).go();
       final page = await (_db.select(
         _db.manualPages,
       )..where((p) => p.id.equals(pageId))).getSingle();
@@ -187,11 +195,47 @@ class ManualRepository {
     });
   }
 
-  Future<void> saveAnnotations(int pageId, String? json) {
-    return (_db.update(_db.manualPages)..where((p) => p.id.equals(pageId)))
-        .write(ManualPagesCompanion(annotations: Value(json)));
+  /// Saves the notes of a page: the original's, or those of a variant
+  /// (brick 9b). Null: no note left.
+  Future<void> saveAnnotations(int pageId, String? json, {int? variantId}) {
+    if (variantId == null) {
+      return (_db.update(_db.manualPages)..where((p) => p.id.equals(pageId)))
+          .write(ManualPagesCompanion(annotations: Value(json)));
+    }
+    if (json == null) {
+      return (_db.delete(_db.variantNotes)..where(
+            (n) => n.pageId.equals(pageId) & n.variantId.equals(variantId),
+          ))
+          .go();
+    }
+    return _db
+        .into(_db.variantNotes)
+        .insertOnConflictUpdate(
+          VariantNote(variantId: variantId, pageId: pageId, annotations: json),
+        );
   }
+
+  /// Notes of a variant, by page.
+  Stream<Map<int, String>> watchVariantNotes(int variantId) =>
+      (_db.select(_db.variantNotes)
+            ..where((n) => n.variantId.equals(variantId)))
+          .watch()
+          .map((rows) => {for (final n in rows) n.pageId: n.annotations});
+
+  /// Whether a variant has notes on the page.
+  Future<bool> hasVariantNotes(int pageId) async =>
+      (await (_db.select(_db.variantNotes)
+                ..where((n) => n.pageId.equals(pageId))
+                ..limit(1))
+              .get())
+          .isNotEmpty;
 }
+
+/// Notes of a variant, by page (brick 9b).
+final variantNotesProvider = StreamProvider.family<Map<int, String>, int>(
+  (ref, variantId) =>
+      ref.watch(manualRepositoryProvider).watchVariantNotes(variantId),
+);
 
 final manualRepositoryProvider = Provider<ManualRepository>(
   (ref) => ManualRepository(ref.watch(databaseProvider)),

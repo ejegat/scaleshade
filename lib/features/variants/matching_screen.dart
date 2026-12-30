@@ -25,6 +25,7 @@ import '../palette/scheme.dart';
 import '../placements/placement_repository.dart';
 import '../placements/placement_screen.dart';
 import '../catalog/match_repository.dart';
+import 'sharing.dart';
 import 'target_dialog.dart';
 import 'variant_data.dart';
 import 'variant_repository.dart';
@@ -68,38 +69,86 @@ class _MatchingScreenState extends ConsumerState<MatchingScreen> {
         .showNotice(text, onUndo: () => _repo.restore(before));
   }
 
+  /// « Remplacer » or « Changer la couleur »: [target] (shown id) is the one
+  /// changed, null for the whole colour; « + Ajouter une couleur » with
+  /// [adding].
   Future<void> _replace(
     SwatchReview original,
+    ResolvedScheme scheme,
     List<SwatchReview> palette,
-    int parts,
-  ) async {
+    int parts, {
+    int? target,
+    bool adding = false,
+  }) async {
+    final id = original.swatch.id;
+    final taken = scheme.colours.targetsOf(id);
+    final several = adding || target != null;
     final choice = await showTargetDialog(
       context,
       from: original,
       others: [
         for (final r in palette)
-          if (r.swatch.id != original.swatch.id) r,
+          if (several ? !taken.contains(r.swatch.id) : r.swatch.id != id) r,
       ],
       subtitle: '${plural(parts, 'pièce')} concernée${parts > 1 ? 's' : ''}',
+      adding: adding,
     );
-    final id = original.swatch.id;
-    final before = switch (choice) {
-      null => null,
-      ColourTarget(:final asked) => await _repo.replaceColour(
+    if (choice == null) return;
+    final asked = choice is ColourTarget ? choice.asked : null;
+    final swatchId = choice is SwatchTarget ? choice.swatchId : null;
+    final code = original.swatch.manualCode;
+    if (adding) {
+      final before = await _repo.addTarget(
         widget.variantId,
         id,
-        asked,
-      ),
-      SwatchTarget(:final swatchId) => await _repo.replaceBySwatch(
+        asked: asked,
+        targetSwatchId: swatchId,
+      );
+      _notice('$code devient plusieurs couleurs : à répartir', before);
+    } else if (target != null) {
+      final before = await _repo.changeTarget(
         widget.variantId,
         id,
-        swatchId,
-      ),
-    };
-    if (before != null) {
-      _notice('${original.swatch.manualCode} remplacée partout', before);
+        target,
+        asked: asked,
+        targetSwatchId: swatchId,
+      );
+      _notice('$code : couleur changée', before);
+    } else {
+      final before = asked != null
+          ? await _repo.replaceColour(widget.variantId, id, asked)
+          : await _repo.replaceBySwatch(widget.variantId, id, swatchId!);
+      _notice('$code remplacée partout', before);
     }
   }
+
+  /// « Retirer » one of the colours; the parts that took it are said to
+  /// come back « à répartir ».
+  Future<void> _remove(SwatchReview original, SwatchReview target) async {
+    final before = await _repo.removeTarget(
+      widget.variantId,
+      original.swatch.id,
+      target.swatch.id,
+    );
+    final n = before.reshared;
+    _notice(
+      [
+        '${target.swatch.manualCode} retirée',
+        if (n > 0) '$n repasse${n > 1 ? 'nt' : ''} à répartir',
+      ].join(' : '),
+      before,
+    );
+  }
+
+  void _openSteps({bool guided = false}) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => PlacementScreen(
+        kitId: widget.kitId,
+        variantId: widget.variantId,
+        guided: guided,
+      ),
+    ),
+  );
 
   Future<void> _keep(SwatchReview original) async {
     final before = await _repo.keepColour(widget.variantId, original.swatch.id);
@@ -174,8 +223,14 @@ class _MatchingScreenState extends ConsumerState<MatchingScreen> {
         y: m.top + m.height / 2,
       ));
     }
-    SwatchReview targetOf(SwatchReview r) =>
-        scheme.byOriginal[r.swatch.id] ?? r;
+    List<SwatchReview> targetsOf(SwatchReview r) => [
+      for (final id in scheme.colours.targetsOf(r.swatch.id)) ?scheme.all[id],
+    ];
+    final sharing = ref.watch(
+      sharingProvider((kitId: kitId, variantId: widget.variantId)),
+    );
+    final left = sharing?.toShare.length ?? 0;
+    final check = sharing?.toCheck.length ?? 0;
     final chosen =
         palette.where((r) => r.swatch.id == _swatchId).firstOrNull ??
         palette.firstOrNull;
@@ -206,6 +261,8 @@ class _MatchingScreenState extends ConsumerState<MatchingScreen> {
                                     if (data.variant.baseScheme case final b?)
                                       'part du schéma $b',
                                     variantChanges(data),
+                                    if (check > 0)
+                                      '${plural(check, 'pièce')} à vérifier',
                                     if (active) 'schéma actif',
                                   ].join(' · '),
                                   style: const TextStyle(
@@ -239,7 +296,9 @@ class _MatchingScreenState extends ConsumerState<MatchingScreen> {
                               cellsOf: (i) => i < palette.length
                                   ? _cells(
                                       palette[i],
-                                      targetOf(palette[i]),
+                                      targetsOf(palette[i]),
+                                      sharing?.countOf(palette[i].swatch.id) ??
+                                          0,
                                       partsOf[palette[i].swatch.id]?.length ??
                                           0,
                                       palette[i] == chosen,
@@ -269,20 +328,21 @@ class _MatchingScreenState extends ConsumerState<MatchingScreen> {
                             ),
                           ),
                           const SizedBox(height: NuancierMetrics.gapM),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: UnderlineButton(
-                              label: 'Retoucher étape par étape',
-                              icon: Icons.edit_outlined,
-                              onPressed: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => PlacementScreen(
-                                    kitId: kitId,
-                                    variantId: widget.variantId,
-                                  ),
+                          Row(
+                            children: [
+                              if (left > 0) ...[
+                                SwatchButton(
+                                  label: 'Répartir ($left)',
+                                  onPressed: () => _openSteps(guided: true),
                                 ),
+                                const SizedBox(width: NuancierMetrics.gapL),
+                              ],
+                              UnderlineButton(
+                                label: 'Retoucher étape par étape',
+                                icon: Icons.edit_outlined,
+                                onPressed: _openSteps,
                               ),
-                            ),
+                            ],
                           ),
                         ],
                       ),
@@ -293,7 +353,8 @@ class _MatchingScreenState extends ConsumerState<MatchingScreen> {
                         width: 360,
                         child: _detail(
                           chosen,
-                          targetOf(chosen),
+                          targetsOf(chosen),
+                          left > 0,
                           scheme,
                           palette,
                           partsOf[chosen.swatch.id]?.length ?? 0,
@@ -313,11 +374,13 @@ class _MatchingScreenState extends ConsumerState<MatchingScreen> {
 
   List<Widget> _cells(
     SwatchReview original,
-    SwatchReview target,
+    List<SwatchReview> targets,
+    int left,
     int parts,
     bool chosen,
   ) {
-    final replaced = target.swatch.id != original.swatch.id;
+    final split = targets.length > 1;
+    final replaced = split || targets.single.swatch.id != original.swatch.id;
     return [
       Row(
         children: [
@@ -336,14 +399,23 @@ class _MatchingScreenState extends ConsumerState<MatchingScreen> {
           ),
         ],
       ),
-      replaced
-          ? _colour(target)
+      split
+          ? _split(targets, parts, left)
+          : replaced
+          ? _colour(targets.single)
           : const Text(
               'inchangée',
               style: TextStyle(color: AppColors.textSecondary),
             ),
       Text('$parts'),
-      Align(alignment: Alignment.centerLeft, child: paintStatusTag(target)),
+      // The one that lacks, when one does.
+      Align(
+        alignment: Alignment.centerLeft,
+        child: paintStatusTag(
+          targets.where((t) => t.status == SwatchStatus.missing).firstOrNull ??
+              targets.first,
+        ),
+      ),
     ];
   }
 
@@ -353,6 +425,86 @@ class _MatchingScreenState extends ConsumerState<MatchingScreen> {
     Text('$parts'),
     Align(alignment: Alignment.centerLeft, child: paintStatusTag(review)),
   ];
+
+  /// « → 5a 5b · 14 à répartir », « réparties » once all are.
+  Widget _split(List<SwatchReview> targets, int parts, int left) => Row(
+    children: [
+      const Icon(Icons.arrow_forward, size: 18, color: AppColors.textSecondary),
+      const SizedBox(width: NuancierMetrics.gapS),
+      Expanded(
+        child: Wrap(
+          spacing: NuancierMetrics.gapXs,
+          runSpacing: NuancierMetrics.gapXs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            for (final t in targets)
+              SwatchDot(number: t.swatch.label, color: t.color),
+            const SizedBox(width: NuancierMetrics.gapXs),
+            if (left > 0)
+              StatusChip(
+                label: '$left à répartir',
+                background: AppColors.toCheck,
+                foreground: AppColors.toCheckText,
+              )
+            else
+              Text(
+                parts > 0 ? 'répartie' : 'aucune pièce',
+                style: const TextStyle(color: AppColors.textSecondary),
+              ),
+          ],
+        ),
+      ),
+    ],
+  );
+
+  /// One of the colours of a line shared out, with its actions.
+  Widget _targetRow(
+    SwatchReview original,
+    SwatchReview target,
+    ResolvedScheme scheme,
+    List<SwatchReview> palette,
+    int parts,
+  ) => Row(
+    children: [
+      SwatchDot(number: target.swatch.label, color: target.color),
+      const SizedBox(width: NuancierMetrics.gapS),
+      Expanded(
+        child: Text(
+          target.swatch.id == original.swatch.id
+              ? '${target.swatch.manualCode} (origine)'
+              : target.paint?.labelWithName ?? target.swatch.manualCode,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+      if (target.status == SwatchStatus.missing) paintStatusTag(target),
+      PopupMenuButton<VoidCallback>(
+        tooltip: 'Actions sur ${target.swatch.manualCode}',
+        onSelected: (action) => action(),
+        itemBuilder: (_) => [
+          PopupMenuItem(
+            value: () => _replace(
+              original,
+              scheme,
+              palette,
+              parts,
+              target: target.swatch.id,
+            ),
+            child: const Text('Changer la couleur'),
+          ),
+          if (target.swatch is VariantSwatch)
+            PopupMenuItem(
+              value: () => _changePot(target),
+              child: const Text('Changer de pot'),
+            ),
+          PopupMenuItem(
+            value: () => _remove(original, target),
+            child: const Text('Retirer'),
+          ),
+        ],
+      ),
+    ],
+  );
 
   /// « → 5a XF-1 · Tamiya XF-1 Flat Black ».
   Widget _colour(SwatchReview review) => Row(
@@ -373,12 +525,14 @@ class _MatchingScreenState extends ConsumerState<MatchingScreen> {
 
   Widget _detail(
     SwatchReview original,
-    SwatchReview target,
+    List<SwatchReview> targets,
+    bool sharing,
     ResolvedScheme scheme,
     List<SwatchReview> palette,
     int parts,
     List<_Spot> spots,
   ) {
+    final split = targets.length > 1;
     final replaced = scheme.colours.isReplaced(original.swatch.id);
     final pages = {
       for (final p
@@ -405,7 +559,11 @@ class _MatchingScreenState extends ConsumerState<MatchingScreen> {
             const SizedBox(height: NuancierMetrics.gapXs),
             Text(
               '${plural(parts, 'pièce')} · '
-              '${replaced ? 'remplacée' : 'inchangée'}',
+              '${split
+                  ? 'devient ${targets.length} couleurs'
+                  : replaced
+                  ? 'remplacée'
+                  : 'inchangée'}',
               style: const TextStyle(color: AppColors.textSecondary),
             ),
             const SizedBox(height: NuancierMetrics.gapM),
@@ -452,26 +610,44 @@ class _MatchingScreenState extends ConsumerState<MatchingScreen> {
                 ],
               ),
             const SizedBox(height: NuancierMetrics.gapM),
-            if (replaced)
-              Wrap(
-                spacing: NuancierMetrics.gapL,
-                children: [
+            if (split)
+              for (final t in targets)
+                _targetRow(original, t, scheme, palette, parts),
+            Wrap(
+              spacing: NuancierMetrics.gapS,
+              children: [
+                if (replaced)
                   UnderlineButton(
                     label: 'Revenir à l’original',
                     onPressed: () => _keep(original),
                   ),
-                  if (target.swatch is VariantSwatch)
-                    UnderlineButton(
-                      label: 'Changer de pot',
-                      onPressed: () => _changePot(target),
-                    ),
-                ],
-              ),
-            const SizedBox(height: NuancierMetrics.gapS),
-            SwatchButton(
-              label: replaced ? 'Changer la couleur' : 'Remplacer la couleur',
-              onPressed: () => _replace(original, palette, parts),
+                if (!split && targets.single.swatch is VariantSwatch)
+                  UnderlineButton(
+                    label: 'Changer de pot',
+                    onPressed: () => _changePot(targets.single),
+                  ),
+                // One main action on the screen: sharing out comes first.
+                if (!split && sharing)
+                  UnderlineButton(
+                    label: replaced
+                        ? 'Changer la couleur'
+                        : 'Remplacer la couleur',
+                    onPressed: () => _replace(original, scheme, palette, parts),
+                  ),
+                UnderlineButton(
+                  label: '+ Ajouter une couleur',
+                  onPressed: () =>
+                      _replace(original, scheme, palette, parts, adding: true),
+                ),
+              ],
             ),
+            if (!split && !sharing) ...[
+              const SizedBox(height: NuancierMetrics.gapS),
+              SwatchButton(
+                label: replaced ? 'Changer la couleur' : 'Remplacer la couleur',
+                onPressed: () => _replace(original, scheme, palette, parts),
+              ),
+            ],
           ],
         ),
       ),

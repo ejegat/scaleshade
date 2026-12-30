@@ -19,6 +19,11 @@ import 'package:scaleshade/features/steps/marking_steps.dart';
 import 'package:scaleshade/features/steps/step_repository.dart';
 import 'package:scaleshade/features/variants/variant_repository.dart';
 import 'package:scaleshade/features/variants/variants_screen.dart';
+import 'package:scaleshade/core/widgets/nuancier_buttons.dart';
+import 'package:scaleshade/features/manual/annotations.dart';
+import 'package:scaleshade/features/manual/manual_repository.dart';
+import 'package:scaleshade/features/manual/notes.dart';
+import 'package:scaleshade/features/workbench/step_screen.dart';
 import 'package:scaleshade/features/workbench/workbench_screen.dart';
 
 /// From « Schémas » to the workbench: a variant made, a colour replaced, a
@@ -173,7 +178,7 @@ void main() {
     // Step by step: the bare part takes a colour of the palette.
     await tapText(tester, 'Retoucher étape par étape');
     expect(find.text('Pièce'), findsNothing);
-    expect(find.text('Notes'), findsNothing);
+    expect(find.text('Étape'), findsNothing);
     expect(find.text('Toute l’étape après montage'), findsNothing);
     await tapText(tester, 'B2');
     await tester.tap(find.bySemanticsLabel('Couleur 2, ZZ-2'));
@@ -227,6 +232,134 @@ void main() {
     await open(tester, PlacementScreen(kitId: kitId));
     expect(find.textContaining('Vous modifiez l’original'), findsOne);
     expect(find.text('ZZ-1'), findsWidgets);
+  });
+
+  testWidgets('one colour becomes two: shared out in one touch per part', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final placed = await db.select(db.placements).get();
+      await PlacementRepository(db).addPlacement(
+        kitId: kitId,
+        stepId: placed.first.stepId,
+        pageId: placed.first.pageId,
+        partReference: 'B3',
+        swatchId: white,
+        x: 0.4,
+        y: 0.5,
+      );
+    });
+    await open(tester, VariantsScreen(kitId: kitId));
+    await tapText(tester, 'Nouvelle variante');
+    await tester.enterText(find.byType(TextField), 'Désert');
+    await tester.pump();
+    await tapText(tester, 'Créer');
+    await tapText(tester, 'Remplacer la couleur');
+    await tapText(tester, 'Code ou mélange');
+    await tester.enterText(find.byType(TextField), 'rouge');
+    await tester.pump();
+    await tapText(tester, 'Choisir cette couleur');
+    await tapText(tester, '+ Ajouter une couleur');
+    await tapText(tester, 'Code ou mélange');
+    await tester.enterText(find.byType(TextField), 'bleu');
+    await tester.pump();
+    await tapText(tester, 'Choisir cette couleur');
+    expect(find.text('2 à répartir'), findsOne);
+    expect(find.byType(SwatchButton), findsOne);
+
+    // The first part comes by itself; one touch, and the next one.
+    await tapText(tester, 'Répartir (2)');
+    expect(find.text('Pièce B1'), findsOne);
+    expect(find.text('2 à répartir'), findsOne);
+    await tester.tap(find.text('ROUGE').first);
+    await settle(tester);
+    expect(find.text('Pièce B3'), findsOne);
+    expect(find.text('1 à répartir'), findsOne);
+    // Undone: back on it.
+    await tester.tap(find.text('Annuler'));
+    await settle(tester);
+    expect(find.text('Pièce B1'), findsOne);
+    await tester.tap(find.text('ROUGE').first);
+    await settle(tester);
+
+    // The notes keep the part in view; B3 takes both colours.
+    await tapText(tester, 'Notes');
+    expect(find.byType(NotesToolbar), findsOne);
+    expect(find.text('Pièce B3'), findsOne);
+    await tapText(tester, 'Plusieurs couleurs');
+    await tapText(tester, 'ROUGE');
+    await tapText(tester, 'BLEU');
+    await tapText(tester, 'Valider ces couleurs');
+    expect(find.text('Tout est réparti.'), findsOne);
+    expect(find.textContaining('à répartir'), findsNothing);
+    await tapText(tester, 'Terminer');
+    expect(find.text('répartie'), findsOne);
+
+    // One colour taken away: its parts say so.
+    await tester.pump(const Duration(seconds: 7));
+    await tester.tap(find.byTooltip('Actions sur BLEU'));
+    await settle(tester);
+    await tester.tap(find.text('Retirer'));
+    await settle(tester);
+    expect(find.text('ROUGE'), findsOne);
+    expect((await read(tester)).retouched, 0);
+  });
+
+  testWidgets('a variant writes on its own notes', (tester) async {
+    late int v;
+    final old = encodeStrokes(const [
+      Stroke(
+        tool: StrokeTool.pen,
+        color: 0xFF000000,
+        width: 0.003,
+        points: [Offset(0.1, 0.1), Offset(0.2, 0.2)],
+      ),
+    ]);
+    await tester.runAsync(() async {
+      v = await variants.create(kitId, 'Désert');
+      final page = await db.select(db.manualPages).getSingle();
+      await ManualRepository(db).saveAnnotations(page.id, old);
+    });
+    await open(tester, PlacementScreen(kitId: kitId, variantId: v));
+    await tapText(tester, 'Notes');
+    final layers = tester.widgetList<NotesLayer>(find.byType(NotesLayer));
+    expect(layers.map((l) => l.input == null), [true, false]);
+    layers.last.input!.onChanged([
+      const Stroke(
+        tool: StrokeTool.pen,
+        color: 0xFFD32F2F,
+        width: 0.003,
+        points: [Offset(0.5, 0.5), Offset(0.6, 0.6)],
+      ),
+    ]);
+    await settle(tester);
+    await tester.runAsync(() async {
+      expect(await db.select(db.variantNotes).get(), hasLength(1));
+      expect((await db.select(db.manualPages).getSingle()).annotations, old);
+      await variants.choose(kitId, v);
+    });
+
+    // At the workbench both show, and the pen has the choice.
+    final stepId = (await tester.runAsync(
+      () => db.select(db.buildSteps).getSingle(),
+    ))!.id;
+    await open(tester, StepScreen(kitId: kitId, stepId: stepId));
+    expect(find.byType(NotesLayer), findsNWidgets(2));
+    await tester.tap(find.text('Notes'));
+    await settle(tester);
+    expect(find.text('Variante'), findsOne);
+    await tester.tap(find.text('Original'));
+    await settle(tester);
+    tester
+        .widgetList<NotesLayer>(find.byType(NotesLayer))
+        .last
+        .input!
+        .onChanged(const []);
+    await settle(tester);
+    await tester.runAsync(() async {
+      expect(await db.select(db.variantNotes).get(), hasLength(1));
+      expect((await db.select(db.manualPages).getSingle()).annotations, isNull);
+    });
   });
 
   testWidgets('a fifth variant is refused', (tester) async {

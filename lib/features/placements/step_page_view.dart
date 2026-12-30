@@ -50,6 +50,8 @@ class StepPageView extends StatelessWidget {
     this.onTapDecal,
     this.highlightedDecalId,
     this.strokes = const [],
+    this.backStrokes = const [],
+    this.backFaded = false,
     this.notes,
     this.highlightedId,
     this.highlightedMarkId,
@@ -107,6 +109,12 @@ class StepPageView extends StatelessWidget {
   /// Eric's notes on the page; empty to hide them.
   final List<Stroke> strokes;
 
+  /// The other layer of notes, under [strokes] and never written here: the
+  /// original's in a variant, or the reverse (brick 9b). [backFaded] keeps
+  /// it in the background.
+  final List<Stroke> backStrokes;
+  final bool backFaded;
+
   /// Tool of the notes being written; null when the stylus places parts.
   final NotesInput? notes;
 
@@ -116,6 +124,19 @@ class StepPageView extends StatelessWidget {
   /// Colour mark or step reference being moved (« Déplacer »).
   final int? highlightedMarkId;
   final int? highlightedLinkId;
+
+  /// Each mark once, with its colours: several in a variant until it is
+  /// shared out.
+  Map<ColourMark, List<int>> get _marksById {
+    final first = <int, ColourMark>{};
+    final byMark = <ColourMark, List<int>>{};
+    for (final m in marks) {
+      byMark
+          .putIfAbsent(first.putIfAbsent(m.id, () => m), () => [])
+          .add(m.swatchId);
+    }
+    return byMark;
+  }
 
   /// A page with an unknown size is shown as A4 portrait.
   double get _pageRatio {
@@ -167,12 +188,13 @@ class StepPageView extends StatelessWidget {
   Widget _page(Size size) {
     final writing = notes != null;
     final overlays = [
-      for (final mark in marks)
+      for (final MapEntry(key: mark, value: ids) in _marksById.entries)
         _MarkBox.positioned(
           mark: mark,
           size: size,
+          badges: ids.length,
           child: _MarkBox(
-            look: looks[mark.swatchId],
+            looks: [for (final id in ids) ?looks[id]],
             highlighted: mark.id == highlightedMarkId,
             onTap: onTapMark == null ? null : () => onTapMark!(mark),
           ),
@@ -246,6 +268,13 @@ class StepPageView extends StatelessWidget {
               child: Center(child: Icon(Icons.broken_image_outlined)),
             ),
           ),
+          if (backStrokes.isNotEmpty)
+            Positioned.fill(
+              child: Opacity(
+                opacity: backFaded ? 0.4 : 1,
+                child: NotesLayer(strokes: backStrokes),
+              ),
+            ),
           if (strokes.isNotEmpty || writing)
             Positioned.fill(
               child: NotesLayer(strokes: strokes, input: notes),
@@ -478,11 +507,14 @@ class _PlacedMark extends StatelessWidget {
     final centre = anchor + Offset(leftward ? -reach : reach, -reach);
     final (labelFill, labelText, labelBorder) = allPainted
         ? (AppColors.inStock, AppColors.inStockText, AppColors.inStockText)
+        : placed.toShare || placed.toCheck
+        ? (AppColors.toCheck, AppColors.toCheckText, AppColors.toCheckText)
         : (AppColors.surface, AppColors.text, AppColors.border);
     final label = Semantics(
       button: true,
       label:
           'Pièce ${placed.partLabel}${allPainted ? ', peinte' : ''}'
+          '${placed.toShare ? ', à répartir' : ''}'
           '${compact && placed.retouched ? ', retouchée' : ''}',
       child: GestureDetector(
         onTap: onTapLabel,
@@ -501,7 +533,11 @@ class _PlacedMark extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                allPainted ? '${placed.partLabel} ✓' : placed.partLabel,
+                allPainted
+                    ? '${placed.partLabel} ✓'
+                    : placed.toShare
+                    ? '${placed.partLabel} ?'
+                    : placed.partLabel,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -753,7 +789,7 @@ class _ColourDot extends StatelessWidget {
 /// sits small at the top right corner.
 class _MarkBox extends StatelessWidget {
   const _MarkBox({
-    required this.look,
+    required this.looks,
     required this.onTap,
     this.highlighted = false,
   });
@@ -766,17 +802,21 @@ class _MarkBox extends StatelessWidget {
     required ColourMark mark,
     required Size size,
     required _MarkBox child,
+    int badges = 1,
   }) {
+    // The number of each colour sits on the corner, side by side.
+    final extra = (badges - 1) * badge;
     return Positioned(
       left: mark.left * size.width - margin,
       top: mark.top * size.height - margin - badge / 2,
-      width: mark.width * size.width + 2 * margin + badge / 2,
+      width: mark.width * size.width + 2 * margin + badge / 2 + extra,
       height: mark.height * size.height + 2 * margin + badge / 2,
       child: child,
     );
   }
 
-  final SwatchLook? look;
+  /// One colour, or all those it can take until it is shared out.
+  final List<SwatchLook> looks;
   final VoidCallback? onTap;
 
   /// Being moved: outlined in orange, as a placed part.
@@ -784,16 +824,22 @@ class _MarkBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final paint = look?.color == null ? null : Color(look!.color!);
+    final several = looks.length > 1;
+    final only = several ? null : looks.firstOrNull?.color;
+    final paint = only == null ? null : Color(only);
     // A white or very light paint would vanish in its white halo.
     final colour = highlighted
         ? AppColors.accent
+        : several
+        ? AppColors.toCheckText
         : paint == null || paint.computeLuminance() > 0.8
         ? AppColors.textSecondary
         : paint;
     return Semantics(
       button: onTap != null,
-      label: 'Repère de la couleur ${look?.number ?? ''}',
+      label:
+          'Repère de la couleur '
+          '${[for (final l in looks) l.number].join(' ou ')}',
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.translucent,
@@ -803,15 +849,16 @@ class _MarkBox extends StatelessWidget {
             Positioned(
               left: margin,
               top: margin + badge / 2,
-              right: margin + badge / 2,
+              right:
+                  margin + badge / 2 + (several ? looks.length - 1 : 0) * badge,
               bottom: margin,
               child: IgnorePointer(
                 child: CustomPaint(painter: _OutlinePainter(colour)),
               ),
             ),
-            if (look case final look?)
+            for (final (i, look) in looks.reversed.indexed)
               Positioned(
-                right: 0,
+                right: i * badge,
                 top: 0,
                 child: Opacity(
                   opacity: 0.85,

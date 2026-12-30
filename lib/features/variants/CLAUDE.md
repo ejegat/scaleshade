@@ -1,9 +1,9 @@
-# variants/ — variantes de schéma (brique 9a)
+# variants/ — variantes de schéma (brique 9 ; 9c à faire)
 
 Spec : `docs/specs_variantes.md` (état et écarts : §10) ; choix : `docs/decisions.md`, « Variantes de schéma ».
 
-- Une variante n'enregistre que des écarts. Ordre de résolution d'une pose : retouche → correspondance → original.
-- `variant_data.dart` (pur) : `VariantData`, `SchemeColours` (`targetOf`, `isReplaced`, `retouchColours`, `partsOf`,
+- Une variante n'enregistre que des écarts. Ordre de résolution d'une pose : écart de pose → correspondance → original.
+- `variant_data.dart` (pur) : `VariantData`, `SchemeColours` (`targetsOf`, `isSplit`, `isToShare`, `isToCheck`, `isReplaced`, `retouchColours`, `partsOf`,
   `marksOf`, `decalsOf`, `swatches`…). On passe par `palette/scheme.dart`, jamais par ces tables dans un écran.
 - **Ids négatifs** : une couleur propre à la variante est un `VariantSwatch` (sous-classe de `PaletteSwatch`) d'id
   −`VariantColours.id` ; une couleur de retouche se présente comme un `PlacementColour` d'id
@@ -16,6 +16,15 @@ Spec : `docs/specs_variantes.md` (état et écarts : §10) ; choix : `docs/decis
 - Écrans : `variants_screen.dart` (Schémas), `matching_screen.dart` (Correspondance), `target_dialog.dart`
   (`showTargetDialog` → `ColourTarget` ou `SwatchTarget`), `retouch_tool.dart` (`RetouchTool`, outil Peinture de
   l'écran de pose), `kit_schemes_section.dart`.
-- Pas encore là : un vers plusieurs, passage guidé, notes par variante (9b) ; dupliquer, comparaison (9c).
-  `VariantMarkTargets` est lue mais jamais écrite.
+- Un vers plusieurs (9b) : plusieurs lignes `VariantSwatchTargets` par pastille (l'original peut en être une). Sans
+  écart, la pose montre toutes les cibles **sous le même id** de `PlacementColour` (`PlacedPart.unsettled`,
+  `PlacedSwatch.toShare`). Répartie = `VariantPlacements.origin` `split`, retouchée = `edit`. Dépôt : `addTarget`,
+  `changeTarget`, `removeTarget`, `share`, `shareMark`, `keepOwn` ; `_followMatching` réaligne les `split` après tout
+  changement de correspondance (`VariantSnapshot.reshared` = remises à répartir), jamais les `edit`.
+- `isToCheck` : couleurs de l'original ≠ `originalColours`, ou lignes ≠ `colourCount`. `marksOf(marks, placed)` rend une
+  entrée par couleur (même id) ; `isLooseMark` = aucune pièce de l'étape n'a sa couleur.
+- `sharing.dart` : `sharingProvider((kitId, variantId))` → `Sharing` (`toShare`, `toCheck`, `countOf`), la file du passage
+  guidé. `RetouchTool` (`guided`) la parcourt : `next()`, `action`, `tapPart`, `tapMark`, `penColours`.
+- Notes par variante : table `VariantNotes`, voir `manual/CLAUDE.md`. Reste la 9c : dupliquer (notes comprises),
+  comparaison.
 - Tests : `test/variants_test.dart`, `test/variant_screens_test.dart`.

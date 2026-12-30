@@ -5,6 +5,8 @@ Règles (sous-ensembles, sans peinture, prête, atteignable, bloquée) : `docs/d
 - Schéma actif (brique 9a) : poses, marques et décalques viennent des providers `resolved…` de `palette/scheme.dart`,
   jamais de ceux de `placements/` ; des ids de couleurs négatifs sont ceux d'une variante. Le dialogue « abîmé » garde les
   ids de l'original et montre les couleurs de la variante.
+- Pièce à répartir (9b) : une ligne par couleur possible, même id, mention « à répartir » (`PlacedSwatch.toShare`). Deux
+  couches de notes ; « Original | Variante » dans la barre si une variante est active.
 - `kit_progress.dart` (`KitProgress`, tout calculé, rien de stocké ; testé dans `test/planning_test.dart`) :
   - données : `kitProgressProvider` (`workbench_providers.dart`) passe étapes, poses (`PlacedSwatch`, une entrée par
     couleur), pièces posées sans couleur, marques, renvois et `toBuy` (`SwatchReview.toBuy` du schéma actif) ;

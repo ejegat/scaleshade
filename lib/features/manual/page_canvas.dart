@@ -15,11 +15,15 @@ class PageCanvas extends StatelessWidget {
     required this.page,
     required this.store,
     required this.strokes,
+    this.variantStrokes = const [],
   });
 
   final ManualPage page;
   final PhotoStore store;
   final List<Stroke> strokes;
+
+  /// Notes of the active variant, over the original's (brick 9b).
+  final List<Stroke> variantStrokes;
 
   /// A page with an unknown size is shown as A4 portrait.
   double get _aspectRatio {
@@ -57,6 +61,8 @@ class PageCanvas extends StatelessWidget {
                     ),
                   ),
                   if (strokes.isNotEmpty) NotesLayer(strokes: strokes),
+                  if (variantStrokes.isNotEmpty)
+                    NotesLayer(strokes: variantStrokes),
                 ],
               ),
             ),

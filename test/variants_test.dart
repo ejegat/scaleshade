@@ -6,6 +6,7 @@ import 'package:scaleshade/core/database/app_database.dart';
 import 'package:scaleshade/features/catalog/catalog_repository.dart';
 import 'package:scaleshade/features/catalog/match_repository.dart';
 import 'package:scaleshade/features/kits/kit_repository.dart';
+import 'package:scaleshade/features/manual/manual_repository.dart';
 import 'package:scaleshade/features/needs/kit_needs.dart';
 import 'package:scaleshade/features/palette/palette_repository.dart';
 import 'package:scaleshade/features/palette/palette_review.dart';
@@ -17,6 +18,7 @@ import 'package:scaleshade/features/steps/marking_steps.dart';
 import 'package:scaleshade/features/steps/step_repository.dart';
 import 'package:scaleshade/features/stock/decal_sheets.dart';
 import 'package:scaleshade/features/stock/stock_repository.dart';
+import 'package:scaleshade/features/variants/sharing.dart';
 import 'package:scaleshade/features/variants/variant_data.dart';
 import 'package:scaleshade/features/variants/variant_repository.dart';
 
@@ -405,6 +407,260 @@ void main() {
     await DecalSheetRepository(db).assign(other, null);
     final sheets = await db.select(db.decalSheets).get();
     expect(sheets.firstWhere((s) => s.id == other).variantId, isNull);
+  });
+
+  group('one colour becomes several', () {
+    late int v, b1, b2, b3;
+    late int first, second;
+
+    Future<Sharing> sharing() async => sharingOf(
+      (await scheme(v)).colours,
+      placed: await placements.watchPlacedParts(kitId).first,
+      marks: await placements.watchColourMarks(kitId).first,
+      stepNumbers: {
+        for (final step in await db.select(db.buildSteps).get())
+          step.id: step.number,
+      },
+    );
+    Future<List<String>> left() async => [
+      for (final i in (await sharing()).toShare)
+        i is SharedPart ? i.placed.partLabel : 'mark',
+    ];
+
+    setUp(() async {
+      b1 = await place('B1', [white]);
+      b2 = await place('B2', [white, grey]);
+      b3 = await place('B3', [grey]);
+      v = await variants.create(kitId, 'Nuit');
+      await variants.replaceColour(v, white, asked(5));
+      await variants.addTarget(v, white, asked: asked(6));
+      [first, second] = (await scheme(v)).colours.targetsOf(white);
+    });
+
+    test('its parts are to share out, every colour needed meanwhile', () async {
+      expect(await left(), ['B1', 'B2']);
+      expect((await sharing()).countOf(white), 2);
+      // Only the colours it may take say so, not its grey.
+      final onB2 = (await scheme(v)).colours
+          .partsOf(await placements.watchPlacedParts(kitId).first)
+          .firstWhere((p) => p.partLabel == 'B2');
+      expect([for (final c in onB2.swatches) c.toShare], [true, true, false]);
+      expect(await parts(v), {'B1': '1a 1b', 'B2': '1a 1b 2', 'B3': '2'});
+      final s = await scheme(v);
+      expect([for (final r in s.reviews) r.swatch.label], ['1a', '1b', '2']);
+      expect(
+        s.summary.toBuy.map((e) => e.paint.id),
+        containsAll([catalog[5].paint.id, catalog[6].paint.id]),
+      );
+      // Placed later in the original: to share out too.
+      await place('B4', [white]);
+      expect(await left(), ['B1', 'B2', 'B4']);
+    });
+
+    test('shared out, one colour or both, ticks and timing kept', () async {
+      final ids = await db.select(db.placementColours).get();
+      final whiteOnB2 = ids.firstWhere(
+        (c) => c.placementId == b2 && c.swatchId == white,
+      );
+      await placements.setPainted([whiteOnB2.id], true);
+      await variants.share(v, b1, {second});
+      final before = await variants.share(v, b2, {first, second});
+      expect(await parts(v), {'B1': '1b', 'B2': '1a✓ 1b✓ 2', 'B3': '2'});
+      expect(await left(), isEmpty);
+      await variants.restore(before);
+      expect(await left(), ['B2']);
+      expect(await parts(), {'B1': '1', 'B2': '1✓ 2', 'B3': '2'});
+    });
+
+    test('the other colours of a part follow the matching', () async {
+      await variants.share(v, b2, {first});
+      final before = await variants.replaceColour(v, grey, asked(7));
+      expect(before.reshared, 0);
+      expect((await parts(v))['B2'], '1a 2a');
+      // A second colour that becomes several: to share out again.
+      final again = await variants.addTarget(v, grey, targetSwatchId: grey);
+      expect(again.reshared, 1);
+      expect(await left(), ['B1', 'B2', 'B3']);
+      await variants.restore(again);
+      expect((await parts(v))['B2'], '1a 2a');
+      expect(await left(), ['B1']);
+    });
+
+    test('one taken away: its parts come back, undone at once', () async {
+      await variants.addTarget(v, white, targetSwatchId: white);
+      await variants.share(v, b1, {second});
+      await variants.share(v, b2, {first});
+      final before = await variants.removeTarget(v, white, second);
+      expect(before.reshared, 1);
+      expect(await left(), ['B1']);
+      expect((await parts(v))['B2'], '1a 2');
+      await variants.restore(before);
+      expect((await parts(v))['B1'], '1b');
+      expect(await left(), isEmpty);
+    });
+
+    test('a single one left applies to all; touch-ups stay', () async {
+      await variants.share(v, b1, {second});
+      await variants.retouch(v, b2, [second]);
+      await variants.removeTarget(v, white, second);
+      expect(await parts(v), {'B1': '1a', 'B2': '1b', 'B3': '2'});
+      final data = (await variants.variantsOf(kitId)).single;
+      expect(data.placements.single.placementId, b2);
+    });
+
+    test('one changed: the parts that took it follow', () async {
+      await variants.share(v, b1, {second});
+      await variants.changeTarget(v, white, second, targetSwatchId: grey);
+      expect((await parts(v))['B1'], '2');
+      await variants.changeTarget(v, white, grey, asked: asked(8));
+      expect((await parts(v))['B1'], '1b');
+      final own = (await scheme(v)).colours.targetsOf(white).last;
+      expect(
+        (await scheme(v)).all[own]!.manualPaint!.paint.id,
+        catalog[8].paint.id,
+      );
+    });
+
+    test('the original changed since: to check, kept or put back', () async {
+      await variants.share(v, b1, {first});
+      await variants.retouch(v, b3, [first]);
+      expect((await sharing()).toCheck, isEmpty);
+      await placements.addColour(b3, white);
+      Future<List<String>> check() async => [
+        for (final i in (await sharing()).toCheck)
+          (i as SharedPart).placed.partLabel,
+      ];
+      expect(await check(), ['B3']);
+      // A change of the matching does not hide it.
+      await variants.replaceColour(v, grey, asked(9));
+      expect(await check(), ['B3']);
+      await variants.keepOwn(v, b3);
+      expect(await check(), isEmpty);
+      expect((await parts(v))['B3'], '1a');
+    });
+
+    test('marks: with their parts, or shared out alone', () async {
+      final step2 = await db
+          .into(db.buildSteps)
+          .insert(BuildStepsCompanion.insert(kitId: kitId, number: 2));
+      Future<int> mark(int step) => placements.addColourMark(
+        stepId: step,
+        pageId: pageId,
+        swatchId: white,
+        left: 0.1,
+        top: 0.1,
+        width: 0.02,
+        height: 0.02,
+      );
+      final near = await mark(stepId);
+      final loose = await mark(step2);
+      Future<Map<int, List<int>>> marks() async {
+        final shown = (await scheme(v)).colours.marksOf(
+          await placements.watchColourMarks(kitId).first,
+          await placements.watchPlacedParts(kitId).first,
+        );
+        return {
+          for (final id in {for (final m in shown) m.id})
+            id: [
+              for (final m in shown)
+                if (m.id == id) m.swatchId,
+            ],
+        };
+      }
+
+      expect(await left(), ['B1', 'B2', 'mark']);
+      expect(await marks(), {
+        near: [first, second],
+        loose: [first, second],
+      });
+      await variants.share(v, b1, {second});
+      await variants.share(v, b2, {second});
+      await variants.shareMark(v, loose, first);
+      expect(await left(), isEmpty);
+      expect(await marks(), {
+        near: [second],
+        loose: [first],
+      });
+      await variants.addTarget(v, white, targetSwatchId: white);
+      final before = await variants.removeTarget(v, white, first);
+      expect(before.reshared, 1);
+      expect(await left(), ['mark']);
+    });
+
+    test('painted before it is shared out: painted after', () async {
+      await variants.choose(kitId, v);
+      final shown = await coloursOf('B1', v);
+      expect(shown.map((c) => c.id).toSet(), hasLength(1));
+      expect(shown.every((c) => c.toShare), isTrue);
+      await placements.setPainted([shown.first.id], true);
+      expect((await parts(v))['B1'], '1a✓ 1b✓');
+      await variants.share(v, b1, {first});
+      expect((await parts(v))['B1'], '1a✓');
+      await variants.keepColour(v, white);
+      expect(await parts(v), {'B1': '1✓', 'B2': '1 2', 'B3': '2'});
+    });
+  });
+
+  test('notes: one layer per variant, gone and back with it', () async {
+    final manual = ManualRepository(db);
+    final v = await variants.create(kitId, 'Nuit');
+    final other = await variants.create(kitId, 'Jour');
+    await manual.saveAnnotations(pageId, 'original');
+    await manual.saveAnnotations(pageId, 'nuit', variantId: v);
+    await manual.saveAnnotations(pageId, 'jour', variantId: other);
+    await manual.saveAnnotations(pageId, 'nuit 2', variantId: v);
+    expect(await manual.watchVariantNotes(v).first, {pageId: 'nuit 2'});
+
+    final page = await db.select(db.manualPages).getSingle();
+    expect(page.annotations, 'original');
+    final copy = await manual.duplicatePage(page, imagePath: 'copy.jpg');
+    expect((await manual.watchVariantNotes(v).first)[copy], 'nuit 2');
+
+    final removed = await variants.delete(v);
+    expect(await manual.watchVariantNotes(v).first, isEmpty);
+    expect(await manual.watchVariantNotes(other).first, hasLength(2));
+    await variants.restore(removed);
+    expect(await manual.watchVariantNotes(v).first, hasLength(2));
+
+    // A change undone leaves the notes written since.
+    final before = await variants.replaceColour(v, white, asked(5));
+    await manual.saveAnnotations(pageId, 'nuit 3', variantId: v);
+    await variants.restore(before);
+    expect((await manual.watchVariantNotes(v).first)[pageId], 'nuit 3');
+    // The page cropped again: the notes no longer match.
+    await manual.replaceImage(pageId, path: 'n.jpg', width: 10, height: 10);
+    expect((await manual.watchVariantNotes(v).first).keys, [copy]);
+    await manual.saveAnnotations(copy, null, variantId: v);
+    expect(await manual.watchVariantNotes(v).first, isEmpty);
+  });
+
+  test('36 → 37: a touch-up made before is not to check', () async {
+    final dir = await Directory.systemTemp.createTemp('scaleshade_');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/db.sqlite');
+    final b1 = await place('B1', [white, grey]);
+    final bare = await place('B2', []);
+    final v = await variants.create(kitId, 'Nuit');
+    await variants.retouch(v, b1, [red]);
+    await variants.retouch(v, bare, [white, red]);
+    await undoVersion37(db);
+    await db.customStatement('PRAGMA user_version = 36');
+    await db.customStatement("VACUUM INTO '${file.path}'");
+    await db.close();
+
+    db = AppDatabase(NativeDatabase(file));
+    variants = VariantRepository(db);
+    placements = PlacementRepository(db);
+    final placed = await placements.watchPlacedParts(kitId).first;
+    var colours = (await scheme(v)).colours;
+    expect(await parts(v), {'B1': '3', 'B2': '1 3'});
+    expect(placed.map(colours.isToCheck), [false, false]);
+    await placements.addColour(bare, grey);
+    colours = (await scheme(v)).colours;
+    expect(
+      (await placements.watchPlacedParts(kitId).first).map(colours.isToCheck),
+      [false, true],
+    );
   });
 
   test('35 → 36: the kits keep everything, without variants', () async {

@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../core/database/app_database.dart';
+import 'variant_data.dart' show shownColourId;
 
 /// Ticks (or unticks) colours of placed parts as painted, in the scheme
 /// shown at the workbench: a positive id is a colour of the original, a
@@ -87,15 +88,21 @@ Future<Set<int>> _paintedTogether(
           .getSingle();
   final variantId = kit.activeVariantId;
   if (variantId == null) return const {};
-  final targets = {
-    for (final t in await (db.select(
-      db.variantSwatchTargets,
-    )..where((t) => t.variantId.equals(variantId))).get())
-      t.swatchId: (colour: t.targetColourId, swatch: t.targetSwatchId),
+  final targets = <int, Set<int>>{};
+  for (final t in await (db.select(
+    db.variantSwatchTargets,
+  )..where((t) => t.variantId.equals(variantId))).get()) {
+    targets
+        .putIfAbsent(t.swatchId, () => {})
+        .add(
+          shownColourId(colourId: t.targetColourId, swatchId: t.targetSwatchId),
+        );
+  }
+  Set<int> shown(int swatchId) => targets[swatchId] ?? {swatchId};
+  final wanted = {
+    for (final c in colours)
+      for (final id in shown(c.swatchId)) (c.placementId, id),
   };
-  ({int? colour, int? swatch}) shown(int swatchId) =>
-      targets[swatchId] ?? (colour: null, swatch: swatchId);
-  final wanted = {for (final c in colours) (c.placementId, shown(c.swatchId))};
   final siblings =
       await (db.select(db.placementColours)..where(
             (c) => c.placementId.isIn({for (final c in colours) c.placementId}),
@@ -103,7 +110,8 @@ Future<Set<int>> _paintedTogether(
           .get();
   return {
     for (final c in siblings)
-      if (wanted.contains((c.placementId, shown(c.swatchId)))) c.id,
+      if (shown(c.swatchId).any((id) => wanted.contains((c.placementId, id))))
+        c.id,
   };
 }
 

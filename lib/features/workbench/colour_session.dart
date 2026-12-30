@@ -176,9 +176,11 @@ class _ColourSessionScreenState extends ConsumerState<ColourSessionScreen> {
 
     Widget chip(PlacedSwatch c) => _SessionChip(
       part: c.partLabel,
-      detail: _ticked.contains(c.id) && c.isPainted
-          ? '${session.stepText(c)} · cochée à l’instant'
-          : session.stepText(c),
+      detail: [
+        session.stepText(c),
+        if (c.toShare) 'à répartir',
+        if (_ticked.contains(c.id) && c.isPainted) 'cochée à l’instant',
+      ].join(' · '),
       painted: c.isPainted,
       onTap: session.canTick(c) ? () => _toggle(c, code) : null,
     );

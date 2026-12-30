@@ -23,6 +23,7 @@ class CropScreen extends ConsumerStatefulWidget {
     required this.page,
     required this.store,
     this.hasZones = false,
+    this.hasVariantNotes = false,
   });
 
   final ManualPage page;
@@ -30,6 +31,9 @@ class CropScreen extends ConsumerStatefulWidget {
 
   /// The page has step zones, which cropping clears.
   final bool hasZones;
+
+  /// A scheme variant has notes on the page.
+  final bool hasVariantNotes;
 
   @override
   ConsumerState<CropScreen> createState() => _CropScreenState();
@@ -218,7 +222,8 @@ class _CropScreenState extends ConsumerState<CropScreen> {
         _quad != null ||
         _frame != const Rect.fromLTWH(0, 0, 1, 1);
     final lost = [
-      if (widget.page.annotations != null) 'annotations',
+      if (widget.page.annotations != null || widget.hasVariantNotes)
+        'annotations',
       if (widget.hasZones) 'zones d’étapes',
     ];
     return Scaffold(

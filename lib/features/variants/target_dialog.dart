@@ -39,15 +39,22 @@ class SwatchTarget extends TargetChoice {
 
 /// Asks the colour that replaces [from] (null: one more colour, for a
 /// touch-up); [others] are the palette colours that could do. [subtitle]
-/// recalls what is concerned (« 14 pièces concernées »). Null if cancelled.
+/// recalls what is concerned (« 14 pièces concernées »). [adding]: the
+/// colour comes on top of those [from] already becomes. Null if cancelled.
 Future<TargetChoice?> showTargetDialog(
   BuildContext context, {
   SwatchReview? from,
   List<SwatchReview> others = const [],
   String? subtitle,
+  bool adding = false,
 }) => showDialog<TargetChoice>(
   context: context,
-  builder: (_) => _TargetDialog(from: from, others: others, subtitle: subtitle),
+  builder: (_) => _TargetDialog(
+    from: from,
+    others: others,
+    subtitle: subtitle,
+    adding: adding,
+  ),
 );
 
 enum _Source { stock, equivalents, catalogue, code, swatch }
@@ -57,11 +64,15 @@ class _TargetDialog extends ConsumerStatefulWidget {
     required this.from,
     required this.others,
     required this.subtitle,
+    required this.adding,
   });
 
   final SwatchReview? from;
   final List<SwatchReview> others;
   final String? subtitle;
+
+  /// « + Ajouter une couleur »: one more for [from] (brick 9b).
+  final bool adding;
 
   @override
   ConsumerState<_TargetDialog> createState() => _TargetDialogState();
@@ -123,6 +134,8 @@ class _TargetDialogState extends ConsumerState<_TargetDialog> {
                     child: Text(
                       from == null
                           ? 'Nouvelle couleur'
+                          : widget.adding
+                          ? '${from.swatch.manualCode} devient aussi…'
                           : '${from.swatch.manualCode} devient…',
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
@@ -296,7 +309,9 @@ class _TargetDialogState extends ConsumerState<_TargetDialog> {
                       const SizedBox(width: NuancierMetrics.gapM),
                       Expanded(
                         child: Text(
-                          r.paint?.labelWithName ?? 'sans peinture',
+                          r.swatch.id == widget.from?.swatch.id
+                              ? 'garder la couleur d’origine'
+                              : r.paint?.labelWithName ?? 'sans peinture',
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: AppColors.textSecondary,

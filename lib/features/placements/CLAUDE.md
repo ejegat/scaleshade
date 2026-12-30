@@ -87,8 +87,9 @@ Décalques (brique 10b) :
   `StepPageView.decals` (`DecalLook`) : cadre à l'échelle de la page, losange de taille fixe au coin
   (`linkBadgeOrigin`), « posé ét. 5 » pour un repère relié.
 
-Mode variante (brique 9a ; données : `variants/CLAUDE.md`) :
-- `PlacementScreen(variantId:)` : outils Peinture (`variants/retouch_tool.dart`) et Décal seulement ; « Étape
+Mode variante (brique 9 ; données : `variants/CLAUDE.md`) :
+- `PlacementScreen(variantId:)` : outils Peinture (`variants/retouch_tool.dart`), Décal et Notes (couche de la
+  variante) ; `guided` ouvre sur la première pièce à répartir (`PlacementHost.showStep` change d'étape) ; « Étape
   suivante » / « Terminer » au lieu d'« Étape vérifiée ». Sans `variantId`, toujours l'original, avec un rappel
   (`_ActiveVariantNote`) si une variante est active.
 - `StepView` : `colours`, `variantId`, `layableSheets` ; `StepContents.readOnly` ; crayon et « retouchée »

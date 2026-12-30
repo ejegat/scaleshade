@@ -50,6 +50,7 @@ part 'app_database.g.dart';
     VariantPlacementColours,
     VariantMarkTargets,
     DecalPlacementHidden,
+    VariantNotes,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -113,8 +114,11 @@ class AppDatabase extends _$AppDatabase {
   /// 34. Brick 10d-2: marking notice pages and purchases of aftermarket
   ///     decal sheets.
   /// 35. Ergonomics lot 15: a colour once per decal painted instead.
+  /// 36. Brick 9a: scheme variants.
+  /// 37. Brick 9b: a variant's notes; the original's colours a touch-up was
+  ///     made on.
   @override
-  int get schemaVersion => 36;
+  int get schemaVersion => 37;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -379,6 +383,25 @@ class AppDatabase extends _$AppDatabase {
         if (from >= 32) {
           await m.addColumn(decalSheets, decalSheets.variantId);
           await m.addColumn(decalPlacements, decalPlacements.variantId);
+        }
+      }
+      // Brick 9b: a variant's notes, and what a touch-up was made on.
+      if (from < 37) {
+        await m.createTable(variantNotes);
+        if (from >= 36) {
+          await m.addColumn(
+            variantPlacements,
+            variantPlacements.originalColours,
+          );
+          await m.addColumn(variantPlacements, variantPlacements.colourCount);
+          await customStatement(
+            'UPDATE variant_placements SET '
+            "original_colours = COALESCE((SELECT GROUP_CONCAT(c.swatch_id) "
+            'FROM placement_colours c '
+            "WHERE c.placement_id = variant_placements.placement_id), ''), "
+            'colour_count = (SELECT COUNT(*) FROM variant_placement_colours c '
+            'WHERE c.variant_placement_id = variant_placements.id)',
+          );
         }
       }
     },

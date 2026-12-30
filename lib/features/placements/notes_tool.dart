@@ -13,7 +13,19 @@ import 'step_view.dart';
 import 'placement_tool.dart';
 
 class NotesTool extends PlacementTool {
-  NotesTool(super.host, {required this.palette});
+  NotesTool(
+    super.host, {
+    required this.palette,
+    this.variantId,
+    this.firstColours,
+  });
+
+  /// The variant whose own layer is written (brick 9b); null for the
+  /// original's.
+  final int? variantId;
+
+  /// Pens proposed first: the colours of the part being shared out.
+  final List<int> Function(StepView view)? firstColours;
 
   /// The colours of the manual stay in view while writing.
   final Widget Function(StepView view) palette;
@@ -36,17 +48,37 @@ class NotesTool extends PlacementTool {
   @override
   Future<void> tapPage(StepView view, Offset point) async {}
 
-  List<Stroke> strokesOf(ManualPage page) => _notes.strokesOf(page);
+  /// The layer written; null while the variant's notes load.
+  NoteSheet? _sheetOf(ManualPage page) {
+    final variantId = this.variantId;
+    if (variantId == null) return NoteSheet.original(page);
+    final notes = ref.watch(variantNotesProvider(variantId)).value;
+    return notes == null
+        ? null
+        : NoteSheet.variant(page, variantId, notes[page.id]);
+  }
 
-  NotesInput inputOf(ManualPage page) => NotesInput(
-    tool: _pen,
-    color: _color,
-    onChanged: (strokes) => update(() => _notes.set(page, strokes)),
-  );
+  List<Stroke> strokesOf(ManualPage page) => switch (_sheetOf(page)) {
+    final sheet? => _notes.strokesOf(sheet),
+    null => const [],
+  };
+
+  NotesInput? inputOf(ManualPage page) => switch (_sheetOf(page)) {
+    final sheet? => NotesInput(
+      tool: _pen,
+      color: _color,
+      onChanged: (strokes) => update(() => _notes.set(sheet, strokes)),
+    ),
+    null => null,
+  };
 
   /// The note tools, laid on the page.
-  Widget bar(ManualPage page) {
+  Widget bar(StepView view, ManualPage page) {
+    final sheet = _sheetOf(page);
     return NotesToolbar(
+      firstColors: [
+        for (final c in firstColours?.call(view) ?? const []) Color(c),
+      ],
       tool: _pen,
       color: _color,
       onTool: (tool) => update(() => _pen = tool),
@@ -54,8 +86,8 @@ class NotesTool extends PlacementTool {
         _color = color;
         if (_pen == NoteTool.eraser) _pen = NoteTool.pen;
       }),
-      onUndo: _notes.canUndo(page)
-          ? () => update(() => _notes.undo(page))
+      onUndo: sheet != null && _notes.canUndo(sheet)
+          ? () => update(() => _notes.undo(sheet))
           : null,
     );
   }
@@ -63,6 +95,8 @@ class NotesTool extends PlacementTool {
   @override
   Widget panel(StepView view) {
     if (view.marking) return const SizedBox.shrink();
+    // In a variant, the part being shared out stays there too.
+    if (variantId != null) return palette(view);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

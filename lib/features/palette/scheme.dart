@@ -52,10 +52,23 @@ class ResolvedScheme {
   final Map<int, SwatchReview> all;
 
   /// Every colour of the original, as it is painted in this scheme: for the
-  /// decals painted instead, which keep the original's colours.
+  /// decals painted instead, which keep the original's colours. One that
+  /// becomes several reads « XF-7 ou XF-8 », with no paint.
   late final Map<int, SwatchReview> byOriginal = {
     for (final id in all.keys)
-      if (id > 0) id: ?all[colours.targetOf(id)],
+      if (id > 0)
+        id: ?switch (colours.targetsOf(id)) {
+          [final target] => all[target],
+          final targets => SwatchReview(
+            swatch: all[id]!.swatch.copyWith(
+              manualCode: [for (final t in targets) ?all[t]?.swatch.manualCode]
+                  .join(' ou '),
+            ),
+            manualPaint: null,
+            paint: null,
+            status: SwatchStatus.missing,
+          ),
+        },
   };
 
   /// The variant shown; null for the original.
@@ -97,7 +110,7 @@ ResolvedScheme resolveScheme({
   final original = swatchesOfScheme(swatches, scheme);
   // The colours of the scheme, replaced or not, then what touch-ups add.
   final used = {
-    for (final s in original) colours.targetOf(s.id),
+    for (final s in original) ...colours.targetsOf(s.id),
     ...colours.retouchColours,
   };
   final all = {
@@ -195,7 +208,10 @@ final resolvedMarksProvider = Provider.family<List<ColourMark>?, int>((
 ) {
   final colours = ref.watch(resolvedSchemeProvider(kitId))?.colours;
   final marks = ref.watch(colourMarksProvider(kitId)).value;
-  return marks == null ? null : colours?.marksOf(marks);
+  final placed = ref.watch(placedPartsProvider(kitId)).value;
+  return marks == null || placed == null
+      ? null
+      : colours?.marksOf(marks, placed);
 });
 
 /// The decals laid in the active scheme of a kit (every A/B/C scheme, as

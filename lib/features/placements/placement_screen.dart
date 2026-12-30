@@ -21,6 +21,7 @@ import '../palette/palette_repository.dart';
 import '../palette/palette_review.dart';
 import '../palette/scheme.dart';
 import '../variants/retouch_tool.dart';
+import '../variants/sharing.dart';
 import '../variants/variants_screen.dart';
 import '../reading/colour_table_repository.dart';
 import '../steps/marking_steps.dart';
@@ -53,12 +54,19 @@ import '../variants/variant_data.dart' show SwatchLabel, compareSwatches;
 /// With [variantId] (brick 9), the screen is in variant mode: the parts show
 /// the colours of the variant, "Peinture" touches them up, "Décal" leaves
 /// decals out or lays those of the variant's own sheet, and nothing of the
-/// original is placed, moved or verified.
+/// original is placed, moved or verified. "Notes" writes on the variant's
+/// own layer; [guided] goes from one part to share out to the next (9b).
 class PlacementScreen extends ConsumerStatefulWidget {
-  const PlacementScreen({super.key, required this.kitId, this.variantId});
+  const PlacementScreen({
+    super.key,
+    required this.kitId,
+    this.variantId,
+    this.guided = false,
+  });
 
   final int kitId;
   final int? variantId;
+  final bool guided;
 
   @override
   ConsumerState<PlacementScreen> createState() => _PlacementScreenState();
@@ -71,19 +79,34 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
   /// Page shown for a step over two pages; null for its first page.
   int? _pageId;
   bool _showNotes = true;
+  bool _showVariantNotes = true;
   bool _showOverlays = true;
+
+  /// The steps shown at the last build, in order.
+  List<StepWithZones> _steps = const [];
+
+  /// The guided pass waits for its first part.
+  late bool _toStart = widget.guided;
 
   late final _paint = PaintTool(this);
   late final _part = PartTool(this);
   late final _stepRef = StepRefTool(this);
   late final _decal = DecalTool(this);
-  late final _notes = NotesTool(this, palette: _paint.panel);
+  late final _notes = NotesTool(
+    this,
+    palette: _retouch?.panel ?? _paint.panel,
+    variantId: widget.variantId,
+    firstColours: _retouch?.penColours,
+  );
+
+  /// Reads the original's notes under a variant's own.
+  late final _originalNotes = NotesTool(this, palette: _paint.panel);
   late final _tools = [_paint, _part, _stepRef, _decal, _notes];
 
   /// « Peinture » in a variant; null when the original is entered.
   late final RetouchTool? _retouch = widget.variantId == null
       ? null
-      : RetouchTool(this, _schemeKey);
+      : RetouchTool(this, _schemeKey, guided: widget.guided);
   late PlacementTool _tool = _retouch ?? _paint;
 
   SchemeKey get _schemeKey =>
@@ -110,10 +133,20 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
     _stepIndex = index;
     _pageId = null;
     stopMoving();
-    for (final tool in _tools) {
+    for (final tool in [..._tools, ?_retouch]) {
       tool.clearTyped();
     }
   });
+
+  @override
+  void showStep(int stepId, int pageId) {
+    final index = _steps.indexWhere((s) => s.step.id == stepId);
+    if (index < 0) return;
+    if (_steps.indexWhere((s) => s.step.id == view?.step.step.id) != index) {
+      _goToStep(index);
+    }
+    setState(() => _pageId = pageId);
+  }
 
   /// The tool at work: on a marking page, only "Décal" and "Notes" apply.
   PlacementTool _toolOf(StepView view) =>
@@ -230,7 +263,8 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
     final placed = colours?.partsOf(originalParts) ?? originalParts;
     final originalMarks =
         ref.watch(colourMarksProvider(kitId)).value ?? const [];
-    final marks = colours?.marksOf(originalMarks) ?? originalMarks;
+    final marks =
+        colours?.marksOf(originalMarks, originalParts) ?? originalMarks;
     final links = ref.watch(stepLinksProvider(kitId)).value ?? const [];
     final rows = ref.watch(colourTableRowsProvider(kitId)).value ?? const [];
     final declared = ref.watch(partsProvider(kitId)).value ?? const <Part>[];
@@ -238,6 +272,16 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
     final store = ref.watch(photoStoreProvider).value;
     final review = ref.watch(reviewerProvider);
     if (kit == null) return const Scaffold();
+    _steps = steps;
+    final sharing = variantId == null
+        ? null
+        : ref.watch(sharingProvider(_schemeKey));
+    if (_toStart && sharing != null && steps.isNotEmpty) {
+      _toStart = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _retouch?.next();
+      });
+    }
 
     final schemes = schemesOf(allSwatches, kit.scheme);
     final scheme =
@@ -299,7 +343,13 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
         child: Column(
           children: [
             if (resolved?.variant case final variant?)
-              ScreenHeader(title: 'Variante : ${variant.name} · ${kit.name}')
+              ScreenHeader(
+                title: 'Variante : ${variant.name} · ${kit.name}',
+                badge: switch (sharing?.toShare.length ?? 0) {
+                  0 => null,
+                  final n => '$n à répartir',
+                },
+              )
             else ...[
               KitHeader(kit: kit, current: PrepStep.placements),
               if (ref.watch(resolvedSchemeProvider(kitId))?.variant
@@ -350,7 +400,10 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
                                                   child: Align(
                                                     alignment:
                                                         Alignment.topLeft,
-                                                    child: _notes.bar(page),
+                                                    child: _notes.bar(
+                                                      view,
+                                                      page,
+                                                    ),
                                                   ),
                                                 ),
                                             ],
@@ -408,12 +461,16 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
       ],
       onTapDecal: _toolOf(view) == _decal ? _decal.tapDecal : null,
       highlightedDecalId: _decal.movingId,
-      highlightedMarkId: _paint.movingId,
+      highlightedMarkId: _retouch?.currentMarkId ?? _paint.movingId,
       highlightedLinkId: _stepRef.movingId,
       looks: view.looks,
-      strokes: _showNotes || writing ? _notes.strokesOf(page) : const [],
+      strokes: _showOwnNotes || writing ? _notes.strokesOf(page) : const [],
+      backStrokes: _retouch != null && _showNotes
+          ? _originalNotes.strokesOf(page)
+          : const [],
+      backFaded: true,
       notes: writing ? _notes.inputOf(page) : null,
-      highlightedId: _part.movingId,
+      highlightedId: _retouch?.currentPlacementId ?? _part.movingId,
       onTapPage: _tapPage,
       onTapPlacement: (colour) => _editPart(
         view.parts.firstWhere((p) => p.placement.id == colour.placement.id),
@@ -431,7 +488,10 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
 
   /// A placed part touched: its colours, in the original or the variant.
   void _editPart(PlacedPart placed) =>
-      _retouch == null ? _part.edit(placed) : _retouch.edit(placed);
+      _retouch == null ? _part.edit(placed) : _retouch.tapPart(placed);
+
+  /// The layer the pen writes on.
+  bool get _showOwnNotes => _retouch == null ? _showNotes : _showVariantNotes;
 
   Widget _empty(String text) {
     return Center(
@@ -502,7 +562,8 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
             foreground: AppColors.text,
           ),
         ],
-        if (view.verified) ...[
+        // The check belongs to the original.
+        if (view.verified && widget.variantId == null) ...[
           const SizedBox(width: 4),
           const StatusChip(
             label: '✓ Vérifiée',
@@ -532,10 +593,16 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
         ),
         const SizedBox(width: 8),
         LabeledSwitch(
-          label: 'Mes notes',
+          label: _retouch == null ? 'Mes notes' : 'Notes original',
           value: _showNotes,
           onChanged: (v) => setState(() => _showNotes = v),
         ),
+        if (_retouch != null)
+          LabeledSwitch(
+            label: 'Notes variante',
+            value: _showVariantNotes,
+            onChanged: (v) => setState(() => _showVariantNotes = v),
+          ),
         const SizedBox(width: 8),
         if (_retouch == null)
           IconButton.outlined(
@@ -578,6 +645,23 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
     );
   }
 
+  /// In a variant: what is being shared out, the next one of the guided
+  /// pass, else the next step.
+  Widget _variantAction(
+    StepView view,
+    List<StepWithZones> steps,
+    int stepIndex,
+  ) {
+    if (_retouch!.action(view) case final action?) {
+      return SwatchButton(label: action.label, onPressed: action.onPressed);
+    }
+    final last = _retouch.guided || stepIndex >= steps.length - 1;
+    return SwatchButton(
+      label: last ? 'Terminer' : 'Étape suivante',
+      onPressed: () => last ? Navigator.pop(context) : _goToStep(stepIndex + 1),
+    );
+  }
+
   Widget _panel(StepView? view, List<StepWithZones> steps, int stepIndex) {
     final verifiedCount = steps
         .where((s) => s.zones.isNotEmpty && s.zones.every((z) => z.isVerified))
@@ -604,7 +688,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
                               null => [_paint, _part, _stepRef],
                             },
                           _decal,
-                          if (_retouch == null) _notes,
+                          _notes,
                         ])
                           FilterOption(tool, tool.label),
                       ],
@@ -613,7 +697,10 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
                         _tool = tool;
                         stopMoving();
                         // Notes are written where they can be seen.
-                        if (tool == _notes) _showNotes = true;
+                        if (tool == _notes) {
+                          if (_retouch == null) _showNotes = true;
+                          _showVariantNotes = true;
+                        }
                       }),
                     ),
                   ),
@@ -654,14 +741,7 @@ class _PlacementScreenState extends ConsumerState<PlacementScreen>
           if (view != null && _retouch != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-              child: SwatchButton(
-                label: stepIndex < steps.length - 1
-                    ? 'Étape suivante'
-                    : 'Terminer',
-                onPressed: () => stepIndex < steps.length - 1
-                    ? _goToStep(stepIndex + 1)
-                    : Navigator.pop(context),
-              ),
+              child: _variantAction(view, steps, stepIndex),
             ),
           if (view != null && _retouch == null)
             Container(

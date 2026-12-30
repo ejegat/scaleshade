@@ -27,6 +27,8 @@ class VariantSnapshot {
     this.wasActive = false,
     this.decals = const [],
     this.sheetIds = const {},
+    this.notes = const [],
+    this.reshared = 0,
   });
 
   final VariantData data;
@@ -38,7 +40,21 @@ class VariantSnapshot {
   final bool wasActive;
   final RemovedDecals decals;
   final Set<int> sheetIds;
+  final List<VariantNote> notes;
+
+  /// Parts and marks that the change sent back « à répartir ».
+  final int reshared;
 }
+
+/// What a change did besides what it was asked.
+class _Effects {
+  /// Colours of the original ticked, for a part painted in the variant.
+  final painted = <int>{};
+  int reshared = 0;
+}
+
+/// A colour of a part in a variant, by its shown id.
+typedef _OwnColour = ({bool painted, int? after});
 
 /// Reads and writes the scheme variants of the kits (brick 9): the variants
 /// themselves, their matching (one colour for another, 9a) and their
@@ -195,6 +211,9 @@ class VariantRepository {
     final sheets = await (_db.select(
       _db.decalSheets,
     )..where((s) => s.variantId.equals(variantId))).get();
+    final notes = await (_db.select(
+      _db.variantNotes,
+    )..where((n) => n.variantId.equals(variantId))).get();
     if (wasActive) await choose(kit.id, null);
     await (_db.delete(
       _db.schemeVariants,
@@ -205,6 +224,7 @@ class VariantRepository {
       wasActive: wasActive,
       decals: decals,
       sheetIds: {for (final s in sheets) s.id},
+      notes: notes,
     );
   });
 
@@ -240,7 +260,8 @@ class VariantRepository {
         ..insertAll(_db.decalPlacementHidden, [
           for (final d in data.hiddenDecals)
             DecalPlacementHiddenCompanion.insert(placementId: d, variantId: id),
-        ]);
+        ])
+        ..insertAllOnConflictUpdate(_db.variantNotes, snapshot.notes);
     });
     await (_db.update(_db.placementColours)
           ..where((c) => c.id.isIn(snapshot.paintedOriginals)))
@@ -264,22 +285,14 @@ class VariantRepository {
     int swatchId,
     AskedColour asked, {
     int? potPaintId,
-  }) => _change(variantId, (data) async {
+  }) => _changeMatching(variantId, (data) async {
     final own = data.targets
         .where((t) => t.swatchId == swatchId && t.targetColourId != null)
         .firstOrNull
         ?.targetColourId;
-    if (own != null) {
-      await _writeColour(own, asked, potPaintId);
-      return;
-    }
-    final colourId = await _addColour(
-      data,
-      asked,
-      potPaintId: potPaintId,
-      fromSwatchId: swatchId,
-    );
-    await _setTarget(variantId, swatchId, colourId: colourId);
+    final colourId = own ?? await _addColour(data, asked, from: swatchId);
+    await _writeColour(colourId, asked, potPaintId);
+    await _setTarget(variantId, swatchId, -colourId);
   });
 
   /// The colour [swatchId] becomes another one of the original (« blanc →
@@ -288,17 +301,104 @@ class VariantRepository {
     int variantId,
     int swatchId,
     int targetSwatchId,
-  ) => _change(variantId, (data) async {
+  ) => _changeMatching(variantId, (data) async {
     if (swatchId == targetSwatchId) {
       await _clearTargets(variantId, swatchId);
     } else {
-      await _setTarget(variantId, swatchId, targetSwatchId: targetSwatchId);
+      await _setTarget(variantId, swatchId, targetSwatchId);
     }
   });
 
   /// « Revenir à l'original »: the colour is unchanged in the variant.
   Future<VariantSnapshot> keepColour(int variantId, int swatchId) =>
-      _change(variantId, (_) => _clearTargets(variantId, swatchId));
+      _changeMatching(variantId, (_) => _clearTargets(variantId, swatchId));
+
+  /// « + Ajouter une couleur »: [swatchId] also becomes [asked], or the
+  /// colour [targetSwatchId] of the original (itself: « garder le blanc »
+  /// for some parts). Its parts are then to be shared out. An unchanged
+  /// colour keeps itself as its first target.
+  Future<VariantSnapshot> addTarget(
+    int variantId,
+    int swatchId, {
+    AskedColour? asked,
+    int? targetSwatchId,
+  }) => _changeMatching(variantId, (data) async {
+    final read = SchemeColours(swatches: const [], data: data);
+    if (!read.isReplaced(swatchId)) {
+      await _insertTarget(variantId, swatchId, swatchId, 0);
+    }
+    final id = asked == null
+        ? targetSwatchId!
+        : -await _addColour(data, asked, from: swatchId);
+    if (read.targetsOf(swatchId).contains(id)) return;
+    final last = data.targets.fold(
+      0,
+      (m, t) => t.sortOrder > m ? t.sortOrder : m,
+    );
+    await _insertTarget(variantId, swatchId, id, last + 1);
+  });
+
+  /// One of the colours [swatchId] becomes, [target] (shown id), is now
+  /// [asked] or the original's [targetSwatchId]: the parts that took it
+  /// follow.
+  Future<VariantSnapshot> changeTarget(
+    int variantId,
+    int swatchId,
+    int target, {
+    AskedColour? asked,
+    int? targetSwatchId,
+  }) {
+    var id = target;
+    return _changeMatching(variantId, (data) async {
+      if (asked != null && target < 0) {
+        return _writeColour(-target, asked, null);
+      }
+      id = asked == null
+          ? targetSwatchId!
+          : -await _addColour(data, asked, from: swatchId);
+      final row = _targetRow(data, swatchId, target);
+      await (_db.update(
+        _db.variantSwatchTargets,
+      )..where((t) => t.id.equals(row.id))).write(
+        VariantSwatchTargetsCompanion(
+          targetColourId: Value(id < 0 ? -id : null),
+          targetSwatchId: Value(id < 0 ? null : id),
+        ),
+      );
+    }, renamed: () => (swatchId: swatchId, from: target, to: id));
+  }
+
+  /// « Retirer » one of the colours [swatchId] becomes: the parts that took
+  /// it are to share out again ([VariantSnapshot.reshared]); with a single
+  /// colour left, it applies to all.
+  Future<VariantSnapshot> removeTarget(
+    int variantId,
+    int swatchId,
+    int target,
+  ) => _changeMatching(variantId, (data) async {
+    final row = _targetRow(data, swatchId, target);
+    await (_db.delete(
+      _db.variantSwatchTargets,
+    )..where((t) => t.id.equals(row.id))).go();
+    final left = [
+      for (final t in data.targets)
+        if (t.swatchId == swatchId && t.id != row.id) t,
+    ];
+    if (left case [final last] when last.targetSwatchId == swatchId) {
+      await _clearTargets(variantId, swatchId);
+    }
+  });
+
+  VariantSwatchTarget _targetRow(VariantData data, int swatchId, int target) =>
+      data.targets.firstWhere(
+        (t) =>
+            t.swatchId == swatchId &&
+            shownColourId(
+                  colourId: t.targetColourId,
+                  swatchId: t.targetSwatchId,
+                ) ==
+                target,
+      );
 
   /// Pot of a colour of a variant; null: the automatic proposal again.
   Future<void> choosePot(int colourId, int? paintId) =>
@@ -311,23 +411,124 @@ class VariantRepository {
           ))
           .go();
 
-  Future<void> _setTarget(
-    int variantId,
-    int swatchId, {
-    int? colourId,
-    int? targetSwatchId,
-  }) async {
+  /// [swatchId] becomes [target] (shown id) and nothing else.
+  Future<void> _setTarget(int variantId, int swatchId, int target) async {
     await _clearTargets(variantId, swatchId);
-    await _db
-        .into(_db.variantSwatchTargets)
-        .insert(
-          VariantSwatchTargetsCompanion.insert(
-            variantId: variantId,
-            swatchId: swatchId,
-            targetColourId: Value(colourId),
-            targetSwatchId: Value(targetSwatchId),
-          ),
+    await _insertTarget(variantId, swatchId, target, 0);
+  }
+
+  Future<void> _insertTarget(
+    int variantId,
+    int swatchId,
+    int target,
+    int order,
+  ) => _db
+      .into(_db.variantSwatchTargets)
+      .insert(
+        VariantSwatchTargetsCompanion.insert(
+          variantId: variantId,
+          swatchId: swatchId,
+          sortOrder: Value(order),
+          targetColourId: Value(target < 0 ? -target : null),
+          targetSwatchId: Value(target < 0 ? null : target),
+        ),
+      );
+
+  /// A change of the matching, then what was shared out follows it.
+  Future<VariantSnapshot> _changeMatching(
+    int variantId,
+    Future<void> Function(VariantData data) change, {
+    ({int swatchId, int from, int to}) Function()? renamed,
+  }) => _change(variantId, (data, effects) async {
+    await change(data);
+    await _followMatching(data, effects, renamed?.call());
+  });
+
+  /// Brings what was shared out in line with the matching changed since
+  /// [before]: a part keeps the colours still possible and takes the new
+  /// ones of its other colours; without any left, it is to share out again.
+  /// Nothing left to choose, it follows the matching. Touch-ups stay.
+  Future<void> _followMatching(
+    VariantData before,
+    _Effects effects,
+    ({int swatchId, int from, int to})? renamed,
+  ) async {
+    final was = SchemeColours(swatches: const [], data: before);
+    final data = await _data(before.id);
+    final now = SchemeColours(swatches: const [], data: data);
+    int rename(int swatchId, int id) =>
+        renamed != null && renamed.swatchId == swatchId && renamed.from == id
+        ? renamed.to
+        : id;
+
+    for (final own in data.placements) {
+      if (own.origin != VariantPlacementOrigin.split) continue;
+      final originals = await _originalColours(own.placementId);
+      final had = _ownColours(data, own);
+      final colours = <int, _OwnColour>{};
+      var again = false;
+      for (final c in originals) {
+        final targets = now.targetsOf(c.swatchId);
+        final possible = was.targetsOf(c.swatchId);
+        if (targets.length == 1) {
+          final kept = possible.map((id) => had[id]).nonNulls.firstOrNull;
+          colours.putIfAbsent(
+            targets.single,
+            () => kept ?? (painted: c.isPainted, after: c.paintAfterStepId),
+          );
+          continue;
+        }
+        final kept = {
+          if (possible.length > 1)
+            for (final id in possible)
+              if (had[id] case final colour?
+                  when targets.contains(rename(c.swatchId, id)))
+                rename(c.swatchId, id): colour,
+        };
+        if (kept.isEmpty) again = true;
+        colours.addAll(kept);
+      }
+      final split = originals.any((c) => now.isSplit(c.swatchId));
+      if (again || !split) {
+        effects.painted.addAll(await _keepPainted(data, own));
+        await (_db.delete(
+          _db.variantPlacements,
+        )..where((p) => p.id.equals(own.id))).go();
+        if (again) effects.reshared++;
+      } else {
+        // What the original changed meanwhile is still to check.
+        await _writeOwn(
+          data,
+          own.placementId,
+          own.origin,
+          colours,
+          seen: false,
         );
+      }
+    }
+
+    final marks = {
+      for (final m
+          in await (_db.select(_db.colourMarks)..where(
+                (m) => m.id.isIn([for (final t in data.markTargets) t.markId]),
+              ))
+              .get())
+        m.id: m.swatchId,
+    };
+    for (final t in data.markTargets) {
+      final swatchId = marks[t.markId]!;
+      final targets = now.targetsOf(swatchId);
+      final had = shownColourId(colourId: t.colourId, swatchId: t.swatchId);
+      final id = rename(swatchId, had);
+      if (targets.length > 1 && targets.contains(id)) {
+        if (id != had) await _writeMark(before.id, t.markId, id);
+        continue;
+      }
+      await (_db.delete(
+        _db.variantMarkTargets,
+      )..where((m) => m.id.equals(t.id))).go();
+      if (targets.length > 1) effects.reshared++;
+    }
   }
 
   Future<void> _writeColour(int id, AskedColour asked, int? potPaintId) =>
@@ -339,18 +540,14 @@ class VariantRepository {
         ),
       );
 
-  Future<int> _addColour(
-    VariantData data,
-    AskedColour asked, {
-    int? potPaintId,
-    int? fromSwatchId,
-  }) {
+  /// A colour from the original's [from] (5a), or an added one (V1).
+  Future<int> _addColour(VariantData data, AskedColour asked, {int? from}) {
     final taken = {
       for (final c in data.colours)
-        if (c.fromSwatchId == fromSwatchId) c.suffix,
+        if (c.fromSwatchId == from) c.suffix,
     };
     String suffix(int i) =>
-        fromSwatchId == null ? '${i + 1}' : String.fromCharCode(0x61 + i);
+        from == null ? '${i + 1}' : String.fromCharCode(0x61 + i);
     var rank = 0;
     while (taken.contains(suffix(rank))) {
       rank++;
@@ -362,8 +559,7 @@ class VariantRepository {
             variantId: data.id,
             paintId: Value(asked.paintId),
             manualCode: Value(asked.code.trim().toUpperCase()),
-            potPaintId: Value(potPaintId),
-            fromSwatchId: Value(fromSwatchId),
+            fromSwatchId: Value(from),
             suffix: suffix(rank),
             sortOrder: Value(rank),
           ),
@@ -388,37 +584,158 @@ class VariantRepository {
     int placementId,
     Iterable<int> colours, {
     Map<int, int?> paintAfter = const {},
-  }) => _change(variantId, (data) async {
-    // What the part showed until now, ticks included.
-    final before = <int, bool>{};
-    final own = data.overrideOf(placementId);
-    if (own != null) {
-      for (final c in data.coloursOf(own)) {
-        before[shownColourId(colourId: c.colourId, swatchId: c.swatchId)] =
-            c.isPainted;
+  }) => _change(variantId, (data, _) async {
+    final before = await _shownColours(data, placementId);
+    await _writeOwn(data, placementId, VariantPlacementOrigin.edit, {
+      for (final id in colours)
+        id: (painted: before[id]?.painted ?? false, after: paintAfter[id]),
+    });
+  });
+
+  /// « Répartir »: among the colours that those of the part become, it takes
+  /// [chosen] (shown ids, one or more for each colour that becomes several);
+  /// its other colours follow the matching. Each keeps the tick and the
+  /// timing of the colour it stands for.
+  Future<VariantSnapshot> share(
+    int variantId,
+    int placementId,
+    Set<int> chosen,
+  ) => _change(variantId, (data, _) async {
+    final read = SchemeColours(swatches: const [], data: data);
+    final before = await _shownColours(data, placementId);
+    final colours = <int, _OwnColour>{};
+    for (final c in await _originalColours(placementId)) {
+      final targets = read.targetsOf(c.swatchId);
+      final taken = targets.length == 1
+          ? targets
+          : targets.where(chosen.contains).toList();
+      if (taken.isEmpty) {
+        throw ArgumentError.value(chosen, 'chosen', 'no colour for $c');
       }
-      await (_db.delete(
-        _db.variantPlacementColours,
-      )..where((c) => c.variantPlacementId.equals(own.id))).go();
-    } else {
-      final read = SchemeColours(swatches: const [], data: data);
-      for (final c in await _originalColours(placementId)) {
-        final id = read.targetOf(c.swatchId);
-        before[id] = (before[id] ?? true) && c.isPainted;
+      for (final id in taken) {
+        colours.putIfAbsent(
+          id,
+          () => before[id] ?? (painted: c.isPainted, after: c.paintAfterStepId),
+        );
       }
     }
-    final rowId =
-        own?.id ??
-        await _db
-            .into(_db.variantPlacements)
-            .insert(
-              VariantPlacementsCompanion.insert(
-                variantId: variantId,
-                placementId: placementId,
-                origin: VariantPlacementOrigin.edit,
-              ),
-            );
-    for (final (i, id) in colours.toSet().indexed) {
+    await _writeOwn(data, placementId, VariantPlacementOrigin.split, colours);
+  });
+
+  /// « Répartir » a mark that no part explains: it is [colour] (shown id).
+  Future<VariantSnapshot> shareMark(int variantId, int markId, int colour) =>
+      _change(variantId, (_, _) => _writeMark(variantId, markId, colour));
+
+  Future<void> _writeMark(int variantId, int markId, int colour) async {
+    await (_db.delete(_db.variantMarkTargets)..where(
+          (m) => m.variantId.equals(variantId) & m.markId.equals(markId),
+        ))
+        .go();
+    await _db
+        .into(_db.variantMarkTargets)
+        .insert(
+          VariantMarkTargetsCompanion.insert(
+            variantId: variantId,
+            markId: markId,
+            colourId: Value(colour < 0 ? -colour : null),
+            swatchId: Value(colour < 0 ? null : colour),
+          ),
+        );
+  }
+
+  /// « Garder »: the original changed, the part's own colours still do.
+  Future<VariantSnapshot> keepOwn(int variantId, int placementId) =>
+      _change(variantId, (data, _) async {
+        final own = data.overrideOf(placementId);
+        if (own == null) return;
+        await _writeOwn(data, placementId, own.origin, _ownColours(data, own));
+      });
+
+  /// « Rétablir »: the part follows the matching again. Painted in the
+  /// variant, it stays so.
+  Future<VariantSnapshot> resetPlacement(int variantId, int placementId) =>
+      _change(variantId, (data, effects) async {
+        final own = data.overrideOf(placementId);
+        if (own == null) return;
+        effects.painted.addAll(await _keepPainted(data, own));
+        await (_db.delete(
+          _db.variantPlacements,
+        )..where((p) => p.id.equals(own.id))).go();
+      });
+
+  Map<int, _OwnColour> _ownColours(VariantData data, VariantPlacement own) => {
+    for (final c in data.coloursOf(own))
+      shownColourId(colourId: c.colourId, swatchId: c.swatchId): (
+        painted: c.isPainted,
+        after: c.paintAfterStepId,
+      ),
+  };
+
+  /// What the part shows in the variant, ticks and timings included.
+  Future<Map<int, _OwnColour>> _shownColours(
+    VariantData data,
+    int placementId,
+  ) async {
+    if (data.overrideOf(placementId) case final own?) {
+      return _ownColours(data, own);
+    }
+    final read = SchemeColours(swatches: const [], data: data);
+    final shown = <int, _OwnColour>{};
+    for (final c in await _originalColours(placementId)) {
+      for (final id in read.targetsOf(c.swatchId)) {
+        shown[id] = (
+          painted: (shown[id]?.painted ?? true) && c.isPainted,
+          after: shown.containsKey(id) ? shown[id]!.after : c.paintAfterStepId,
+        );
+      }
+    }
+    return shown;
+  }
+
+  /// Sets the colours of a part in the variant. [seen]: Eric has the
+  /// original's colours before his eyes, there is nothing left to check.
+  Future<void> _writeOwn(
+    VariantData data,
+    int placementId,
+    VariantPlacementOrigin origin,
+    Map<int, _OwnColour> colours, {
+    bool seen = true,
+  }) async {
+    final own = data.overrideOf(placementId);
+    final originals = seen
+        ? [for (final c in await _originalColours(placementId)) c.swatchId]
+              .join(',')
+        : null;
+    final int rowId;
+    if (own == null) {
+      rowId = await _db
+          .into(_db.variantPlacements)
+          .insert(
+            VariantPlacementsCompanion.insert(
+              variantId: data.id,
+              placementId: placementId,
+              origin: origin,
+              originalColours: Value(originals),
+              colourCount: Value(colours.length),
+            ),
+          );
+    } else {
+      rowId = own.id;
+      await (_db.update(
+        _db.variantPlacements,
+      )..where((p) => p.id.equals(rowId))).write(
+        VariantPlacementsCompanion(
+          origin: Value(origin),
+          originalColours: Value.absentIfNull(originals),
+          colourCount: Value(colours.length),
+        ),
+      );
+      await (_db.delete(
+        _db.variantPlacementColours,
+      )..where((c) => c.variantPlacementId.equals(rowId))).go();
+    }
+    for (final (i, MapEntry(key: id, value: colour))
+        in colours.entries.indexed) {
       await _db
           .into(_db.variantPlacementColours)
           .insert(
@@ -426,26 +743,12 @@ class VariantRepository {
               variantPlacementId: rowId,
               colourId: Value(id < 0 ? -id : null),
               swatchId: Value(id < 0 ? null : id),
-              isPainted: Value(before[id] ?? false),
-              paintAfterStepId: Value(paintAfter[id]),
+              isPainted: Value(colour.painted),
+              paintAfterStepId: Value(colour.after),
               sortOrder: Value(i),
             ),
           );
     }
-  });
-
-  /// « Rétablir »: the part follows the matching again. Painted in the
-  /// variant, it stays so.
-  Future<VariantSnapshot> resetPlacement(int variantId, int placementId) {
-    var painted = const <int>{};
-    return _change(variantId, (data) async {
-      final own = data.overrideOf(placementId);
-      if (own == null) return;
-      painted = await _keepPainted(data, own);
-      await (_db.delete(
-        _db.variantPlacements,
-      )..where((p) => p.id.equals(own.id))).go();
-    }, painted: () => painted);
   }
 
   Future<List<PlacementColour>> _originalColours(int placementId) =>
@@ -517,13 +820,17 @@ class VariantRepository {
   /// Makes a change to a variant and returns it as it was before.
   Future<VariantSnapshot> _change(
     int variantId,
-    Future<void> Function(VariantData data) change, {
-    Set<int> Function()? painted,
-  }) => _db.transaction(() async {
+    Future<void> Function(VariantData data, _Effects effects) change,
+  ) => _db.transaction(() async {
     final data = await _data(variantId);
-    await change(data);
+    final effects = _Effects();
+    await change(data, effects);
     await deleteUnusedColours(variantId);
-    return VariantSnapshot(data, paintedOriginals: painted?.call() ?? const {});
+    return VariantSnapshot(
+      data,
+      paintedOriginals: effects.painted,
+      reshared: effects.reshared,
+    );
   });
 }
 

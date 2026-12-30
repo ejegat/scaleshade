@@ -54,7 +54,11 @@ class StepContents extends StatelessWidget {
   Widget build(BuildContext context) {
     final parts = [...view.parts]
       ..sort((a, b) => comparePartReferences(a.partLabel, b.partLabel));
-    final loose = marksWithoutPart(view.marks, view.parts);
+    // A mark to share out comes once per colour it can take.
+    final loose = <int, List<ColourMark>>{};
+    for (final m in marksWithoutPart(view.marks, view.parts)) {
+      loose.putIfAbsent(m.id, () => []).add(m);
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -65,7 +69,7 @@ class StepContents extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           '${plural(parts.length, 'pièce')} · '
-          '${plural(view.marks.length, 'repère')} de couleur'
+          '${plural(view.markCount, 'repère')} de couleur'
           '${view.decals.isEmpty ? '' : ' · ${plural(view.decals.length, 'décalque')}'}',
           style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
         ),
@@ -120,20 +124,26 @@ class StepContents extends StatelessWidget {
             looks: [for (final c in p.colours) ?view.looks[c.swatchId]],
             note: [
               if (p.colours.isEmpty) 'sans peinture' else ?view.afterText(p),
+              if (p.toShare) 'à répartir',
               if (p.retouched) 'retouchée',
+              if (p.toCheck) 'à vérifier',
             ].join(' · '),
+            toCheck: p.toShare || p.toCheck,
             onTap: () => onTapPart(p),
           ),
-        for (final m in loose)
+        for (final marks in loose.values)
           _EntryRow(
             title: 'Repère sans pièce',
-            looks: [?view.looks[m.swatchId]],
+            looks: [for (final m in marks) ?view.looks[m.swatchId]],
             note: [
-              'à vérifier',
-              ?view.afterNote(m.paintAfterStepId),
+              if (marks.length > 1)
+                'à répartir'
+              else if (!readOnly)
+                'à vérifier',
+              ?view.afterNote(marks.first.paintAfterStepId),
             ].join(' · '),
-            toCheck: true,
-            onTap: () => onTapMark(m),
+            toCheck: marks.length > 1 || !readOnly,
+            onTap: () => onTapMark(marks.first),
           ),
         // Brick 10b: the decals, apart from the parts.
         if (view.decals.isNotEmpty) ...[

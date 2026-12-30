@@ -6,6 +6,8 @@
 /// its row: the two never meet, and every screen works with both.
 library;
 
+import 'package:flutter/foundation.dart' show setEquals;
+
 import '../../core/database/app_database.dart';
 import '../placements/decal_repository.dart' show PlacedDecal;
 import '../placements/placement_repository.dart' show PlacedPart;
@@ -44,6 +46,12 @@ class VariantData {
       if (c.variantPlacementId == placement.id) c,
   ];
 }
+
+/// « 3,7 » of `VariantPlacements.originalColours`.
+Set<int> parseSwatchIds(String text) => {
+  for (final id in text.split(','))
+    if (id.isNotEmpty) int.parse(id),
+};
 
 /// Id under which the screens know a colour of a variant or, without one,
 /// of the original.
@@ -118,16 +126,24 @@ class SchemeColours {
   /// Every colour of the original, then those of the variant.
   final List<PaletteSwatch> swatches;
 
-  late final Map<int, int> _targets = {
-    for (final t in (data?.targets ?? const <VariantSwatchTarget>[]).reversed)
-      t.swatchId: shownColourId(
+  late final Map<int, List<int>> _targets = () {
+    final map = <int, List<int>>{};
+    for (final t in data?.targets ?? const <VariantSwatchTarget>[]) {
+      final id = shownColourId(
         colourId: t.targetColourId,
         swatchId: t.targetSwatchId,
-      ),
-  };
+      );
+      final list = map.putIfAbsent(t.swatchId, () => []);
+      if (!list.contains(id)) list.add(id);
+    }
+    return map;
+  }();
 
-  /// What a colour of the original becomes: itself when unchanged.
-  int targetOf(int swatchId) => _targets[swatchId] ?? swatchId;
+  /// What a colour of the original becomes: itself when unchanged, several
+  /// colours when its parts are to be shared out (« blanc → rouge + bleu »).
+  List<int> targetsOf(int swatchId) => _targets[swatchId] ?? [swatchId];
+
+  bool isSplit(int swatchId) => targetsOf(swatchId).length > 1;
 
   bool isReplaced(int swatchId) => _targets.containsKey(swatchId);
 
@@ -139,10 +155,60 @@ class SchemeColours {
       shownColourId(colourId: m.colourId, swatchId: m.swatchId),
   };
 
-  bool isRetouched(int placementId) => data?.overrideOf(placementId) != null;
+  /// Colours touched up by hand, not only shared out.
+  bool isRetouched(int placementId) =>
+      data?.overrideOf(placementId)?.origin == VariantPlacementOrigin.edit;
+
+  /// « À répartir »: a colour of the part ([placed], as in the original)
+  /// becomes several and none was chosen for it yet.
+  bool isToShare(PlacedPart placed) =>
+      data != null &&
+      data!.overrideOf(placed.placement.id) == null &&
+      placed.colours.any((c) => isSplit(c.swatchId));
+
+  /// « À vérifier »: the original's colours of the part changed since its
+  /// own were set, or one of its own is gone.
+  bool isToCheck(PlacedPart placed) {
+    final own = data?.overrideOf(placed.placement.id);
+    if (own == null) return false;
+    final known = own.originalColours;
+    final now = {for (final c in placed.colours) c.swatchId};
+    return (known != null && !setEquals(parseSwatchIds(known), now)) ||
+        (own.colourCount != null &&
+            own.colourCount != data!.coloursOf(own).length);
+  }
+
+  /// « À répartir » for a mark no part of its step explains; a mark next to
+  /// parts of its colour follows them.
+  bool isMarkToShare(ColourMark mark, List<PlacedPart> placed) =>
+      isSplit(mark.swatchId) &&
+      _markTarget(mark) == null &&
+      _partsOfMark(mark, placed).isEmpty;
+
+  /// A mark whose colour is chosen by itself, chosen already or not.
+  bool isLooseMark(ColourMark mark, List<PlacedPart> placed) =>
+      isSplit(mark.swatchId) && _partsOfMark(mark, placed).isEmpty;
+
+  int? _markTarget(ColourMark mark) =>
+      switch (data?.markTargets.where((t) => t.markId == mark.id).firstOrNull) {
+        final t? => shownColourId(colourId: t.colourId, swatchId: t.swatchId),
+        null => null,
+      };
+
+  static List<PlacedPart> _partsOfMark(
+    ColourMark mark,
+    List<PlacedPart> placed,
+  ) => [
+    for (final p in placed)
+      if (p.placement.stepId == mark.stepId &&
+          p.colours.any((c) => c.swatchId == mark.swatchId))
+        p,
+  ];
 
   /// The parts with the colours of this scheme. The id of a colour set by a
-  /// touch-up is the negative of its row (`setPaintedColours`).
+  /// touch-up is the negative of its row (`setPaintedColours`). A part to
+  /// share out has every colour possible, under the same id: all are needed
+  /// until Eric chooses.
   List<PlacedPart> partsOf(List<PlacedPart> placed) => variants.isEmpty
       ? placed
       : [
@@ -151,8 +217,14 @@ class SchemeColours {
               p.placement,
               p.part,
               _coloursOf(p),
-              p.labels,
-              isRetouched(p.placement.id),
+              labels: p.labels,
+              retouched: isRetouched(p.placement.id),
+              unsettled: {
+                if (isToShare(p))
+                  for (final c in p.colours)
+                    if (isSplit(c.swatchId)) ...targetsOf(c.swatchId),
+              },
+              toCheck: isToCheck(p),
             ),
         ];
 
@@ -183,7 +255,9 @@ class SchemeColours {
     // Two colours may become the same one: painted once.
     final byTarget = <int, List<PlacementColour>>{};
     for (final c in placed.colours) {
-      byTarget.putIfAbsent(targetOf(c.swatchId), () => []).add(c);
+      for (final target in targetsOf(c.swatchId)) {
+        byTarget.putIfAbsent(target, () => []).add(c);
+      }
     }
     return [
       for (final MapEntry(:key, :value) in byTarget.entries)
@@ -194,22 +268,35 @@ class SchemeColours {
     ];
   }
 
-  List<ColourMark> marksOf(List<ColourMark> marks) => data == null
+  /// The marks in the colours of this scheme, [placed] being the parts as
+  /// in the original. A mark whose colour becomes several comes once per
+  /// colour: its own once chosen, else those of the parts it goes with,
+  /// else all of them.
+  List<ColourMark> marksOf(List<ColourMark> marks, List<PlacedPart> placed) =>
+      data == null
       ? marks
       : [
           for (final m in marks)
-            m.copyWith(
-              swatchId: switch (data!.markTargets
-                  .where((t) => t.markId == m.id)
-                  .firstOrNull) {
-                final t? => shownColourId(
-                  colourId: t.colourId,
-                  swatchId: t.swatchId,
-                ),
-                null => targetOf(m.swatchId),
-              },
-            ),
+            for (final id in _coloursOfMark(m, placed))
+              m.copyWith(swatchId: id),
         ];
+
+  Iterable<int> _coloursOfMark(ColourMark mark, List<PlacedPart> placed) {
+    final targets = targetsOf(mark.swatchId);
+    if (targets.length == 1) return targets;
+    if (_markTarget(mark) case final own?) return [own];
+    final chosen = <int>{};
+    for (final p in _partsOfMark(mark, placed)) {
+      final own = data!.overrideOf(p.placement.id);
+      if (own == null) return targets;
+      chosen.addAll([
+        for (final c in data!.coloursOf(own))
+          shownColourId(colourId: c.colourId, swatchId: c.swatchId),
+      ]);
+    }
+    final kept = targets.where(chosen.contains);
+    return kept.isEmpty ? targets : kept;
+  }
 
   /// Whether a decal belongs to this scheme: not one laid for another
   /// variant, nor of a sheet kept for one (the A/B/C scheme is checked by
