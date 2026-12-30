@@ -191,8 +191,8 @@ Anciens widgets : `PillButton` pour interrupteurs et choix dans une ligne seulem
 | 9 | Variantes de schéma (9a, 9b, 9c ; `docs/specs_variantes.md`) | 9a validée (build 28, migration 36) ; 9b validée (build 29, migration 37) ; 9c livrée (build 30), **en attente de validation** |
 
 Suite, dans l'ordre convenu :
-1. **Validation de la 9c** (build 30 : comparaison, dupliquer, export Markdown), qui termine la brique 9 ; choix à
-   confirmer : `docs/decisions.md`, « Variantes de schéma ».
+1. **Validation de la 9c** (build 30, installé le 30/12/2026 : comparaison, dupliquer, export Markdown), qui termine
+   la brique 9 ; choix à confirmer : `docs/decisions.md`, « Variantes de schéma ».
 2. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**
    marques et pièces dans l'écran de pose.
 3. Catalogue : table `paint_standard_refs` (champ `refs` du fichier), finitions Revell, quand Eric le décide.

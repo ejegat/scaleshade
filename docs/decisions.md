@@ -142,7 +142,7 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
   - à l'établi, le stylet écrit sur la couche choisie dans la barre (« Original | Variante », Variante par défaut).
 - **Choix de la 9c, à confirmer par Eric** (build 30) :
   - la copie d'une variante reprend tout (couleurs, répartition, retouches, cases « peinte », notes, décalques non posés)
-    sauf la planche du commerce réservée à la première, qui lui reste ; les deux vivent ensuite séparément ;
+    sauf la planche du commerce réservée à la première, qui lui reste (confirmé le 30/12/2026) ; les deux vivent ensuite séparément ;
   - comparaison en lecture seule ; croix rouge = aucun pot en stock ; toucher une case ouvre la variante sur la couleur ;
   - export en Markdown seul.
 
