@@ -34,15 +34,23 @@ Affichage :
   `highlightedMarkId` / `highlightedLinkId` en orange pendant un déplacement.
 
 Saisie guidée (7d-2) :
-- `placement_screen.dart` : outils « Peinture | Pièce | Étape | Notes » (`FilterTabs`), interrupteurs « Pastilles » et
+- `placement_screen.dart` (lot 16) : garde l'étape et la page montrées, l'outil choisi (`_toolOf`), la barre, la ligne
+  d'aide et « Étape vérifiée » ; implémente `PlacementHost`. Un fichier par outil, chacun un `PlacementTool`
+  (`placement_tool.dart` : `label`, `hint`, `panel`, `tapPage`, `movingHint` / `moveTo` / `cancelMove`,
+  `clearTyped`) avec son propre état : `paint_tool.dart` (`PaintTool`, `tapMark`), `part_tool.dart` (`PartTool`,
+  `edit`, `tapOtherReference`), `step_ref_tool.dart` (`StepRefTool`, `tapLink`, `removeLink`), `decal_tool.dart`
+  (`DecalTool`), `notes_tool.dart` (`NotesTool`, `bar`). `step_view.dart` : `StepView`, ce que l'écran montre de
+  l'étape. `step_contents.dart` : `StepContents` (liste) et `StepSummary`. Nouvel outil : une classe, plus une ligne dans
+  `_tools` et dans les onglets. Testé par `test/placement_screen_test.dart` (tous les outils, police Inter chargée).
+- Outils « Peinture | Pièce | Étape | Décal | Notes » (`FilterTabs`), interrupteurs « Pastilles » et
   « Mes notes » (`LabeledSwitch`) ; avec Notes, `NotesToolbar` en haut à gauche de la page et le panneau garde les
   couleurs de la notice. Liste de l'étape, « Étape vérifiée » passe à la suivante,
   « Reprendre l'étape », bouton « Pièces » vers l'onglet. « Toute l'étape après montage » sous le titre de la
   liste (le panneau fait 300 px : pas sur la ligne du titre) ; marque touchée → « Peindre après montage… ».
-  Outil Étape (lot 7) : `_stepDigits` sur `PartKeypad` (sans grappes, `placeholder`, `hint` « étapes 1 à N »,
+  Outil Étape (lot 7) : numéro tapé sur `PartKeypad` (sans grappes, `placeholder`, `hint` « étapes 1 à N »,
   `enabled`), `stepLinkRefusal` puis `StepLinkRepository.addLink` (`steps/step_links.dart`) ; renvoi touché →
   Déplacer / Agrandir / Réduire / Retirer ; marque de couleur touchée → aussi « Déplacer le repère »
-  (`_movingMark`, `_movingLink`, `_stopMoving`). Panneau : `_LinkRow` par renvoi, `_SubassemblyBox`.
+  (un seul déplacement à la fois : `stopMoving`). Panneau : `_LinkRow` par renvoi, `_SubassemblyBox`.
   Pas encore passé au style « Nuancier ».
 - `part_keypad.dart` (`PartKeypad.applyKey`) ; `colour_selector_dialog.dart` (`showColourSelector` →
   `ColoursChosen(swatchIds, paintAfter)` ou `PlacedActionChosen` ; lignes « Quand peindre » sous la grille,
@@ -73,9 +81,8 @@ Décalques (brique 10b) :
   et `DecalDiamond` (losange encre, grisé si relié).
 - `watchPlacedDecals` passe par `customSelect(...).watch()` (lot 14 : aucune modification manquée) ; `restore`
   ne remet pas deux fois les couleurs d'une pose déjà revenue.
-- Écran : outil `_Tool.decal` dans `decal_tool.dart` (`part` de `placement_screen.dart`, mixin `_DecalTool` :
-  champs de l'outil, `_placeDecal`, `_askLink`, `_tapDecal`, `_removeDecal`, `_decalTool`, `_decalStatus`,
-  `_markingList`, `_decalRows`, `_DecalNumberDialog`, `_DecalRow` ; lot 14) ; les étapes de marquage (`markingStepsProvider`) suivent celles du montage ;
+- Écran : `decal_tool.dart` (`DecalTool` : `tapPage` pose, `_askLink`, `tapDecal`, `markingList`, `rows`,
+  `_DecalNumberDialog`, `_DecalRow`) ; les étapes de marquage (`markingStepsProvider`) suivent celles du montage ;
   `_toolOf` force Décal (ou Notes) sur une page de marquage ; `stepNumbers` ne contient que le montage.
   `StepPageView.decals` (`DecalLook`) : cadre à l'échelle de la page, losange de taille fixe au coin
   (`linkBadgeOrigin`), « posé ét. 5 » pour un repère relié.

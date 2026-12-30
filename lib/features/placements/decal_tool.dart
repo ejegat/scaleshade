@@ -1,49 +1,109 @@
-part of 'placement_screen.dart';
+/// Tool « Décal » (brick 10b): sheet, scheme and number pad, then the printed
+/// marker of the decal (linked to a step on a marking page); the actions of a
+/// decal touched, the decals of the step's list and the marking's count.
+library;
 
-/// The "Décal" tool of the guided entry (brick 10b, lot 14): sheet, scheme
-/// and number pad, laying a decal on its printed marker (linked to a step
-/// on a marking page), the actions of a decal touched, the decals of the
-/// step's list and the marking's count. Mixed into the screen's state.
-mixin _DecalTool on ConsumerState<PlacementScreen> {
-  /// Sheet, scheme (null: all) and number of the "Décal" tool; the sheet and
-  /// scheme stay chosen from step to step.
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/database/app_database.dart' show DecalSheet;
+import '../../core/files/photo_store.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
+import '../../core/utils/plural.dart';
+import '../../core/widgets/filter_tabs.dart';
+import '../../core/widgets/nuancier_buttons.dart';
+import '../steps/step_links.dart';
+import 'decal_keypad.dart';
+import 'decal_repository.dart';
+import 'step_view.dart';
+import 'placement_tool.dart';
+
+class DecalTool extends PlacementTool {
+  DecalTool(super.host);
+
+  /// Sheet, scheme (null: all) and number; the sheet and scheme stay chosen
+  /// from step to step.
   int? _sheetId;
-  String? _decalScheme;
-  String _decalDigits = '';
+  String? _scheme;
+  String _digits = '';
 
   /// Decal placement waiting for its new point after "Déplacer".
   PlacedDecal? _movingDecal;
 
-  /// What the screen shows of the current step.
-  _StepView? get _view;
+  int? get movingId => _movingDecal?.id;
 
-  void _snack(String text, {VoidCallback? onUndo});
+  @override
+  String get label => 'Décal';
 
-  /// Nothing waits for a new point any more.
-  void _stopMoving();
+  @override
+  String hint(StepView view) {
+    final number = normalizeDecalNumber(_digits);
+    if (number.isEmpty) {
+      return 'Tapez le numéro du décalque à droite, puis touchez son repère '
+          'imprimé sur la page.';
+    }
+    final sheet = _sheetOf(view);
+    final scheme = _decalSchemeOf(view);
+    final where = [
+      if (sheet != null) 'planche ${sheetLabel(sheet, view.sheets)}',
+      if (!view.marking) scheme == null ? 'tous schémas' : 'schéma $scheme',
+    ].join(', ');
+    return 'Touchez le repère imprimé du décalque $number'
+        '${where.isEmpty ? '' : ' ($where)'}.';
+  }
+
+  @override
+  String? movingHint(StepView view) => switch (_movingDecal) {
+    final decal? =>
+      'Touchez le nouvel emplacement du décalque ${decal.number}.',
+    null => null,
+  };
+
+  @override
+  void cancelMove() => _movingDecal = null;
+
+  @override
+  void clearTyped() => _digits = '';
+
+  @override
+  Future<void> moveTo(Offset point) async {
+    final decal = _movingDecal;
+    if (decal == null) return;
+    update(cancelMove);
+    await _decals.updateBox(
+      decal.id,
+      boxAround(
+        (x: point.dx, y: point.dy),
+        (width: decal.box.width, height: decal.box.height),
+      ),
+    );
+    final store = await ref.read(photoStoreProvider.future);
+    await _decals.boxMarker(decal.id, point.dx, point.dy, store);
+  }
 
   DecalRepository get _decals => ref.read(decalRepositoryProvider);
 
   /// The sheet of the "Décal" tool: the one chosen, else the first.
-  DecalSheet? _sheetOf(_StepView view) =>
+  DecalSheet? _sheetOf(StepView view) =>
       view.sheets.where((s) => s.id == _sheetId).firstOrNull ??
       view.sheets.firstOrNull;
 
   /// The scheme a decal is laid for: the marking page's, else the one
   /// chosen when the kit still has it.
-  String? _decalSchemeOf(_StepView view) => view.marking
+  String? _decalSchemeOf(StepView view) => view.marking
       ? view.step.step.scheme
-      : view.schemes.contains(_decalScheme)
-      ? _decalScheme
+      : view.schemes.contains(_scheme)
+      ? _scheme
       : null;
 
   /// Lays the decal typed on the pad at the point touched; its printed
   /// number is boxed around the touch. On a marking page, a decal already
   /// laid at a step is linked to it, unless Eric lays another copy.
-  Future<void> _placeDecal(_StepView view, Offset point) async {
-    final number = normalizeDecalNumber(_decalDigits);
+  @override
+  Future<void> tapPage(StepView view, Offset point) async {
+    final number = normalizeDecalNumber(_digits);
     if (number.isEmpty) {
-      _snack('Tapez d’abord le numéro du décalque, à droite.');
+      snack('Tapez d’abord le numéro du décalque, à droite.');
       return;
     }
     final sheetId = _sheetOf(view)?.id ?? await _decals.boxSheetOf(view.kit.id);
@@ -78,7 +138,7 @@ mixin _DecalTool on ConsumerState<PlacementScreen> {
         (width: decalBoxWidth, height: decalBoxWidth * view.pageRatio),
       ),
     );
-    if (mounted) setState(() => _decalDigits = '');
+    if (mounted) update(() => _digits = '');
     final store = await ref.read(photoStoreProvider.future);
     await _decals.boxMarker(id, point.dx, point.dy, store);
   }
@@ -135,8 +195,8 @@ mixin _DecalTool on ConsumerState<PlacementScreen> {
 
   /// A decal touched: move it, resize its box, change its scheme, count it
   /// apart (linked marker), or remove it.
-  Future<void> _tapDecal(PlacedDecal decal) async {
-    final view = _view;
+  Future<void> tapDecal(PlacedDecal decal) async {
+    final view = this.view;
     if (view == null) return;
     final scheme = _decalSchemeOf(view);
     final schemeChange = !view.marking && decal.placement.scheme != scheme;
@@ -184,8 +244,8 @@ mixin _DecalTool on ConsumerState<PlacementScreen> {
     if (!mounted) return;
     switch (action) {
       case 'move':
-        setState(() {
-          _stopMoving();
+        update(() {
+          stopMoving();
           _movingDecal = decal;
         });
       case 'bigger':
@@ -205,7 +265,7 @@ mixin _DecalTool on ConsumerState<PlacementScreen> {
     final removed = await _decals.deletePlacement(decal.id);
     if (!mounted || removed.isEmpty) return;
     final linked = removed.length - 1;
-    _snack(
+    snack(
       linked == 0
           ? 'Décalque ${decal.number} retiré'
           : 'Décalque ${decal.number} retiré, avec '
@@ -216,7 +276,8 @@ mixin _DecalTool on ConsumerState<PlacementScreen> {
   }
 
   /// The "Décal" tool: sheet, scheme (not on a marking page), number pad.
-  Widget _decalTool(_StepView view) {
+  @override
+  Widget panel(StepView view) {
     final sheet = _sheetOf(view);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -234,7 +295,7 @@ mixin _DecalTool on ConsumerState<PlacementScreen> {
                       FilterOption(s.id, sheetLabel(s, view.sheets)),
                   ],
                   selected: sheet?.id ?? -1,
-                  onSelected: (id) => setState(() => _sheetId = id),
+                  onSelected: (id) => update(() => _sheetId = id),
                 ),
               ),
             if (!view.marking)
@@ -246,18 +307,17 @@ mixin _DecalTool on ConsumerState<PlacementScreen> {
                     for (final s in view.schemes) FilterOption(s, s),
                   ],
                   selected: _decalSchemeOf(view),
-                  onSelected: (s) => setState(() => _decalScheme = s),
+                  onSelected: (s) => update(() => _scheme = s),
                 ),
               ),
           ],
         ),
         const SizedBox(height: 12),
         DecalKeypad(
-          number: _decalDigits,
+          number: _digits,
           status: _decalStatus(view, sheet),
-          onKey: (key) => setState(
-            () => _decalDigits = DecalKeypad.applyKey(_decalDigits, key),
-          ),
+          onKey: (key) =>
+              update(() => _digits = DecalKeypad.applyKey(_digits, key)),
           onKeyboard: _typeDecalNumber,
         ),
         if (!view.marking)
@@ -274,16 +334,16 @@ mixin _DecalTool on ConsumerState<PlacementScreen> {
   Future<void> _typeDecalNumber() async {
     final typed = await showDialog<String>(
       context: context,
-      builder: (context) => _DecalNumberDialog(initial: _decalDigits),
+      builder: (context) => _DecalNumberDialog(initial: _digits),
     );
     if (typed == null || !mounted) return;
-    setState(() => _decalDigits = normalizeDecalNumber(typed));
+    update(() => _digits = normalizeDecalNumber(typed));
   }
 
   /// What the number typed is on its sheet: « nouveau sur la planche »,
   /// « posé ét. 5 », « déjà posé ».
-  String? _decalStatus(_StepView view, DecalSheet? sheet) {
-    final number = normalizeDecalNumber(_decalDigits);
+  String? _decalStatus(StepView view, DecalSheet? sheet) {
+    final number = normalizeDecalNumber(_digits);
     if (number.isEmpty) return null;
     final same = [
       for (final d in view.allDecals)
@@ -299,7 +359,7 @@ mixin _DecalTool on ConsumerState<PlacementScreen> {
   }
 
   /// The decals of a marking: counted once (linked to a step) or its own.
-  List<Widget> _markingList(_StepView view) {
+  List<Widget> markingList(StepView view) {
     final linked = view.decals.where((d) => d.linked).length;
     final own = view.decals.length - linked;
     final pages = view.step.zones.length > 1 ? 'ces pages' : 'cette page';
@@ -343,18 +403,15 @@ mixin _DecalTool on ConsumerState<PlacementScreen> {
                   'à $pages.',
         style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
       ),
-      if (view.decals.isNotEmpty) ...[
-        const SizedBox(height: 8),
-        ..._decalRows(view, view.decals),
-      ],
+      if (view.decals.isNotEmpty) ...[const SizedBox(height: 8), ...rows(view)],
     ];
   }
 
   /// One line per decal (sheet, number, scheme), « ×2 » for several
   /// copies; touched: its marker's actions; « Retirer » takes one off.
-  List<Widget> _decalRows(_StepView view, List<PlacedDecal> decals) {
+  List<Widget> rows(StepView view) {
     final groups = <String, List<PlacedDecal>>{};
-    for (final d in decals) {
+    for (final d in view.decals) {
       final note = view.linkNote(d);
       groups
           .putIfAbsent(
@@ -384,7 +441,7 @@ mixin _DecalTool on ConsumerState<PlacementScreen> {
             if (group.length > 1) '×${group.length}',
           ].join(' · '),
           greyed: group.first.linked,
-          onTap: () => _tapDecal(group.first),
+          onTap: () => tapDecal(group.first),
           onRemove: () => _removeDecal(group.last),
         ),
     ];

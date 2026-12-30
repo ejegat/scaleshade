@@ -1,8 +1,7 @@
 # ScaleShade — Spec brique 10 : décalcomanies
 
 Déc. 12, 2026 · @Eric · statut : **validée le 12/12/2026** (retouches du 13/12 après maquette : repère en
-losange, planches dans le Stock) ; **10a livrée le 13/12/2026** (build 18), **10b livrée le 20/12/2026** (build 19), **10c-1 livrée le 20/12/2026** (build 20), **10c-2 livrée le 20/12/2026** (build 21), **10d-1 livrée le 20/12/2026** (build 22), **10d-2 livrée le 20/12/2026** (build 23) ; **brique complète, en attente
-de validation par Eric** (build 24 installé sur la tablette le 20/12/2026 ; choix à valider : §10, 10d-1 et 10d-2).
+losange, planches dans le Stock) ; **10a livrée le 13/12/2026** (build 18), **10b livrée le 20/12/2026** (build 19), **10c-1 livrée le 20/12/2026** (build 20), **10c-2 livrée le 20/12/2026** (build 21), **10d-1 livrée le 20/12/2026** (build 22), **10d-2 livrée le 20/12/2026** (build 23) ; **brique complète, validée par Eric le 30/12/2026** (build 25).
 **Réalisée avant la brique 9 (variantes)** ; le numéro 10 est gardé pour ne pas renuméroter la spec des variantes.
 
 Complète `docs/specs_lecture_auto.md` (brique 7 : découpage des étapes, écran Pastilles, poses, sélecteur de

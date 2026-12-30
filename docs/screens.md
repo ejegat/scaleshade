@@ -78,7 +78,7 @@ Construits selon la charte ci-dessus, validés avec Eric sur la tablette, au sty
 | Apprentissage | ergonomie lot 2 | `Apprentissage_lot2` : pages prêtes par maquette et au total, notices complètes, « Exporter N pages (.zip) » |
 | Pièces | 7c | onglet de la préparation : numérotation « Par grappe » ou « Numéro simple » ; ligne d'ajout d'une grappe (lettre suivante proposée, nombre de pièces, exemplaires) ; liste des grappes ; à droite, grille des pièces (inutilisée barrée, retirer, ajouter) |
 
-## Écrans des décalcomanies (brique 10 : tous faits, 10a à 10d, build 24 ; en attente de validation)
+## Écrans des décalcomanies (brique 10 : tous faits, 10a à 10d ; validés le 30/12/2026, build 25)
 
 Maquettes : https://claude.ai/artifact/2z2bEh2Z5CW3S8cfsE7Eny ; balisage dans `screens/*_decal.dc.html`.
 Spec : `docs/specs_decalques.md`. Repère décalque = losange encre avec le numéro (les pastilles restent rondes).
