@@ -115,11 +115,17 @@ class _ArrivalDialogState extends ConsumerState<_ArrivalDialog> {
               style: TextStyle(color: AppColors.textSecondary),
             ),
             const SizedBox(height: 16),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 360),
-              child: ListView(
-                shrinkWrap: true,
-                children: [for (final placed in widget.unpainted) _row(placed)],
+            // Flexible: the reminders above eat into the dialog's height, so
+            // the list shrinks (and scrolls) instead of overflowing.
+            Flexible(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 360),
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final placed in widget.unpainted) _row(placed),
+                  ],
+                ),
               ),
             ),
           ],
