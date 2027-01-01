@@ -39,8 +39,8 @@ Une session par partie, validée avant la suivante.
 - [x] **17b** : la vue « Séances » et la bascule vers l'arbre (§6) ; case « peinte » sur les marques sans pièce
   (migration 39). Installée le 01/01/2027 (build 32) ; arbre par
   séance installé le même jour (build 33). Validée le 01/01/2027.
-- [ ] **17c** : les suggestions « Monter d'abord, peindre ensuite » (§7). Codée le 01/01/2027 (build 34, migration 40),
-  à installer puis à valider.
+- [ ] **17c** : les suggestions « Monter d'abord, peindre ensuite » (§7). Installée le 01/01/2027 (build 34, migration 40),
+  à valider sur la tablette.
 
 ### Sujets notés, à décider avec Eric avant d'en faire un lot
 
