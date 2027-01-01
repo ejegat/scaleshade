@@ -27,7 +27,7 @@ L'appli n'a pas de sauvegarde : **avant toute migration, copier la base par `adb
 Une session Claude Code par partie, validée avant la suivante.
 - [x] **17a** : l'algo seul, en Dart pur, avec ses tests (§4, §5). Rien de visible.
 - [x] **17b** : la vue « Séances » et la bascule vers l'arbre (§6).
-- [ ] **17c** : les suggestions « Monter d'abord, peindre ensuite » (§7).
+- [ ] **17c** : les suggestions « Monter d'abord, peindre ensuite » (§7). Codée (build 34), à installer et à valider.
 
 ## 4. Algo (17a)
 
@@ -139,6 +139,18 @@ Onglet Planning de l'établi, style « Nuancier », tablette en paysage.
   « Garder la peinture avant ».
 - Accepter change le réglage « avant / après » du lot 6 ; « Annuler » le rétablit. Refuser est retenu pour cette étape
   et ce schéma (migration probable : voir §2). Rien n'est changé d'office.
+
+### Écarts retenus à la réalisation (Eric, 01/01/2027)
+
+- Une seule couleur, dont au moins une pièce « avant montage » : les autres peuvent déjà être « après ». Sans cela, aucune
+  suggestion sur les vraies maquettes ; avec, l'étape 11 de la Shelby fait passer le plan de 7 à 5 séances.
+- Jamais si une pièce est déjà peinte ou sans couleur (vitrage), s'il y a une marque sans pièce à peindre avant, ou si une
+  séance s'ajoute ou une étape recule.
+- Affichée dans la séance que l'étape rejoindrait ; si elle n'existe pas ou est finie, dans la suivante (au plus tard,
+  celle de l'étape). Trois au plus par séance, la plus utile d'abord.
+- Accepter ne change que les couleurs « avant » concernées, et dans la variante seulement si une variante est active.
+- Refuser est définitif après le bandeau « Annuler » (table `kept_paints_before`, migration 40) ; le réglage à la main de
+  l'écran de pose reste possible. Un sous-ensemble refusé n'empêche pas de proposer une de ses étapes.
 
 ## 8. Hors du lot
 

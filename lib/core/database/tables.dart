@@ -864,6 +864,25 @@ class VariantNotes extends Table {
   Set<Column> get primaryKey => {variantId, pageId};
 }
 
+/// « Garder la peinture avant » (ergonomics lot 17c): a suggestion to
+/// assemble first refused, for a step and a scheme.
+@DataClassName('KeptPaintBefore')
+class KeptPaintsBefore extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// The step, or the last one of the sub-assembly when [wholeSubassembly].
+  IntColumn get stepId =>
+      integer().references(BuildSteps, #id, onDelete: KeyAction.cascade)();
+  BoolColumn get wholeSubassembly =>
+      boolean().withDefault(const Constant(false))();
+
+  /// The [SchemeVariants] id, or null for the original, then in [scheme]
+  /// (A, B…; null when the manual has one). No foreign key on purpose: a
+  /// variant deleted then brought back keeps its refusals.
+  IntColumn get variantId => integer().nullable()();
+  TextColumn get scheme => text().nullable()();
+}
+
 /// A decal of the original not laid in a variant (« Ne pas poser »).
 class DecalPlacementHidden extends Table {
   IntColumn get placementId =>

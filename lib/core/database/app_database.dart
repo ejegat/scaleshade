@@ -51,6 +51,7 @@ part 'app_database.g.dart';
     VariantMarkTargets,
     DecalPlacementHidden,
     VariantNotes,
+    KeptPaintsBefore,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -118,8 +119,10 @@ class AppDatabase extends _$AppDatabase {
   /// 37. Brick 9b: a variant's notes; the original's colours a touch-up was
   ///     made on.
   /// 38. Three Tamiya names of the catalogue ended with ".jpeg" (data only).
+  /// 39. Ergonomics lot 17b: a colour mark is ticked painted.
+  /// 40. Ergonomics lot 17c: suggestions to assemble first refused.
   @override
-  int get schemaVersion => 39;
+  int get schemaVersion => 40;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -416,6 +419,8 @@ class AppDatabase extends _$AppDatabase {
       if (from < 39 && from >= 21) {
         await m.addColumn(colourMarks, colourMarks.isPainted);
       }
+      // Lot 17c: suggestions to assemble first that were refused.
+      if (from < 40) await m.createTable(keptPaintsBefore);
     },
     beforeOpen: (details) async {
       // SQLite ignores foreign keys unless asked to enforce them.

@@ -16,10 +16,12 @@ import 'package:scaleshade/features/steps/step_repository.dart';
 import 'package:scaleshade/features/variants/variant_data.dart'
     show SwatchLabel;
 import 'package:scaleshade/features/variants/variant_repository.dart';
+import 'package:scaleshade/features/workbench/kept_before.dart';
 import 'package:scaleshade/features/workbench/kit_progress.dart';
 import 'package:scaleshade/features/workbench/session_graph.dart';
 import 'package:scaleshade/features/workbench/session_plan.dart';
 import 'package:scaleshade/features/workbench/session_progress.dart';
+import 'package:scaleshade/features/workbench/session_suggestions.dart';
 import 'package:scaleshade/features/workbench/session_tasks.dart';
 
 import 'support/schema_undo.dart';
@@ -381,6 +383,212 @@ void main() {
         '2 → 5', '5 → 8', '6 → 8', '8 → 9', '9 → 10', //
       },
     );
+  });
+
+  group('17c: assemble first, paint after', () {
+    Future<SessionProgress> sessions() async {
+      final (progress, s) = await read();
+      return SessionProgress(progress, s.all, memory ?? SessionMemory());
+    }
+
+    /// The offers not refused.
+    Future<List<MountFirst>> offers() async {
+      final s = await scheme();
+      final kept = await db.select(db.keptPaintsBefore).get();
+      return offersLeft(
+        (await sessions()).mountFirstOffers,
+        (o) => isKeptBefore(kept, o, s),
+      );
+    }
+
+    /// « 1,2 in M2: 4 to 3, earlier 1,2 ».
+    Future<List<String>> shown() async {
+      String numbers(Iterable<int> list) => ({
+        for (final s in list) ids.indexOf(s) + 1,
+      }.toList()..sort()).join(',');
+      return [
+        for (final o in await offers())
+          '${numbers(o.steps)} in M${o.sessionNumber}: ${o.sessionsBefore} to '
+              '${o.sessionsAfter}, earlier ${numbers(o.advanced)}',
+      ];
+    }
+
+    test('the kit of the mockup: step 6, with the first assembly', () async {
+      await caseA(count: 10);
+      await mark(8, black, after: 8);
+      await part(9, alu);
+      await part(10, alu);
+      expect(await shown(), ['6 in M1: 5 to 5, earlier 6']);
+      final s = await sessions();
+      expect(
+        s.offerText(s.mountFirstOffers.single),
+        endsWith('La monter d’abord et la peindre ensuite avance son montage.'),
+      );
+
+      final offer = (await offers()).single;
+      final before = await plan();
+      final undo = await MountFirstRepository(db)
+          .mountFirst(offer, await scheme());
+      expect((await plan()).first, 'M1 noir:3,4,6 alu:1 blanc:7');
+      expect(await shown(), isEmpty);
+      await undo();
+      expect(await plan(), before);
+    });
+
+    /// As step 11 of the Shelby: a part painted after already.
+    Future<void> halfAfter() async {
+      await addSteps(3);
+      await takes(3, [1, 2]);
+      await part(1, black, count: 2);
+      await part(2, black);
+      final second = (await db.select(db.placementColours).get())[1];
+      await placements.setColoursPaintAfter({second.id}, id(1));
+    }
+
+    test('a part already painted after: two sessions less', () async {
+      await halfAfter();
+      expect(await plan(), [
+        'P1 noir:1,2',
+        'M2 noir:1 autres:2',
+        'P2 noir:1',
+        'M3 autres:3',
+      ]);
+      // No assembly 1 yet: offered where the step is.
+      expect(await shown(), ['1 in M2: 4 to 3, earlier 1,3']);
+      final s = await sessions();
+      expect(
+        s.offerText(s.mountFirstOffers.single),
+        endsWith('3 séances au lieu de 4, 1 autre étape avance.'),
+      );
+      final offer = (await offers()).single;
+      expect(offer.partCount, 2);
+      expect(offer.colours, hasLength(1));
+      await MountFirstRepository(db).mountFirst(offer, await scheme());
+      expect((await plan()).first, startsWith('M1 noir:1'));
+    });
+
+    test('never with something painted, bare or of another colour', () async {
+      await halfAfter();
+      final colour = (await db.select(db.placementColours).get()).first;
+      await placements.setPainted([colour.id], true);
+      expect(await shown(), isNot(contains(startsWith('1 in'))));
+      await placements.setPainted([colour.id], false);
+      expect(await shown(), hasLength(1));
+
+      final window = await placements.addPlacement(
+        kitId: kitId,
+        stepId: id(1),
+        pageId: pageId,
+        partReference: 'T1',
+        x: 0.5,
+        y: 0.5,
+      );
+      expect(await shown(), isNot(contains(startsWith('1 in'))));
+      await placements.addColour(window, black);
+      expect(await shown(), hasLength(1));
+      await placements.setColours(window, {white});
+      expect(await shown(), isNot(contains(startsWith('1 in'))));
+    });
+
+    test('a mark to paint before holds the suggestion back', () async {
+      await halfAfter();
+      await mark(1, white);
+      expect(await shown(), isNot(contains(startsWith('1 in'))));
+    });
+
+    test('a manual in a line: never a session more', () async {
+      await addSteps(3);
+      for (var n = 1; n <= 3; n++) {
+        await part(n, black);
+      }
+      for (final o in await offers()) {
+        expect(o.sessionsAfter, lessThanOrEqualTo(o.sessionsBefore));
+      }
+      expect(await shown(), isNot(contains(startsWith('2 in'))));
+    });
+
+    test('a whole sub-assembly, then its step once refused', () async {
+      await addSteps(4);
+      await takes(4, [1, 3]);
+      await part(1, alu, after: 1);
+      await part(2, black);
+      await part(3, black);
+      expect((await shown()).first, '2,3 in M1: 3 to 3, earlier 2,3');
+      final repository = MountFirstRepository(db);
+      final undo = await repository.keepBefore(
+        (await offers()).first,
+        await scheme(),
+      );
+      expect(await shown(), ['2 in M1: 3 to 3, earlier 2']);
+      await undo();
+      expect((await shown()).first, startsWith('2,3 in'));
+
+      await repository.mountFirst((await offers()).first, await scheme());
+      expect(
+        {
+          for (final c in await db.select(db.placementColours).get())
+            if (c.swatchId == black) c.paintAfterStepId,
+        },
+        {id(3)},
+      );
+    });
+
+    test('a variant has its own answers', () async {
+      await halfAfter();
+      final repository = MountFirstRepository(db);
+      await repository.keepBefore((await offers()).single, await scheme());
+      expect(await shown(), isEmpty);
+
+      final variants = VariantRepository(db);
+      final v = await variants.create(kitId, 'Nuit');
+      await variants.replaceBySwatch(v, black, white);
+      await variants.choose(kitId, v);
+      expect(await shown(), hasLength(1));
+      final original = await db.select(db.placementColours).get();
+      final before = await plan();
+      final undo = await repository.mountFirst(
+        (await offers()).single,
+        await scheme(),
+      );
+      // Step 2 is now worth it too.
+      expect(await shown(), ['2 in M1: 3 to 3, earlier 2']);
+      expect((await plan()).first, startsWith('M1 blanc:1'));
+      expect(await db.select(db.placementColours).get(), original);
+      await undo();
+      expect(await plan(), before);
+
+      // Refused, then duplicated; deleted, then brought back.
+      await repository.keepBefore((await offers()).single, await scheme());
+      final copy = await variants.duplicate(v, 'Nuit 2');
+      await variants.choose(kitId, copy);
+      expect(await shown(), isEmpty);
+      await variants.restore(await variants.delete(copy));
+      expect(await shown(), isEmpty);
+    });
+
+    test('39 → 40: what was there is kept, nothing refused', () async {
+      await halfAfter();
+      final colours = await db.select(db.placementColours).get();
+      final dir = await Directory.systemTemp.createTemp('scaleshade_');
+      addTearDown(() => dir.delete(recursive: true));
+      await undoVersion40(db);
+      await db.customStatement('PRAGMA user_version = 39');
+      await db.customStatement("VACUUM INTO '${dir.path}/db.sqlite'");
+      await db.close();
+
+      db = AppDatabase(NativeDatabase(File('${dir.path}/db.sqlite')));
+      placements = PlacementRepository(db);
+      steps = StepRepository(db);
+      links = StepLinkRepository(db);
+      expect(await db.select(db.placementColours).get(), colours);
+      expect(await db.select(db.keptPaintsBefore).get(), isEmpty);
+      await MountFirstRepository(db)
+          .keepBefore((await offers()).single, await scheme());
+      expect(await shown(), isEmpty);
+      // Gone with its step.
+      await db.delete(db.buildSteps).go();
+      expect(await db.select(db.keptPaintsBefore).get(), isEmpty);
+    });
   });
 
   test('no paint; nothing left', () async {

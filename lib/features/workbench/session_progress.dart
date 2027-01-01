@@ -6,7 +6,9 @@ library;
 import '../palette/palette_review.dart';
 import '../placements/placement_summary.dart' show frenchList;
 import 'kit_progress.dart';
+import 'planning_text.dart' show colourName;
 import 'session_plan.dart';
+import 'session_suggestions.dart';
 import 'session_tasks.dart';
 
 class SessionProgress {
@@ -99,6 +101,37 @@ class SessionProgress {
             paintsOf(session).any((p) => p.swatchId == id && !isPaintDone(p)),
       )
       .firstOrNull;
+
+  /// What is worth assembling before painting (lot 17c), refused or not.
+  late final List<MountFirst> mountFirstOffers = mountFirst(this);
+
+  /// « l'étape 11 », « les étapes 7 et 8 ».
+  String offerSteps(MountFirst offer, {bool the = true}) =>
+      stepsText(offer.steps.map(progress.numberOf), the: the);
+
+  /// « Les 2 pièces de l'étape 11 se peignent toutes en H12 noir. Montée
+  /// d'abord : 5 séances au lieu de 7, 12 étapes avancent. »
+  String offerText(MountFirst offer) {
+    final steps = offerSteps(offer);
+    final of = offer.isSubassembly ? 'des${steps.substring(3)}' : 'de $steps';
+    final colour = colourName(reviews[offer.swatchId]);
+    final parts = offer.partCount == 1
+        ? 'La seule pièce $of se peint en $colour.'
+        : 'Les ${offer.partCount} pièces $of se peignent toutes en $colour.';
+    final others = offer.advanced.difference(offer.steps.toSet()).length;
+    final gain = [
+      if (offer.sessionsSaved > 0)
+        '${offer.sessionsAfter} séance${offer.sessionsAfter > 1 ? 's' : ''} '
+            'au lieu de ${offer.sessionsBefore}',
+      if (others > 0)
+        others == 1 ? '1 autre étape avance' : '$others autres étapes avancent',
+    ].join(', ');
+    final (them, their) = offer.isSubassembly ? ('les', 'leur') : ('la', 'son');
+    return gain.isEmpty
+        ? '$parts ${them == 'la' ? 'La' : 'Les'} monter d’abord et $them peindre ensuite avance '
+              '$their montage.'
+        : '$parts ${them == 'la' ? 'La' : 'Les'} monter d’abord : $gain.';
+  }
 
   /// Steps that wait for [paints], by number.
   List<int> blockedBy(Iterable<PlanPaint> paints) => {

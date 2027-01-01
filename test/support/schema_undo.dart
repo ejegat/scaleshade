@@ -1,8 +1,14 @@
 import 'package:scaleshade/core/database/app_database.dart';
 
+/// Back to version 39: no suggestion refused (lot 17c).
+Future<void> undoVersion40(AppDatabase db) =>
+    db.customStatement('DROP TABLE kept_paints_before');
+
 /// Back to version 38: nothing to tick on a colour mark (lot 17b).
-Future<void> undoVersion39(AppDatabase db) =>
-    db.customStatement('ALTER TABLE colour_marks DROP COLUMN is_painted');
+Future<void> undoVersion39(AppDatabase db) async {
+  await undoVersion40(db);
+  await db.customStatement('ALTER TABLE colour_marks DROP COLUMN is_painted');
+}
 
 /// Back to version 36: no notes per variant (brick 9b).
 Future<void> undoVersion37(AppDatabase db) async {

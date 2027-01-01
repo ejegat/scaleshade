@@ -378,7 +378,28 @@ class PlacementRepository {
     });
   }
 
-  /// Puts back what [setStepPaintAfter] replaced (undo).
+  /// Paints these placed colours after [stepId] is assembled (lot 17c). A
+  /// mark of their colour follows its part: nothing to change on it.
+  Future<PaintAfterSnapshot> setColoursPaintAfter(
+    Set<int> colourIds,
+    int stepId,
+  ) {
+    return _db.transaction(() async {
+      final colours = await (_db.select(
+        _db.placementColours,
+      )..where((c) => c.id.isIn(colourIds))).get();
+      await (_db.update(_db.placementColours)
+            ..where((c) => c.id.isIn(colourIds)))
+          .write(PlacementColoursCompanion(paintAfterStepId: Value(stepId)));
+      return (
+        colours: {for (final c in colours) c.id: c.paintAfterStepId},
+        marks: const <int, int?>{},
+      );
+    });
+  }
+
+  /// Puts back what [setStepPaintAfter] or [setColoursPaintAfter] replaced
+  /// (undo).
   Future<void> restorePaintAfter(PaintAfterSnapshot snapshot) {
     return _db.transaction(() async {
       for (final MapEntry(:key, :value) in snapshot.colours.entries) {

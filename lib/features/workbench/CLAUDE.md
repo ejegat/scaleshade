@@ -86,6 +86,10 @@ Règles (sous-ensembles, sans peinture, prête, atteignable, bloquée) : `docs/d
   - Arbre par séance : `session_graph.dart` (`SessionGraph` : `columns`, `links`, `before` / `after` ; un lien d'étape à
     étape est omis quand une couleur fait le pont) et `session_tree.dart` (`SessionTree`). `PlanningMode` : `sessions`,
     `sessionTree`, `stepTree` (`PlanningView`). `sessionsReady` : ne rien montrer tant que les données se chargent.
+  - « Monter d'abord » (17c) : `session_suggestions.dart` (`mountFirst`, pur : replanifie avec `paintAfter` de
+    `sessionPlanOf` et garde ce qui gagne sans rien retarder ; `offersLeft` retire refus et doublons) ;
+    `kept_before.dart` (`MountFirstRepository` : `mountFirst` / `keepBefore` rendent leur annulation, `isKeptBefore`) ;
+    `_offers` de `session_panel.dart`, textes dans `SessionProgress.offerText`.
   - Marques : `KitProgress.isLooseMark` (sans pièce de sa couleur à l'étape), `isMarkDone`, `ColourMarks.isPainted`
     (version 39), `PlacementRepository.setMarksPainted`, cochées dans `colour_session.dart`.
   - Test d'écran qui écrit en base : préparer les données sans ouvrir de flux drift (`watch….first`) dans `setUp`, sinon

@@ -216,8 +216,17 @@ class VariantRepository {
         final notes = await (_db.select(
           _db.variantNotes,
         )..where((n) => n.variantId.equals(variantId))).get();
+        final kept = await (_db.select(
+          _db.keptPaintsBefore,
+        )..where((k) => k.variantId.equals(variantId))).get();
         await _db.batch((batch) {
           batch
+            ..insertAll(_db.keptPaintsBefore, [
+              for (final k in kept)
+                k
+                    .toCompanion(false)
+                    .copyWith(id: const Value.absent(), variantId: Value(id)),
+            ])
             ..insertAll(_db.variantSwatchTargets, [
               for (final t in data.targets)
                 t
@@ -674,6 +683,22 @@ class VariantRepository {
       for (final id in colours)
         id: (painted: before[id]?.painted ?? false, after: paintAfter[id]),
     });
+  });
+
+  /// Paints [colour], the only one of each of these placed parts, after
+  /// [stepId] is assembled, in this variant only (lot 17c).
+  Future<VariantSnapshot> paintAfter(
+    int variantId,
+    Set<int> placementIds,
+    int colour,
+    int stepId,
+  ) => _change(variantId, (data, _) async {
+    for (final id in placementIds) {
+      final before = await _shownColours(data, id);
+      await _writeOwn(data, id, VariantPlacementOrigin.edit, {
+        colour: (painted: before[colour]?.painted ?? false, after: stepId),
+      });
+    }
   });
 
   /// « Répartir »: among the colours that those of the part become, it takes

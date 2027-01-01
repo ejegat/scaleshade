@@ -33,16 +33,18 @@ class SessionMemory {
 
 /// Plans the sessions of [progress]. [reviews] gives the colour shown for
 /// each swatch (`swatchReviewsProvider`). What [memory] holds stays in the
-/// plan, done or not.
+/// plan, done or not. [paintAfter] plans some colours (`PlacedSwatch.id`) as
+/// painted after a step instead (lot 17c).
 SessionPlan sessionPlanOf(
   KitProgress progress, {
   required Map<int, SwatchReview> reviews,
   SessionMemory? memory,
+  Map<int, int> paintAfter = const {},
 }) {
   final kept = memory ?? SessionMemory();
   return planSessions(
     steps: planSteps(progress, kept),
-    paints: planPaints(progress, kept),
+    paints: planPaints(progress, kept, paintAfter: paintAfter),
     compareColours: lightToDark(reviews),
   );
 }
@@ -98,7 +100,11 @@ List<PlanStep> planSteps(KitProgress progress, SessionMemory kept) {
 /// The colours of the plan, not painted or [kept]: one per placed colour,
 /// and one per colour mark without a part ([KitProgress.isLooseMark]). A
 /// part still to share out counts in each colour it may take.
-List<PlanPaint> planPaints(KitProgress progress, SessionMemory kept) {
+List<PlanPaint> planPaints(
+  KitProgress progress,
+  SessionMemory kept, {
+  Map<int, int> paintAfter = const {},
+}) {
   bool planned(int id) => !progress.isDone(id) || kept.steps.contains(id);
   Set<int> left(Iterable<int> ids) => ids.where(planned).toSet();
   final stepIds = [for (final s in progress.ordered) s.step.id];
@@ -118,7 +124,7 @@ List<PlanPaint> planPaints(KitProgress progress, SessionMemory kept) {
   for (final stepId in stepIds) {
     for (final p in progress.placementsOf(stepId)) {
       if (p.isPainted && !kept.colours.contains(p.id)) continue;
-      final after = progress.paintAfterOf(p);
+      final after = paintAfter[p.id] ?? progress.paintAfterOf(p);
       paints.add(
         PlanPaint(
           swatchId: p.swatchId,

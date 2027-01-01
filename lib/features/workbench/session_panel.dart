@@ -8,9 +8,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/nuancier_style.dart';
 import '../../core/utils/paint_name.dart';
+import '../../core/widgets/notice_bar.dart';
 import '../../core/widgets/nuancier_buttons.dart';
 import '../../core/widgets/status_tag.dart';
 import '../palette/palette_review.dart';
+import '../palette/scheme.dart';
 import '../placements/placement_summary.dart' show frenchList;
 import '../shopping/shopping_screen.dart' show openShoppingList;
 import '../steps/step_repository.dart';
@@ -20,10 +22,15 @@ import 'colour_session.dart';
 import 'decal_session_screen.dart';
 import 'decal_sessions.dart';
 import 'finish_step.dart';
+import 'kept_before.dart';
 import 'planning_text.dart';
 import 'session_plan.dart';
 import 'session_progress.dart';
+import 'session_suggestions.dart';
 import 'workbench_providers.dart';
+
+/// Suggestions shown in a session, the best first.
+const _offersShown = 3;
 
 const _secondary = TextStyle(fontSize: 13, color: AppColors.textSecondary);
 
@@ -226,7 +233,60 @@ class SessionPanel extends ConsumerWidget {
         _groupTitle(group),
       for (final id in group.steps) _step(context, ref, session, id),
     ],
+    ..._offers(context, ref, session),
   ];
+
+  /// « Monter d'abord, peindre ensuite » (lot 17c).
+  List<Widget> _offers(
+    BuildContext context,
+    WidgetRef ref,
+    AssemblySession session,
+  ) {
+    final scheme = ref.watch(resolvedSchemeProvider(kitId));
+    final kept = ref.watch(keptBeforeProvider(kitId)).value;
+    if (scheme == null || kept == null || sessions.isFinished(session)) {
+      return const [];
+    }
+    final repository = ref.read(mountFirstRepositoryProvider);
+    final offers = offersLeft(
+      sessions.mountFirstOffers,
+      (offer) => isKeptBefore(kept, offer, scheme),
+    ).where((o) => o.sessionNumber == session.number).take(_offersShown);
+    return [
+      for (final offer in offers)
+        _Offer(
+          key: Key('mount-first-${sessions.progress.numberOf(offer.end)}'),
+          text: sessions.offerText(offer),
+          accept: 'Monter ${sessions.offerSteps(offer)} d’abord',
+          onAccept: () => _answer(
+            context,
+            repository.mountFirst(offer, scheme),
+            '${_capital(sessions.offerSteps(offer, the: false))} : peinture en '
+            '${colourName(sessions.reviews[offer.swatchId])} après montage',
+          ),
+          onRefuse: () => _answer(
+            context,
+            repository.keepBefore(offer, scheme),
+            '${_capital(sessions.offerSteps(offer, the: false))} : peinture gardée '
+            'avant montage',
+          ),
+        ),
+    ];
+  }
+
+  Future<void> _answer(
+    BuildContext context,
+    Future<Undo> change,
+    String done,
+  ) async {
+    // The offer, and maybe the panel, are gone once the change is made.
+    final messenger = ScaffoldMessenger.of(context);
+    final undo = await change;
+    messenger.showNotice(done, onUndo: undo);
+  }
+
+  static String _capital(String text) =>
+      text.replaceRange(0, 1, text[0].toUpperCase());
 
   Widget _groupTitle(AssemblyGroup group) {
     final review = sessions.reviews[group.swatchId];
@@ -469,6 +529,48 @@ class SessionPanel extends ConsumerWidget {
     if (stock == null) return const SizedBox();
     return StatusTag(tone: stockTone(stock), label: stockText(stock));
   }
+}
+
+/// A suggestion at the bottom of an assembly session, with its two answers.
+class _Offer extends StatelessWidget {
+  const _Offer({
+    super.key,
+    required this.text,
+    required this.accept,
+    required this.onAccept,
+    required this.onRefuse,
+  });
+
+  final String text;
+  final String accept;
+  final VoidCallback onAccept;
+  final VoidCallback onRefuse;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(top: NuancierMetrics.gapM),
+    padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+    decoration: BoxDecoration(
+      color: AppColors.background,
+      borderRadius: BorderRadius.circular(NuancierMetrics.radius),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(text),
+        Wrap(
+          spacing: 28,
+          children: [
+            UnderlineButton(label: accept, onPressed: onAccept),
+            UnderlineButton(
+              label: 'Garder la peinture avant',
+              onPressed: onRefuse,
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
 }
 
 /// A line of the session, underlined.

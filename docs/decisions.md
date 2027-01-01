@@ -115,6 +115,9 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
 - **Vue « Séances »** (lot 17b) : vue par défaut du Planning, deux arbres en vues secondaires : par séance (colonnes, liens
   au toucher) et par étape (choix gardé tant que l'établi est ouvert). Ce qui est coché garde sa place jusqu'à la fermeture de l'établi. Une séance future n'a
   ni bouton ni cases, sauf une étape déjà prête à monter.
+- **« Monter d'abord, peindre ensuite »** (lot 17c) : proposé pour une étape ou un sous-ensemble d'une seule couleur, seulement si
+  le plan y gagne sans séance en plus ni étape retardée ; jamais appliqué d'office. Accepter reste dans la variante active ; refuser
+  est définitif pour cette étape et ce schéma (migration 40).
 
 ## Variantes de schéma (détail : `docs/specs_variantes.md`)
 

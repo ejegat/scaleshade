@@ -107,6 +107,7 @@ Commandes : `flutter pub get` ; `dart run build_runner build` ; `dart format .` 
 | Variante de schéma | `SchemeVariant` | nom, schéma de départ (`baseScheme`) ; active si `Kits.activeVariantId` | une maquette (4 au plus) ; planches et décalques réservés (`variantId`) |
 | Couleur de variante | `VariantColour` | couleur demandée, pot choisi, numéro `5a` ou `V1` | une variante |
 | Écarts d'une variante | `VariantSwatchTargets`, `VariantPlacements` + `VariantPlacementColours`, `VariantMarkTargets`, `DecalPlacementHidden` | correspondance, retouche d'une pose (avec « peinte »), marque, décalque masqué | une variante et l'élément de l'original |
+| Suggestion refusée | `KeptPaintBefore` | « Garder la peinture avant » (lot 17c) : sous-ensemble entier ou non, variante ou schéma d'origine | une étape |
 | Notes d'une variante | `VariantNote` | calque de notes propre à la variante (`annotations`) | une variante, une page |
 
 Règles clés :
@@ -121,7 +122,7 @@ Règles clés :
 ## Base et fichiers (pièges transverses)
 
 - Après une modification de `lib/core/database/tables.dart` : `dart run build_runner build`, monter
-  `schemaVersion` (39 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
+  `schemaVersion` (40 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
   coupées pendant `onUpgrade`. Tester une migration sur une copie de la vraie base avant la tablette
   (`test/migration_test.dart`).
 - Lecture en plusieurs requêtes à suivre : `_db.watchTables({tables}, lecture)` (`core/database/table_watch.dart`), jamais
@@ -206,7 +207,7 @@ Suite, dans l'ordre convenu :
 2. Catalogue : table `paint_standard_refs` (champ `refs` du fichier), finitions Revell, quand Eric le décide.
 
 En attente, à décider avec Eric : ergonomie de la pose guidée (« un peu bizarre ») ; passage de l'écran de pose et
-de ses dialogues au style « Nuancier ». En cours : lot 17, planning par séances (17a et 17b validées, arbre par séance compris (build 33) ; reste la 17c).
+de ses dialogues au style « Nuancier ». En cours : lot 17, planning par séances (17a et 17b validées, arbre par séance compris (build 33) ; 17c codée (build 34, migration 40), à installer et à valider).
 
 Notices de test : Platz (cas n° 1) ; Revell 07242 Shelby GT 350 H (11 pages ; tableau page 4, plan page 5, étapes
 pages 6 à 10).

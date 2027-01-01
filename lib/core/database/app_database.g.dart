@@ -15948,6 +15948,372 @@ class VariantNotesCompanion extends UpdateCompanion<VariantNote> {
   }
 }
 
+class $KeptPaintsBeforeTable extends KeptPaintsBefore
+    with TableInfo<$KeptPaintsBeforeTable, KeptPaintBefore> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $KeptPaintsBeforeTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _stepIdMeta = const VerificationMeta('stepId');
+  @override
+  late final GeneratedColumn<int> stepId = GeneratedColumn<int>(
+    'step_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES build_steps (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _wholeSubassemblyMeta = const VerificationMeta(
+    'wholeSubassembly',
+  );
+  @override
+  late final GeneratedColumn<bool> wholeSubassembly = GeneratedColumn<bool>(
+    'whole_subassembly',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("whole_subassembly" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _variantIdMeta = const VerificationMeta(
+    'variantId',
+  );
+  @override
+  late final GeneratedColumn<int> variantId = GeneratedColumn<int>(
+    'variant_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _schemeMeta = const VerificationMeta('scheme');
+  @override
+  late final GeneratedColumn<String> scheme = GeneratedColumn<String>(
+    'scheme',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    stepId,
+    wholeSubassembly,
+    variantId,
+    scheme,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'kept_paints_before';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<KeptPaintBefore> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('step_id')) {
+      context.handle(
+        _stepIdMeta,
+        stepId.isAcceptableOrUnknown(data['step_id']!, _stepIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stepIdMeta);
+    }
+    if (data.containsKey('whole_subassembly')) {
+      context.handle(
+        _wholeSubassemblyMeta,
+        wholeSubassembly.isAcceptableOrUnknown(
+          data['whole_subassembly']!,
+          _wholeSubassemblyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('variant_id')) {
+      context.handle(
+        _variantIdMeta,
+        variantId.isAcceptableOrUnknown(data['variant_id']!, _variantIdMeta),
+      );
+    }
+    if (data.containsKey('scheme')) {
+      context.handle(
+        _schemeMeta,
+        scheme.isAcceptableOrUnknown(data['scheme']!, _schemeMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  KeptPaintBefore map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return KeptPaintBefore(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      stepId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}step_id'],
+      )!,
+      wholeSubassembly: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}whole_subassembly'],
+      )!,
+      variantId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}variant_id'],
+      ),
+      scheme: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scheme'],
+      ),
+    );
+  }
+
+  @override
+  $KeptPaintsBeforeTable createAlias(String alias) {
+    return $KeptPaintsBeforeTable(attachedDatabase, alias);
+  }
+}
+
+class KeptPaintBefore extends DataClass implements Insertable<KeptPaintBefore> {
+  final int id;
+
+  /// The step, or the last one of the sub-assembly when [wholeSubassembly].
+  final int stepId;
+  final bool wholeSubassembly;
+
+  /// The [SchemeVariants] id, or null for the original, then in [scheme]
+  /// (A, B…; null when the manual has one). No foreign key on purpose: a
+  /// variant deleted then brought back keeps its refusals.
+  final int? variantId;
+  final String? scheme;
+  const KeptPaintBefore({
+    required this.id,
+    required this.stepId,
+    required this.wholeSubassembly,
+    this.variantId,
+    this.scheme,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['step_id'] = Variable<int>(stepId);
+    map['whole_subassembly'] = Variable<bool>(wholeSubassembly);
+    if (!nullToAbsent || variantId != null) {
+      map['variant_id'] = Variable<int>(variantId);
+    }
+    if (!nullToAbsent || scheme != null) {
+      map['scheme'] = Variable<String>(scheme);
+    }
+    return map;
+  }
+
+  KeptPaintsBeforeCompanion toCompanion(bool nullToAbsent) {
+    return KeptPaintsBeforeCompanion(
+      id: Value(id),
+      stepId: Value(stepId),
+      wholeSubassembly: Value(wholeSubassembly),
+      variantId: variantId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(variantId),
+      scheme: scheme == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scheme),
+    );
+  }
+
+  factory KeptPaintBefore.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return KeptPaintBefore(
+      id: serializer.fromJson<int>(json['id']),
+      stepId: serializer.fromJson<int>(json['stepId']),
+      wholeSubassembly: serializer.fromJson<bool>(json['wholeSubassembly']),
+      variantId: serializer.fromJson<int?>(json['variantId']),
+      scheme: serializer.fromJson<String?>(json['scheme']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'stepId': serializer.toJson<int>(stepId),
+      'wholeSubassembly': serializer.toJson<bool>(wholeSubassembly),
+      'variantId': serializer.toJson<int?>(variantId),
+      'scheme': serializer.toJson<String?>(scheme),
+    };
+  }
+
+  KeptPaintBefore copyWith({
+    int? id,
+    int? stepId,
+    bool? wholeSubassembly,
+    Value<int?> variantId = const Value.absent(),
+    Value<String?> scheme = const Value.absent(),
+  }) => KeptPaintBefore(
+    id: id ?? this.id,
+    stepId: stepId ?? this.stepId,
+    wholeSubassembly: wholeSubassembly ?? this.wholeSubassembly,
+    variantId: variantId.present ? variantId.value : this.variantId,
+    scheme: scheme.present ? scheme.value : this.scheme,
+  );
+  KeptPaintBefore copyWithCompanion(KeptPaintsBeforeCompanion data) {
+    return KeptPaintBefore(
+      id: data.id.present ? data.id.value : this.id,
+      stepId: data.stepId.present ? data.stepId.value : this.stepId,
+      wholeSubassembly: data.wholeSubassembly.present
+          ? data.wholeSubassembly.value
+          : this.wholeSubassembly,
+      variantId: data.variantId.present ? data.variantId.value : this.variantId,
+      scheme: data.scheme.present ? data.scheme.value : this.scheme,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KeptPaintBefore(')
+          ..write('id: $id, ')
+          ..write('stepId: $stepId, ')
+          ..write('wholeSubassembly: $wholeSubassembly, ')
+          ..write('variantId: $variantId, ')
+          ..write('scheme: $scheme')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, stepId, wholeSubassembly, variantId, scheme);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is KeptPaintBefore &&
+          other.id == this.id &&
+          other.stepId == this.stepId &&
+          other.wholeSubassembly == this.wholeSubassembly &&
+          other.variantId == this.variantId &&
+          other.scheme == this.scheme);
+}
+
+class KeptPaintsBeforeCompanion extends UpdateCompanion<KeptPaintBefore> {
+  final Value<int> id;
+  final Value<int> stepId;
+  final Value<bool> wholeSubassembly;
+  final Value<int?> variantId;
+  final Value<String?> scheme;
+  const KeptPaintsBeforeCompanion({
+    this.id = const Value.absent(),
+    this.stepId = const Value.absent(),
+    this.wholeSubassembly = const Value.absent(),
+    this.variantId = const Value.absent(),
+    this.scheme = const Value.absent(),
+  });
+  KeptPaintsBeforeCompanion.insert({
+    this.id = const Value.absent(),
+    required int stepId,
+    this.wholeSubassembly = const Value.absent(),
+    this.variantId = const Value.absent(),
+    this.scheme = const Value.absent(),
+  }) : stepId = Value(stepId);
+  static Insertable<KeptPaintBefore> custom({
+    Expression<int>? id,
+    Expression<int>? stepId,
+    Expression<bool>? wholeSubassembly,
+    Expression<int>? variantId,
+    Expression<String>? scheme,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (stepId != null) 'step_id': stepId,
+      if (wholeSubassembly != null) 'whole_subassembly': wholeSubassembly,
+      if (variantId != null) 'variant_id': variantId,
+      if (scheme != null) 'scheme': scheme,
+    });
+  }
+
+  KeptPaintsBeforeCompanion copyWith({
+    Value<int>? id,
+    Value<int>? stepId,
+    Value<bool>? wholeSubassembly,
+    Value<int?>? variantId,
+    Value<String?>? scheme,
+  }) {
+    return KeptPaintsBeforeCompanion(
+      id: id ?? this.id,
+      stepId: stepId ?? this.stepId,
+      wholeSubassembly: wholeSubassembly ?? this.wholeSubassembly,
+      variantId: variantId ?? this.variantId,
+      scheme: scheme ?? this.scheme,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (stepId.present) {
+      map['step_id'] = Variable<int>(stepId.value);
+    }
+    if (wholeSubassembly.present) {
+      map['whole_subassembly'] = Variable<bool>(wholeSubassembly.value);
+    }
+    if (variantId.present) {
+      map['variant_id'] = Variable<int>(variantId.value);
+    }
+    if (scheme.present) {
+      map['scheme'] = Variable<String>(scheme.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KeptPaintsBeforeCompanion(')
+          ..write('id: $id, ')
+          ..write('stepId: $stepId, ')
+          ..write('wholeSubassembly: $wholeSubassembly, ')
+          ..write('variantId: $variantId, ')
+          ..write('scheme: $scheme')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -16001,6 +16367,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $DecalPlacementHiddenTable decalPlacementHidden =
       $DecalPlacementHiddenTable(this);
   late final $VariantNotesTable variantNotes = $VariantNotesTable(this);
+  late final $KeptPaintsBeforeTable keptPaintsBefore = $KeptPaintsBeforeTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -16040,6 +16409,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     variantMarkTargets,
     decalPlacementHidden,
     variantNotes,
+    keptPaintsBefore,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -16496,6 +16866,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('variant_notes', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'build_steps',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('kept_paints_before', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -23849,6 +24226,26 @@ final class $$BuildStepsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$KeptPaintsBeforeTable, List<KeptPaintBefore>>
+  _keptPaintsBeforeRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.keptPaintsBefore,
+    aliasName: 'build_steps__id__kept_paints_before__step_id',
+  );
+
+  $$KeptPaintsBeforeTableProcessedTableManager get keptPaintsBeforeRefs {
+    final manager = $$KeptPaintsBeforeTableTableManager(
+      $_db,
+      $_db.keptPaintsBefore,
+    ).filter((f) => f.stepId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _keptPaintsBeforeRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$BuildStepsTableFilterComposer
@@ -24010,6 +24407,31 @@ class $$BuildStepsTableFilterComposer
           }) => $$DecalPlacementsTableFilterComposer(
             $db: $db,
             $table: $db.decalPlacements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> keptPaintsBeforeRefs(
+    Expression<bool> Function($$KeptPaintsBeforeTableFilterComposer f) f,
+  ) {
+    final $$KeptPaintsBeforeTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.keptPaintsBefore,
+      getReferencedColumn: (t) => t.stepId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KeptPaintsBeforeTableFilterComposer(
+            $db: $db,
+            $table: $db.keptPaintsBefore,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -24244,6 +24666,31 @@ class $$BuildStepsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> keptPaintsBeforeRefs<T extends Object>(
+    Expression<T> Function($$KeptPaintsBeforeTableAnnotationComposer a) f,
+  ) {
+    final $$KeptPaintsBeforeTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.keptPaintsBefore,
+      getReferencedColumn: (t) => t.stepId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$KeptPaintsBeforeTableAnnotationComposer(
+            $db: $db,
+            $table: $db.keptPaintsBefore,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$BuildStepsTableTableManager
@@ -24265,6 +24712,7 @@ class $$BuildStepsTableTableManager
             bool placementsRefs,
             bool colourMarksRefs,
             bool decalPlacementsRefs,
+            bool keptPaintsBeforeRefs,
           })
         > {
   $$BuildStepsTableTableManager(_$AppDatabase db, $BuildStepsTable table)
@@ -24333,6 +24781,7 @@ class $$BuildStepsTableTableManager
                 placementsRefs = false,
                 colourMarksRefs = false,
                 decalPlacementsRefs = false,
+                keptPaintsBeforeRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -24341,6 +24790,7 @@ class $$BuildStepsTableTableManager
                     if (placementsRefs) db.placements,
                     if (colourMarksRefs) db.colourMarks,
                     if (decalPlacementsRefs) db.decalPlacements,
+                    if (keptPaintsBeforeRefs) db.keptPaintsBefore,
                   ],
                   addJoins:
                       <
@@ -24454,6 +24904,26 @@ class $$BuildStepsTableTableManager
                           referencedColumn: 'step_id',
                           typedResults: items,
                         ),
+                      if (keptPaintsBeforeRefs)
+                        await $_getPrefetchedDataByColumns<
+                          BuildStep,
+                          $BuildStepsTable,
+                          KeptPaintBefore,
+                          $KeptPaintsBeforeTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$BuildStepsTableReferences
+                              ._keptPaintsBeforeRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$BuildStepsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).keptPaintsBeforeRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'step_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -24480,6 +24950,7 @@ typedef $$BuildStepsTableProcessedTableManager =
         bool placementsRefs,
         bool colourMarksRefs,
         bool decalPlacementsRefs,
+        bool keptPaintsBeforeRefs,
       })
     >;
 typedef $$StepZonesTableCreateCompanionBuilder = StepZonesCompanion Function({
@@ -37859,6 +38330,324 @@ typedef $$VariantNotesTableProcessedTableManager =
       VariantNote,
       PrefetchHooks Function({bool variantId, bool pageId})
     >;
+typedef $$KeptPaintsBeforeTableCreateCompanionBuilder =
+    KeptPaintsBeforeCompanion Function({
+      Value<int> id,
+      required int stepId,
+      Value<bool> wholeSubassembly,
+      Value<int?> variantId,
+      Value<String?> scheme,
+    });
+typedef $$KeptPaintsBeforeTableUpdateCompanionBuilder =
+    KeptPaintsBeforeCompanion Function({
+      Value<int> id,
+      Value<int> stepId,
+      Value<bool> wholeSubassembly,
+      Value<int?> variantId,
+      Value<String?> scheme,
+    });
+
+final class $$KeptPaintsBeforeTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $KeptPaintsBeforeTable, KeptPaintBefore> {
+  $$KeptPaintsBeforeTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $BuildStepsTable _stepIdTable(_$AppDatabase db) =>
+      db.buildSteps.createAlias('kept_paints_before__step_id__build_steps__id');
+
+  $$BuildStepsTableProcessedTableManager get stepId {
+    final $_column = $_itemColumn<int>('step_id')!;
+
+    final manager = $$BuildStepsTableTableManager(
+      $_db,
+      $_db.buildSteps,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_stepIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$KeptPaintsBeforeTableFilterComposer
+    extends Composer<_$AppDatabase, $KeptPaintsBeforeTable> {
+  $$KeptPaintsBeforeTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get wholeSubassembly => $composableBuilder(
+    column: $table.wholeSubassembly,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get variantId => $composableBuilder(
+    column: $table.variantId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get scheme => $composableBuilder(
+    column: $table.scheme,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$BuildStepsTableFilterComposer get stepId {
+    final $$BuildStepsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.stepId,
+      referencedTable: $db.buildSteps,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BuildStepsTableFilterComposer(
+            $db: $db,
+            $table: $db.buildSteps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$KeptPaintsBeforeTableOrderingComposer
+    extends Composer<_$AppDatabase, $KeptPaintsBeforeTable> {
+  $$KeptPaintsBeforeTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get wholeSubassembly => $composableBuilder(
+    column: $table.wholeSubassembly,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get variantId => $composableBuilder(
+    column: $table.variantId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get scheme => $composableBuilder(
+    column: $table.scheme,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$BuildStepsTableOrderingComposer get stepId {
+    final $$BuildStepsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.stepId,
+      referencedTable: $db.buildSteps,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BuildStepsTableOrderingComposer(
+            $db: $db,
+            $table: $db.buildSteps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$KeptPaintsBeforeTableAnnotationComposer
+    extends Composer<_$AppDatabase, $KeptPaintsBeforeTable> {
+  $$KeptPaintsBeforeTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get wholeSubassembly => $composableBuilder(
+    column: $table.wholeSubassembly,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get variantId =>
+      $composableBuilder(column: $table.variantId, builder: (column) => column);
+
+  GeneratedColumn<String> get scheme =>
+      $composableBuilder(column: $table.scheme, builder: (column) => column);
+
+  $$BuildStepsTableAnnotationComposer get stepId {
+    final $$BuildStepsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.stepId,
+      referencedTable: $db.buildSteps,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BuildStepsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.buildSteps,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$KeptPaintsBeforeTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $KeptPaintsBeforeTable,
+          KeptPaintBefore,
+          $$KeptPaintsBeforeTableFilterComposer,
+          $$KeptPaintsBeforeTableOrderingComposer,
+          $$KeptPaintsBeforeTableAnnotationComposer,
+          $$KeptPaintsBeforeTableCreateCompanionBuilder,
+          $$KeptPaintsBeforeTableUpdateCompanionBuilder,
+          (KeptPaintBefore, $$KeptPaintsBeforeTableReferences),
+          KeptPaintBefore,
+          PrefetchHooks Function({bool stepId})
+        > {
+  $$KeptPaintsBeforeTableTableManager(
+    _$AppDatabase db,
+    $KeptPaintsBeforeTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$KeptPaintsBeforeTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$KeptPaintsBeforeTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$KeptPaintsBeforeTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> stepId = const Value.absent(),
+                Value<bool> wholeSubassembly = const Value.absent(),
+                Value<int?> variantId = const Value.absent(),
+                Value<String?> scheme = const Value.absent(),
+              }) => KeptPaintsBeforeCompanion(
+                id: id,
+                stepId: stepId,
+                wholeSubassembly: wholeSubassembly,
+                variantId: variantId,
+                scheme: scheme,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int stepId,
+                Value<bool> wholeSubassembly = const Value.absent(),
+                Value<int?> variantId = const Value.absent(),
+                Value<String?> scheme = const Value.absent(),
+              }) => KeptPaintsBeforeCompanion.insert(
+                id: id,
+                stepId: stepId,
+                wholeSubassembly: wholeSubassembly,
+                variantId: variantId,
+                scheme: scheme,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$KeptPaintsBeforeTable, KeptPaintBefore>(table),
+                  $$KeptPaintsBeforeTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({stepId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (stepId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.stepId,
+                        referencedTable: $$KeptPaintsBeforeTableReferences
+                            ._stepIdTable(db),
+                        referencedColumn: $$KeptPaintsBeforeTableReferences
+                            ._stepIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$KeptPaintsBeforeTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $KeptPaintsBeforeTable,
+      KeptPaintBefore,
+      $$KeptPaintsBeforeTableFilterComposer,
+      $$KeptPaintsBeforeTableOrderingComposer,
+      $$KeptPaintsBeforeTableAnnotationComposer,
+      $$KeptPaintsBeforeTableCreateCompanionBuilder,
+      $$KeptPaintsBeforeTableUpdateCompanionBuilder,
+      (KeptPaintBefore, $$KeptPaintsBeforeTableReferences),
+      KeptPaintBefore,
+      PrefetchHooks Function({bool stepId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -37933,4 +38722,6 @@ class $AppDatabaseManager {
       $$DecalPlacementHiddenTableTableManager(_db, _db.decalPlacementHidden);
   $$VariantNotesTableTableManager get variantNotes =>
       $$VariantNotesTableTableManager(_db, _db.variantNotes);
+  $$KeptPaintsBeforeTableTableManager get keptPaintsBefore =>
+      $$KeptPaintsBeforeTableTableManager(_db, _db.keptPaintsBefore);
 }

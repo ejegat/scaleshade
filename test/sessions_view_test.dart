@@ -321,6 +321,48 @@ void main() {
     expect(find.text('Attend Peinture 1.'), findsOneWidget);
   });
 
+  testWidgets('assemble first: accept, undo, refuse', (tester) async {
+    await pumpWorkbench(tester);
+    Future<int?> after() async => (await db.select(db.placementColours).get())
+        .firstWhere((c) => c.id == 5)
+        .paintAfterStepId;
+    final offer = find.byKey(const Key('mount-first-6'));
+    Future<void> show() => tester.scrollUntilVisible(
+      offer,
+      80,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('session-content')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await show();
+    expect(inKey('mount-first-6', 'La seule pièce de l’étape 6'), findsOne);
+    // Still one main action.
+    expect(find.byType(SwatchButton), findsOneWidget);
+    await tester.ensureVisible(find.text('Monter l’étape 6 d’abord'));
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('Monter l’étape 6 d’abord'));
+    expect(inKey('session-M1', 'étapes 1, 3, 4, 6 et 7'), findsOneWidget);
+    expect(offer, findsNothing);
+    expect(await after(), id(6));
+    await tap(tester, find.text('Annuler'));
+    expect(inKey('session-M1', 'étapes 1, 3, 4 et 7'), findsOneWidget);
+    expect(await after(), isNull);
+
+    await show();
+    await tester.ensureVisible(find.text('Garder la peinture avant'));
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('Garder la peinture avant'));
+    expect(offer, findsNothing);
+    expect(await db.select(db.keptPaintsBefore).get(), hasLength(1));
+    await tap(tester, find.text('Annuler'));
+    expect(await db.select(db.keptPaintsBefore).get(), isEmpty);
+    await show();
+    expect(offer, findsOneWidget);
+  });
+
   testWidgets('everything done: the kit can be finished', (tester) async {
     await paintAll();
     await PlacementRepository(db).setMarksPainted([mark], true);
@@ -350,6 +392,17 @@ void main() {
       }
     });
     await pumpWorkbench(tester, scale: 1.3);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('mount-first-6')),
+      80,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('session-content')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(tester.takeException(), isNull);
     for (final key in ['P1', 'M2', 'P2', 'M3']) {
       await tester.scrollUntilVisible(
         find.byKey(Key('session-$key')),
