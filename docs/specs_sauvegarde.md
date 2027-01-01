@@ -1,6 +1,6 @@
 # ScaleShade — Lot 18 : sauvegarde et restauration
 
-01/01/2027 · statut : **validée par Eric le 01/01/2027, prête à développer**. Rédigée après lecture du code (commit
+01/01/2027 · statut : **validée par Eric le 01/01/2027 ; 18a livrée, 18b et 18c à faire**. Rédigée après lecture du code (commit
 `4aa7ceb`, build 34, base en version 40). Original dans le projet claude.ai (`specs/SPEC_sauvegarde.md`) ; copie de
 travail dans le dépôt : `docs/specs_sauvegarde.md`.
 
@@ -135,8 +135,8 @@ Nouvelle entrée **« Sauvegarde »** en bas du rail, avec Apprentissage. Style 
 
 Une session Claude Code par partie, validée avant la suivante.
 
-- [ ] **18a** : sauvegarder, avec l'écran et la relecture du fichier. Codée le 01/01/2027 (build 35), à valider sur la
-      tablette. Précisions : CRC contrôlés en plus des tailles ; date de la dernière sauvegarde (§7) écrite dès la 18a ;
+- [x] **18a** : sauvegarder, avec l'écran et la relecture du fichier. Validée sur la tablette le 01/01/2027
+      (build 35). Précisions : CRC contrôlés en plus des tailles ; date de la dernière sauvegarde (§7) écrite dès la 18a ;
       enregistrement par morceaux en Kotlin (`file_picker` charge tout en mémoire ; 62 Mo de données ce jour-là).
 - [ ] **18b** : restaurer, reprise après coupure, retour en arrière. Une fois validée, désactiver la sauvegarde
       automatique d'Android dans le manifeste : elle est active par défaut, avec une taille limitée, et peut envoyer des
