@@ -15,6 +15,9 @@ import '../palette/scheme.dart';
 import 'kit_progress.dart';
 import 'painted_parts_view.dart';
 import 'planning_view.dart';
+import 'session_progress.dart';
+import 'session_tasks.dart';
+import 'sessions_view.dart';
 import 'step_screen.dart';
 import 'workbench_providers.dart';
 
@@ -39,6 +42,15 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
   /// workbench stays open, steps included.
   WorkbenchView _view = WorkbenchView.planning;
 
+  /// « Séances » or « Arbre », kept while the workbench stays open.
+  PlanningMode _mode = PlanningMode.sessions;
+
+  /// Session chosen; null for the one in progress.
+  SessionKey? _session;
+
+  /// What was left at opening: kept in the plan once done (lot 17b).
+  final _memory = SessionMemory();
+
   /// Step chosen in the planning; null for the step in progress.
   int? _chosen;
 
@@ -48,6 +60,37 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
     final back = await openStep(context, ref, widget.kitId, stepId);
     if (back != null && mounted) setState(() => _chosen = back);
   }
+
+  Widget _planning(
+    Kit kit,
+    SessionProgress sessions, {
+    required VoidCallback? onFinishKit,
+  }) => switch (_mode) {
+    PlanningMode.sessions => SessionsView(
+      kitId: kit.id,
+      sessions: sessions,
+      chosen: _session,
+      onChoose: (session) => setState(() => _session = session),
+      onOpenStep: _openStep,
+      onShowTree: () => setState(() => _mode = PlanningMode.tree),
+      onPreparation: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => ManualScreen(kitId: kit.id)),
+      ),
+      onFinishKit: onFinishKit,
+    ),
+    PlanningMode.tree => PlanningView(
+      kitId: kit.id,
+      chosenStepId: _chosen,
+      onChoose: (id) => setState(() => _chosen = id),
+      onOpenStep: _openStep,
+      onFinishKit: onFinishKit,
+      sessions: sessions,
+      onOpenSession: (session) => setState(() {
+        _session = sessionKey(session);
+        _mode = PlanningMode.sessions;
+      }),
+    ),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +108,7 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
     }
     if (kit == null) return const Scaffold();
     final progress = ref.watch(kitProgressProvider(widget.kitId));
+    _memory.see(progress);
     final allDone = progress.steps.isNotEmpty && progress.current == null;
 
     return Scaffold(
@@ -77,6 +121,8 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
               progress: progress,
               view: _view,
               onView: (view) => setState(() => _view = view),
+              mode: _mode,
+              onMode: (mode) => setState(() => _mode = mode),
             ),
             Expanded(
               child: Padding(
@@ -84,11 +130,13 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
                 child: progress.steps.isEmpty
                     ? _NoSteps(kitId: widget.kitId)
                     : switch (_view) {
-                        WorkbenchView.planning => PlanningView(
-                          kitId: widget.kitId,
-                          chosenStepId: _chosen,
-                          onChoose: (id) => setState(() => _chosen = id),
-                          onOpenStep: _openStep,
+                        WorkbenchView.planning => _planning(
+                          kit,
+                          SessionProgress(
+                            progress,
+                            ref.watch(swatchReviewsProvider(widget.kitId)),
+                            _memory,
+                          ),
                           onFinishKit:
                               allDone && kit.status != KitStatus.finished
                               ? () => ref
@@ -118,6 +166,9 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
   }
 }
 
+/// The planning as sessions or as the assembly tree (lot 17b).
+enum PlanningMode { sessions, tree }
+
 /// Back, brand · scale · state, the kit's name, Fiche / Palette /
 /// Préparation, the progress line and the view tabs.
 class _Header extends ConsumerWidget {
@@ -126,12 +177,18 @@ class _Header extends ConsumerWidget {
     required this.progress,
     required this.view,
     required this.onView,
+    required this.mode,
+    required this.onMode,
   });
 
   final Kit kit;
   final KitProgress progress;
   final WorkbenchView view;
   final ValueChanged<WorkbenchView> onView;
+
+  /// « Séances | Arbre », at the right end of the tabs, on the planning.
+  final PlanningMode mode;
+  final ValueChanged<PlanningMode> onMode;
 
   /// Lines up with the title, after the back button.
   static const _indent = 60.0;
@@ -233,18 +290,39 @@ class _Header extends ConsumerWidget {
                 left: _indent,
                 top: NuancierMetrics.gapS,
               ),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: FilterTabs<WorkbenchView>(
-                  options: const [
-                    FilterOption(WorkbenchView.planning, 'Planning'),
-                    FilterOption(WorkbenchView.bySprue, 'Par grappe'),
-                    FilterOption(WorkbenchView.byColour, 'Par couleur'),
-                    FilterOption(WorkbenchView.list, 'Liste'),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: FilterTabs<WorkbenchView>(
+                      options: const [
+                        FilterOption(WorkbenchView.planning, 'Planning'),
+                        FilterOption(WorkbenchView.bySprue, 'Par grappe'),
+                        FilterOption(WorkbenchView.byColour, 'Par couleur'),
+                        FilterOption(WorkbenchView.list, 'Liste'),
+                      ],
+                      selected: view,
+                      onSelected: onView,
+                    ),
+                  ),
+                  if (view == WorkbenchView.planning) ...[
+                    const Text(
+                      'Vue',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(width: NuancierMetrics.gapM),
+                    FilterTabs<PlanningMode>(
+                      options: const [
+                        FilterOption(PlanningMode.sessions, 'Séances'),
+                        FilterOption(PlanningMode.tree, 'Arbre'),
+                      ],
+                      selected: mode,
+                      onSelected: onMode,
+                    ),
                   ],
-                  selected: view,
-                  onSelected: onView,
-                ),
+                ],
               ),
             ),
           ] else

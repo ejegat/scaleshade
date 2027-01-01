@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +20,8 @@ import 'package:scaleshade/features/workbench/kit_progress.dart';
 import 'package:scaleshade/features/workbench/session_plan.dart';
 import 'package:scaleshade/features/workbench/session_tasks.dart';
 
+import 'support/schema_undo.dart';
+
 /// Ergonomics lot 17a: the sessions of docs/specs_seances.md §4 and §5.
 void main() {
   late AppDatabase db;
@@ -30,7 +34,11 @@ void main() {
   late Map<int, String> names;
   late List<CatalogEntry> catalog;
 
+  /// What the plan keeps once done; null for what is left only.
+  SessionMemory? memory;
+
   setUp(() async {
+    memory = null;
     db = AppDatabase(NativeDatabase.memory());
     placements = PlacementRepository(db);
     steps = StepRepository(db);
@@ -170,18 +178,14 @@ void main() {
     );
   }
 
-  Future<SessionPlan> planOf({Set<int> paintedMarks = const {}}) async {
+  Future<SessionPlan> planOf() async {
     final (progress, s) = await read();
-    return sessionPlanOf(
-      progress,
-      reviews: s.all,
-      isMarkPainted: (m) => paintedMarks.contains(m.id),
-    );
+    return sessionPlanOf(progress, reviews: s.all, memory: memory);
   }
 
   /// « M1 noir:3,4 alu:1 », « P1 alu:1 + alu:9,10 » (ahead after the +).
-  Future<List<String>> plan({Set<int> paintedMarks = const {}}) async {
-    final result = await planOf(paintedMarks: paintedMarks);
+  Future<List<String>> plan() async {
+    final result = await planOf();
     final all = (await scheme()).all;
     String name(int? swatch) =>
         names[swatch] ?? all[swatch]?.swatch.label ?? 'autres';
@@ -273,7 +277,9 @@ void main() {
       }
       await done([1, 2, 3, 4, 5, 6, 7, 8]);
       expect(await plan(), ['P1 noir:8', 'M2 autres:9,10']);
-      expect(await plan(paintedMarks: {joints}), ['M1 autres:9,10']);
+      await placements.setMarksPainted([joints], true);
+      expect(await plan(), ['M1 autres:9,10']);
+      await placements.setMarksPainted([joints], false);
       await done([9]);
       expect(await plan(), ['M1 autres:10']);
     });
@@ -304,6 +310,49 @@ void main() {
     }
     final painting = (await planOf()).sessions.first as PaintingSession;
     expect([...painting.due, ...painting.ahead].single.partCount, 2);
+  });
+
+  test('38 → 39: the marks are kept, none painted', () async {
+    await addSteps(1);
+    final id1 = await mark(1, black);
+    final dir = await Directory.systemTemp.createTemp('scaleshade_');
+    addTearDown(() => dir.delete(recursive: true));
+    await undoVersion39(db);
+    await db.customStatement('PRAGMA user_version = 38');
+    await db.customStatement("VACUUM INTO '${dir.path}/db.sqlite'");
+    await db.close();
+
+    db = AppDatabase(NativeDatabase(File('${dir.path}/db.sqlite')));
+    final kept = await db.select(db.colourMarks).getSingle();
+    expect((kept.id, kept.isPainted), (id1, false));
+    await PlacementRepository(db).setMarksPainted([id1], true);
+    expect((await db.select(db.colourMarks).getSingle()).isPainted, isTrue);
+  });
+
+  test('a mark ticked no longer holds its step back', () async {
+    await addSteps(1);
+    final id1 = await mark(1, black);
+    expect((await read()).$1.readyToMountSteps, isEmpty);
+    await placements.setMarksPainted([id1], true);
+    expect((await read()).$1.readyToMountSteps, hasLength(1));
+  });
+
+  test('what is ticked since the opening keeps its place', () async {
+    await caseA(count: 10);
+    await mark(8, black, after: 8);
+    memory = SessionMemory()..see((await read()).$1);
+    final before = await plan();
+    for (final n in [3, 1, 2, 5, 8, 9]) {
+      await done([n]);
+      expect(await plan(), before);
+    }
+    for (final p in await placements.watchPlacements(kitId).first) {
+      await placements.setPainted([p.id], true);
+    }
+    expect(await plan(), before);
+    // Opened again: what is left.
+    memory = SessionMemory()..see((await read()).$1);
+    expect(await plan(), ['M1 autres:4,6,7,10']);
   });
 
   test('no paint; nothing left', () async {

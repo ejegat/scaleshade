@@ -115,8 +115,8 @@ class PlanningColourPanel extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       marks == 1
-                          ? '1 marque sans pièce, sans case.'
-                          : '$marks marques sans pièce, sans case.',
+                          ? '1 marque sans pièce.'
+                          : '$marks marques sans pièce.',
                       style: secondary,
                     ),
                   ],

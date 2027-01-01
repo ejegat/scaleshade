@@ -3,25 +3,49 @@
 /// the active scheme, with what each waits for. Computed, nothing stored.
 library;
 
-import '../../core/database/app_database.dart' show ColourMark;
 import '../../core/utils/color_distance.dart';
 import '../palette/palette_review.dart';
 import '../variants/variant_data.dart' show compareSwatches;
 import 'kit_progress.dart';
 import 'session_plan.dart';
 
+/// What was left since the workbench was opened: it keeps its place in the
+/// plan once done, so that nothing moves under Eric's finger (lot 17b).
+class SessionMemory {
+  final steps = <int>{};
+  final colours = <int>{};
+  final marks = <int>{};
+
+  /// Remembers what is left in [progress].
+  void see(KitProgress progress) {
+    for (final s in progress.steps) {
+      final id = s.step.id;
+      if (!s.step.isDone) steps.add(id);
+      for (final p in progress.placementsOf(id)) {
+        if (!p.isPainted) colours.add(p.id);
+      }
+      for (final m in progress.marksOf(id)) {
+        if (!progress.isMarkDone(m)) marks.add(m.id);
+      }
+    }
+  }
+}
+
 /// Plans the sessions of [progress]. [reviews] gives the colour shown for
-/// each swatch (`swatchReviewsProvider`). [isMarkPainted]: marks have
-/// nothing to tick until lot 17b, so none is by default.
+/// each swatch (`swatchReviewsProvider`). What [memory] holds stays in the
+/// plan, done or not.
 SessionPlan sessionPlanOf(
   KitProgress progress, {
   required Map<int, SwatchReview> reviews,
-  bool Function(ColourMark mark)? isMarkPainted,
-}) => planSessions(
-  steps: planSteps(progress),
-  paints: planPaints(progress, isMarkPainted: isMarkPainted),
-  compareColours: lightToDark(reviews),
-);
+  SessionMemory? memory,
+}) {
+  final kept = memory ?? SessionMemory();
+  return planSessions(
+    steps: planSteps(progress, kept),
+    paints: planPaints(progress, kept),
+    compareColours: lightToDark(reviews),
+  );
+}
 
 /// Swatch ids from light to dark; those with no known colour last, by
 /// number.
@@ -38,19 +62,13 @@ Comparator<int> lightToDark(Map<int, SwatchReview> reviews) => (a, b) {
   return a.compareTo(b);
 };
 
-/// The steps right before [stepId]: the one it goes on from and the end of
-/// each sub-assembly it takes up.
-Set<int> _rightBefore(KitProgress progress, int stepId) => {
-  ?progress.tree.previousOf(stepId),
-  for (final s in progress.tree.takenUpAt(stepId)) s.end,
-};
-
-/// The steps not finished, in Eric's order.
+/// The steps of the plan: not finished, or [kept], in Eric's order.
 ///
 /// Own assembly order: a sub-assembly moved later than in the manual waits
 /// for the step chosen, as a block; moved earlier, it waits for nothing
 /// more (decided with Eric on 01/01/2027: waiting would delay it).
-List<PlanStep> planSteps(KitProgress progress) {
+List<PlanStep> planSteps(KitProgress progress, SessionMemory kept) {
+  bool planned(int id) => !progress.isDone(id) || kept.steps.contains(id);
   final chosen = <int, Set<int>>{};
   for (final sub in progress.tree.subassemblies) {
     final after = progress.order.movedAfter(sub);
@@ -66,56 +84,40 @@ List<PlanStep> planSteps(KitProgress progress) {
   }
   return [
     for (final s in progress.ordered)
-      if (!s.step.isDone)
+      if (planned(s.step.id))
         PlanStep(
           s.step.id,
           waitsFor: {
-            ..._rightBefore(progress, s.step.id),
+            ...progress.rightBefore(s.step.id),
             ...?chosen[s.step.id],
-          }.where((id) => !progress.isDone(id)).toSet(),
+          }.where(planned).toSet(),
         ),
   ];
 }
 
-/// The colours not painted: one per placed colour, and one per colour mark
-/// whose colour no part of its step has (otherwise the mark is the printed
-/// reminder of that part, lot 11). A part still to share out counts in each
-/// colour it may take.
-///
-/// A mark also counts as painted once a step that waited for it is
-/// assembled.
-List<PlanPaint> planPaints(
-  KitProgress progress, {
-  bool Function(ColourMark mark)? isMarkPainted,
-}) {
-  Set<int> left(Iterable<int> ids) => {
-    for (final id in ids)
-      if (!progress.isDone(id)) id,
-  };
+/// The colours of the plan, not painted or [kept]: one per placed colour,
+/// and one per colour mark without a part ([KitProgress.isLooseMark]). A
+/// part still to share out counts in each colour it may take.
+List<PlanPaint> planPaints(KitProgress progress, SessionMemory kept) {
+  bool planned(int id) => !progress.isDone(id) || kept.steps.contains(id);
+  Set<int> left(Iterable<int> ids) => ids.where(planned).toSet();
   final stepIds = [for (final s in progress.ordered) s.step.id];
-
-  /// The steps fitted right on [after].
-  List<int> next(int after) => [
-    for (final id in stepIds)
-      if (_rightBefore(progress, id).contains(after)) id,
-  ];
 
   /// What a paint after [after] holds back: the steps fitted right on it
   /// or, once it is finished, every step built on it, as `dueOnArrival`
   /// (one in between may have been finished out of order).
-  Set<int> blockedAfter(int after) => progress.isDone(after)
-      ? left(
-          stepIds.where(
+  Set<int> blockedAfter(int after) => left(
+    planned(after)
+        ? progress.fittedOn(after)
+        : stepIds.where(
             (id) => progress.tree.prerequisitesOf(id).contains(after),
           ),
-        )
-      : left(next(after));
+  );
 
   final paints = <PlanPaint>[];
   for (final stepId in stepIds) {
-    final placed = progress.placementsOf(stepId);
-    for (final p in placed) {
-      if (p.isPainted) continue;
+    for (final p in progress.placementsOf(stepId)) {
+      if (p.isPainted && !kept.colours.contains(p.id)) continue;
       final after = progress.paintAfterOf(p);
       paints.add(
         PlanPaint(
@@ -129,16 +131,12 @@ List<PlanPaint> planPaints(
         ),
       );
     }
-    final onParts = {for (final p in placed) p.swatchId};
     for (final m in progress.marksOf(stepId)) {
-      if (onParts.contains(m.swatchId) || (isMarkPainted?.call(m) ?? false)) {
+      if (!progress.isLooseMark(m) ||
+          (progress.isMarkDone(m) && !kept.marks.contains(m.id))) {
         continue;
       }
       final after = progress.markPaintAfterOf(m);
-      final passed = after == null
-          ? progress.isDone(stepId)
-          : progress.isDone(after) && next(after).any(progress.isDone);
-      if (passed) continue;
       paints.add(
         PlanPaint(
           swatchId: m.swatchId,
@@ -148,9 +146,9 @@ List<PlanPaint> planPaints(
           // Before assembly, a mark is a sub-assembly to paint: it has to
           // be built first.
           waitsFor: left(
-            after == null ? _rightBefore(progress, stepId) : [after],
+            after == null ? progress.rightBefore(stepId) : [after],
           ),
-          blocks: after == null ? {stepId} : blockedAfter(after),
+          blocks: after == null ? left([stepId]) : blockedAfter(after),
         ),
       );
     }

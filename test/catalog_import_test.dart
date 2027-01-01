@@ -336,6 +336,7 @@ void main() {
       "WHERE code IN ('LP-17', 'LP-18', 'LP-26')",
     );
     expect((await _paint(db, 'Tamiya', 'LP-18')).name, 'Dull red.jpeg');
+    await undoVersion39(db);
     await db.customStatement('PRAGMA user_version = 37');
     await db.close();
 

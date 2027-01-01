@@ -81,6 +81,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // The planning opens on « Séances » (lot 17b).
+    await tester.tap(find.text('Arbre'));
+    await tester.pumpAndSettle();
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(Duration.zero);
@@ -209,7 +212,7 @@ void main() {
     );
     expect(opacityOf('✓ 19'), 0.3);
     expect(opacityOf('20'), 1);
-    expect(find.text('prêt'), findsNWidgets(2));
+    expect(find.text('M1 prêt'), findsNWidgets(2));
 
     // « Toutes » takes it off; one choice with the colours.
     await tester.tap(find.text('Toutes'));

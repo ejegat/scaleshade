@@ -220,6 +220,10 @@ void main() {
     });
     await open(tester, WorkbenchScreen(kitId: kitId));
     expect(find.textContaining('schéma « Désert »'), findsOne);
+    // « Séances » first (lot 17b), then the tree.
+    expect(find.textContaining('SABLE', findRichText: true), findsWidgets);
+    expect(find.textContaining('ZZ-1', findRichText: true), findsNothing);
+    await tapText(tester, 'Arbre');
     expect(find.text('1a'), findsWidgets);
     expect(find.text('1'), findsWidgets); // the step's number
 

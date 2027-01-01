@@ -587,6 +587,10 @@ class ColourMarks extends Table {
   /// When to paint, as [PlacementColours.paintAfterStepId] (a sub-assembly
   /// painted once built).
   IntColumn get paintAfterStepId => integer().nullable()();
+
+  /// Ticked painted (lot 17b), whatever the scheme shown. Only asked for a
+  /// mark no part of its step explains: the others follow those parts.
+  BoolColumn get isPainted => boolean().withDefault(const Constant(false))();
 }
 
 // ---------------------------------------------------------------------------

@@ -61,7 +61,11 @@ class PlanningTree extends StatelessWidget {
     required this.ordered,
     this.markings = const [],
     this.withDecals = const {},
+    this.sessionOf,
   });
+
+  /// « M2 »: the assembly session of a step still in the plan (lot 17b).
+  final String? Function(int stepId)? sessionOf;
 
   final KitProgress progress;
   final PlanningLayout layout;
@@ -217,6 +221,7 @@ class PlanningTree extends StatelessWidget {
                     .blockingSwatchesOf(s.step.id)
                     .every((sw) => ordered(sw.id)),
                 number: s.step.number,
+                session: s.step.isDone ? null : sessionOf?.call(s.step.id),
                 done: s.step.isDone,
                 current: s.step.id == current,
                 chosen: s.step.id == chosen,
@@ -307,6 +312,7 @@ class _StepBox extends StatelessWidget {
     this.missing = const [],
     this.ordered = false,
     this.decals = false,
+    this.session,
     required this.number,
     required this.done,
     required this.current,
@@ -317,6 +323,11 @@ class _StepBox extends StatelessWidget {
 
   /// Decals of its own: the small diamond in the top right corner.
   final bool decals;
+
+  /// « M2 », under the colours with « prêt »; in the top left corner when
+  /// the missing paint takes that line (a blocked step is never
+  /// paint-free, so the corner is free).
+  final String? session;
 
   final int number;
   final bool done;
@@ -361,6 +372,7 @@ class _StepBox extends StatelessWidget {
         if (paintFree) 'assemblage sans peinture',
         if (decals) 'décalques',
         if (ready) 'prêt à monter',
+        if (session != null) 'séance ${session!.replaceFirst('M', 'Montage ')}',
         if (missing.isNotEmpty)
           '${ordered ? 'commandée' : 'manque'} ${frenchList(missing)}',
       ].join(', '),
@@ -379,7 +391,7 @@ class _StepBox extends StatelessWidget {
               height: _boxHeight,
               // « prêt » takes a third line: tighter, so that it fits
               // inside the 2 px ink frame of the step in progress.
-              padding: ready || missing.isNotEmpty
+              padding: ready || missing.isNotEmpty || session != null
                   ? const EdgeInsets.fromLTRB(0, 3, 0, 4)
                   : const EdgeInsets.fromLTRB(0, 5, 0, 7),
               decoration: BoxDecoration(
@@ -415,9 +427,27 @@ class _StepBox extends StatelessWidget {
                         color: AppColors.textSecondary,
                       ),
                     ),
+                  if (session != null && missing.isNotEmpty)
+                    Positioned(
+                      left: 1,
+                      top: -2,
+                      child: Text(
+                        session!,
+                        style: const TextStyle(
+                          fontSize: 8,
+                          height: 1,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
                   if (decals)
                     const Positioned(right: 4, top: 1, child: DecalMark()),
-                  Positioned.fill(child: _content(shown, more)),
+                  // A box of fixed size: its text does not grow.
+                  Positioned.fill(
+                    child: MediaQuery.withNoTextScaling(
+                      child: _content(shown, more),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -490,10 +520,11 @@ class _StepBox extends StatelessWidget {
               ),
             ],
           )
-        else if (ready)
-          const Text(
-            'prêt',
-            style: TextStyle(
+        else if (ready || session != null)
+          Text(
+            [?session, if (ready) 'prêt'].join(' '),
+            maxLines: 1,
+            style: const TextStyle(
               fontSize: 10,
               height: 1,
               fontWeight: FontWeight.w600,

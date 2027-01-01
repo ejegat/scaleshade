@@ -98,7 +98,7 @@ Commandes : `flutter pub get` ; `dart run build_runner build` ; `dart format .` 
 | Pastille | `PaletteSwatch` | numéro, code de la notice, schéma | une maquette, une peinture |
 | Pose | `Placement` | position du repère de la pièce sur la page | une étape, une page, une pièce |
 | Couleur de pose | `PlacementColour` | **peinte oui/non**, peinte après l'étape (`paintAfterStepId`, vide = avant montage) | une pose, une pastille (une pose peut n'en avoir aucune) |
-| Marque de couleur | `ColourMark` | boîte du repère couleur imprimé, `paintAfterStepId` | une étape, une page, une pastille |
+| Marque de couleur | `ColourMark` | boîte du repère couleur imprimé, `paintAfterStepId`, peinte oui/non (marque sans pièce) | une étape, une page, une pastille |
 | Renvoi d'étape | `StepLink` | boîte du renvoi imprimé (③ cerclé) ; l'étape reprend un sous-ensemble | une étape, l'étape reprise, une page |
 | Planche de décalques | `DecalSheet` | origine (boîte ou commerce), marque, référence, état en stock ; pages de sa notice de marquage (`ManualPages.decalSheetId`), achat (`PurchaseMarks.decalSheetId`) | une maquette au plus |
 | Décalque | `Decal` | numéro (texte, `14a`) ; naît à sa première pose | une planche |
@@ -114,14 +114,14 @@ Règles clés :
 - Le stock garde **une entrée par article** (peinture ou consommable) avec le nombre de pots, en sous-total
   fermés et ouverts. À 0 pot la ligne reste (« vide »). Besoins et liste d'achats se calculent (brique 8).
 - « Peinte » est porté par chaque couleur de pose ; une pièce est peinte quand toutes ses couleurs le sont.
-- Couleurs d'une étape = couleurs de ses poses + pastilles de ses marques de couleur (une marque n'a rien à cocher).
+- Couleurs d'une étape = couleurs de ses poses + pastilles de ses marques de couleur (une marque ne se coche que sans pièce de sa couleur).
 - Alertes, vue par couleur, pièces peintes et bilan sont **calculés** à partir des poses et du stock.
 - Tout écran qui montre une couleur passe par `resolveScheme(kitId, variantId?)` (`palette/scheme.dart`).
 
 ## Base et fichiers (pièges transverses)
 
 - Après une modification de `lib/core/database/tables.dart` : `dart run build_runner build`, monter
-  `schemaVersion` (38 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
+  `schemaVersion` (39 aujourd'hui) avec une migration ; `app_database.g.dart` est commité. Les clés étrangères sont
   coupées pendant `onUpgrade`. Tester une migration sur une copie de la vraie base avant la tablette
   (`test/migration_test.dart`).
 - Lecture en plusieurs requêtes à suivre : `_db.watchTables({tables}, lecture)` (`core/database/table_watch.dart`), jamais
@@ -206,7 +206,7 @@ Suite, dans l'ordre convenu :
 2. Catalogue : table `paint_standard_refs` (champ `refs` du fichier), finitions Revell, quand Eric le décide.
 
 En attente, à décider avec Eric : ergonomie de la pose guidée (« un peu bizarre ») ; passage de l'écran de pose et
-de ses dialogues au style « Nuancier ». En cours : lot 17, planning par séances (17a validée ; puis 17b, 17c).
+de ses dialogues au style « Nuancier ». En cours : lot 17, planning par séances (17a validée ; 17b codée, build 32, base 39, à installer ; puis 17c).
 
 Notices de test : Platz (cas n° 1) ; Revell 07242 Shelby GT 350 H (11 pages ; tableau page 4, plan page 5, étapes
 pages 6 à 10).

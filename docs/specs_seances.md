@@ -116,6 +116,17 @@ Onglet Planning de l'établi, style « Nuancier », tablette en paysage.
   l'autre », avec « Voir l'arbre »).
 - Cibles de 44 px au moins, lisible avec un texte agrandi à 1,3 ; test de widget en 1280 × 800.
 
+### Écarts retenus à la réalisation (Eric, 01/01/2027)
+
+- Bascule « Séances | Arbre » au bout de la ligne des onglets, pour ne pas réduire l'arbre et ses panneaux.
+- Les étapes n'ont pas de nom : la ligne donne les pièces, « reprend 2, 3 et 4 » et les couleurs après montage.
+- Ce qui est coché reste à sa place jusqu'à la fermeture de l'établi ; à la réouverture, le plan repart de ce qui reste.
+  Séance finie : le bouton principal devient « Passer à Peinture 1 ».
+- « Montage de départ » seulement si aucune étape n'était terminée à l'ouverture ; sinon « Montage 1 ».
+- Une étape déjà prête dans une séance future garde sa case et « Prêt » : un pot à acheter ne retient que ses étapes.
+- Aucune étape vérifiée : un message au-dessus du plan, qui reste visible. Tout fini : « Marquer la maquette terminée ».
+- Case de l'arbre : « M2 » (Montage 2) ; lien « Séance : Montage 2 » dans le panneau de l'étape.
+
 ## 7. Suggestions « Monter d'abord, peindre ensuite » (17c)
 
 - Si toutes les pièces d'une étape ou d'un sous-ensemble ont la même et unique couleur, « avant montage », proposer de

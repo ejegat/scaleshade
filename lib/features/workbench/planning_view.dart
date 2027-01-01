@@ -26,6 +26,8 @@ import 'planning_filter.dart';
 import 'planning_step_panel.dart';
 import 'planning_colour_panel.dart';
 import 'planning_marking.dart';
+import 'session_plan.dart';
+import 'session_progress.dart';
 import '../variants/variant_data.dart' show compareSwatches;
 
 /// Width of the fade on the right edge of the band.
@@ -52,7 +54,13 @@ class PlanningView extends ConsumerStatefulWidget {
     required this.onChoose,
     required this.onOpenStep,
     this.onFinishKit,
+    required this.sessions,
+    required this.onOpenSession,
   });
+
+  /// The plan by sessions (lot 17b): each box says its own.
+  final SessionProgress sessions;
+  final ValueChanged<AssemblySession> onOpenSession;
 
   final int kitId;
 
@@ -240,6 +248,13 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
             filtered: swatchId == null ? null : reviews[swatchId],
             onBackToColour: () => setState(() => _onColour = true),
             session: sessions.where((s) => s.contains(chosen)).firstOrNull,
+            planned: switch (widget.sessions.sessionOfStep(chosen)) {
+              final s? => (
+                title: widget.sessions.title(s),
+                onOpen: () => widget.onOpenSession(s),
+              ),
+              null => null,
+            },
           );
     final right = AheadPanel(
       kitId: widget.kitId,
@@ -381,7 +396,7 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
                         ],
                         TextSpan(
                           text: _only == null
-                              ? 'contour orange = choisie · '
+                              ? 'M2 = montage 2 · contour orange = choisie · '
                                     'tirets = sous-ensemble · '
                                     '6–8 → 9 : repris à l’étape 9'
                               : 'contour orange = choisie',
@@ -460,6 +475,11 @@ class _PlanningViewState extends ConsumerState<PlanningView> {
                           ordered: ordered,
                           markings: markings,
                           withDecals: withDecals,
+                          sessionOf: (id) =>
+                              switch (widget.sessions.sessionOfStep(id)) {
+                                final s? => 'M${s.number}',
+                                null => null,
+                              },
                           onChoose: (id) {
                             setState(() => _onColour = false);
                             widget.onChoose(id);

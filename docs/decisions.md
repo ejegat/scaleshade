@@ -85,14 +85,14 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
 - Alerte « pièce non peinte » en arrivant sur une étape : « elle est peinte » ou « à peindre ». Aucune alerte en
   validant une étape.
 - **Séance d'une couleur** : sans dates ni temps de séchage, une maquette à la fois ; une pièce cochée reste dans
-  son groupe jusqu'à la fin ; marques sans pièce regroupées par étape, sans case.
+  son groupe jusqu'à la fin ; marques sans pièce regroupées par étape, avec une case (lot 17b).
 - Arbre dans un bandeau glissé au doigt (≈ 180 px : ligne principale + une ligne de sous-ensembles, les autres
   défilent en hauteur), cases de 52 × 52, sous-ensembles à tirets, « 6–8 → 9 » quand l'étiquette longue ne tient
   pas. « Étape en cours » souligné quand une autre étape est choisie. « Ouvrir l'étape N » est la seule action
   principale ; « Marquer la maquette terminée » la remplace quand tout est fait. Pas de « Cocher peinte » dans
   « À prévoir » (la séance le fait).
 - **Assemblage sans peinture** : étape non terminée dont les couleurs « avant montage » sont toutes peintes (ou
-  absentes) et sans marque « avant montage » **sans pièce de sa couleur à l'étape** (une marque à côté d'une pièce
+  absentes) et sans marque « avant montage » non cochée **sans pièce de sa couleur à l'étape** (une marque à côté d'une pièce
   de sa couleur suit le moment de la pièce). Pièces nues et couleurs toutes après montage s'affichent pareil.
 - **Atteignable** : non terminée, étapes juste avant terminées (celle d'où elle continue, la fin de chaque
   sous-ensemble repris ; aucune pour un début de sous-ensemble). Seules les étapes juste avant comptent.
@@ -110,8 +110,11 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
 - **Planning par séances** (lot 17, `docs/specs_seances.md`) : plan calculé, jamais stocké ; tout le montage possible,
   puis toute la peinture possible, et ainsi de suite. Une couleur attend une séance suivante si cela la regroupe, jamais
   au prix d'une alternance de plus ou d'un montage retardé. Un sous-ensemble reculé dans l'ordre personnel attend l'étape
-  choisie ; avancé, il n'attend rien de plus. Une marque sans pièce est peinte quand elle est cochée (case à venir en
-  17b) ou dès qu'une étape qui l'attendait est montée.
+  choisie ; avancé, il n'attend rien de plus. Une marque sans pièce est peinte quand elle est cochée (dans la séance
+  de sa couleur, pour tous les schémas) ou dès qu'une étape qui l'attendait est montée.
+- **Vue « Séances »** (lot 17b) : vue par défaut du Planning, l'arbre en vue secondaire (« Séances | Arbre », choix gardé
+  tant que l'établi est ouvert). Ce qui est coché garde sa place jusqu'à la fermeture de l'établi. Une séance future n'a
+  ni bouton ni cases, sauf une étape déjà prête à monter.
 
 ## Variantes de schéma (détail : `docs/specs_variantes.md`)
 
@@ -210,7 +213,7 @@ Technique de peinture, peindre une pièce que la notice ne peint pas, scan des c
 ## Design
 
 - Charte « Nuancier » pour toute l'appli, **écran Stock = référence** (`docs/screens.md`) : orange réservé à
-  l'action principale, sélection en encre, cases « peinte » en vert, pastilles posées décalées avec un trait vers
+  l'action principale, sélection en encre (exceptions : rail et liste des séances, trait orange de 3 px), cases « peinte » en vert, pastilles posées décalées avec un trait vers
   la pièce et le code à côté. Reste à passer : `placement_screen` et ses dialogues ; ergonomie de la pose guidée à
   revoir (« un peu bizarre »).
 - Pastilles posées de taille fixe à l'écran quand on zoome ; cadres des marques à l'échelle de la page.

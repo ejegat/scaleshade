@@ -119,7 +119,7 @@ class AppDatabase extends _$AppDatabase {
   ///     made on.
   /// 38. Three Tamiya names of the catalogue ended with ".jpeg" (data only).
   @override
-  int get schemaVersion => 38;
+  int get schemaVersion => 39;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -410,6 +410,11 @@ class AppDatabase extends _$AppDatabase {
           'UPDATE paints SET name = SUBSTR(name, 1, LENGTH(name) - 5) '
           "WHERE name LIKE '%.jpeg'",
         );
+      }
+      // Lot 17b: a mark without a part is ticked painted. Marks made at 21
+      // have their column.
+      if (from < 39 && from >= 21) {
+        await m.addColumn(colourMarks, colourMarks.isPainted);
       }
     },
     beforeOpen: (details) async {

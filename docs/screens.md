@@ -31,7 +31,8 @@ garder leur disposition et leurs textes, mais leur apparence est remplacée par 
 - **Une seule action principale par écran ou par panneau** : bloc encre `#1E2124`, texte blanc, bande orange à
   gauche. Les autres actions sont du texte souligné (icône facultative) ; une suppression est soulignée en rouge.
 - **Orange** : seulement la bande de l'action principale (et les repères « à vérifier » de la lecture
-  automatique). Une sélection se marque en **encre** : cadre de 2 px ou onglet souligné.
+  automatique). Une sélection se marque en **encre** : cadre de 2 px ou onglet souligné. Exceptions : le
+  rail et la liste des séances du planning (lot 17b), trait orange de 3 px à gauche.
 - **Choix unique** (filtres, outils, schéma, format) : onglets soulignés, l'onglet choisi en gras avec un trait de
   3 px, un petit titre gris au-dessus de chaque groupe. Les petites pastilles arrondies restent pour les
   interrupteurs (« En stock », « Mes notes ») et les choix sur une ligne (« Elle est peinte » / « À peindre »).

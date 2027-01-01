@@ -178,6 +178,35 @@ class KitProgress {
       if (m.stepId == stepId) m,
   ];
 
+  /// A mark no part of its step explains: it is ticked by itself (lot
+  /// 17b). Next to a part of its colour, a mark is the printed reminder of
+  /// that part.
+  bool isLooseMark(ColourMark mark) => !_placements.any(
+    (p) => p.stepId == mark.stepId && p.swatchId == mark.swatchId,
+  );
+
+  /// A mark ticked painted or, never ticked, one that must have been: a
+  /// step that waited for it is assembled (lot 17).
+  bool isMarkDone(ColourMark mark) {
+    if (mark.isPainted) return true;
+    final after = markPaintAfterOf(mark);
+    if (after == null) return isDone(mark.stepId);
+    return isDone(after) && fittedOn(after).any(isDone);
+  }
+
+  /// The steps right before [stepId]: the one it goes on from and the end
+  /// of each sub-assembly it takes up.
+  Set<int> rightBefore(int stepId) => {
+    ?tree.previousOf(stepId),
+    for (final s in tree.takenUpAt(stepId)) s.end,
+  };
+
+  /// The steps fitted right on [stepId], in Eric's order.
+  List<int> fittedOn(int stepId) => [
+    for (final s in ordered)
+      if (rightBefore(s.step.id).contains(stepId)) s.step.id,
+  ];
+
   /// Colour marks painted once [stepId] is assembled (nothing to tick).
   List<ColourMark> marksAfterOf(int stepId) => [
     for (final m in _marks)
@@ -214,18 +243,17 @@ class KitProgress {
   /// « Assemblage sans peinture » (ergonomics lot 11): a step not finished
   /// with nothing left to paint before its assembly. Its own colours
   /// painted before are all ticked (or it has none), and it has no colour
-  /// mark painted before without a part: a mark has nothing to tick, so one
-  /// painted before counts as to paint, unless a part of the step has that
+  /// mark painted before without a part: such a mark counts as to paint until
+  /// it is ticked (lot 17b), unless a part of the step has that
   /// colour (the mark is then the printed reminder of that part, whose
   /// timing decides; revised with Eric on 10/12/2026 on the Shelby).
   /// Lot 12: a step [blockedBy] a paint to buy is not paint-free either.
   bool paintFree(int stepId) {
     if (isDone(stepId)) return false;
     if (blockedBy(stepId).isNotEmpty) return false;
-    final placed = {for (final p in placementsOf(stepId)) p.swatchId};
-    if (marksOf(
-      stepId,
-    ).any((m) => markPaintAfterOf(m) == null && !placed.contains(m.swatchId))) {
+    if (marksOf(stepId).any(
+      (m) => !m.isPainted && markPaintAfterOf(m) == null && isLooseMark(m),
+    )) {
       return false;
     }
     return beforeOf(stepId).every((p) => p.isPainted);
@@ -245,10 +273,7 @@ class KitProgress {
   /// for the start of a sub-assembly). Lot 12, out of [readyToMount].
   bool reachable(int stepId) {
     if (isDone(stepId)) return false;
-    return [
-      ?tree.previousOf(stepId),
-      for (final s in tree.takenUpAt(stepId)) s.end,
-    ].every(isDone);
+    return rightBefore(stepId).every(isDone);
   }
 
   /// « Bloquée par une peinture manquante » (lot 12): for a [reachable]

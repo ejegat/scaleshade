@@ -181,7 +181,7 @@ class AheadPanel extends ConsumerWidget {
                     : 'Voir les $paintFree étapes sans peinture',
               ),
             ),
-          _DecalSessions(kitId: kitId, progress: progress),
+          DecalSessionList(kitId: kitId, progress: progress),
         ],
       ),
     );
@@ -195,8 +195,12 @@ class AheadPanel extends ConsumerWidget {
 /// « Séances décalques » (brick 10c-2, docs/specs_decalques.md §5): one
 /// line per session (steps or final marking, title, decals laid) with
 /// « Séance », and « Regrouper les décalques » (`Kits.groupDecalSessions`).
-class _DecalSessions extends ConsumerWidget {
-  const _DecalSessions({required this.kitId, required this.progress});
+class DecalSessionList extends ConsumerWidget {
+  const DecalSessionList({
+    super.key,
+    required this.kitId,
+    required this.progress,
+  });
 
   final int kitId;
   final KitProgress progress;

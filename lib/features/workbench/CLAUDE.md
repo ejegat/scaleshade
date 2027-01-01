@@ -73,10 +73,17 @@ Règles (sous-ensembles, sans peinture, prête, atteignable, bloquée) : `docs/d
   Aucun blocage d'étape.
 - Fichier `part` (lot 14) : `step_marking.dart` (mixin `_StepMarking` de `step_screen.dart` : `_decalsLeftOk`,
   `_finishMarking`, `_markingPanel`).
-- Séances du planning (lot 17a, aucun écran avant la 17b ; testé dans `test/session_plan_test.dart`) :
-  - `session_plan.dart` (Dart pur) : `planSessions` → `SessionPlan` (`sessions`, `loop` = étapes qui s'attendent, ce que
-    les données actuelles ne permettent pas) ; `AssemblySession` (groupes par couleur débloquée) et `PaintingSession`
-    (`due` = pour débloquer la suite, `ahead` = en avance). `number` : Peinture n suit Montage n ; pas de Montage 1 si
-    rien n'est montable au départ.
-  - `session_tasks.dart` : `sessionPlanOf(progress, reviews:, isMarkPainted:)` fait les tâches depuis `KitProgress`
-    (`planSteps`, `planPaints`), `lightToDark`. Ce qui est fait sort du plan.
+- Planning par séances (lot 17, `docs/specs_seances.md`), vue par défaut ; `PlanningMode` et la séance choisie sont
+  gardés par `WorkbenchScreen` :
+  - `session_plan.dart` (Dart pur, `test/session_plan_test.dart`) : `planSessions` → `SessionPlan` (`sessions`, `loop` =
+    étapes qui s'attendent, ce que les données actuelles ne permettent pas) ; `AssemblySession` (groupes par couleur
+    débloquée), `PaintingSession` (`due` = pour débloquer la suite, `ahead` = en avance). Peinture n suit Montage n ;
+    pas de Montage 1 si rien n'est montable au départ.
+  - `session_tasks.dart` : `sessionPlanOf(progress, reviews:, memory:)`, `planSteps`, `planPaints`, `lightToDark`.
+    `SessionMemory` : ce qui restait à l'ouverture de l'établi garde sa place une fois fait.
+  - `session_progress.dart` (`SessionProgress`) : séance en cours, titres, textes, à acheter, `sessionOfStep`.
+  - `sessions_view.dart` (liste) et `session_panel.dart` (détail, seul bouton principal) ; `test/sessions_view_test.dart`.
+  - Marques : `KitProgress.isLooseMark` (sans pièce de sa couleur à l'étape), `isMarkDone`, `ColourMarks.isPainted`
+    (version 39), `PlacementRepository.setMarksPainted`, cochées dans `colour_session.dart`.
+  - Test d'écran qui écrit en base : préparer les données sans ouvrir de flux drift (`watch….first`) dans `setUp`, sinon
+    l'écran ne se met plus à jour et l'attente ne finit jamais.

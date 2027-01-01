@@ -1,7 +1,12 @@
 import 'package:scaleshade/core/database/app_database.dart';
 
+/// Back to version 38: nothing to tick on a colour mark (lot 17b).
+Future<void> undoVersion39(AppDatabase db) =>
+    db.customStatement('ALTER TABLE colour_marks DROP COLUMN is_painted');
+
 /// Back to version 36: no notes per variant (brick 9b).
 Future<void> undoVersion37(AppDatabase db) async {
+  await undoVersion39(db);
   for (final statement in [
     'DROP TABLE variant_notes',
     'ALTER TABLE variant_placements DROP COLUMN original_colours',

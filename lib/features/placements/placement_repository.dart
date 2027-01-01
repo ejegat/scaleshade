@@ -474,6 +474,12 @@ class PlacementRepository {
   Future<void> setPainted(Iterable<int> colourIds, bool painted) =>
       setPaintedColours(_db, colourIds, painted);
 
+  /// Ticks (or unticks) colour marks without a part as painted (lot 17b).
+  Future<void> setMarksPainted(Iterable<int> markIds, bool painted) =>
+      (_db.update(_db.colourMarks)..where((m) => m.id.isIn(markIds))).write(
+        ColourMarksCompanion(isPainted: Value(painted)),
+      );
+
   /// Moves a placed part on its page.
   /// Moves a placed part to a new point; its reference's box is found
   /// again ([boxLabel]).

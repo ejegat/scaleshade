@@ -53,19 +53,33 @@ class ColourSession {
       return comparePartReferences(a.partLabel, b.partLabel);
     });
 
-  /// Marks of the swatch, nothing to tick.
-  late final List<ColourMark> marks = progress.marksOfSwatch(swatchId)
-    ..sort(
-      (a, b) => progress.order
-          .indexOf(a.stepId)
-          .compareTo(progress.order.indexOf(b.stepId)),
-    );
+  /// Marks of the swatch without a part, ticked by themselves (lot 17b);
+  /// the others follow the parts of their step.
+  late final List<ColourMark> marks =
+      progress.marksOfSwatch(swatchId).where(progress.isLooseMark).toList()
+        ..sort(
+          (a, b) => progress.order
+              .indexOf(a.stepId)
+              .compareTo(progress.order.indexOf(b.stepId)),
+        );
 
   SessionGroup groupOf(PlacedSwatch colour) => colour.isPainted
       ? SessionGroup.done
       : progress.paintAfterOf(colour) == null
       ? SessionGroup.ready
       : SessionGroup.after;
+
+  SessionGroup groupOfMark(ColourMark mark) => progress.isMarkDone(mark)
+      ? SessionGroup.done
+      : progress.markPaintAfterOf(mark) == null
+      ? SessionGroup.ready
+      : SessionGroup.after;
+
+  bool canTickMark(ColourMark mark) =>
+      switch (progress.markPaintAfterOf(mark)) {
+        null => true,
+        final after => progress.isDone(after),
+      };
 
   /// A colour painted after a step can be ticked once that step is
   /// finished; a colour painted before, always.
@@ -102,6 +116,8 @@ class _ColourSessionScreenState extends ConsumerState<ColourSessionScreen> {
   /// Group of each colour when first seen in the session: it stays there.
   final _groups = <int, SessionGroup>{};
 
+  final _markGroups = <int, SessionGroup>{};
+
   /// Colours ticked during the session (« cochée à l'instant »).
   final _ticked = <int>{};
 
@@ -126,6 +142,23 @@ class _ColourSessionScreenState extends ConsumerState<ColourSessionScreen> {
           ? '${colour.partLabel} marquée peinte en $code'
           : '${colour.partLabel} n’est plus marquée peinte',
       () => _placements.setPainted([colour.id], !painted),
+    );
+  }
+
+  /// The marks of a step, ticked together.
+  Future<void> _toggleMarks(List<ColourMark> marks, String code) async {
+    final painted = !marks.every((m) => m.isPainted);
+    final ids = [
+      for (final m in marks)
+        if (m.isPainted != painted) m.id,
+    ];
+    await _placements.setMarksPainted(ids, painted);
+    if (!mounted) return;
+    _notice(
+      painted
+          ? 'Sous-ensemble marqué peint en $code'
+          : 'Sous-ensemble plus marqué peint',
+      () => _placements.setMarksPainted(ids, !painted),
     );
   }
 
@@ -165,14 +198,47 @@ class _ColourSessionScreenState extends ConsumerState<ColourSessionScreen> {
     final after = of(SessionGroup.after);
     final done = of(SessionGroup.done);
     final code = review?.swatch.manualCode ?? '';
-    final marksBefore = [
-      for (final m in session.marks)
-        if (progress.markPaintAfterOf(m) == null) m,
-    ];
-    final marksAfter = [
-      for (final m in session.marks)
-        if (progress.markPaintAfterOf(m) != null) m,
-    ];
+    for (final m in session.marks) {
+      _markGroups.putIfAbsent(m.id, () => session.groupOfMark(m));
+    }
+
+    /// The marks of [group], a chip per step and moment.
+    List<Widget> markChips(SessionGroup group) {
+      final byStep = <(int, int?), List<ColourMark>>{};
+      for (final m in session.marks) {
+        if (_markGroups[m.id] != group) continue;
+        byStep
+            .putIfAbsent((m.stepId, progress.markPaintAfterOf(m)), () => [])
+            .add(m);
+      }
+      return [
+        for (final MapEntry(key: (step, after), value: marks) in byStep.entries)
+          _SessionChip(
+            part: 'Sous-ensemble',
+            detail: [
+              after == null
+                  ? 'avant l’étape ${progress.numberOf(step)}'
+                  : 'après l’étape ${progress.numberOf(after)}',
+              marks.length == 1
+                  ? 'marque sans pièce'
+                  : '${marks.length} marques sans pièce',
+            ].join(' · '),
+            painted: marks.every(progress.isMarkDone),
+            // One counted as painted because its next step is assembled
+            // cannot be unticked.
+            onTap:
+                marks.every(session.canTickMark) &&
+                    (marks.every((m) => m.isPainted) ||
+                        !marks.every(progress.isMarkDone))
+                ? () => _toggleMarks(marks, code)
+                : null,
+          ),
+      ];
+    }
+
+    final marksReady = markChips(SessionGroup.ready);
+    final marksAfter = markChips(SessionGroup.after);
+    final marksDone = markChips(SessionGroup.done);
 
     Widget chip(PlacedSwatch c) => _SessionChip(
       part: c.partLabel,
@@ -219,20 +285,8 @@ class _ColourSessionScreenState extends ConsumerState<ColourSessionScreen> {
                                   : null,
                             ),
                             _Chips([for (final c in ready) chip(c)]),
-                            _Chips([
-                              for (final (step, count) in _byStep(progress, [
-                                for (final m in marksBefore) m.stepId,
-                              ]))
-                                _MarkLine(
-                                  title:
-                                      'Marque · étape '
-                                      '${progress.numberOf(step)}',
-                                  detail: count == 1
-                                      ? 'sans pièce, sans case'
-                                      : '$count marques sans pièce, sans case',
-                                ),
-                            ]),
-                            if (ready.isEmpty && marksBefore.isEmpty)
+                            _Chips(marksReady),
+                            if (ready.isEmpty && marksReady.isEmpty)
                               const _Empty('Rien à peindre avant montage.'),
                             const SizedBox(height: 24),
                             _GroupTitle(
@@ -240,19 +294,16 @@ class _ColourSessionScreenState extends ConsumerState<ColourSessionScreen> {
                               '${after.length + marksAfter.length}',
                             ),
                             _Chips([for (final c in after) chip(c)]),
-                            _Chips([
-                              for (final (step, count) in _byStep(progress, [
-                                for (final m in marksAfter)
-                                  progress.markPaintAfterOf(m)!,
-                              ]))
-                                _markAfter(progress, step, count),
-                            ]),
+                            _Chips(marksAfter),
                             if (after.isEmpty && marksAfter.isEmpty)
                               const _Empty('Rien à peindre après montage.'),
                             const SizedBox(height: 24),
-                            _GroupTitle('DÉJÀ PEINT · ${done.length}'),
+                            _GroupTitle(
+                              'DÉJÀ PEINT · ${done.length + marksDone.length}',
+                            ),
                             _Chips([for (final c in done) chip(c)]),
-                            if (done.isEmpty)
+                            _Chips(marksDone),
+                            if (done.isEmpty && marksDone.isEmpty)
                               const _Empty('Aucune pièce peinte encore.'),
                           ],
                         ),
@@ -266,38 +317,6 @@ class _ColourSessionScreenState extends ConsumerState<ColourSessionScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  /// Steps of [stepIds] in Eric's order, with how many times each comes.
-  static List<(int, int)> _byStep(KitProgress progress, List<int> stepIds) {
-    final counts = <int, int>{};
-    for (final id in stepIds) {
-      counts[id] = (counts[id] ?? 0) + 1;
-    }
-    return [
-      for (final id
-          in counts.keys.toList()..sort(
-            (a, b) =>
-                progress.order.indexOf(a).compareTo(progress.order.indexOf(b)),
-          ))
-        (id, counts[id]!),
-    ];
-  }
-
-  /// Marks painted after [after]: available once it is finished.
-  Widget _markAfter(KitProgress progress, int after, int count) {
-    final number = progress.numberOf(after);
-    final available = progress.isDone(after);
-    final marks = count == 1 ? 'marque' : '$count marques';
-    return Opacity(
-      opacity: available ? 1 : 0.5,
-      child: _MarkLine(
-        title: 'Sous-ensemble · après l’étape $number',
-        detail: available
-            ? 'disponible : étape $number terminée · $marks, sans case'
-            : 'quand l’étape $number sera terminée · $marks, sans case',
       ),
     );
   }
@@ -562,39 +581,6 @@ class _SessionChip extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// A colour mark: nothing to tick (lot 6).
-class _MarkLine extends StatelessWidget {
-  const _MarkLine({required this.title, required this.detail});
-
-  final String title;
-  final String detail;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: AppColors.borderLight),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-          Text(
-            detail,
-            style: const TextStyle(
-              fontSize: 13,
-              color: AppColors.textSecondary,
-            ),
-          ),
-        ],
       ),
     );
   }

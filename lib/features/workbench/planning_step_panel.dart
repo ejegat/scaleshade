@@ -41,7 +41,11 @@ class PlanningStepPanel extends ConsumerWidget {
     this.filtered,
     this.onBackToColour,
     this.session,
+    this.planned,
   });
+
+  /// « Montage 2 »: the step's session of the plan, and the way to it.
+  final ({String title, VoidCallback onOpen})? planned;
 
   /// The decal session the step is in, if it has decals (10c-2).
   final DecalSession? session;
@@ -178,6 +182,14 @@ class PlanningStepPanel extends ConsumerWidget {
                     ),
                     const SizedBox(height: NuancierMetrics.gapS),
                   ],
+                  if (planned case final planned?)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: UnderlineButton(
+                        onPressed: planned.onOpen,
+                        label: 'Séance : ${planned.title}',
+                      ),
+                    ),
                   if (progress.blockedBy(stepId).isNotEmpty) ...[
                     _blockedLine(context, ref),
                     const SizedBox(height: NuancierMetrics.gapM),

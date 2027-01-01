@@ -549,6 +549,8 @@ void main() {
     await tester.tap(find.text('Zero'));
     await tester.pumpAndSettle();
     // A kit in progress opens on its workbench, on the planning (lot 10).
+    await tester.tap(find.text('Arbre'));
+    await tester.pumpAndSettle();
     expect(
       find.text('Étape 1 sur 2 · 0 terminée · 0 couleur peinte sur 3'),
       findsOneWidget,
