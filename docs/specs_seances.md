@@ -25,7 +25,7 @@ L'appli n'a pas de sauvegarde : **avant toute migration, copier la base par `adb
 ## 3. Découpage
 
 Une session Claude Code par partie, validée avant la suivante.
-- [ ] **17a** : l'algo seul, en Dart pur, avec ses tests (§4, §5). Rien de visible.
+- [x] **17a** : l'algo seul, en Dart pur, avec ses tests (§4, §5). Rien de visible.
 - [ ] **17b** : la vue « Séances » et la bascule vers l'arbre (§6).
 - [ ] **17c** : les suggestions « Monter d'abord, peindre ensuite » (§7).
 

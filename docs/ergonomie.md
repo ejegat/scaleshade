@@ -35,9 +35,10 @@ Lots 1 à 16 livrés et validés ; leur détail est dans `docs/decisions.md` et 
 Spec validée : `docs/specs_seances.md` ; maquette : `docs/screens/Seances_lot17.dc.html` (vue A, liste et détail).
 Une session par partie, validée avant la suivante.
 
-- [ ] **17a** : l'algo seul, en Dart pur, avec ses tests (§4, §5) ; rien de visible. Codée le 01/01/2027, à valider.
+- [x] **17a** : l'algo seul, en Dart pur, avec ses tests (§4, §5) ; rien de visible. Validée le 01/01/2027.
 - [ ] **17b** : la vue « Séances » et la bascule vers l'arbre (§6) ; case « peinte » sur les marques sans pièce
-  (migration 39).
+  (migration 39). À confirmer avec Eric dans le plan : une étape cochée reste visible dans sa séance (« 1 sur 4 »)
+  alors que l'algo la sort du plan ; séance choisie en trait orange comme le rail, ou en encre comme la charte.
 - [ ] **17c** : les suggestions « Monter d'abord, peindre ensuite » (§7).
 
 ### Sujets notés, à décider avec Eric avant d'en faire un lot
