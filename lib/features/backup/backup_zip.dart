@@ -5,10 +5,8 @@ import 'package:archive/archive_io.dart';
 
 import 'backup_database.dart';
 import 'backup_errors.dart';
+import 'backup_isolate.dart';
 import 'backup_manifest.dart';
-
-/// Called after each file; throws [BackupCancelled] when Eric cancelled.
-typedef BackupTick = Future<void> Function();
 
 /// Writes the .zip at [path]: the manifest, the compressed database copy,
 /// then the images as they are (JPEG files do not shrink). One file at a
@@ -35,7 +33,7 @@ Future<void> writeBackupZip({
           ZipFileEncoder.store,
         );
       }
-      await onFile();
+      await onFile(manifest.files.length);
     }
     complete = true;
   } finally {
@@ -49,68 +47,105 @@ Future<void> writeBackupZip({
   }
 }
 
-/// Reads the whole backup at [path] back and returns its manifest: every
-/// listed file present with its size and checksum (CRC), nothing else in
-/// the .zip, and a sound database. [scratch] is a file it may overwrite.
-/// Throws [BackupDamaged] otherwise.
-Future<BackupManifest> checkBackupZip({
+/// Reads the whole backup at [path] and returns its manifest: every listed
+/// file present with its size and checksum (CRC), nothing else in the .zip,
+/// no path leading elsewhere, and a sound database.
+///
+/// The database is extracted to [database], and left there; the images too
+/// when [imagesRoot] is given, under their relative paths. Throws
+/// [NotABackup], [BackupTooRecent] when its format or its database is newer
+/// than this app's ([newestSchema]), or [BackupDamaged].
+Future<BackupManifest> readBackupZip({
   required String path,
-  required File scratch,
+  required File database,
   required BackupTick onFile,
+  Directory? imagesRoot,
+  int? newestSchema,
 }) async {
   final input = InputFileStream(path);
   try {
-    final archive = ZipDecoder().decodeStream(input, verify: true);
-    final entries = {for (final entry in archive) entry.name: entry};
-    final manifestBytes = entries.remove(manifestEntry)?.readBytes();
-    if (manifestBytes == null) throw const BackupDamaged('no manifest');
-    final manifest = BackupManifest.parse(utf8.decode(manifestBytes));
-    if (manifest.format != backupFormat) {
-      throw BackupDamaged('format ${manifest.format}');
+    final Map<String, ArchiveFile> entries;
+    final BackupManifest manifest;
+    try {
+      final archive = ZipDecoder().decodeStream(input, verify: true);
+      entries = {
+        for (final entry in archive)
+          if (!entry.isDirectory) entry.name: entry,
+      };
+      final text = entries.remove(manifestEntry)?.readBytes();
+      if (text == null) throw const NotABackup('no manifest');
+      manifest = BackupManifest.parse(utf8.decode(text));
+    } on FormatException catch (e) {
+      // Also what the archive package throws for a cut .zip.
+      throw NotABackup(e.message);
+    }
+    if (manifest.format > backupFormat ||
+        newestSchema != null && manifest.schemaVersion > newestSchema) {
+      throw const BackupTooRecent();
     }
     if (!manifest.files.containsKey(databaseEntry)) {
       throw const BackupDamaged('no database');
     }
-    for (final name in entries.keys) {
+    for (final MapEntry(key: name, value: entry) in entries.entries) {
       if (!manifest.files.containsKey(name)) {
         throw BackupDamaged('$name is not in the manifest');
       }
+      if (entry.isSymbolicLink) throw BackupDamaged('$name is a link');
+    }
+    for (final name in manifest.files.keys) {
+      if (!isSafeEntry(name)) throw BackupDamaged('unexpected path $name');
+      if (!entries.containsKey(name)) throw BackupDamaged('$name is missing');
     }
     for (final MapEntry(key: name, value: size) in manifest.files.entries) {
-      final entry = entries[name];
-      if (entry == null) throw BackupDamaged('$name is missing');
+      final entry = entries[name]!;
       // Reading an entry compares its checksum.
       if (name == databaseEntry) {
-        final output = OutputFileStream(scratch.path);
-        try {
-          entry.writeContent(output);
-        } finally {
-          await output.close();
+        await _extractDatabase(entry, database, size, manifest.schemaVersion);
+      } else {
+        final bytes = entry.readBytes();
+        if (bytes?.length != size) throw BackupDamaged('size of $name');
+        if (imagesRoot != null) {
+          final relative = name.substring(imagesPrefix.length);
+          File('${imagesRoot.path}/$relative')
+            ..parent.createSync(recursive: true)
+            ..writeAsBytesSync(bytes!, flush: true);
         }
-        if (await scratch.length() != size) {
-          throw BackupDamaged('size of $name');
-        }
-        final (sound, version) = await readDatabaseFile(
-          scratch,
-          (db) async => (await databaseIsSound(db), await databaseVersion(db)),
-        );
-        if (!sound) throw const BackupDamaged('integrity_check');
-        if (version != manifest.schemaVersion) {
-          throw const BackupDamaged('database version');
-        }
-      } else if (entry.readBytes()?.length != size) {
-        throw BackupDamaged('size of $name');
       }
       // Lets go of the image just read.
       entry.clear();
-      await onFile();
+      await onFile(manifest.files.length);
     }
     return manifest;
   } on FormatException catch (e) {
-    // Also what the archive package throws for a cut or altered .zip.
+    // What the archive package throws for an altered entry.
     throw BackupDamaged(e.message);
   } finally {
     await input.close();
-    if (scratch.existsSync()) scratch.deleteSync();
   }
+}
+
+Future<void> _extractDatabase(
+  ArchiveFile entry,
+  File target,
+  int size,
+  int version,
+) async {
+  final output = OutputFileStream(target.path);
+  try {
+    entry.writeContent(output);
+  } finally {
+    await output.close();
+  }
+  if (await target.length() != size) throw const BackupDamaged('database size');
+  final (bool, int) found;
+  try {
+    found = await readDatabaseFile(
+      target,
+      (db) async => (await databaseIsSound(db), await databaseVersion(db)),
+    );
+  } on Exception catch (e) {
+    // SQLite cannot even open it.
+    throw BackupDamaged('$e');
+  }
+  if (found != (true, version)) throw BackupDamaged('database: $found');
 }

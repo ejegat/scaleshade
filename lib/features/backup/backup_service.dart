@@ -1,41 +1,18 @@
 /// Saves the whole app in one .zip (lot 18a, docs/specs_sauvegarde.md §5).
 library;
 
-import 'dart:async';
 import 'dart:io';
-import 'dart:isolate';
 
 import '../../core/app_info.dart';
 import '../../core/database/app_database.dart';
 import 'backup_database.dart';
 import 'backup_errors.dart';
+import 'backup_isolate.dart';
 import 'backup_manifest.dart';
 import 'backup_zip.dart';
 
-enum BackupStage { writing, checking }
-
-/// "File [done] of [total]" of a [stage].
-typedef BackupProgress = ({BackupStage stage, int done, int total});
-
 /// A complete backup, read back after writing.
 typedef BackupResult = ({File file, int size, BackupManifest manifest});
-
-/// Lets Eric stop a backup under way.
-class BackupCancellation {
-  bool _cancelled = false;
-  void Function()? _listener;
-
-  bool get isCancelled => _cancelled;
-
-  void cancel() {
-    _cancelled = true;
-    _listener?.call();
-  }
-
-  void throwIfCancelled() {
-    if (_cancelled) throw const BackupCancelled();
-  }
-}
 
 /// How the .zip is written; the tests replace it to fill the disk.
 typedef BackupZipWriter = Future<void> Function({
@@ -94,7 +71,8 @@ Future<BackupResult> createBackup({
 
     final file = File('${folder.path}/${backupFileName(createdAt)}');
     final partial = '${file.path}.partial';
-    await _runInIsolate(
+    await runBackupWork(
+      _writeAndCheck,
       (
         partial: partial,
         manifest: manifest,
@@ -103,10 +81,9 @@ Future<BackupResult> createBackup({
         scratch: '${folder.path}/check.sqlite',
         writer: writer,
       ),
-      cancel,
-      onProgress,
+      cancel: cancel,
+      onProgress: onProgress,
     );
-    cancel.throwIfCancelled();
     await File(partial).rename(file.path);
     await copy.delete();
     return (file: file, size: await file.length(), manifest: manifest);
@@ -164,70 +141,21 @@ typedef _Job = ({
   BackupZipWriter writer,
 });
 
-/// Writes and checks out of the screen's way, relaying the progress one way
-/// and the cancellation the other.
-Future<void> _runInIsolate(
+Future<void> _writeAndCheck(
   _Job job,
-  BackupCancellation cancel,
-  void Function(BackupProgress)? onProgress,
+  BackupTick Function(BackupStage) ticker,
 ) async {
-  final messages = ReceivePort();
-  SendPort? control;
-  final subscription = messages.listen((message) {
-    switch (message) {
-      case final SendPort port:
-        control = port;
-        if (cancel.isCancelled) port.send(null);
-      case final BackupProgress progress:
-        onProgress?.call(progress);
-    }
-  });
-  cancel._listener = () => control?.send(null);
-  try {
-    await _spawn(job, messages.sendPort);
-  } finally {
-    cancel._listener = null;
-    await subscription.cancel();
-    messages.close();
-  }
-}
-
-/// Apart from [_runInIsolate]: the closure sent to the isolate must only
-/// hold what can be sent.
-Future<void> _spawn(_Job job, SendPort progress) =>
-    Isolate.run(() => _writeAndCheck(job, progress));
-
-Future<void> _writeAndCheck(_Job job, SendPort progress) async {
-  final control = ReceivePort();
-  var cancelled = false;
-  control.listen((_) => cancelled = true);
-  progress.send(control.sendPort);
-
-  final total = job.manifest.files.length;
-  BackupTick ticker(BackupStage stage) {
-    var done = 0;
-    return () async {
-      // Gives the cancellation a chance to come in.
-      await Future<void>.delayed(Duration.zero);
-      if (cancelled) throw const BackupCancelled();
-      progress.send((stage: stage, done: ++done, total: total));
-    };
-  }
-
-  try {
-    await job.writer(
-      path: job.partial,
-      manifest: job.manifest,
-      databasePath: job.databasePath,
-      imagesRoot: job.imagesRoot,
-      onFile: ticker(BackupStage.writing),
-    );
-    await checkBackupZip(
-      path: job.partial,
-      scratch: File(job.scratch),
-      onFile: ticker(BackupStage.checking),
-    );
-  } finally {
-    control.close();
-  }
+  await job.writer(
+    path: job.partial,
+    manifest: job.manifest,
+    databasePath: job.databasePath,
+    imagesRoot: job.imagesRoot,
+    onFile: ticker(BackupStage.writing),
+  );
+  await readBackupZip(
+    path: job.partial,
+    database: File(job.scratch),
+    onFile: ticker(BackupStage.checking),
+  );
+  await File(job.scratch).delete();
 }

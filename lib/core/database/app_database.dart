@@ -64,6 +64,13 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor, this.catalogJson])
     : super(executor ?? driftDatabase(name: 'scaleshade'));
 
+  Future<void>? _closing;
+
+  /// Every caller waits for the same closing: a restore moves the file only
+  /// once the database has really let go of it.
+  @override
+  Future<void> close() => _closing ??= super.close();
+
   /// Source of the full paint catalogue, see [importCatalog].
   final Future<String> Function()? catalogJson;
 

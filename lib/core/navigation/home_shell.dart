@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/backup/backup_screen.dart';
+import '../../features/backup/data_host.dart';
 import '../../features/catalog/catalog_screen.dart';
 import '../../features/kits/kits_screen.dart';
 import '../../features/markers/training_screen.dart';
@@ -11,6 +12,7 @@ import '../../features/stock/stock_screen.dart';
 import '../app_info.dart';
 import '../theme/app_colors.dart';
 import '../theme/nuancier_style.dart';
+import '../widgets/nuancier_buttons.dart';
 
 /// Main layout: dark navigation rail on the left, current section on the
 /// right.
@@ -121,6 +123,30 @@ final _sections = [
 class _HomeShellState extends ConsumerState<HomeShell> {
   /// Opens on the kits in progress.
   int _selectedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // A restore just made, or one that did not finish (lot 18b).
+    final message = ref.read(startMessageProvider);
+    if (message == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Sauvegarde'),
+          content: SizedBox(width: 480, child: Text(message)),
+          actions: [
+            SwatchButton(
+              label: 'Compris',
+              onPressed: () => Navigator.pop(context),
+            ),
+          ],
+        ),
+      );
+    });
+  }
 
   void _select(int index) {
     if (index == _selectedIndex) return;

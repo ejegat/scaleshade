@@ -52,6 +52,9 @@ specs 7 et 9, des décalques, des séances et de la sauvegarde, de `docs/ergonom
   scaleshade_v<schéma>_<date>.tar`, environ 62 Mo ; ajouter `scaleshade.sqlite-wal` s'il existe), vérifier l'archive
   (`tar -tf`, nombre d'images) et comparer l'empreinte de la base, `adb install -r`, lancer, puis vérifier la version de
   la base et que rien d'autre n'a changé.
+- **Version de test** à côté de la vraie appli (`fr.gaelic.scaleshade.test`, « ScaleShade TEST », ses propres données) :
+  `ORG_GRADLE_PROJECT_testApp=true flutter build apk --debug`. Même fichier `app-debug.apk` que la vraie : vérifier
+  l'identifiant (`aapt2 dump packagename`) avant tout `adb install`.
 - Version en bas du rail : `lib/core/app_info.dart` (`appBuild` + 1 à chaque lot livré, et `pubspec.yaml`) ; date
   du build par `--dart-define=BUILD_DATE="$(date '+%d/%m %H:%M')"` (bash), `"$(Get-Date -Format 'dd/MM HH:mm')"`
   (PowerShell) ou
@@ -204,13 +207,13 @@ Toutes les briques de la V1 sont livrées et validées (30/12/2026) ; sur la tab
 | --- | --- | --- |
 | 0 à 8 | Socle, catalogue et stock, maquettes, notice, découpage, palette, établi, lecture guidée (7a–7e), achats (8.1–8.4) | validées |
 | Ergonomie | lots 1 à 17 (liste : `docs/ergonomie.md` ; 17 = planning par séances) | validés (build 34, 01/01/2027 ; migrations 39 et 40) |
-| Sauvegarde | lot 18 (`docs/specs_sauvegarde.md`) : 18a sauvegarder, 18b restaurer, 18c rappel | 18a validée (build 35, 01/01/2027, sans migration) ; 18b et 18c à faire |
+| Sauvegarde | lot 18 (`docs/specs_sauvegarde.md`) : 18a sauvegarder, 18b restaurer, 18c rappel | 18a validée (build 35, 01/01/2027, sans migration) ; 18b codée (build 36), à essayer dans la version de test puis à valider ; 18c à faire |
 | Catalogue | catalogue complet (2 489 peintures, Revell et Citadel compris), pastilles reliées au catalogue | livré (migrations 29 à 31), build 16 ; trois noms Tamiya corrigés (migration 38, build 31) |
 | 10 | Décalcomanies (10a à 10d ; détail : `docs/specs_decalques.md` §10) | validée (build 25, 30/12/2026 ; migrations 32 à 35) |
 | 9 | Variantes de schéma (9a, 9b, 9c ; `docs/specs_variantes.md`) | 9a validée (build 28, migration 36) ; 9b validée (build 29, migration 37) ; 9c validée (build 30) |
 
 Suite, dans l'ordre convenu :
-0. **Lot 18** : 18b puis 18c, une session chacune.
+0. **Lot 18** : valider la 18b (puis couper la sauvegarde automatique d'Android), ensuite 18c.
 1. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**
    marques et pièces dans l'écran de pose.
 2. Catalogue : table `paint_standard_refs` (champ `refs` du fichier), finitions Revell, quand Eric le décide.

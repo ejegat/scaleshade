@@ -138,7 +138,11 @@ Une session Claude Code par partie, validée avant la suivante.
 - [x] **18a** : sauvegarder, avec l'écran et la relecture du fichier. Validée sur la tablette le 01/01/2027
       (build 35). Précisions : CRC contrôlés en plus des tailles ; date de la dernière sauvegarde (§7) écrite dès la 18a ;
       enregistrement par morceaux en Kotlin (`file_picker` charge tout en mémoire ; 62 Mo de données ce jour-là).
-- [ ] **18b** : restaurer, reprise après coupure, retour en arrière. Une fois validée, désactiver la sauvegarde
+- [ ] **18b** : restaurer, reprise après coupure, retour en arrière. Codée le 01/01/2027 (build 36), à essayer dans la
+      version de test. Précisions : le témoin (`restore_journal.json`) note aussi ce qui existait avant ; « Revenir aux
+      données d'avant » est confirmé (tout ce qui a été saisi depuis est perdu) et protégé des coupures de la même
+      façon ; seuls `manual_pages` et `kit_photos` sont acceptés dans `files/` ; un fichier tronqué n'a plus de liste
+      lisible, d'où « …, ou il est incomplet ». Une fois validée, désactiver la sauvegarde
       automatique d'Android dans le manifeste : elle est active par défaut, avec une taille limitée, et peut envoyer des
       données chez Google ou en remettre d'anciennes après une réinstallation.
 - [ ] **18c** : rappel et copie avant migration.

@@ -16,6 +16,17 @@ class BackupDamaged implements Exception {
   String toString() => 'BackupDamaged: $reason';
 }
 
+/// The chosen file was not made by ScaleShade, or is cut before its list of
+/// files.
+class NotABackup extends BackupDamaged {
+  const NotABackup(super.reason);
+}
+
+/// The backup comes from a newer version of the app.
+class BackupTooRecent implements Exception {
+  const BackupTooRecent();
+}
+
 /// Not enough free space; [missingBytes] is null when the disk filled up
 /// while writing.
 class BackupNoSpace implements Exception {
@@ -52,4 +63,20 @@ String backupErrorText(Object error) => switch (error) {
     'Le fichier écrit est incomplet ou abîmé : il a été effacé. '
         'Recommencez la sauvegarde.',
   _ => 'La sauvegarde a échoué : $error',
+};
+
+/// Why a restore was refused or stopped. In every case the data are as they
+/// were.
+String restoreErrorText(Object error) => switch (error) {
+  NotABackup() =>
+    'Ce fichier n’est pas une sauvegarde ScaleShade, ou il est incomplet.',
+  BackupTooRecent() =>
+    'Sauvegarde faite avec une version plus récente : mettez d’abord l’appli '
+        'à jour.',
+  BackupDamaged() => 'Sauvegarde abîmée : rien n’a été changé.',
+  BackupNoSpace(:final missingBytes?) =>
+    'Il manque environ ${megabytes(missingBytes)} sur la tablette : rien n’a '
+        'été changé.',
+  _ when isDiskFull(error) => 'La tablette est pleine : rien n’a été changé.',
+  _ => 'La restauration a échoué, rien n’a été changé : $error',
 };

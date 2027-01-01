@@ -208,6 +208,9 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
   (tailles, CRC, `integrity_check`) avant d'être annoncé prêt. Enregistrement par un peu de Kotlin (`MainActivity`) :
   `file_picker` charge tout le fichier en mémoire. Date de la dernière sauvegarde dans `backup_log.json`, hors de la
   base et du `.zip`.
+- **Restauration** (lot 18b) : tout est préparé à côté, puis échangé par simples déplacements sous un témoin ; une
+  coupure rend l'état d'avant au démarrage, **avant d'ouvrir la base**. Si la réparation échoue, l'appli ne s'ouvre pas
+  (elle créerait une base vide). Un seul état d'avant est gardé, jusqu'à ce qu'Eric confirme.
 - Vu et laissé tel quel : `renumberSteps` fait deux mises à jour par étape (numéros uniques par maquette) ;
   `hasOwnSteps` s'arrête à la première réponse positive ; les noms de photos ont un compteur en plus de l'heure ;
   l'orientation est fixée dans le manifeste et dans `main.dart`, sans conséquence.

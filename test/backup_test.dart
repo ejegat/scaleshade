@@ -10,6 +10,7 @@ import 'package:scaleshade/core/app_info.dart';
 import 'package:scaleshade/core/database/app_database.dart';
 import 'package:scaleshade/features/backup/backup_database.dart';
 import 'package:scaleshade/features/backup/backup_errors.dart';
+import 'package:scaleshade/features/backup/backup_isolate.dart';
 import 'package:scaleshade/features/backup/backup_log.dart';
 import 'package:scaleshade/features/backup/backup_manifest.dart';
 import 'package:scaleshade/features/backup/backup_service.dart';
@@ -251,10 +252,10 @@ void main() {
 
   group('reading back refuses', () {
     Future<void> expectDamaged(File file) => expectLater(
-      checkBackupZip(
+      readBackupZip(
         path: file.path,
-        scratch: File('${dir.path}/scratch.sqlite'),
-        onFile: () async {},
+        database: File('${dir.path}/scratch.sqlite'),
+        onFile: (_) async {},
       ),
       throwsA(isA<BackupDamaged>()),
     );
@@ -340,7 +341,7 @@ void main() {
 
   test('cancelling stops the backup and leaves nothing', () async {
     await fill();
-    for (final stage in BackupStage.values) {
+    for (final stage in [BackupStage.writing, BackupStage.checking]) {
       final cancellation = BackupCancellation();
       await expectLater(
         backup(

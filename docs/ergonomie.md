@@ -35,7 +35,8 @@ Lots 1 à 17 livrés et validés ; leur détail est dans `docs/decisions.md` et 
 
 - [x] **18a** : sauvegarder toutes les données dans un `.zip` vérifié, entrée « Sauvegarde » du rail. Validée
       le 01/01/2027, build 35.
-- [ ] **18b** : restaurer, reprise après coupure, retour en arrière.
+- [ ] **18b** : restaurer, reprise après coupure, retour en arrière. Codée le 01/01/2027, build 36 ; à essayer dans la
+      version de test, puis à valider.
 - [ ] **18c** : rappel au bout de 30 jours, copie de la base avant une migration.
 
 ### Sujets notés, à décider avec Eric avant d'en faire un lot

@@ -14,6 +14,7 @@ import 'package:scaleshade/core/widgets/nuancier_buttons.dart';
 import 'package:scaleshade/features/backup/backup_controller.dart';
 import 'package:scaleshade/features/backup/backup_device.dart';
 import 'package:scaleshade/features/backup/backup_errors.dart';
+import 'package:scaleshade/features/backup/backup_isolate.dart';
 import 'package:scaleshade/features/backup/backup_log.dart';
 import 'package:scaleshade/features/backup/backup_manifest.dart';
 import 'package:scaleshade/features/backup/backup_screen.dart';
@@ -139,7 +140,7 @@ void main() {
   );
 
   Future<void> start(WidgetTester tester) async {
-    await tester.tap(find.text('Sauvegarder'));
+    await tester.tap(find.widgetWithText(SwatchButton, 'Sauvegarder'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
   }
@@ -197,7 +198,7 @@ void main() {
     running.completeError(const BackupCancelled());
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
-    expect(find.text('Sauvegarder'), findsOneWidget);
+    expect(find.widgetWithText(SwatchButton, 'Sauvegarder'), findsOneWidget);
   });
 
   testWidgets('a full disk is explained', (tester) async {
@@ -206,7 +207,7 @@ void main() {
     running.completeError(const BackupNoSpace());
     await tester.pumpAndSettle();
     expect(find.textContaining('La tablette est pleine'), findsOneWidget);
-    expect(find.text('Sauvegarder'), findsOneWidget);
+    expect(find.widgetWithText(SwatchButton, 'Sauvegarder'), findsOneWidget);
   });
 
   testWidgets('a file cleared by Android is not offered any more', (

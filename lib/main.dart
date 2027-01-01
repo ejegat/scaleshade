@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 
-import 'app.dart';
+import 'features/backup/data_host.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -11,5 +11,6 @@ Future<void> main() async {
     DeviceOrientation.landscapeLeft,
     DeviceOrientation.landscapeRight,
   ]);
-  runApp(const ProviderScope(child: ScaleShadeApp()));
+  // The same folder as the database and the PhotoStore.
+  runApp(DataHost(root: await getApplicationDocumentsDirectory()));
 }

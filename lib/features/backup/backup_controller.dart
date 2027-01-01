@@ -10,6 +10,7 @@ import '../../core/files/photo_store.dart';
 import 'backup_database.dart';
 import 'backup_device.dart';
 import 'backup_errors.dart';
+import 'backup_isolate.dart';
 import 'backup_log.dart';
 import 'backup_manifest.dart';
 import 'backup_service.dart';

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -36,6 +37,16 @@ class BackupDevice {
       if (e.code == 'no_space') throw const BackupNoSpace();
       rethrow;
     }
+  }
+
+  /// Lets Eric choose a backup. Android's copy of it, made piece by piece in
+  /// the temporary files, belongs to the caller. Null when Eric gave up.
+  Future<File?> pick() async {
+    final picked = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: ['zip'],
+    );
+    return picked == null ? null : File(picked.uri.toFilePath());
   }
 
   /// Opens the Android share menu. False when Eric closed it.

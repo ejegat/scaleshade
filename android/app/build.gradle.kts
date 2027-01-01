@@ -27,6 +27,12 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // A second app beside Eric's, with its own data, to try what could
+        // damage them (docs/specs_sauvegarde.md §9):
+        // ORG_GRADLE_PROJECT_testApp=true flutter build apk --debug
+        val testApp = providers.gradleProperty("testApp").orNull == "true"
+        if (testApp) applicationIdSuffix = ".test"
+        manifestPlaceholders["appLabel"] = if (testApp) "ScaleShade TEST" else "ScaleShade"
     }
 
     buildTypes {

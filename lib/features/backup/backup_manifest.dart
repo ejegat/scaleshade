@@ -11,6 +11,21 @@ const manifestEntry = 'manifest.json';
 const databaseEntry = 'scaleshade.sqlite';
 const imagesPrefix = 'files/';
 
+/// The folders images are stored in, under the app's private folder. A new
+/// one must be added here, or its images cannot be saved nor restored.
+const imageFolders = ['manual_pages', 'kit_photos'];
+
+/// Whether [name] may be an entry of a backup: the database, or an image
+/// that stays inside its folder wherever it is extracted.
+bool isSafeEntry(String name) {
+  if (name == databaseEntry) return true;
+  if (!name.startsWith(imagesPrefix) || name.contains(r'\')) return false;
+  final parts = name.substring(imagesPrefix.length).split('/');
+  return parts.length > 1 &&
+      imageFolders.contains(parts.first) &&
+      parts.every((part) => part.isNotEmpty && part != '.' && part != '..');
+}
+
 /// Version of the layout above.
 const backupFormat = 1;
 
