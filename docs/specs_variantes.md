@@ -216,7 +216,7 @@ schéma affiché) qui renvoie les deux couches.
   annulation). Les retouches (`edit`) et les notes ne sont jamais effacées sans le dire.
 - Une pose **retouchée** dont l'original change ensuite (couleur ajoutée ou retirée) est marquée « à vérifier »
   dans la variante, jusqu'à ce qu'Eric la garde ou la rétablisse.
-- Dupliquer copie couleurs, correspondance, écarts **et notes** de la variante source.
+- Dupliquer copie couleurs, correspondance, écarts, notes **et suggestions refusées** (lot 17c) de la variante source.
 - « Peinte » reste porté par la pose : changer de schéma actif ne décoche rien. Une pose « Aucune » colorée par
   la variante se coche « peinte » comme les autres.
 - L'export d'apprentissage (brique 7, §7) n'exporte pas les notes, ni celles de l'original ni celles des

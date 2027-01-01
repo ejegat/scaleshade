@@ -28,5 +28,7 @@ Spec : `docs/specs_variantes.md` (état et écarts : §10) ; choix : `docs/decis
 - Notes par variante : table `VariantNotes`, voir `manual/CLAUDE.md`.
 - Comparaison (9c) : `comparison.dart` (`compareSchemes` pur, `comparisonProvider`, `comparisonDocument` pour l'export
   Markdown), `comparison_view.dart` (onglet de `variants_screen.dart`). `VariantRepository.duplicate` : toute nouvelle table
-  ou colonne d'écart doit y être copiée.
+  ou colonne d'écart doit y être copiée (`KeptPaintsBefore` aussi, lot 17c).
+- « Monter d'abord » accepté (lot 17c) : `paintAfter(variantId, poses, couleur, étape)`, une retouche par pose, un seul
+  `VariantSnapshot` à annuler. `KeptPaintsBefore.variantId` n'a pas de clé étrangère : supprimer puis annuler garde les refus.
 - Tests : `test/variants_test.dart`, `test/variant_screens_test.dart`.

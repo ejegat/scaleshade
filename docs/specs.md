@@ -1,11 +1,11 @@
 # ScaleShade — Spécifications des besoins
 
-Nov 29, 2026 · @Eric · mise à jour le 30 déc. 2026 (V1 complète : briques 0 à 10 et lots d'ergonomie 1 à 16 validés ; modèle de données et avancement tenus dans `CLAUDE.md`)
+Nov 29, 2026 · @Eric · mise à jour le 1er janv. 2027 (V1 complète : briques 0 à 10 et lots d'ergonomie 1 à 17 validés ; modèle de données et avancement tenus dans `CLAUDE.md`)
 
 Specs détaillées à part : `docs/specs_lecture_auto.md` (brique 7, notice en saisie guidée),
 `docs/specs_decalques.md` (brique 10, décalcomanies, faite avant la 9 ; validée), `docs/specs_variantes.md` (brique 9,
-variantes de schéma ; validée) et `docs/ergonomie.md` (retouches après la V1, dont le
-planning). Plan de développement, avancement et modèle de données : `CLAUDE.md`.
+variantes de schéma ; validée), `docs/specs_seances.md` (planning par séances ; validé) et `docs/ergonomie.md`
+(retouches après la V1). Plan de développement, avancement et modèle de données : `CLAUDE.md`.
 
 ## Contexte et cadre
 
@@ -46,7 +46,7 @@ Le cœur de l'appli relie la notice d'une maquette au stock de peinture, pour sa
 - Une palette de la maquette, définie sur le schéma global : chaque couleur choisie devient une pastille numérotée, liée à une référence de peinture.
 - Pose des pastilles sur les pièces, étape par étape.
 - Alerte « à peindre avant l'étape N » : quelles pièces, dans quelle couleur, pour ne pas peindre en avance de phase. Chaque couleur se peint avant ou après le montage de son étape. Vue par couleur : toutes les pièces d'une même teinte, toutes étapes confondues, pour les peindre en une seule session quand c'est plus simple.
-- Planning (parcours 2) : arbre de montage tiré des renvois d'étape de la notice, ordre de montage personnel (un sous-ensemble se monte plus tôt), séances de peinture par couleur.
+- Planning (parcours 2) : séances de montage et de peinture calculées, qui regroupent chaque couleur ; arbre de montage tiré des renvois d'étape de la notice, ordre de montage personnel (un sous-ensemble se monte plus tôt), séances de peinture par couleur.
 - Technique de peinture (le « comment » : sous-couche, dilution, aérographe ou pinceau, masquage, ordre des couches) : **après la V1** (décidé le 06/12/2026).
 - Variantes : la palette s'adapte au schéma choisi et aux choix personnels d'Eric. Jusqu'à 4 variantes par maquette à côté du schéma de la notice : remplacer une couleur partout, la répartir en plusieurs pièce par pièce, ou retoucher une pièce ; chaque variante a ses notes, se duplique et se compare ; Eric choisit ensuite celle de la réalisation. Détail dans `docs/specs_variantes.md` (brique 9).
 - Décalcomanies : planche de la boîte et planches du commerce, chaque décalque suivi (à poser, posé, abîmé) sur ses étapes et sur la page de marquage final, séances vernis / décalques. Détail dans `docs/specs_decalques.md` (brique 10).
@@ -118,11 +118,15 @@ peintures manquantes. Une maquette ne peut pas être lancée sans être passée 
 
 L'avancement suit deux fils en parallèle, l'assemblage et la peinture. Une maquette en cours s'ouvre sur son
 établi, au planning, qui montre les deux et dit quoi enchaîner (détail : `docs/decisions.md`, « Établi et
-planning » ; écran 5 de `docs/screens.md`).
+planning » ; écrans 5 et 5b de `docs/screens.md`).
 
 ### Établi
 
-- **Planning** : l'arbre de montage déduit des renvois de la notice (ligne principale, sous-ensembles), dans
+- **Planning par séances** (vue par défaut) : tout le montage possible, puis toute la peinture possible, et ainsi de
+  suite ; chaque couleur est regroupée sans retarder le montage. Le plan se recalcule à chaque changement. L'appli
+  propose de monter une étape avant de la peindre quand le plan y gagne ; Eric accepte ou refuse. Détail :
+  `docs/specs_seances.md`. Deux autres vues : l'arbre par séance (qui attend quoi) et l'arbre par étape.
+- **Arbre par étape** : l'arbre de montage déduit des renvois de la notice (ligne principale, sous-ensembles), dans
   l'ordre de montage personnel ; chaque étape dit si elle est terminée, en cours, sans peinture avant montage,
   prête à monter ou bloquée par une peinture à acheter. Filtres : assemblage seul, bloquées, ou une couleur.
 - **Étape choisie** : sa place dans l'arbre, ses couleurs avant et après montage, ce qui la bloque, l'accès à

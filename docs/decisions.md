@@ -100,7 +100,7 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
   avant de l'y monter.
 - **Bloquée** : atteignable, et une couleur due avant de la monter est à acheter (`resolveScheme`, seule source).
   Une étape bloquée n'est ni « sans peinture » ni « prête ». Une peinture commandée laisse l'étape bloquée,
-  affichée « commandée ». Les codes sans peinture ne bloquent rien (ligne à part, « à lier au catalogue »).
+  affichée « commandée ». Les codes sans peinture ne bloquent rien (ligne à part, « à lier au nuancier »).
 - Repères dans les cases (la place manque pour le texte complet, la légende le dit) : icône pièce de puzzle =
   sans peinture, « prêt » = prêt à monter, « ✕ 99 » (« ✕ 2 » au-delà d'une couleur) ou camion si tout est
   commandé = bloquée. Filtre en onglets, choix unique : Toutes, Assemblage seul, Bloquées, puis les couleurs.
@@ -112,12 +112,12 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
   au prix d'une alternance de plus ou d'un montage retardé. Un sous-ensemble reculé dans l'ordre personnel attend l'étape
   choisie ; avancé, il n'attend rien de plus. Une marque sans pièce est peinte quand elle est cochée (dans la séance
   de sa couleur, pour tous les schémas) ou dès qu'une étape qui l'attendait est montée.
-- **Vue « Séances »** (lot 17b) : vue par défaut du Planning, deux arbres en vues secondaires : par séance (colonnes, liens
-  au toucher) et par étape (choix gardé tant que l'établi est ouvert). Ce qui est coché garde sa place jusqu'à la fermeture de l'établi. Une séance future n'a
-  ni bouton ni cases, sauf une étape déjà prête à monter.
-- **« Monter d'abord, peindre ensuite »** (lot 17c) : proposé pour une étape ou un sous-ensemble d'une seule couleur, seulement si
-  le plan y gagne sans séance en plus ni étape retardée ; jamais appliqué d'office. Accepter reste dans la variante active ; refuser
-  est définitif pour cette étape et ce schéma (migration 40).
+- **Vue « Séances »** (lot 17b) : vue par défaut du Planning, deux arbres en vues secondaires : par séance (colonnes,
+  liens au toucher) et par étape (choix gardé tant que l'établi est ouvert). Ce qui est coché garde sa place jusqu'à
+  la fermeture de l'établi. Une séance future n'a ni bouton ni cases, sauf une étape déjà prête à monter.
+- **« Monter d'abord, peindre ensuite »** (lot 17c) : proposé pour une étape ou un sous-ensemble d'une seule couleur,
+  seulement si le plan y gagne sans séance en plus ni étape retardée ; jamais appliqué d'office. Accepter reste dans
+  la variante active ; refuser est définitif pour cette étape et ce schéma (migration 40).
 
 ## Variantes de schéma (détail : `docs/specs_variantes.md`)
 

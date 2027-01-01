@@ -13,7 +13,8 @@ Modèle (7d-1) :
 - Avant / après montage (lot 6) : `paintAfterStepId` sur `PlacementColours` et `ColourMarks` (null = avant) ;
   toujours lire par `effectivePaintAfter` / `paintAfterNote` (`paint_timing.dart` : étape disparue ou passée
   avant la pose → étape de la pose). `setColours(…, paintAfter:)` (sans `paintAfter`, les couleurs gardées
-  gardent le leur), `setMarkPaintAfter`, `setStepPaintAfter` → `PaintAfterSnapshot` pour `restorePaintAfter`.
+  gardent le leur), `setMarkPaintAfter`, `setStepPaintAfter` et `setColoursPaintAfter` (lot 17c) →
+  `PaintAfterSnapshot` pour `restorePaintAfter`.
   `changePart` et l'annulation d'un retrait gardent le moment.
 - Migration 20 → 21 : couleurs d'une même pièce fusionnées sur la 1re pose, doublon de couleur peint seulement si
   tous l'étaient, couleur sans pièce → marque de couleur.

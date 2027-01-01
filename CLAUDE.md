@@ -172,6 +172,9 @@ Règles clés :
   garde-fou ; « après montage » débloqué quand l'étape cible est terminée ; séances par couleur (sans dates, une
   maquette à la fois). Repères calculés : sans peinture, prête à monter, bloquée par une peinture à acheter
   (filtres « Assemblage seul », « Bloquées »).
+- **Planning par séances** (lot 17, vue par défaut) : montage puis peinture en alternance, calculé, jamais stocké ;
+  couleurs regroupées sans séance en plus ni montage retardé ; deux arbres en vues secondaires ; suggestions « Monter
+  d'abord, peindre ensuite » jamais appliquées d'office, refus définitif par étape et par schéma.
 - **Variantes** : écarts seulement (correspondance, répartition guidée, retouche libre), 4 au plus, un seul schéma
   actif (`Kits.activeVariantId`) ; notes propres à chacune ; dupliquer copie tout sauf la planche réservée ;
   comparaison en lecture seule, export en Markdown.
