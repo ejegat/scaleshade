@@ -206,7 +206,7 @@ Suite, dans l'ordre convenu :
 2. Catalogue : table `paint_standard_refs` (champ `refs` du fichier), finitions Revell, quand Eric le décide.
 
 En attente, à décider avec Eric : ergonomie de la pose guidée (« un peu bizarre ») ; passage de l'écran de pose et
-de ses dialogues au style « Nuancier ». En cours : lot 17, planning par séances (17a validée ; 17b installée, à valider ; puis 17c).
+de ses dialogues au style « Nuancier ». En cours : lot 17, planning par séances (17a validée ; 17b installée, arbre par séance codé (build 33), à installer et à valider ; puis 17c).
 
 Notices de test : Platz (cas n° 1) ; Revell 07242 Shelby GT 350 H (11 pages ; tableau page 4, plan page 5, étapes
 pages 6 à 10).

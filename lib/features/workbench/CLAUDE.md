@@ -83,6 +83,9 @@ Règles (sous-ensembles, sans peinture, prête, atteignable, bloquée) : `docs/d
     `SessionMemory` : ce qui restait à l'ouverture de l'établi garde sa place une fois fait.
   - `session_progress.dart` (`SessionProgress`) : séance en cours, titres, textes, à acheter, `sessionOfStep`.
   - `sessions_view.dart` (liste) et `session_panel.dart` (détail, seul bouton principal) ; `test/sessions_view_test.dart`.
+  - Arbre par séance : `session_graph.dart` (`SessionGraph` : `columns`, `links`, `before` / `after` ; un lien d'étape à
+    étape est omis quand une couleur fait le pont) et `session_tree.dart` (`SessionTree`). `PlanningMode` : `sessions`,
+    `sessionTree`, `stepTree` (`PlanningView`). `sessionsReady` : ne rien montrer tant que les données se chargent.
   - Marques : `KitProgress.isLooseMark` (sans pièce de sa couleur à l'étape), `isMarkDone`, `ColourMarks.isPainted`
     (version 39), `PlacementRepository.setMarksPainted`, cochées dans `colour_session.dart`.
   - Test d'écran qui écrit en base : préparer les données sans ouvrir de flux drift (`watch….first`) dans `setUp`, sinon

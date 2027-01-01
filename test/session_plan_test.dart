@@ -17,7 +17,9 @@ import 'package:scaleshade/features/variants/variant_data.dart'
     show SwatchLabel;
 import 'package:scaleshade/features/variants/variant_repository.dart';
 import 'package:scaleshade/features/workbench/kit_progress.dart';
+import 'package:scaleshade/features/workbench/session_graph.dart';
 import 'package:scaleshade/features/workbench/session_plan.dart';
+import 'package:scaleshade/features/workbench/session_progress.dart';
 import 'package:scaleshade/features/workbench/session_tasks.dart';
 
 import 'support/schema_undo.dart';
@@ -353,6 +355,32 @@ void main() {
     // Opened again: what is left.
     memory = SessionMemory()..see((await read()).$1);
     expect(await plan(), ['M1 autres:4,6,7,10']);
+  });
+
+  test('the tree by sessions: who waits for whom', () async {
+    await caseA(count: 10);
+    await part(9, alu);
+    final (progress, s) = await read();
+    final graph = SessionGraph(
+      SessionProgress(progress, s.all, SessionMemory()),
+    );
+    String name(SessionNode n) => switch (n) {
+      StepNode(:final stepId) => '${ids.indexOf(stepId) + 1}',
+      ColourNode(:final swatchId) => names[swatchId]!,
+    };
+    expect(
+      [for (final c in graph.columns) c.nodes.map(name).join(' ')],
+      ['3 4 1 7', 'blanc alu noir', '2 5 6 8 9 10'],
+    );
+    // No « 1 → 2 », « 3 → 5 » nor « 7 → 8 »: the paint says it.
+    expect(
+      {for (final l in graph.links) '${name(l.from)} → ${name(l.to)}'},
+      {
+        '1 → alu', 'alu → 2', 'alu → 9', '3 → noir', '4 → noir', //
+        'noir → 5', 'noir → 6', '7 → blanc', 'blanc → 8', //
+        '2 → 5', '5 → 8', '6 → 8', '8 → 9', '9 → 10', //
+      },
+    );
   });
 
   test('no paint; nothing left', () async {

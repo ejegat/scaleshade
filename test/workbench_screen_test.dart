@@ -82,7 +82,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     // The planning opens on « Séances » (lot 17b).
-    await tester.tap(find.text('Arbre'));
+    await tester.tap(find.text('Arbre par étape'));
     await tester.pumpAndSettle();
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox());

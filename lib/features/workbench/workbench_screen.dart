@@ -15,8 +15,10 @@ import '../palette/scheme.dart';
 import 'kit_progress.dart';
 import 'painted_parts_view.dart';
 import 'planning_view.dart';
+import 'session_plan.dart';
 import 'session_progress.dart';
 import 'session_tasks.dart';
+import 'session_tree.dart';
 import 'sessions_view.dart';
 import 'step_screen.dart';
 import 'workbench_providers.dart';
@@ -42,7 +44,7 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
   /// workbench stays open, steps included.
   WorkbenchView _view = WorkbenchView.planning;
 
-  /// « Séances » or « Arbre », kept while the workbench stays open.
+  /// « Séances » or one of the trees, kept while the workbench stays open.
   PlanningMode _mode = PlanningMode.sessions;
 
   /// Session chosen; null for the one in progress.
@@ -61,6 +63,12 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
     if (back != null && mounted) setState(() => _chosen = back);
   }
 
+  /// From a tree to a session of the « Séances » view.
+  void _openSession(PlanSession session) => setState(() {
+    _session = sessionKey(session);
+    _mode = PlanningMode.sessions;
+  });
+
   Widget _planning(
     Kit kit,
     SessionProgress sessions, {
@@ -72,23 +80,26 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
       chosen: _session,
       onChoose: (session) => setState(() => _session = session),
       onOpenStep: _openStep,
-      onShowTree: () => setState(() => _mode = PlanningMode.tree),
+      onShowTree: () => setState(() => _mode = PlanningMode.stepTree),
       onPreparation: () => Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => ManualScreen(kitId: kit.id)),
       ),
       onFinishKit: onFinishKit,
     ),
-    PlanningMode.tree => PlanningView(
+    PlanningMode.sessionTree => SessionTree(
+      kitId: kit.id,
+      sessions: sessions,
+      onOpenStep: _openStep,
+      onOpenSession: _openSession,
+    ),
+    PlanningMode.stepTree => PlanningView(
       kitId: kit.id,
       chosenStepId: _chosen,
       onChoose: (id) => setState(() => _chosen = id),
       onOpenStep: _openStep,
       onFinishKit: onFinishKit,
       sessions: sessions,
-      onOpenSession: (session) => setState(() {
-        _session = sessionKey(session);
-        _mode = PlanningMode.sessions;
-      }),
+      onOpenSession: _openSession,
     ),
   };
 
@@ -166,8 +177,9 @@ class _WorkbenchScreenState extends ConsumerState<WorkbenchScreen> {
   }
 }
 
-/// The planning as sessions or as the assembly tree (lot 17b).
-enum PlanningMode { sessions, tree }
+/// The planning as sessions, as the tree of these sessions or as the
+/// assembly tree of the steps (lot 17b).
+enum PlanningMode { sessions, sessionTree, stepTree }
 
 /// Back, brand · scale · state, the kit's name, Fiche / Palette /
 /// Préparation, the progress line and the view tabs.
@@ -186,7 +198,7 @@ class _Header extends ConsumerWidget {
   final WorkbenchView view;
   final ValueChanged<WorkbenchView> onView;
 
-  /// « Séances | Arbre », at the right end of the tabs, on the planning.
+  /// « Séances | Arbre par séance | Arbre par étape », at the right end of the tabs, on the planning.
   final PlanningMode mode;
   final ValueChanged<PlanningMode> onMode;
 
@@ -316,7 +328,11 @@ class _Header extends ConsumerWidget {
                     FilterTabs<PlanningMode>(
                       options: const [
                         FilterOption(PlanningMode.sessions, 'Séances'),
-                        FilterOption(PlanningMode.tree, 'Arbre'),
+                        FilterOption(
+                          PlanningMode.sessionTree,
+                          'Arbre par séance',
+                        ),
+                        FilterOption(PlanningMode.stepTree, 'Arbre par étape'),
                       ],
                       selected: mode,
                       onSelected: onMode,

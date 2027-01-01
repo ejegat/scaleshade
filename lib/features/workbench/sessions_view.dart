@@ -9,14 +9,13 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/nuancier_style.dart';
 import '../../core/widgets/nuancier_buttons.dart';
-import '../palette/scheme.dart';
 import '../placements/placement_summary.dart' show frenchList;
-import '../steps/step_links.dart';
 import 'ahead_panel.dart' show assemblyIcon;
 import 'decal_sessions.dart';
 import 'session_panel.dart';
 import 'session_plan.dart';
 import 'session_progress.dart';
+import 'workbench_providers.dart';
 
 /// Swatches drawn on a line of the list; more: « +N ».
 const _swatchesShown = 5;
@@ -69,12 +68,7 @@ class _SessionsViewState extends ConsumerState<SessionsView> {
   Widget build(BuildContext context) {
     final kitId = widget.kitId;
     final sessions = widget.sessions;
-    // Half-loaded data would choose the wrong session.
-    if (ref.watch(resolvedPlacementsProvider(kitId)) == null ||
-        ref.watch(resolvedMarksProvider(kitId)) == null ||
-        !ref.watch(stepLinksProvider(kitId)).hasValue) {
-      return const SizedBox();
-    }
+    if (!sessionsReady(ref, kitId)) return const SizedBox();
     final plan = sessions.plan;
     final decals = ref.watch(decalSessionsProvider(kitId));
     final decalsLeft = decals.any((s) => !s.finished);

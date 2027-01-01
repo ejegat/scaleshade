@@ -23,6 +23,13 @@ final kitProgressProvider = Provider.family<KitProgress, int>((ref, kitId) {
   );
 });
 
+/// Everything the plan of sessions reads is there: half-loaded data would
+/// show a wrong plan and choose the wrong session (lot 17b).
+bool sessionsReady(WidgetRef ref, int kitId) =>
+    ref.watch(resolvedPlacementsProvider(kitId)) != null &&
+    ref.watch(resolvedMarksProvider(kitId)) != null &&
+    ref.watch(stepLinksProvider(kitId)).hasValue;
+
 /// Every swatch of a kit and its active variant compared with the stock, by swatch id: the paint
 /// used for "Pot ouvert" / "Pot terminé" and the colour drawn.
 final swatchReviewsProvider = Provider.family<Map<int, SwatchReview>, int>(

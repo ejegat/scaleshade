@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -266,7 +269,7 @@ void main() {
     tester,
   ) async {
     await pumpWorkbench(tester);
-    await tap(tester, find.text('Arbre'));
+    await tap(tester, find.text('Arbre par étape'));
     expect(tester.takeException(), isNull);
     expect(find.text('M3'), findsNWidgets(2));
     expect(find.textContaining('M1'), findsNWidgets(4));
@@ -274,11 +277,48 @@ void main() {
     await tap(tester, find.text('Séance : Montage 3'));
     expect(find.text('Attend Peinture 2.'), findsOneWidget);
     // Kept while the workbench stays open.
-    await tap(tester, find.text('Arbre'));
+    await tap(tester, find.text('Arbre par étape'));
     await tap(tester, find.text('Liste'));
     expect(find.text('Séances'), findsNothing);
     await tap(tester, find.text('Planning'));
     expect(find.byKey(const Key('planning-band')), findsOneWidget);
+  });
+
+  testWidgets('the tree by sessions: links, action, title', (tester) async {
+    await pumpWorkbench(tester);
+    await tap(tester, find.text('Arbre par séance'));
+    expect(tester.takeException(), isNull);
+    for (final key in ['M1', 'P1', 'M2', 'P2', 'M3']) {
+      expect(find.byKey(Key('tree-$key')), findsOneWidget);
+    }
+    expect(find.byType(SwatchButton), findsNothing);
+    double opacityOf(String text) => tester
+        .widget<Opacity>(
+          find.ancestor(of: find.text(text), matching: find.byType(Opacity)),
+        )
+        .opacity;
+
+    await tap(tester, find.text('Étape 5'));
+    expect(
+      find.text('Attend XF-1 et l’étape 2 · débloque l’étape 8'),
+      findsOneWidget,
+    );
+    expect(find.text('Ouvrir l’étape 5'), findsOneWidget);
+    expect(opacityOf('Étape 2'), 1);
+    expect(opacityOf('Étape 7'), 0.3);
+    // Touched again: nothing chosen.
+    await tap(tester, find.text('Étape 5').first);
+    expect(opacityOf('Étape 7'), 1);
+
+    // A paint to buy leads to the list, one in stock to its session.
+    await tap(tester, find.textContaining('X-2'));
+    expect(find.text('Attend l’étape 7 · débloque l’étape 8'), findsOneWidget);
+    expect(find.text('Voir la liste d’achats'), findsOneWidget);
+    await tap(tester, find.textContaining('XF-16'));
+    expect(find.text('Ouvrir la séance XF-16'), findsOneWidget);
+
+    await tap(tester, find.byKey(const Key('tree-M2')));
+    expect(find.text('Attend Peinture 1.'), findsOneWidget);
   });
 
   testWidgets('everything done: the kit can be finished', (tester) async {
@@ -292,6 +332,23 @@ void main() {
   });
 
   testWidgets('text at 1.3: nothing overflows', (tester) async {
+    // The app's own fonts: the test font is twice as wide.
+    await tester.runAsync(() async {
+      for (final (family, files) in [
+        ('Inter', ['Inter-400', 'Inter-500', 'Inter-600']),
+        (AppFonts.title, ['SpaceGrotesk-500', 'SpaceGrotesk-600']),
+      ]) {
+        final loader = FontLoader(family);
+        for (final file in files) {
+          loader.addFont(
+            File('assets/fonts/$file.ttf')
+                .readAsBytes()
+                .then(ByteData.sublistView),
+          );
+        }
+        await loader.load();
+      }
+    });
     await pumpWorkbench(tester, scale: 1.3);
     for (final key in ['P1', 'M2', 'P2', 'M3']) {
       await tester.scrollUntilVisible(
@@ -310,7 +367,10 @@ void main() {
     for (final element in find.byType(Checkbox).evaluate()) {
       expect(element.size!.height, greaterThanOrEqualTo(44));
     }
-    await tap(tester, find.text('Arbre'));
+    await tap(tester, find.text('Arbre par séance'));
+    await tap(tester, find.text('Étape 5'));
+    expect(tester.takeException(), isNull);
+    await tap(tester, find.text('Arbre par étape'));
     expect(tester.takeException(), isNull);
   });
 }

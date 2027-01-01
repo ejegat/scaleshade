@@ -125,7 +125,11 @@ Onglet Planning de l'établi, style « Nuancier », tablette en paysage.
 - « Montage de départ » seulement si aucune étape n'était terminée à l'ouverture ; sinon « Montage 1 ».
 - Une étape déjà prête dans une séance future garde sa case et « Prêt » : un pot à acheter ne retient que ses étapes.
 - Aucune étape vérifiée : un message au-dessus du plan, qui reste visible. Tout fini : « Marquer la maquette terminée ».
-- Case de l'arbre : « M2 » (Montage 2) ; lien « Séance : Montage 2 » dans le panneau de l'étape.
+- **Deux arbres** (demande d'Eric après le build 32, build 33) : « Séances | Arbre par séance | Arbre par étape ». Par
+  séance : une colonne par séance, une case par étape ou par couleur ; liens discrets entre séances voisines au repos ;
+  toucher une case montre tout ce qu'elle attend et débloque (le reste s'estompe) avec son action en bas ; toucher un
+  titre ouvre la séance. Par étape : l'arbre des lots 8 à 12, inchangé.
+- Case de l'arbre par étape : « M2 » (Montage 2) ; lien « Séance : Montage 2 » dans le panneau de l'étape.
 
 ## 7. Suggestions « Monter d'abord, peindre ensuite » (17c)
 

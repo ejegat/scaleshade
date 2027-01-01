@@ -112,8 +112,8 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
   au prix d'une alternance de plus ou d'un montage retardé. Un sous-ensemble reculé dans l'ordre personnel attend l'étape
   choisie ; avancé, il n'attend rien de plus. Une marque sans pièce est peinte quand elle est cochée (dans la séance
   de sa couleur, pour tous les schémas) ou dès qu'une étape qui l'attendait est montée.
-- **Vue « Séances »** (lot 17b) : vue par défaut du Planning, l'arbre en vue secondaire (« Séances | Arbre », choix gardé
-  tant que l'établi est ouvert). Ce qui est coché garde sa place jusqu'à la fermeture de l'établi. Une séance future n'a
+- **Vue « Séances »** (lot 17b) : vue par défaut du Planning, deux arbres en vues secondaires : par séance (colonnes, liens
+  au toucher) et par étape (choix gardé tant que l'établi est ouvert). Ce qui est coché garde sa place jusqu'à la fermeture de l'établi. Une séance future n'a
   ni bouton ni cases, sauf une étape déjà prête à monter.
 
 ## Variantes de schéma (détail : `docs/specs_variantes.md`)
