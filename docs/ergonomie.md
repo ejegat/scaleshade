@@ -38,7 +38,7 @@ Une session par partie, validée avant la suivante.
 - [x] **17a** : l'algo seul, en Dart pur, avec ses tests (§4, §5) ; rien de visible. Validée le 01/01/2027.
 - [ ] **17b** : la vue « Séances » et la bascule vers l'arbre (§6) ; case « peinte » sur les marques sans pièce
   (migration 39). Installée le 01/01/2027 (build 32) ; arbre par
-  séance ajouté (build 33), à installer puis à valider sur la tablette.
+  séance installé le même jour (build 33), à valider sur la tablette.
 - [ ] **17c** : les suggestions « Monter d'abord, peindre ensuite » (§7).
 
 ### Sujets notés, à décider avec Eric avant d'en faire un lot
