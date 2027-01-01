@@ -15,6 +15,7 @@ correspondances de teintes entre marques.
 | `docs/catalogue.md` | fichier du catalogue de peintures : format, conventions, script qui le reconstruit, import |
 | `docs/ergonomie.md` | retouches d'ergonomie après la V1, en lots (un lot = une session) : lots livrés résumés, sujets à décider ; maquettes dans `docs/screens/*_lot*.dc.html` |
 | `docs/specs_seances.md` | lot 17 : planning par séances (17a algo, 17b vue, 17c suggestions) |
+| `docs/specs_sauvegarde.md` | lot 18 : sauvegarde (18a), restauration (18b), rappel et copie avant migration (18c) |
 | `docs/decisions.md` | règles en vigueur par thème (peintures et achats, préparation, notice, établi et planning, variantes, design) |
 | `lib/features/<f>/CLAUDE.md` | repères techniques de chaque fonctionnalité (chargés quand on travaille dans le dossier) |
 
@@ -23,7 +24,8 @@ Lire la spec et `docs/decisions.md` concernées avant toute fonctionnalité ou t
 Hors dépôt : doc de specs https://claude.ai/artifact/V2iVy5PWY6XBRANjVxypgG ; maquettes des écrans
 https://claude.ai/artifact/RBaZzHFuAkn8PK4M6uu3Dt et des retouches d'ergonomie
 https://claude.ai/artifact/NZnAztg41jnfQzCivNxM1S ; projet claude.ai « Application Gestion Maquette » (copies des
-specs 7 et 9 et de `docs/ergonomie.md`, `specs/SOURCES_catalogue_peintures.md`).
+specs 7 et 9, des décalques, des séances et de la sauvegarde, de `docs/ergonomie.md`, et
+`specs/SOURCES_catalogue_peintures.md`).
 
 ## Lecture du code (économie de contexte)
 
@@ -45,9 +47,11 @@ specs 7 et 9 et de `docs/ergonomie.md`, `specs/SOURCES_catalogue_peintures.md`).
   de texte, modèle embarqué non génératif, sur l'appareil ; désactivé sous Windows).
 - **Ne jamais lancer `flutter install`** : il désinstalle l'appli et efface les données d'Eric. Utiliser
   `flutter run`, ou `flutter build apk --debug` puis `adb install -r`.
-- Installer un build (avec l'accord d'Eric) : arrêter l'appli, copier la base dans `/home/eric/dev/scaleshade_backups/`
-  (`adb exec-out run-as fr.gaelic.scaleshade cat app_flutter/scaleshade.sqlite`, nom `scaleshade_v<schéma>_<date>`),
-  comparer les empreintes, `adb install -r`, lancer, puis vérifier la version de la base et que rien d'autre n'a changé.
+- Installer un build (avec l'accord d'Eric) : arrêter l'appli, copier la base **et les images** dans `/home/eric/dev/scaleshade_backups/`
+  (`adb exec-out run-as fr.gaelic.scaleshade tar -C app_flutter -cf - scaleshade.sqlite manual_pages kit_photos >
+  scaleshade_v<schéma>_<date>.tar`, environ 62 Mo ; ajouter `scaleshade.sqlite-wal` s'il existe), vérifier l'archive
+  (`tar -tf`, nombre d'images) et comparer l'empreinte de la base, `adb install -r`, lancer, puis vérifier la version de
+  la base et que rien d'autre n'a changé.
 - Version en bas du rail : `lib/core/app_info.dart` (`appBuild` + 1 à chaque lot livré, et `pubspec.yaml`) ; date
   du build par `--dart-define=BUILD_DATE="$(date '+%d/%m %H:%M')"` (bash), `"$(Get-Date -Format 'dd/MM HH:mm')"`
   (PowerShell) ou
@@ -70,7 +74,7 @@ specs 7 et 9 et de `docs/ergonomie.md`, `specs/SOURCES_catalogue_peintures.md`).
   `@riverpod`) ; lints `flutter_lints`. **Pas** de go_router (rail de navigation : `core/navigation/home_shell.dart`),
   ni freezed, ni l10n : les textes français sont dans le code.
 - Dossiers : `lib/core/` (`database`, `export`, `files`, `navigation`, `theme`, `utils`, `widgets`) et
-  `lib/features/<f>/` **à plat** (repository, écrans, dialogues dans le même dossier) : `catalog`, `kits`, `manual`,
+  `lib/features/<f>/` **à plat** (repository, écrans, dialogues dans le même dossier) : `backup`, `catalog`, `kits`, `manual`,
   `markers`, `needs`, `palette`, `parts`, `placements`, `reading`, `shopping`, `steps`, `stock`, `variants`, `workbench`.
 - Riverpod : les providers se libèrent quand plus personne ne les écoute (les `watch` dans `build`). **Jamais
   `ref.read(p.future)` sur un `StreamProvider` que l'écran n'écoute pas** : l'attente ne finit jamais, sans erreur
@@ -200,11 +204,13 @@ Toutes les briques de la V1 sont livrées et validées (30/12/2026) ; sur la tab
 | --- | --- | --- |
 | 0 à 8 | Socle, catalogue et stock, maquettes, notice, découpage, palette, établi, lecture guidée (7a–7e), achats (8.1–8.4) | validées |
 | Ergonomie | lots 1 à 17 (liste : `docs/ergonomie.md` ; 17 = planning par séances) | validés (build 34, 01/01/2027 ; migrations 39 et 40) |
+| Sauvegarde | lot 18 (`docs/specs_sauvegarde.md`) : 18a sauvegarder, 18b restaurer, 18c rappel | 18a codée (build 35, sans migration), à installer et valider ; 18b et 18c à faire |
 | Catalogue | catalogue complet (2 489 peintures, Revell et Citadel compris), pastilles reliées au catalogue | livré (migrations 29 à 31), build 16 ; trois noms Tamiya corrigés (migration 38, build 31) |
 | 10 | Décalcomanies (10a à 10d ; détail : `docs/specs_decalques.md` §10) | validée (build 25, 30/12/2026 ; migrations 32 à 35) |
 | 9 | Variantes de schéma (9a, 9b, 9c ; `docs/specs_variantes.md`) | 9a validée (build 28, migration 36) ; 9b validée (build 29, migration 37) ; 9c validée (build 30) |
 
 Suite, dans l'ordre convenu :
+0. **Lot 18** : valider la 18a, puis 18b et 18c, une session chacune.
 1. **Détecteur de repères** (§7 de `docs/specs_lecture_auto.md`) dès 10 à 20 notices vérifiées : il **propose**
    marques et pièces dans l'écran de pose.
 2. Catalogue : table `paint_standard_refs` (champ `refs` du fichier), finitions Revell, quand Eric le décide.

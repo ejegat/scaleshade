@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/backup/backup_screen.dart';
 import '../../features/catalog/catalog_screen.dart';
 import '../../features/kits/kits_screen.dart';
 import '../../features/markers/training_screen.dart';
@@ -15,7 +16,7 @@ import '../theme/nuancier_style.dart';
 /// right.
 ///
 /// The rail groups its entries by family (ergonomics lot 9): kits, then
-/// paints, with Apprentissage at the bottom above the version.
+/// paints, with Apprentissage and Sauvegarde at the bottom above the version.
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
@@ -103,8 +104,19 @@ const _training = _Section(
   TrainingScreen(),
 );
 
+const _backup = _Section(
+  'Sauvegarde',
+  Icons.save_outlined,
+  Icons.save,
+  BackupScreen(),
+);
+
 /// Every section in rail order: the index of the IndexedStack.
-final _sections = [for (final group in _groups) ...group.sections, _training];
+final _sections = [
+  for (final group in _groups) ...group.sections,
+  _training,
+  _backup,
+];
 
 class _HomeShellState extends ConsumerState<HomeShell> {
   /// Opens on the kits in progress.
@@ -143,7 +155,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                 for (final section in group.sections) entry(section),
               ],
             ],
-            bottom: [const _RailDivider(), entry(_training)],
+            bottom: [const _RailDivider(), entry(_training), entry(_backup)],
           ),
           // IndexedStack keeps each section's state (scroll, search…) when
           // switching back and forth.
@@ -318,7 +330,8 @@ class _RailEntry extends StatelessWidget {
                   child: ColoredBox(color: AppColors.accent),
                 ),
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
+                // The whole rail fits in 800 px with text enlarged to 1.3.
+                padding: const EdgeInsets.symmetric(vertical: 9),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [

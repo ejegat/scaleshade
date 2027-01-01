@@ -50,7 +50,12 @@ void main() {
 
     final rail = find.byKey(HomeShell.railKey);
     final railWidth = tester.getSize(rail).width;
-    for (final label in ['Atelier', 'Nuancier', 'Apprentissage']) {
+    for (final label in [
+      'Atelier',
+      'Nuancier',
+      'Apprentissage',
+      'Sauvegarde',
+    ]) {
       final text = find.descendant(of: rail, matching: find.text(label));
       final paragraph = tester.renderObject<RenderParagraph>(text);
       // The whole word fits, neither wrapped nor cut.
@@ -62,6 +67,12 @@ void main() {
       );
       expect(tester.getRect(text).width, lessThan(railWidth), reason: label);
     }
+
+    // The whole rail still fits in 800 px, without scrolling (lot 18a).
+    final scrollable = tester.state<ScrollableState>(
+      find.descendant(of: rail, matching: find.byType(Scrollable)),
+    );
+    expect(scrollable.position.maxScrollExtent, 0);
 
     // Unmount so drift stream queries are cancelled before the test ends.
     await tester.pumpWidget(const SizedBox());

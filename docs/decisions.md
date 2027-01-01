@@ -204,6 +204,10 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
   seulement pour une distribution, ou après un export / import des données.
 - `colour_table_screen.dart`, `steps_screen.dart`, `zone_editor.dart` (≈ 1 000 lignes chacun) : à découper le jour
   où on les modifie.
+- **Sauvegarde** (lot 18a, détail : `docs/specs_sauvegarde.md`) : tout ou rien, dans un `.zip` ordinaire relu en entier
+  (tailles, CRC, `integrity_check`) avant d'être annoncé prêt. Enregistrement par un peu de Kotlin (`MainActivity`) :
+  `file_picker` charge tout le fichier en mémoire. Date de la dernière sauvegarde dans `backup_log.json`, hors de la
+  base et du `.zip`.
 - Vu et laissé tel quel : `renumberSteps` fait deux mises à jour par étape (numéros uniques par maquette) ;
   `hasOwnSteps` s'arrête à la première réponse positive ; les noms de photos ont un compteur en plus de l'heure ;
   l'orientation est fixée dans le manifeste et dans `main.dart`, sans conséquence.
@@ -225,7 +229,7 @@ Technique de peinture, peindre une pièce que la notice ne peint pas, scan des c
 - Version en bas du rail : « v1.0.0 · N » et date du build (`lib/core/app_info.dart`, `appBuild` + 1 par lot
   livré, reporté dans `pubspec.yaml` ; date par `--dart-define=BUILD_DATE`, « dev » sinon).
 - Rail fait maison de 112 px, regroupé par famille : « Maquettes » (En cours, Réserve) puis « Atelier » (Stock,
-  Nuancier, Achats, Commandé ; lot 13, avant : « Peintures » et « Catalogue »), Apprentissage en bas. Sélection : trait orange de 3 px à gauche, icône et libellé
+  Nuancier, Achats, Commandé ; lot 13, avant : « Peintures » et « Catalogue »), Apprentissage et Sauvegarde en bas. Sélection : trait orange de 3 px à gauche, icône et libellé
   blancs. Le groupe s'appelle « Atelier » car le Stock range aussi consommables et décalques ; l'écran
   « Nuancier » est la base des références de peinture (sans lien avec le style « Nuancier » de la charte). Réserve = boîtes pas commencées (« + Maquette » seulement là) ; En cours = en préparation et en cours,
   terminées dans un onglet. « Réserve » (boîtes) ne se confond pas avec le stock (peintures).

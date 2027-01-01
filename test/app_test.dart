@@ -74,7 +74,8 @@ void main() {
     double top(String label) => tester
         .getTopLeft(find.descendant(of: rail, matching: find.text(label)))
         .dy;
-    // Family titles, then entries in order; Apprentissage at the bottom.
+    // Family titles, then entries in order; Apprentissage and Sauvegarde at
+    // the bottom.
     final order = [
       'Maquettes',
       'En cours',
@@ -85,6 +86,7 @@ void main() {
       'Achats',
       'Commandé',
       'Apprentissage',
+      'Sauvegarde',
     ];
     for (var i = 1; i < order.length; i++) {
       expect(top(order[i]), greaterThan(top(order[i - 1])), reason: order[i]);
@@ -102,7 +104,7 @@ void main() {
     expect(top('Apprentissage') - top('Commandé'), greaterThan(80));
     // Icons and labels are centred in the rail.
     final railCentre = tester.getCenter(rail).dx;
-    for (final label in ['En cours', 'Stock', 'Apprentissage']) {
+    for (final label in ['En cours', 'Stock', 'Apprentissage', 'Sauvegarde']) {
       final text = find.descendant(of: rail, matching: find.text(label));
       expect(
         tester.getCenter(text).dx,

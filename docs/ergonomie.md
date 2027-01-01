@@ -31,7 +31,12 @@ Lots 1 à 17 livrés et validés ; leur détail est dans `docs/decisions.md` et 
 
 ## Lots à faire
 
-Aucun lot en attente.
+### Lot 18 : sauvegarde et restauration (détail : `docs/specs_sauvegarde.md`)
+
+- [ ] **18a** : sauvegarder toutes les données dans un `.zip` vérifié, entrée « Sauvegarde » du rail. Codée le
+      01/01/2027, build 35 ; à valider sur la tablette.
+- [ ] **18b** : restaurer, reprise après coupure, retour en arrière.
+- [ ] **18c** : rappel au bout de 30 jours, copie de la base avant une migration.
 
 ### Sujets notés, à décider avec Eric avant d'en faire un lot
 

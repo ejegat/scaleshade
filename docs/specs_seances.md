@@ -19,7 +19,8 @@ Spec rédigée sans relire le code. À vérifier d'abord, et à signaler dans le
   réglage ni de migration ; sinon, proposer le champ à Eric ;
 - si une règle ci-dessous contredit `docs/decisions.md` : demander à Eric, ne pas trancher seul.
 
-L'appli n'a pas de sauvegarde : **avant toute migration, copier la base par `adb`**. Ne jamais lancer
+**Avant toute migration, copier la base et les images par `adb`** (`CLAUDE.md`) ; l'appli a sa propre sauvegarde depuis
+le lot 18a. Ne jamais lancer
 `flutter install`.
 
 ## 3. Découpage

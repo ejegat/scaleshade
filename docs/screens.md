@@ -18,9 +18,9 @@ Quand un fichier `_lot` existe, il remplace la maquette d'origine du même écra
 - Navigation principale (lot 9, dessin : rail de `docs/screens/Etabli_lot10.dc.html`) : rail vertical sombre
   à gauche, 112 px, regroupé par famille. Logo ; petit titre gris « Maquettes » (non cliquable) : En cours,
   Réserve ; trait fin de 1 px ; « Atelier » : Stock, Nuancier, Achats, Commandé (chiffre en attente en haut à
-  droite de l'icône) ; espace ; trait fin ; Apprentissage ; version et date du build. Entrée choisie : trait
+  droite de l'icône) ; espace ; trait fin ; Apprentissage, Sauvegarde (lot 18a) ; version et date du build. Entrée choisie : trait
   orange de 3 px sur le bord gauche, icône et libellé blancs (pas de fond arrondi) ; les autres en gris clair.
-  Entrées de 60 px (toucher ≥ 44 px) ; le rail tient sans défiler en 1280 × 800 (environ 605 px) et défile
+  Entrées de 60 px (toucher ≥ 44 px) ; le rail tient sans défiler en 1280 × 800 (environ 650 px, et jusqu'à un texte agrandi à 1,3) et défile
   seulement sur un écran plus bas. L'appli s'ouvre sur « En cours ».
 
 ### Style « Nuancier »
@@ -93,6 +93,7 @@ Spec : `docs/specs_decalques.md`. Repère décalque = losange encre avec le num�
 | Etape_decal | Écran 7 | 3e temps « Décalques » : vernis brillant passé, une case par décalque (toucher = posé, appui long = abîmé), « abîmé → Cartograf 7 », vernis mat |
 | Abime_decal | Dialogue « abîmé » | Remplacer par \| Peindre à la place \| Ignorer ; couleurs de la palette cochées + « Nouvelle couleur » ; pots (en stock, manquant → achats, équivalent) ; « Tracer le dessin (Notes) » |
 | Planning_decal | Écran 5 | filtre « Décalques », case « MF (B) » après le montage, repère décalque dans les cases, interrupteur « Regrouper les décalques » ; panneau du marquage final (séance en 3 temps, « manque assouplissant ») ; « À prévoir ». **Fait (10c-2, 10d-1)** : « Séances décalques » et « Il manque … » dans « À prévoir », écran de séance en trois moments ; aucune étape bloquée par un vernis ou un assouplissant (à valider) |
+| Sauvegarde | lot 18a, pas de maquette : `docs/specs_sauvegarde.md` §8 | à gauche « Sauvegarder » : dernière sauvegarde, contenu et taille ; progression avec « Annuler » ; fichier prêt : « Enregistrer sur la tablette » (principal), « Partager », « Refaire ». La droite attend « Restaurer » (18b) |
 | Planches_decal | Stock, catégorie Décalques (pas d'entrée à part dans le rail) | filtre Catégorie : Peintures \| Consommables \| Décalques ; liste Toutes \| En stock \| Affectées, état neuve / entamée / épuisée / à acheter ; fiche : état, maquette, notice de marquage, « Affecter à une maquette ». **Fait (10d-2)** : « Tout » gardé dans Catégorie ; interrupteur « À acheter » et « Remettre en stock » sur la fiche |
 | FicheAchats_decal | Fiche maquette, achats, consommable | section Décalques de la fiche (planches, besoins génériques) ; ligne « Assouplissant (au choix) » et XF-2 du décalque 21 dans les achats ; champ Type d'un consommable. **Fait (10d-1, 10d-2)** : type et pots dans un dialogue « Ajouter un consommable » (pas dans l'écran d'ajout) ; section « Besoins des décalques » aussi dans l'onglet Besoins |
 
