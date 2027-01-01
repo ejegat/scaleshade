@@ -107,6 +107,11 @@ Ajouter ici chaque nouvelle décision (une phrase par règle). L'historique et l
 - « À prévoir » : ce que débloque chaque peinture à acheter, trié par nombre d'étapes (3 au plus, puis « et N
   autres » qui active « Bloquées ») ; ce qui est à peindre avant l'étape en cours ; « Pour prendre de l'avance » ;
   « À monter sans attendre » (3 étapes prêtes, sans l'étape en cours, puis « Voir les N étapes sans peinture »).
+- **Planning par séances** (lot 17, `docs/specs_seances.md`) : plan calculé, jamais stocké ; tout le montage possible,
+  puis toute la peinture possible, et ainsi de suite. Une couleur attend une séance suivante si cela la regroupe, jamais
+  au prix d'une alternance de plus ou d'un montage retardé. Un sous-ensemble reculé dans l'ordre personnel attend l'étape
+  choisie ; avancé, il n'attend rien de plus. Une marque sans pièce est peinte quand elle est cochée (case à venir en
+  17b) ou dès qu'une étape qui l'attendait est montée.
 
 ## Variantes de schéma (détail : `docs/specs_variantes.md`)
 

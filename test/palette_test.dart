@@ -207,6 +207,8 @@ void main() {
     expect(near.first.paint.code, '70.887');
     expect(near.map((e) => e.paint.code), isNot(contains('70.950')));
     expect(colorDistance(0xFF000000, 0xFF000000), 0);
+    expect(lightness(0xFF000000), closeTo(0, 0.1));
+    expect(lightness(0xFFFFFFFF), closeTo(100, 0.1));
   });
 
   // Ergonomics lot 12: what is to buy, what is only to link.

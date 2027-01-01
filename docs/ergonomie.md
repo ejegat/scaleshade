@@ -30,7 +30,17 @@ Lots 1 à 16 livrés et validés ; leur détail est dans `docs/decisions.md` et 
 
 ## Lots à faire
 
-Aucun pour l'instant. Sujets notés, à décider avec Eric avant d'en faire un lot :
+### Lot 17 : planning par séances
+
+Spec validée : `docs/specs_seances.md` ; maquette : `docs/screens/Seances_lot17.dc.html` (vue A, liste et détail).
+Une session par partie, validée avant la suivante.
+
+- [ ] **17a** : l'algo seul, en Dart pur, avec ses tests (§4, §5) ; rien de visible. Codée le 01/01/2027, à valider.
+- [ ] **17b** : la vue « Séances » et la bascule vers l'arbre (§6) ; case « peinte » sur les marques sans pièce
+  (migration 39).
+- [ ] **17c** : les suggestions « Monter d'abord, peindre ensuite » (§7).
+
+### Sujets notés, à décider avec Eric avant d'en faire un lot
 
 - ergonomie de la pose guidée, qu'Eric trouve « un peu bizarre » (ce qui gêne reste à préciser) ;
 - écran de pose et ses dialogues au style « Nuancier » (dernier écran à y passer).

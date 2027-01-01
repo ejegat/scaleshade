@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Planning par séances</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#1E1D1B}a:hover{color:#000}
+button{font:inherit;color:inherit;cursor:pointer}
+.ul{color:#1E1D1B;background:none;border:0;border-bottom:2px solid #1E1D1B;padding:0 0 2px;text-decoration:none;font-weight:500;white-space:nowrap}
+.hit{min-height:44px;display:inline-flex;align-items:center;background:none;border:0;padding:0;text-decoration:none}
+.nav{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 0;color:#BDB9B2;font-size:12px;text-decoration:none;position:relative}
+.nav:hover{color:#fff}
+</style>
+</helmet>
+<div style="width:1280px;height:800px;display:flex;background:#F4F2EE;font-family:Inter,sans-serif;font-variant-numeric:tabular-nums;color:#1E1D1B;font-size:14px;overflow:hidden">
+<nav aria-label="Navigation" style="width:112px;flex-shrink:0;background:#1E1D1B;display:flex;flex-direction:column;padding:12px 0;box-sizing:border-box">
+<div style="width:40px;height:40px;border-radius:4px;background:#F4F2EE;margin:0 auto 12px"></div>
+<div style="font-size:12px;color:#9C978F;padding:4px 12px">Maquettes</div>
+<a href="#" class="nav" style="color:#fff"><span style="position:absolute;left:0;top:8px;bottom:8px;width:3px;background:#C4561F"></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5"/></svg>En cours</a>
+<a href="#" class="nav"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h18v12H3z M6 8V4h12v4"/></svg>Réserve</a>
+<div style="height:1px;background:#3A3835;margin:8px 14px"></div>
+<div style="font-size:12px;color:#9C978F;padding:4px 12px">Atelier</div>
+<a href="#" class="nav"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 21h10V9H7z M9 9V5h6v4"/></svg>Stock</a>
+<a href="#" class="nav"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="9" cy="10" r="1"/><circle cx="14" cy="9" r="1"/></svg>Nuancier</a>
+<a href="#" class="nav"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4h3l2 11h11l2-7H7"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>Achats</a>
+<a href="#" class="nav"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 7h11v9H3z M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.5"/><circle cx="17" cy="18" r="1.5"/></svg>Commandé</a>
+<div style="flex:1"></div>
+<a href="#" class="nav"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 8V4h4 M16 4h4v4 M20 16v4h-4 M8 20H4v-4"/><circle cx="12" cy="12" r="3"/></svg>Apprentissage</a>
+</nav>
+
+<main style="flex:1;min-width:0;display:flex;flex-direction:column">
+<header style="background:#fff;border-bottom:1px solid #E2DED7;padding:14px 32px 0">
+<div style="display:flex;align-items:center;gap:16px">
+<button aria-label="Retour" style="width:44px;height:44px;border:0;background:none;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 12H5 M11 6l-6 6 6 6"/></svg></button>
+<div style="flex:1">
+<div style="font-size:13px;color:#6B6760">Maquette d'exemple · 1/24 · {{doneText}}</div>
+<h1 style="margin:0;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:24px">Coupé GT</h1>
+</div>
+<div style="display:flex;gap:24px"><a href="#" class="hit"><span class="ul">Fiche</span></a><a href="#" class="hit"><span class="ul">Palette</span></a><a href="#" class="hit"><span class="ul">Préparation</span></a></div>
+</div>
+<div style="display:flex;gap:28px;margin:8px 0 0 60px;font-size:15px">
+<button style="border:0;background:none;padding:12px 0 9px;border-bottom:3px solid #1E1D1B;font-weight:600">Planning</button>
+<button style="border:0;background:none;padding:12px 0 9px;color:#6B6760;border-bottom:3px solid transparent">Par grappe</button>
+<button style="border:0;background:none;padding:12px 0 9px;color:#6B6760;border-bottom:3px solid transparent">Par couleur</button>
+<button style="border:0;background:none;padding:12px 0 9px;color:#6B6760;border-bottom:3px solid transparent">Liste</button>
+</div>
+</header>
+
+<div style="flex:1;min-height:0;padding:12px 32px 20px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;gap:20px;min-height:52px">
+<span style="font-size:12px;color:#6B6760">Vue</span>
+<button onClick="{{showList}}" aria-pressed="{{isSessions}}" style="height:44px;border:0;background:none;padding:0;font-weight:{{wList}};color:{{cList}};border-bottom:3px solid {{bList}}">Séances</button>
+<button onClick="{{showTree}}" aria-pressed="{{isTree}}" style="height:44px;border:0;background:none;padding:0;font-weight:{{wTree}};color:{{cTree}};border-bottom:3px solid {{bTree}}">Arbre</button>
+<span style="flex:1"></span>
+<sc-if value="{{isList}}" hint-placeholder-val="{{ true }}"><span style="color:#6B6760">3 séances de montage, 2 de peinture</span></sc-if>
+<sc-if value="{{isCols}}" hint-placeholder-val="{{ false }}"><button style="height:52px;background:#1E1D1B;color:#fff;border:0;border-left:6px solid #C4561F;border-radius:4px;padding:0 24px 0 18px;font-weight:600">{{colsAction}}</button></sc-if>
+</div>
+
+<sc-if value="{{isList}}" hint-placeholder-val="{{ true }}">
+<div style="flex:1;min-height:0;display:grid;grid-template-columns:372px minmax(0,1fr);gap:16px">
+<section aria-label="Séances" style="background:#fff;border:1px solid #E2DED7;border-radius:4px;overflow:auto">
+<sc-for list="{{sessions}}" as="s" hint-placeholder-count="6">
+<button onClick="{{s.pick}}" aria-pressed="{{s.on}}" style="position:relative;width:100%;min-height:88px;box-sizing:border-box;text-align:left;display:flex;align-items:center;gap:14px;padding:12px 16px 12px 20px;border:0;border-bottom:1px solid #E2DED7;background:{{s.bg}}">
+<span style="position:absolute;left:0;top:0;bottom:0;width:3px;background:{{s.bar}}"></span>
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" style="flex-shrink:0" aria-hidden="true"><path d="{{s.icon}}"/></svg>
+<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px">
+<span style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span style="font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:600">{{s.title}}</span><span style="font-size:12px;color:#6B6760">{{s.state}}</span></span>
+<span style="display:flex;align-items:center;gap:6px;color:#6B6760;font-size:13px"><sc-for list="{{s.chips}}" as="c" hint-placeholder-count="0"><span style="width:18px;height:18px;border-radius:4px;background:{{c}};border:1px solid rgba(0,0,0,.2);box-sizing:border-box"></span></sc-for>{{s.sum}}</span>
+</span>
+</button>
+</sc-for>
+</section>
+
+<section aria-label="Séance choisie" style="background:#fff;border:1px solid #E2DED7;border-radius:4px;padding:18px 24px 20px;display:flex;flex-direction:column;min-height:0">
+<div style="display:flex;justify-content:space-between;align-items:baseline;padding-bottom:10px;border-bottom:1px solid #E2DED7"><h2 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:600">{{cur.title}}</h2><span style="color:#6B6760">{{cur.sub}}</span></div>
+<div style="flex:1;min-height:0;overflow:auto">
+<sc-for list="{{cur.steps}}" as="r" hint-placeholder-count="4">
+<sc-if value="{{r.head}}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:8px;padding:9px 0 3px;font-size:13px"><span style="width:18px;height:18px;border-radius:4px;background:{{r.hex}};border:1px solid rgba(0,0,0,.2);box-sizing:border-box"></span><b style="font-weight:600">{{r.head}}</b><span style="color:#6B6760">{{r.gain}}</span></div></sc-if>
+<div style="display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid #EFECE6">
+<sc-if value="{{cur.active}}" hint-placeholder-val="{{ true }}"><button onClick="{{r.toggle}}" aria-label="{{r.label}}" aria-pressed="{{r.done}}" style="width:44px;height:44px;margin-left:-10px;border:0;background:none;display:flex;align-items:center;justify-content:center"><span style="width:24px;height:24px;box-sizing:border-box;border:2px solid #1E1D1B;border-radius:4px;background:{{r.fill}};display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span></button></sc-if>
+<b style="font-weight:600;width:72px;flex-shrink:0">Étape {{r.n}}</b>
+<span style="flex:1;min-width:0"><span style="font-weight:500">{{r.name}}</span><br><span style="color:#6B6760;font-size:13px">{{r.info}}</span></span>
+<a href="#" class="hit" aria-label="{{r.open}}"><span class="ul">Ouvrir</span></a>
+</div>
+</sc-for>
+<sc-for list="{{cur.groups}}" as="g" hint-placeholder-count="0">
+<div style="font-size:13px;font-weight:600;padding:14px 0 4px">{{g.title}} <span style="font-weight:400;color:#6B6760">{{g.note}}</span></div>
+<sc-for list="{{g.rows}}" as="p" hint-placeholder-count="3">
+<div style="display:flex;align-items:center;gap:14px;min-height:66px;border-bottom:1px solid #EFECE6">
+<span style="width:36px;height:48px;border-radius:4px;background:{{p.hex}};border:1px solid rgba(0,0,0,.2);box-sizing:border-box;flex-shrink:0"></span>
+<span style="flex:1;min-width:0"><b style="font-weight:600">{{p.code}}</b> <span style="color:#6B6760">{{p.name}}</span><br><span style="font-size:13px">{{p.where}}</span></span>
+<span style="font-size:12px;font-weight:500;padding-bottom:3px;border-bottom:3px solid {{p.tone}};white-space:nowrap">{{p.stock}}</span>
+<a href="#" class="hit" style="width:96px;justify-content:flex-end"><span class="ul">{{p.act}}</span></a>
+</div>
+</sc-for>
+</sc-for>
+<sc-if value="{{showDecals}}" hint-placeholder-val="{{ false }}"><p style="line-height:1.6;max-width:52ch">Vernis brillant, décalques, puis vernis mat. Le marquage final vient après tout le montage et toute la peinture, comme aujourd'hui.</p></sc-if>
+<sc-if value="{{ask}}" hint-placeholder-val="{{ true }}">
+<div style="background:#F4F2EE;border-radius:4px;padding:10px 16px 4px;margin-top:12px">
+<div>Les 7 pièces de l'étape 6 sont toutes noires. La monter d'abord et la peindre ensuite l'ajoute à cette séance.</div>
+<div style="display:flex;gap:28px"><button class="hit" onClick="{{accept}}"><span class="ul">Monter l'étape 6 d'abord</span></button><button class="hit" onClick="{{refuse}}"><span class="ul">Garder la peinture avant</span></button></div>
+</div>
+</sc-if>
+<sc-if value="{{accepted}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;justify-content:space-between;align-items:center;background:#F4F2EE;border-radius:4px;padding:0 16px;margin-top:12px"><span>Étape 6 ajoutée : elle sera peinte en noir après montage.</span><button class="hit" onClick="{{undo}}"><span class="ul">Annuler</span></button></div>
+</sc-if>
+</div>
+<sc-if value="{{cur.action}}" hint-placeholder-val="{{ true }}"><button style="margin-top:12px;height:52px;flex-shrink:0;text-align:left;background:#1E1D1B;color:#fff;border:0;border-left:6px solid #C4561F;border-radius:4px;padding:0 18px;font-weight:600">{{cur.action}}</button></sc-if>
+<sc-if value="{{cur.wait}}" hint-placeholder-val="{{ false }}"><div style="padding-top:14px;color:#6B6760">{{cur.wait}}</div></sc-if>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{isCols}}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;min-height:0;display:flex;gap:12px;overflow-x:auto;margin-right:-32px">
+<sc-for list="{{sessions}}" as="s" hint-placeholder-count="5">
+<section aria-label="{{s.title}}" style="width:252px;flex-shrink:0;box-sizing:border-box;background:#fff;border:1px solid #E2DED7;border-top:3px solid {{s.top}};border-radius:4px;padding:14px 16px;overflow:auto">
+<div style="display:flex;align-items:center;gap:8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="{{s.icon}}"/></svg><h2 style="margin:0;font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:600">{{s.title}}</h2></div>
+<div style="font-size:12px;color:#6B6760;padding:4px 0 8px;border-bottom:1px solid #E2DED7">{{s.colSum}}</div>
+<sc-for list="{{s.steps}}" as="r" hint-placeholder-count="4">
+<sc-if value="{{r.head}}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:8px;padding:12px 0 2px;font-size:12px"><span style="width:16px;height:16px;border-radius:4px;background:{{r.hex}};border:1px solid rgba(0,0,0,.2);box-sizing:border-box"></span><b style="font-weight:600">{{r.head}}</b></div></sc-if>
+<a href="#" style="display:flex;gap:12px;align-items:center;min-height:62px;border-bottom:1px solid #EFECE6;text-decoration:none"><span style="font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:600;width:26px">{{r.n}}</span><span style="flex:1"><span style="font-weight:500">{{r.name}}</span><br><span style="font-size:12px;color:#6B6760">{{r.short}}</span></span></a>
+</sc-for>
+<sc-for list="{{s.groups}}" as="g" hint-placeholder-count="0">
+<div style="font-size:12px;font-weight:600;padding:12px 0 2px">{{g.title}}</div>
+<sc-for list="{{g.rows}}" as="p" hint-placeholder-count="3">
+<a href="#" style="display:flex;gap:12px;align-items:center;min-height:62px;border-bottom:1px solid #EFECE6;text-decoration:none"><span style="width:26px;height:40px;border-radius:4px;background:{{p.hex}};border:1px solid rgba(0,0,0,.2);box-sizing:border-box;flex-shrink:0"></span><span style="flex:1"><b style="font-weight:600">{{p.code}}</b> <span style="color:#6B6760">{{p.name}}</span><br><span style="font-size:12px;color:{{p.shortTone}}">{{p.short}}</span></span></a>
+</sc-for>
+</sc-for>
+</section>
+</sc-for>
+<div style="width:20px;flex-shrink:0"></div>
+</div>
+</sc-if>
+
+<sc-if value="{{isTree}}" hint-placeholder-val="{{ false }}">
+<section aria-label="Arbre de montage" style="flex:1;min-height:0;background:#fff;border:1px solid #E2DED7;border-radius:4px;padding:18px 24px;overflow:auto">
+<div style="color:#6B6760;margin-bottom:18px">Qui dépend de qui. Chaque case indique sa séance ; la toucher ouvre cette séance.</div>
+<div style="position:relative;width:1050px;height:440px">
+<svg width="1050" height="440" style="position:absolute;left:0;top:0" aria-hidden="true"><sc-for list="{{edges}}" as="e" hint-placeholder-count="9"><path d="{{e.d}}" fill="none" stroke="#8A867F" stroke-width="1.5"/></sc-for></svg>
+<sc-for list="{{nodes}}" as="n" hint-placeholder-count="10">
+<button onClick="{{n.pick}}" style="position:absolute;left:{{n.x}};top:{{n.y}};width:136px;height:68px;box-sizing:border-box;background:{{n.bg}};border:{{n.border}};border-radius:4px;padding:6px 10px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:3px"><span style="font-weight:600">{{n.n}} · {{n.name}}</span><span style="font-size:12px;color:#5C5852">{{n.sess}}</span></button>
+</sc-for>
+</div>
+</section>
+</sc-if>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["list","cols","tree"],"default":"list"},"sel":{"editor":"int","default":0,"min":0,"max":5},"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: null, view: null, done: { 1: true }, sug: 'ask' }; }
+  renderVals() {
+    const st = this.state, set = (o) => this.setState(o);
+    const base = this.props.view ?? 'list';
+    const view = st.view ?? base, sel = st.sel ?? Number(this.props.sel ?? 0);
+    const acc = st.sug === 'yes';
+    const M = 'M4 9h6V4h4v5h6v4h-6v7h-4v-7H4z', P = 'M9 14L19 4l2 2-10 10 M9 14c-3 0-4 2-4 6 4 0 6-1 6-4z', D = 'M12 3l8 9-8 9-8-9z';
+    const W = '#F7F6F2', A = '#A7ABAE', K = '#2A2A2A';
+    const S = {
+      1: ['Moteur', '6 pièces · aluminium après montage', 'aluminium après'],
+      2: ['Boîte de vitesses', '5 pièces · reprend 1', 'reprend 1'],
+      3: ['Suspension avant', '4 pièces · noir après montage', 'noir après'],
+      4: ['Suspension arrière', '4 pièces · noir après montage', 'noir après'],
+      5: ['Châssis', '9 pièces · reprend 2, 3 et 4', 'reprend 2, 3 et 4'],
+      6: ['Cockpit', acc ? '7 pièces · noir après montage' : '7 pièces · peintes sur grappe', acc ? 'noir après' : 'peint sur grappe'],
+      7: ['Caisse', '3 pièces · blanc après montage', 'blanc après'],
+      8: ['Assemblage', 'reprend 5, 6 et 7 · joints noirs après montage', 'reprend 5, 6 et 7'],
+      9: ['Vitres et phares', '3 pièces · suit 8', 'suit 8'],
+      10: ['Roues', '4 pièces · suit 9', 'suit 9']
+    };
+    const m1 = acc ? [1, 3, 4, 6, 7] : [1, 3, 4, 7], m2 = acc ? [2, 5, 8] : [2, 5, 6, 8], m3 = [9, 10];
+    const order = acc ? [3, 4, 6, 7, 1] : [3, 4, 7, 1];
+    const H = { 3: [K, 'Pour le noir mat', (acc ? '3' : '2') + ' petits assemblages, puis 24 pièces en une séance'], 7: [W, 'Pour le blanc', '1 assemblage, puis 3 pièces'], 1: [A, "Pour l'aluminium", '1 assemblage, puis 6 pièces'] };
+    const row = (n) => { const d = !!st.done[n]; const h = H[n] || ['', '', '']; return { hex: h[0], head: h[1], gain: h[2], n, name: S[n][0], info: S[n][1], short: d ? 'montée' : S[n][2], done: d, fill: d ? '#1E1D1B' : '#fff', label: 'Étape ' + n + ' montée', open: "Ouvrir l'étape " + n, toggle: () => set({ done: { ...st.done, [n]: !d } }) }; };
+    const G = '#3F7D4E', R = '#A32D2D';
+    const paint = (hex, code, name, where, short, missing) => ({ hex, code, name, where, short, shortTone: missing ? R : '#6B6760', tone: missing ? R : G, stock: missing ? '✕ À acheter' : '✓ En stock', act: missing ? 'Achats' : 'Séance' });
+    const g1 = [
+      { title: 'Pour débloquer la suite', note: '· 33 pièces', rows: [
+        paint(W, 'X-2', 'Blanc', "Caisse (étape 7) · bloque l'étape 8", '✕ à acheter, bloque 8', true),
+        paint(A, 'XF-16', 'Aluminium', "Moteur (étape 1) · débloque l'étape 2", '6 pièces, étape 1'),
+        paint(K, 'XF-1', 'Noir mat', acc ? 'Étapes 3, 4 et 6 montées, étape 5 sur grappe · 24 pièces' : 'Étapes 3 et 4 montées, étapes 5 et 6 sur grappe · 24 pièces', '24 pièces, étapes 3 à 6') ] },
+      { title: "À prendre en avance", note: "· si l'aluminium est déjà sorti", rows: [ paint(A, 'XF-16', 'Aluminium', 'Étapes 9 et 10, sur grappe · 7 pièces', '7 pièces, étapes 9 et 10') ] }
+    ];
+    const g2 = [{ title: 'Pour débloquer la suite', note: '', rows: [paint(K, 'XF-1', 'Noir mat', "Joints de l'étape 8 · débloque les étapes 9 et 10", 'joints, étape 8')] }];
+    const left = order.filter((n) => !st.done[n]), nDone = m1.length - left.length;
+    const list = (a) => 'étapes ' + a.slice(0, -1).join(', ') + ' et ' + a[a.length - 1];
+    const raw = [
+      { title: 'Montage de départ', icon: M, state: left.length ? 'en cours' : 'terminé', sum: list(m1), colSum: nDone + ' étape' + (nDone > 1 ? 's' : '') + ' sur ' + m1.length, sub: nDone + ' sur ' + m1.length + ' · groupé par couleur à peindre ensuite', steps: order.map(row), active: true, action: left.length ? "→ Ouvrir l'étape " + left[0] : '→ Passer à Peinture 1' },
+      { title: 'Peinture 1', icon: P, state: '1 à acheter', chips: [W, A, K], sum: '3 couleurs, 40 pièces', colSum: '3 couleurs, 40 pièces', sub: 'du clair au foncé', groups: g1, action: "→ Commencer par l'aluminium XF-16" },
+      { title: 'Montage 2', icon: M, state: '', sum: list(m2), colSum: m2.length + ' étapes', sub: m2.length + ' étapes', steps: m2.map(row), wait: 'Attend Peinture 1.' },
+      { title: 'Peinture 2', icon: P, state: '', chips: [K], sum: '1 couleur, étape 8', colSum: '1 couleur', sub: '1 couleur', groups: g2, wait: "Attend l'étape 8." },
+      { title: 'Montage 3', icon: M, state: '', sum: list(m3), colSum: '2 étapes', sub: '2 étapes', steps: m3.map(row), wait: 'Attend Peinture 2.' },
+      { title: 'Décalques', icon: D, state: '', sum: 'puis marquage final', colSum: 'puis marquage final', sub: 'après toute la peinture', decals: true, wait: 'Attend la fin du montage.' }
+    ];
+    const sessions = raw.map((s, i) => ({ chips: [], steps: [], groups: [], active: false, action: '', wait: '', ...s, on: i === sel, bar: i === sel ? '#C4561F' : 'transparent', bg: i === sel ? '#FAF9F7' : '#fff', top: i === 0 ? '#C4561F' : '#E2DED7', pick: () => set({ sel: i }) }));
+    const cur = sessions[sel];
+    const pos = { 1: [0, 0], 2: [1, 0], 3: [1, 1], 4: [1, 2], 5: [2, 0], 6: [2, 3], 7: [2, 4], 8: [3, 0], 9: [4, 0], 10: [5, 0] };
+    const X = (n) => pos[n][0] * 180, Y = (n) => pos[n][1] * 90;
+    const sOf = (n) => m1.includes(n) ? 0 : m2.includes(n) ? 2 : 4;
+    const nodes = Object.keys(pos).map(Number).map((n) => ({ n, name: S[n][0].replace('Suspension', 'Susp.').replace('Boîte de vitesses', 'Boîte').replace('Vitres et phares', 'Vitres'), x: X(n) + 'px', y: Y(n) + 'px', sess: st.done[n] ? 'montée' : raw[sOf(n)].title, bg: sOf(n) === 0 ? '#F4F2EE' : '#fff', border: sOf(n) === 0 ? '2px solid #1E1D1B' : '1px solid #BDB9B2', pick: () => set({ view: base === 'cols' ? 'cols' : 'list', sel: sOf(n) }) }));
+    const edges = [[1, 2], [2, 5], [3, 5], [4, 5], [5, 8], [6, 8], [7, 8], [8, 9], [9, 10]].map(([a, b]) => ({ d: 'M' + (X(a) + 136) + ' ' + (Y(a) + 34) + ' H' + (X(b) - 22) + ' V' + (Y(b) + 34) + ' H' + X(b) }));
+    const tree = view === 'tree';
+    const tot = Object.values(st.done).filter(Boolean).length;
+    return {
+      sessions, cur, nodes, edges, isTree: tree, isSessions: !tree, isList: view === 'list', isCols: view === 'cols',
+      showList: () => set({ view: base === 'cols' ? 'cols' : 'list' }), showTree: () => set({ view: 'tree' }),
+      wList: tree ? 400 : 600, cList: tree ? '#6B6760' : '#1E1D1B', bList: tree ? 'transparent' : '#1E1D1B',
+      wTree: tree ? 600 : 400, cTree: tree ? '#1E1D1B' : '#6B6760', bTree: tree ? '#1E1D1B' : 'transparent',
+      doneText: tot + (tot > 1 ? ' étapes montées' : ' étape montée') + ' sur 10', colsAction: raw[0].action,
+      ask: sel === 0 && st.sug === 'ask', accepted: sel === 0 && acc, showDecals: !!cur.decals,
+      accept: () => set({ sug: 'yes' }), refuse: () => set({ sug: 'no' }), undo: () => set({ sug: 'ask', done: { ...st.done, 6: false } })
+    };
+  }
+}
+</script>
+</body>
+</html>

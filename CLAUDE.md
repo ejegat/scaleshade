@@ -14,6 +14,7 @@ correspondances de teintes entre marques.
 | `docs/specs_variantes.md` | brique 9 : variantes de schéma (`resolveScheme`, répartition, notes, comparaison) ; écarts avec la spec : §10 |
 | `docs/catalogue.md` | fichier du catalogue de peintures : format, conventions, script qui le reconstruit, import |
 | `docs/ergonomie.md` | retouches d'ergonomie après la V1, en lots (un lot = une session) : lots livrés résumés, sujets à décider ; maquettes dans `docs/screens/*_lot*.dc.html` |
+| `docs/specs_seances.md` | lot 17 : planning par séances (17a algo, 17b vue, 17c suggestions) |
 | `docs/decisions.md` | règles en vigueur par thème (peintures et achats, préparation, notice, établi et planning, variantes, design) |
 | `lib/features/<f>/CLAUDE.md` | repères techniques de chaque fonctionnalité (chargés quand on travaille dans le dossier) |
 
@@ -205,7 +206,7 @@ Suite, dans l'ordre convenu :
 2. Catalogue : table `paint_standard_refs` (champ `refs` du fichier), finitions Revell, quand Eric le décide.
 
 En attente, à décider avec Eric : ergonomie de la pose guidée (« un peu bizarre ») ; passage de l'écran de pose et
-de ses dialogues au style « Nuancier ». Aucun lot ni aucune brique en cours.
+de ses dialogues au style « Nuancier ». En cours : lot 17, planning par séances (17a codée, à valider ; puis 17b, 17c).
 
 Notices de test : Platz (cas n° 1) ; Revell 07242 Shelby GT 350 H (11 pages ; tableau page 4, plan page 5, étapes
 pages 6 à 10).

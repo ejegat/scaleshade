@@ -1,0 +1,516 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:scaleshade/core/database/app_database.dart';
+import 'package:scaleshade/core/utils/color_distance.dart';
+import 'package:scaleshade/features/catalog/catalog_repository.dart';
+import 'package:scaleshade/features/catalog/match_repository.dart';
+import 'package:scaleshade/features/kits/kit_repository.dart';
+import 'package:scaleshade/features/palette/palette_repository.dart';
+import 'package:scaleshade/features/palette/scheme.dart';
+import 'package:scaleshade/features/placements/placement_repository.dart';
+import 'package:scaleshade/features/steps/step_links.dart';
+import 'package:scaleshade/features/steps/step_repository.dart';
+import 'package:scaleshade/features/variants/variant_data.dart'
+    show SwatchLabel;
+import 'package:scaleshade/features/variants/variant_repository.dart';
+import 'package:scaleshade/features/workbench/kit_progress.dart';
+import 'package:scaleshade/features/workbench/session_plan.dart';
+import 'package:scaleshade/features/workbench/session_tasks.dart';
+
+/// Ergonomics lot 17a: the sessions of docs/specs_seances.md §4 and §5.
+void main() {
+  late AppDatabase db;
+  late PlacementRepository placements;
+  late StepRepository steps;
+  late StepLinkRepository links;
+  late int kitId, pageId;
+  late List<int> ids;
+  late int white, alu, black;
+  late Map<int, String> names;
+  late List<CatalogEntry> catalog;
+
+  setUp(() async {
+    db = AppDatabase(NativeDatabase.memory());
+    placements = PlacementRepository(db);
+    steps = StepRepository(db);
+    links = StepLinkRepository(db);
+    kitId = await KitRepository(db).addKit(
+      name: 'Coupé GT',
+      manufacturer: 'Revell',
+      reference: '1',
+      scale: '1/24',
+      status: KitStatus.inProgress,
+    );
+    pageId = await db
+        .into(db.manualPages)
+        .insert(
+          ManualPagesCompanion.insert(
+            kitId: kitId,
+            pageNumber: 1,
+            imagePath: 'p1.jpg',
+          ),
+        );
+    catalog = await CatalogRepository(db).watchCatalog().first;
+    // The palette is not in light to dark order.
+    Future<int> swatch(int argb) async {
+      final nearest = [...catalog]
+        ..sort(
+          (a, b) => colorDistance(
+            a.paint.color,
+            argb,
+          ).compareTo(colorDistance(b.paint.color, argb)),
+        );
+      return PaletteRepository(db).addSwatch(
+        kitId: kitId,
+        manualCode: nearest.first.paint.code,
+        manualPaintId: nearest.first.paint.id,
+      );
+    }
+
+    black = await swatch(0xFF202020);
+    alu = await swatch(0xFFA0A0A0);
+    white = await swatch(0xFFFFFFFF);
+    names = {black: 'noir', alu: 'alu', white: 'blanc'};
+  });
+  tearDown(() => db.close());
+
+  /// Id of step [number].
+  int id(int number) => ids[number - 1];
+
+  Future<void> addSteps(int count) async {
+    for (var i = 0; i < count; i++) {
+      await steps.addStep(kitId, pageId, (
+        left: 0,
+        top: i / count,
+        width: 1,
+        height: 1 / count,
+      ));
+    }
+    ids = [for (final s in await steps.watchSteps(kitId).first) s.step.id];
+  }
+
+  Future<void> takes(int step, List<int> from) async {
+    for (final f in from) {
+      await links.addLink(
+        stepId: id(step),
+        fromStepId: id(f),
+        pageId: pageId,
+        box: (left: 0.5, top: 0.5, width: 0.04, height: 0.03),
+      );
+    }
+  }
+
+  /// A part of [step] in [swatch], painted before, or after step [after].
+  Future<void> part(int step, int swatch, {int? after, int count = 1}) async {
+    for (var i = 1; i <= count; i++) {
+      final placement = await placements.addPlacement(
+        kitId: kitId,
+        stepId: id(step),
+        pageId: pageId,
+        partReference: '${names[swatch]![0].toUpperCase()}${step * 10 + i}',
+        x: 0.5,
+        y: 0.5,
+      );
+      await placements.addColour(
+        placement,
+        swatch,
+        paintAfterStepId: after == null ? null : id(after),
+      );
+    }
+  }
+
+  Future<int> mark(int step, int swatch, {int? after}) async {
+    final mark = await placements.addColourMark(
+      stepId: id(step),
+      pageId: pageId,
+      swatchId: swatch,
+      left: 0.1,
+      top: 0.1,
+      width: 0.1,
+      height: 0.1,
+    );
+    if (after != null) {
+      await (db.update(db.colourMarks)..where((m) => m.id.equals(mark))).write(
+        ColourMarksCompanion(paintAfterStepId: Value(id(after))),
+      );
+    }
+    return mark;
+  }
+
+  Future<void> done(List<int> numbers) =>
+      steps.setStepsDone([for (final n in numbers) id(n)], true);
+
+  Future<ResolvedScheme> scheme() async => resolveScheme(
+    kit: await db.select(db.kits).getSingle(),
+    swatches: await db.select(db.paletteSwatches).get(),
+    catalog: {for (final e in catalog) e.paint.id: e},
+    matches: MatchIndex.empty,
+    variants: await VariantRepository(db).variantsOf(kitId),
+    variantId: (await db.select(db.kits).getSingle()).activeVariantId,
+  );
+
+  Future<(KitProgress, ResolvedScheme)> read() async {
+    final s = await scheme();
+    final placed = await placements.watchPlacedParts(kitId).first;
+    final parts = s.colours.partsOf(placed);
+    return (
+      KitProgress(
+        steps: await steps.watchSteps(kitId).first,
+        placements: [for (final p in parts) ...p.swatches],
+        swatches: s.colours.swatches,
+        marks: s.colours.marksOf(
+          await placements.watchColourMarks(kitId).first,
+          placed,
+        ),
+        parts: parts,
+        links: await links.watchLinks(kitId).first,
+      ),
+      s,
+    );
+  }
+
+  Future<SessionPlan> planOf({Set<int> paintedMarks = const {}}) async {
+    final (progress, s) = await read();
+    return sessionPlanOf(
+      progress,
+      reviews: s.all,
+      isMarkPainted: (m) => paintedMarks.contains(m.id),
+    );
+  }
+
+  /// « M1 noir:3,4 alu:1 », « P1 alu:1 + alu:9,10 » (ahead after the +).
+  Future<List<String>> plan({Set<int> paintedMarks = const {}}) async {
+    final result = await planOf(paintedMarks: paintedMarks);
+    final all = (await scheme()).all;
+    String name(int? swatch) =>
+        names[swatch] ?? all[swatch]?.swatch.label ?? 'autres';
+    String numbers(Iterable<int> stepIds) => ({
+      for (final s in stepIds) ids.indexOf(s) + 1,
+    }.toList()..sort()).join(',');
+    String colours(List<PaintingColour> list) => [
+      for (final c in list)
+        '${name(c.swatchId)}:${numbers(c.paints.map((p) => p.stepId))}',
+    ].join(' ');
+    return [
+      for (final s in result.sessions)
+        switch (s) {
+          AssemblySession() =>
+            'M${s.number} ${[for (final g in s.groups) '${name(g.swatchId)}:${numbers(g.steps)}'].join(' ')}',
+          PaintingSession() =>
+            'P${s.number} ${colours(s.due)}${s.ahead.isEmpty ? '' : ' + ${colours(s.ahead)}'}',
+        },
+    ];
+  }
+
+  Future<void> caseA({int count = 8}) async {
+    await addSteps(count);
+    await takes(2, [1]);
+    await takes(5, [2, 3, 4]);
+    await takes(8, [5, 6, 7]);
+    await part(1, alu, after: 1);
+    await part(3, black, after: 3);
+    await part(4, black, after: 4);
+    await part(5, black);
+    await part(6, black);
+    await part(7, white, after: 7);
+  }
+
+  test('A: assembly, painting light to dark, assembly', () async {
+    await caseA();
+    expect(await plan(), [
+      // As many parts: light to dark.
+      'M1 noir:3,4 blanc:7 alu:1',
+      'P1 blanc:7 alu:1 noir:3,4,5,6',
+      'M2 autres:2,5,6,8',
+    ]);
+    final first = (await planOf()).sessions.first as AssemblySession;
+    expect(first.groups.first.partCount, 4);
+    expect(first.groups.first.paintingNumber, 1);
+  });
+
+  test('B: a colour waits to be painted in one session', () async {
+    await addSteps(4);
+    await takes(2, [1]);
+    await takes(4, [2, 3]);
+    await part(1, alu, after: 1);
+    await part(2, black, after: 2);
+    await part(3, black, after: 3);
+    expect(await plan(), [
+      'M1 noir:3 alu:1',
+      'P1 alu:1',
+      'M2 noir:2',
+      'P2 noir:2,3',
+      'M3 autres:4',
+    ]);
+    final first = (await planOf()).sessions.first as AssemblySession;
+    expect(first.groups.first.paintingNumber, 2);
+  });
+
+  group('C: the kit of the mockup', () {
+    late int joints;
+    setUp(() async {
+      await caseA(count: 10);
+      joints = await mark(8, black, after: 8);
+      await part(9, alu);
+      await part(10, alu);
+    });
+
+    test('the plan, with aluminium ahead', () async {
+      expect(await plan(), [
+        'M1 noir:3,4 alu:1 blanc:7',
+        'P1 blanc:7 alu:1 noir:3,4,5,6 + alu:9,10',
+        // All of them lead to step 8, hence to its black joints.
+        'M2 noir:2,5,6,8',
+        'P2 noir:8',
+        'M3 autres:9,10',
+      ]);
+    });
+
+    test('the mark is painted: ticked, or the next step assembled', () async {
+      for (final p in await placements.watchPlacements(kitId).first) {
+        await placements.setPainted([p.id], true);
+      }
+      await done([1, 2, 3, 4, 5, 6, 7, 8]);
+      expect(await plan(), ['P1 noir:8', 'M2 autres:9,10']);
+      expect(await plan(paintedMarks: {joints}), ['M1 autres:9,10']);
+      await done([9]);
+      expect(await plan(), ['M1 autres:10']);
+    });
+  });
+
+  test('a mark before assembly waits for what its step takes up', () async {
+    await addSteps(3);
+    await takes(3, [1, 2]);
+    await mark(3, black);
+    expect(await plan(), ['M1 noir:1,2', 'P1 noir:3', 'M2 autres:3']);
+    // Next to a part of its colour, it only recalls that part.
+    await part(3, black);
+    expect(await plan(), ['M1 autres:1,2', 'P1 noir:3', 'M2 autres:3']);
+  });
+
+  test('one part fitted at two steps is painted twice', () async {
+    await addSteps(2);
+    for (final step in [1, 2]) {
+      await placements.addPlacement(
+        kitId: kitId,
+        stepId: id(step),
+        pageId: pageId,
+        swatchId: black,
+        partReference: 'A7',
+        x: 0.5,
+        y: 0.5,
+      );
+    }
+    final painting = (await planOf()).sessions.first as PaintingSession;
+    expect([...painting.due, ...painting.ahead].single.partCount, 2);
+  });
+
+  test('no paint; nothing left', () async {
+    await addSteps(3);
+    expect(await plan(), ['M1 autres:1,2,3']);
+    await done([1, 2, 3]);
+    final empty = await planOf();
+    expect(empty.sessions, isEmpty);
+    expect(empty.loop, isEmpty);
+  });
+
+  test('everything painted already: a single assembly', () async {
+    await caseA();
+    for (final p in await placements.watchPlacements(kitId).first) {
+      await placements.setPainted([p.id], true);
+    }
+    expect(await plan(), ['M1 autres:1,2,3,4,5,6,7,8']);
+  });
+
+  test('manual in a line: paint after holds the next step back', () async {
+    await addSteps(4);
+    await part(1, black);
+    await part(2, alu, after: 2);
+    await part(4, black);
+    expect(await plan(), [
+      'P1 noir:1 + noir:4',
+      'M2 alu:1,2',
+      'P2 alu:2',
+      'M3 autres:3,4',
+    ]);
+  });
+
+  test('a colour carried to a later step waits for it', () async {
+    await addSteps(4);
+    await part(1, black, after: 3);
+    expect(await plan(), ['M1 noir:1,2,3', 'P1 noir:1', 'M2 autres:4']);
+  });
+
+  test('steps assembled out of order', () async {
+    await addSteps(4);
+    await part(1, black, after: 1);
+    await done([2]);
+    // 3 is reachable, as on the workbench; 1 is still to do.
+    expect(await plan(), ['M1 noir:1 autres:3,4', 'P1 noir:1']);
+    // Once 1 is done, its paint is due before the next step built on it.
+    await done([1]);
+    expect(await plan(), ['P1 noir:1', 'M2 autres:3,4']);
+  });
+
+  group('own assembly order', () {
+    /// 3–4 taken up at 7; 2 is painted after.
+    setUp(() async {
+      await addSteps(7);
+      await links.setStartsSubassembly(id(3), true);
+      await takes(7, [4]);
+      await part(2, black, after: 2);
+      await part(5, alu, after: 5);
+    });
+
+    test('a sub-assembly moved earlier waits for nothing', () async {
+      final before = await plan();
+      await steps.setMountAfter(id(3), id(1));
+      final (progress, _) = await read();
+      expect(progress.order.isManualOrder, isFalse);
+      expect(before.first, 'M1 noir:1,2 autres:3,4');
+      expect(await plan(), before);
+    });
+
+    test('moved later, it waits for the step chosen', () async {
+      await steps.setMountAfter(id(3), id(6));
+      expect(await plan(), [
+        'M1 noir:1,2',
+        'P1 noir:2',
+        'M2 alu:5',
+        'P2 alu:5',
+        'M3 autres:3,4,6,7',
+      ]);
+    });
+  });
+
+  test('another variant, another plan', () async {
+    await addSteps(3);
+    await takes(3, [1, 2]);
+    await part(1, white, after: 1);
+    await part(2, black, after: 2);
+    expect(await plan(), [
+      'M1 blanc:1 noir:2',
+      'P1 blanc:1 noir:2',
+      'M2 autres:3',
+    ]);
+    final variants = VariantRepository(db);
+    final v = await variants.create(kitId, 'Nuit');
+    await variants.replaceBySwatch(v, white, black);
+    await variants.choose(kitId, v);
+    final night = await planOf();
+    final painting = night.sessions.whereType<PaintingSession>().single;
+    expect(painting.due.single.partCount, 2);
+    expect(
+      (night.sessions.first as AssemblySession).groups.single.steps,
+      hasLength(2),
+    );
+  });
+
+  test('the first assembly agrees with « prêt à monter »', () async {
+    await caseA(count: 10);
+    Future<void> check() async {
+      final (progress, s) = await read();
+      final sessions = sessionPlanOf(progress, reviews: s.all).sessions;
+      final first = switch (sessions.firstOrNull) {
+        AssemblySession(:final steps) => steps.toSet(),
+        _ => <int>{},
+      };
+      expect(
+        {
+          for (final id in first)
+            if (progress.reachable(id)) id,
+        },
+        {for (final s in progress.readyToMountSteps) s.step.id},
+      );
+    }
+
+    await check();
+    for (final n in [3, 1, 2, 5, 8, 4]) {
+      await done([n]);
+      await check();
+    }
+    for (final p in await placements.watchPlacements(kitId).first) {
+      await placements.setPainted([p.id], true);
+      await check();
+    }
+  });
+
+  group('planSessions alone', () {
+    SessionPlan run(
+      List<PlanStep> steps, [
+      List<PlanPaint> paints = const [],
+    ]) => planSessions(
+      steps: steps,
+      paints: paints,
+      compareColours: (a, b) => a.compareTo(b),
+    );
+
+    test('a loop: the steps in it, not those it holds back', () {
+      final result = run(const [
+        PlanStep(1),
+        PlanStep(5, waitsFor: {1, 8}),
+        PlanStep(8, waitsFor: {5}),
+        PlanStep(9, waitsFor: {8}),
+      ]);
+      expect((result.sessions.single as AssemblySession).steps, [1]);
+      expect(result.loop, [5, 8]);
+    });
+
+    test('a loop through a paint', () {
+      final result = run(
+        const [
+          PlanStep(1),
+          PlanStep(2, waitsFor: {1}),
+        ],
+        const [
+          PlanPaint(
+            swatchId: 1,
+            stepId: 2,
+            placementId: 1,
+            waitsFor: {2},
+            blocks: {1},
+          ),
+        ],
+      );
+      expect(result.sessions, isEmpty);
+      expect(result.loop, [1, 2]);
+    });
+
+    test('fewest sessions for a colour, as early as possible', () {
+      // Three paintings held by colour 1; colour 2 can be painted from the
+      // first (waited for at the third), and from the second on.
+      PlanPaint paint(int swatch, int part, Set<int> waits, Set<int> blocks) =>
+          PlanPaint(
+            swatchId: swatch,
+            stepId: part,
+            placementId: part,
+            waitsFor: waits,
+            blocks: blocks,
+          );
+      final result = run(
+        const [
+          PlanStep(1),
+          PlanStep(2, waitsFor: {1}),
+          PlanStep(3, waitsFor: {2}),
+          PlanStep(4, waitsFor: {3}),
+        ],
+        [
+          paint(1, 1, {1}, {2}),
+          paint(1, 2, {2}, {3}),
+          paint(1, 3, {3}, {4}),
+          paint(2, 4, {}, {4}),
+          paint(2, 5, {2}, {}),
+        ],
+      );
+      final paintings = result.sessions.whereType<PaintingSession>().toList();
+      expect(paintings, hasLength(3));
+      expect(paintings[0].ahead, isEmpty);
+      expect(paintings[1].due.single.swatchId, 1);
+      // Both could still wait for the third.
+      expect(paintings[1].ahead.single.swatchId, 2);
+      expect(paintings[1].ahead.single.partCount, 2);
+      expect(paintings[2].due.single.swatchId, 1);
+    });
+  });
+}

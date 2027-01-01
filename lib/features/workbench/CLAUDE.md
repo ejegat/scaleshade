@@ -73,3 +73,10 @@ Règles (sous-ensembles, sans peinture, prête, atteignable, bloquée) : `docs/d
   Aucun blocage d'étape.
 - Fichier `part` (lot 14) : `step_marking.dart` (mixin `_StepMarking` de `step_screen.dart` : `_decalsLeftOk`,
   `_finishMarking`, `_markingPanel`).
+- Séances du planning (lot 17a, aucun écran avant la 17b ; testé dans `test/session_plan_test.dart`) :
+  - `session_plan.dart` (Dart pur) : `planSessions` → `SessionPlan` (`sessions`, `loop` = étapes qui s'attendent, ce que
+    les données actuelles ne permettent pas) ; `AssemblySession` (groupes par couleur débloquée) et `PaintingSession`
+    (`due` = pour débloquer la suite, `ahead` = en avance). `number` : Peinture n suit Montage n ; pas de Montage 1 si
+    rien n'est montable au départ.
+  - `session_tasks.dart` : `sessionPlanOf(progress, reviews:, isMarkPainted:)` fait les tâches depuis `KitProgress`
+    (`planSteps`, `planPaints`), `lightToDark`. Ce qui est fait sort du plan.

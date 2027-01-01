@@ -15,6 +15,9 @@ double colorDistance(int a, int b) {
   return sqrt(pow(l1 - l2, 2) + pow(a1 - a2, 2) + pow(b1 - b2, 2));
 }
 
+/// How light an ARGB colour looks, from 0 (black) to 100 (white).
+double lightness(int argb) => _lab(argb).$1;
+
 /// sRGB → linear RGB → XYZ (D65) → Lab.
 (double, double, double) _lab(int argb) {
   double linear(int channel) {
