@@ -7,7 +7,7 @@ Maquettes : copies dans `docs/screens/*_lot*.dc.html`.
 
 ## Lots livrés
 
-Lots 1 à 16 livrés et validés ; leur détail est dans `docs/decisions.md` et `docs/screens/`.
+Lots 1 à 17 livrés et validés ; leur détail est dans `docs/decisions.md` et `docs/screens/`.
 
 | Lot | Contenu | Livré | Repères |
 | --- | --- | --- | --- |
@@ -27,20 +27,11 @@ Lots 1 à 16 livrés et validés ; leur détail est dans `docs/decisions.md` et 
 | 14 | Solidité des décalques (annulation d'un retrait, flux des décalques posés) ; écrans de pose, d'étape et de planning découpés une première fois (`part`) | 20/12/2026, build 24, validé avec le build 25 | `DecalRepository.restore`, `watchPlacedDecals`, `step_marking.dart` |
 | 15 | Décalques : nouvelle couleur d'un abîmé limitée au schéma actif ou à tous, repère relié compté une fois, couleur unique par décalque ; vernis brillant et assouplissant nécessaires tant qu'il reste un décalque à poser, vernis mat jusqu'à la fin de l'étape ; planning en fichiers séparés | 30/12/2026, build 25, validé | migration 34 → 35 ; `decalSuppliesNeeded`, `planning_*.dart` |
 | 16 | Écran de pose : un fichier et une classe par outil (`PlacementTool`), sans changement visible ; « Annuler » d'une pièce ou d'une grappe recréée à la main donne un message ; étapes vides trouvées en une requête | 30/12/2026, build 26, validé | `placement_tool.dart`, `test/placement_screen_test.dart` ; « Technique » de `docs/decisions.md` |
+| 17 | Planning par séances : vue « Séances » par défaut (montage puis peinture, couleurs regroupées), arbre par séance à côté de l'arbre par étape, case « peinte » sur les marques sans pièce, suggestions « Monter d'abord, peindre ensuite » | 01/01/2027, builds 32 à 34, validé | `docs/specs_seances.md` ; `session_*.dart`, `kept_before.dart` ; migrations 39 et 40 |
 
 ## Lots à faire
 
-### Lot 17 : planning par séances
-
-Spec validée : `docs/specs_seances.md` ; maquette : `docs/screens/Seances_lot17.dc.html` (vue A, liste et détail).
-Une session par partie, validée avant la suivante.
-
-- [x] **17a** : l'algo seul, en Dart pur, avec ses tests (§4, §5) ; rien de visible. Validée le 01/01/2027.
-- [x] **17b** : la vue « Séances » et la bascule vers l'arbre (§6) ; case « peinte » sur les marques sans pièce
-  (migration 39). Installée le 01/01/2027 (build 32) ; arbre par
-  séance installé le même jour (build 33). Validée le 01/01/2027.
-- [ ] **17c** : les suggestions « Monter d'abord, peindre ensuite » (§7). Installée le 01/01/2027 (build 34, migration 40),
-  à valider sur la tablette.
+Aucun lot en attente.
 
 ### Sujets notés, à décider avec Eric avant d'en faire un lot
 

@@ -196,7 +196,7 @@ Toutes les briques de la V1 sont livrées et validées (30/12/2026) ; sur la tab
 | Brique | Contenu | État |
 | --- | --- | --- |
 | 0 à 8 | Socle, catalogue et stock, maquettes, notice, découpage, palette, établi, lecture guidée (7a–7e), achats (8.1–8.4) | validées |
-| Ergonomie | lots 1 à 16 (liste : `docs/ergonomie.md`) | validés (build 26, 30/12/2026) |
+| Ergonomie | lots 1 à 17 (liste : `docs/ergonomie.md` ; 17 = planning par séances) | validés (build 34, 01/01/2027 ; migrations 39 et 40) |
 | Catalogue | catalogue complet (2 489 peintures, Revell et Citadel compris), pastilles reliées au catalogue | livré (migrations 29 à 31), build 16 ; trois noms Tamiya corrigés (migration 38, build 31) |
 | 10 | Décalcomanies (10a à 10d ; détail : `docs/specs_decalques.md` §10) | validée (build 25, 30/12/2026 ; migrations 32 à 35) |
 | 9 | Variantes de schéma (9a, 9b, 9c ; `docs/specs_variantes.md`) | 9a validée (build 28, migration 36) ; 9b validée (build 29, migration 37) ; 9c validée (build 30) |
@@ -207,7 +207,7 @@ Suite, dans l'ordre convenu :
 2. Catalogue : table `paint_standard_refs` (champ `refs` du fichier), finitions Revell, quand Eric le décide.
 
 En attente, à décider avec Eric : ergonomie de la pose guidée (« un peu bizarre ») ; passage de l'écran de pose et
-de ses dialogues au style « Nuancier ». En cours : lot 17, planning par séances (17a et 17b validées, arbre par séance compris (build 33) ; 17c installée (build 34, migration 40), à valider).
+de ses dialogues au style « Nuancier ».
 
 Notices de test : Platz (cas n° 1) ; Revell 07242 Shelby GT 350 H (11 pages ; tableau page 4, plan page 5, étapes
 pages 6 à 10).

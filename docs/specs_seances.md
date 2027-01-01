@@ -1,6 +1,6 @@
 # ScaleShade — Lot 17 : planning par séances
 
-31/12/2026 · statut : **validé par Eric, prêt à développer**.
+31/12/2026 · statut : **livré et validé par Eric le 01/01/2027** (builds 32 à 34).
 Maquette retenue : **A, liste des séances et détail** (https://claude.ai/artifact/2aHpsMmaEWS8iN6TotrCRc ; copie dans
 le dépôt : `docs/screens/Seances_lot17.dc.html`). La proposition B (colonnes) est écartée.
 
@@ -27,7 +27,7 @@ L'appli n'a pas de sauvegarde : **avant toute migration, copier la base par `adb
 Une session Claude Code par partie, validée avant la suivante.
 - [x] **17a** : l'algo seul, en Dart pur, avec ses tests (§4, §5). Rien de visible.
 - [x] **17b** : la vue « Séances » et la bascule vers l'arbre (§6).
-- [ ] **17c** : les suggestions « Monter d'abord, peindre ensuite » (§7). Installée (build 34), à valider.
+- [x] **17c** : les suggestions « Monter d'abord, peindre ensuite » (§7). Build 34.
 
 ## 4. Algo (17a)
 
